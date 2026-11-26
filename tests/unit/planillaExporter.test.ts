@@ -14,6 +14,7 @@ import {
   updateSimpleRow,
 } from '@/features/cobros/services/wr-matching';
 import { parseInstructivo } from '@/features/cobros/services/instructivo-parser';
+import { createPortalCuentaIndex, type PortalCuentaRule } from '@/features/cobros/services/portal-matching';
 
 describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Center)', () => {
   it('no debe aplicar rowSpan (Merge & Center) cuando un cliente tiene múltiples WRs, dejando el nombre solo en la primera celda con bordes en las subsiguientes', () => {
@@ -51,9 +52,10 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(sheets[2].sheet).toBe('COBRO CONSOLIDADO');
 
     // Fila 0: Título
-    // Fila 1: Cabecera [null, NOMBRE, PESO, PRECIO $, wr, TRACKING]
+    // Fila 1: Cabecera [null, NOMBRE, CONSIGNATARIO, PESO, PRECIO $, wr, TRACKING]
     const headerRow = dataCobros[1];
     expect((headerRow[1] as any)?.value).toBe('NOMBRE');
+    expect((headerRow[2] as any)?.value).toBe('CONSIGNATARIO');
 
     // Fila 2: Primer WR del cliente (i = 0)
     const primeraFila = dataCobros[2];
@@ -62,22 +64,25 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(celdaNombre1.rowSpan).toBeUndefined(); // Sin Merge & Center
     expect(celdaNombre1.borderColor).toBe('#000000');
     expect(celdaNombre1.borderStyle).toBe('thin');
+    expect((primeraFila[2] as any).value).toBe('AMEX ALEJANDRO QUIJANO');
 
-    // Fila 3: Segundo WR del cliente (i = 1) -> Celda vacía con bordes, sin combinar
+    // Fila 3: Segundo WR del cliente (i = 1) -> Celda NOMBRE vacía con bordes, CONSIGNATARIO TIB siempre completo
     const segundaFila = dataCobros[3];
     const celdaNombre2 = segundaFila[1] as any;
     expect(celdaNombre2.value).toBeUndefined();
     expect(celdaNombre2.rowSpan).toBeUndefined(); // Sin Merge & Center
     expect(celdaNombre2.borderColor).toBe('#000000');
     expect(celdaNombre2.borderStyle).toBe('thin');
+    expect((segundaFila[2] as any).value).toBe('AMEX ALEJANDRO QUIJANO');
 
-    // Fila 4: Tercer WR del cliente (i = 2) -> Celda vacía con bordes, sin combinar
+    // Fila 4: Tercer WR del cliente (i = 2) -> Celda NOMBRE vacía con bordes, CONSIGNATARIO TIB siempre completo
     const terceraFila = dataCobros[4];
     const celdaNombre3 = terceraFila[1] as any;
     expect(celdaNombre3.value).toBeUndefined();
     expect(celdaNombre3.rowSpan).toBeUndefined(); // Sin Merge & Center
     expect(celdaNombre3.borderColor).toBe('#000000');
     expect(celdaNombre3.borderStyle).toBe('thin');
+    expect((terceraFila[2] as any).value).toBe('AMEX ALEJANDRO QUIJANO');
 
     // Fila 5: Fila TOTAL
     const filaTotal = dataCobros[5];
@@ -161,11 +166,11 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
 
     const hojaConsolidado = sheets[2];
     expect(hojaConsolidado.sheet).toBe('COBRO CONSOLIDADO');
-    expect(hojaConsolidado.columns).toHaveLength(5);
+    expect(hojaConsolidado.columns).toHaveLength(6);
 
     // Fila 1 (índice 0): Cabeceras desde Columna A
     const header = dataCobroConsolidado[0] as CellObject[];
-    expect(header.map((c) => c.value)).toEqual(['NOMBRE', 'PESO', 'PRECIO $', 'wr', 'tracking']);
+    expect(header.map((c) => c.value)).toEqual(['NOMBRE', 'CONSIGNATARIO', 'PESO', 'PRECIO $', 'wr', 'tracking']);
     expect(header[0].backgroundColor).toBe('#4472C4');
 
     // Filas 2..6 (índices 1..5): 5 WRs simples en orden del instructivo (multi-WR excluido)
@@ -175,33 +180,40 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(row2[0].value).toBe('FLAVIO MENDOZA');
     expect(row2[0].rowSpan).toBe(2);
     expect(row2[0].backgroundColor).toBe('#E2EFDA');
-    expect(row2[1].value).toBe(2.16);
-    expect(row2[1].backgroundColor).toBe('#D9E1F2');
-    expect(row2[2].value).toBeUndefined(); // PRECIO $ libre incluso si tiene tarifa personalizada
-    expect(row2[3].value).toBe('WR000453710');
-    expect(row2[4].value).toBeUndefined(); // '-' limpiado a vacío
+    expect(row2[1].value).toBe('FLAVIO MENDOZA');
+    expect(row2[2].value).toBe(2.16);
+    expect(row2[2].backgroundColor).toBe('#D9E1F2');
+    expect(row2[3].value).toBeUndefined(); // PRECIO $ libre incluso si tiene tarifa personalizada
+    expect(row2[4].value).toBe('WR000453710');
+    expect(row2[5].value).toBeUndefined(); // '-' limpiado a vacío
 
     const row3 = dataCobroConsolidado[2] as CellObject[];
     expect(row3[0]).toBeNull(); // Celda cubierta por rowSpan: 2
-    expect(row3[3].value).toBe('WR000454346');
+    expect(row3[1].value).toBe('FLAVIO MENDOZA');
+    expect(row3[4].value).toBe('WR000454346');
 
     const row4 = dataCobroConsolidado[3] as CellObject[];
     expect(row4[0].value).toBe('IVAN LIENDO');
-    expect(row4[0].rowSpan).toBeUndefined();
+    expect(row4[0].rowSpan).toBe(2); // Unificado en un solo bloque continuo por primera aparición
+    expect(row4[1].value).toBe('IVAN LIENDO');
+    expect(row4[4].value).toBe('WR000454878');
 
     const row5 = dataCobroConsolidado[4] as CellObject[];
-    expect(row5[0].value).toBe('WHINY ESTEBAN');
-    expect(row5[4].value).toBe('1Z78Y4120425181046');
+    expect(row5[0]).toBeNull(); // Celda cubierta por rowSpan: 2 de IVAN LIENDO
+    expect(row5[1].value).toBe('IVAN LIENDO');
+    expect(row5[4].value).toBe('WR000452841');
 
     const row6 = dataCobroConsolidado[5] as CellObject[];
-    expect(row6[0].value).toBe('IVAN LIENDO');
+    expect(row6[0].value).toBe('WHINY ESTEBAN');
     expect(row6[0].rowSpan).toBeUndefined();
+    expect(row6[1].value).toBe('WHINY ESTEBAN');
+    expect(row6[5].value).toBe('1Z78Y4120425181046');
 
-    // Fila 7 (índice 6): TOTAL con fórmula SUM(C2:C6)
+    // Fila 7 (índice 6): TOTAL con fórmula SUM(D2:D6)
     const rowTotal = dataCobroConsolidado[6] as CellObject[];
-    expect(rowTotal[1].value).toBe('TOTAL');
-    expect(rowTotal[2].type).toBe('Formula');
-    expect(rowTotal[2].value).toBe('SUM(C2:C6)');
+    expect(rowTotal[2].value).toBe('TOTAL');
+    expect(rowTotal[3].type).toBe('Formula');
+    expect(rowTotal[3].value).toBe('SUM(D2:D6)');
 
     // Validar generación real del .xlsx con write-excel-file/node + JSZip
     const { default: writeXlsxFileNode } = await import('write-excel-file/node');
@@ -211,7 +223,8 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     const sheet3Xml = await zip.file('xl/worksheets/sheet3.xml')?.async('string');
     expect(sheet3Xml).toBeDefined();
     expect(sheet3Xml).toContain('<mergeCell ref="A2:A3"/>');
-    expect(sheet3Xml).toContain('<f>SUM(C2:C6)</f>');
+    expect(sheet3Xml).toContain('<mergeCell ref="A4:A5"/>');
+    expect(sheet3Xml).toContain('<f>SUM(D2:D6)</f>');
   });
 
   it('autocompleta códigos WR numéricos de 6 a 9 dígitos y WR cortos en parseInstructivo y extractAndNormalizeWrsFromCell', async () => {
@@ -446,14 +459,15 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     );
 
     // En COBRO CONSOLIDADO: 1 header + 3 simples + 1 grupo Liss combinado + 2 extraídos parciales (Catalina WR000455412 y Josue WR000454687) + 1 TOTAL = 8 filas
+    // Agrupados en bloques continuos por primera aparición en el instructivo: Liss (2), Catalina (2), Josue (2)
     expect(dataCobroConsolidado).toHaveLength(8);
-    const consolidadoWrValues = dataCobroConsolidado.slice(1, 7).map((r) => (r as CellObject[])[3].value);
+    const consolidadoWrValues = dataCobroConsolidado.slice(1, 7).map((r) => (r as CellObject[])[4].value);
     expect(consolidadoWrValues).toEqual([
       'WR000455650',
-      'WR000455808',
-      'WR000451409',
       'WR000455631 / WR000455639',
+      'WR000455808',
       'WR000455412',
+      'WR000451409',
       'WR000454687',
     ]);
     // Ninguno de Jhulinio, Valeria ni Silvia entró a Cobros
@@ -461,8 +475,8 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(consolidadoWrValues.join(',')).not.toContain('WR000450716');
     expect(consolidadoWrValues.join(',')).not.toContain('WR000454239');
 
-    // En COBRO DD.MM (Hoja 2) también debe estar la celda agrupada de Liss y los extraídos
-    const hoja2WrValues = dataCobros.map((r) => (r[4] as CellObject | null | undefined)?.value).filter(Boolean);
+    // En COBRO DD.MM (Hoja 2) también debe estar la celda agrupada de Liss y los extraídos (wr en índice 5)
+    const hoja2WrValues = dataCobros.map((r) => (r[5] as CellObject | null | undefined)?.value).filter(Boolean);
     expect(hoja2WrValues).toContain('WR000455631 / WR000455639');
     expect(hoja2WrValues).toContain('WR000455412');
     expect(hoja2WrValues).toContain('WR000454687');
@@ -809,5 +823,263 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(clsFinal.status).toBe('full-match');
     expect(clsFinal.combinedBillingRow?.wr).toBe('WR000480010 / WR000480011');
     expect(clsFinal.combinedBillingRow?.pesoTotal).toBe(3.85);
+  });
+
+  it('agrupa alias exactos y siglas del Portal bajo la Cuenta Portal en COBRO DD.MM y COBRO CONSOLIDADO conservando CONSIGNATARIO TIB y resolviendo Multi-WR', async () => {
+    const cuentasPortal: PortalCuentaRule[] = [
+      {
+        id: 'portal-coqueticas',
+        nombreCuenta: 'COQUETICAS',
+        email: 'coqueticasshop@gmail.com',
+        exactConsignees: ['AMEX COQUETICAS SHOP', 'MARIA LOPEZ COQUETICAS', 'COQUETICAS PERU'],
+        groupKeywords: [],
+      },
+      {
+        id: 'portal-aura',
+        nombreCuenta: 'AGENCIA AURA',
+        email: 'aura@test.com',
+        exactConsignees: [],
+        groupKeywords: ['AURA'],
+      },
+    ];
+    const portalIndex = createPortalCuentaIndex(cuentasPortal);
+
+    const makeSimple = (filaOriginal: number, cliente: string, wr: string, peso: number, tracking: string): FilaResultadoCobro => ({
+      filaOriginal,
+      wr,
+      wrs: [wr],
+      esMultiWr: false,
+      delimiter: '',
+      cliente,
+      pesoTotal: peso,
+      pesoFormateado: peso.toFixed(2),
+      tracking,
+      tipo: 'CAJA',
+      observaciones: '',
+      descripcion: '',
+      dni: '',
+      encontrado: true,
+      matchParcial: false,
+      wrsEncontrados: 1,
+      totalWrsFila: 1,
+      detalles: [{ wr, tracking, cliente, tipo: 'CAJA', peso, encontrado: true }],
+    });
+
+    const f1 = makeSimple(2, 'AMEX COQUETICAS SHOP', 'WR000500001', 1.5, 'TRK-1');
+    const f2 = makeSimple(3, 'MARIA LOPEZ COQUETICAS', 'WR000500002', 2.25, 'TRK-2');
+    const f3 = makeSimple(4, 'AMEX AURA JESSENIA', 'WR000500003', 3.1, 'TRK-3');
+    const f4 = makeSimple(5, 'JUAN PEREZ PARTICULAR', 'WR000500004', 0.9, 'TRK-4');
+
+    // Grupo Multi-WR cuyos 2 WRs son alias distintos de COQUETICAS -> debe promoverse como full-match bajo COQUETICAS
+    const grupoCoqueticas: FilaResultadoCobro = {
+      filaOriginal: 6,
+      wr: 'WR000500010 - WR000500011',
+      wrs: ['WR000500010', 'WR000500011'],
+      esMultiWr: true,
+      delimiter: ' - ',
+      cliente: 'COQUETICAS PERU - AMEX COQUETICAS SHOP',
+      pesoTotal: 4.0,
+      pesoFormateado: '1.80 - 2.20',
+      tracking: 'TRK-G1 - TRK-G2',
+      tipo: 'CAJA',
+      observaciones: '',
+      descripcion: '',
+      dni: '',
+      encontrado: true,
+      matchParcial: false,
+      wrsEncontrados: 2,
+      totalWrsFila: 2,
+      detalles: [
+        { wr: 'WR000500010', tracking: 'TRK-G1', cliente: 'COQUETICAS PERU', tipo: 'CAJA', peso: 1.8, encontrado: true },
+        { wr: 'WR000500011', tracking: 'TRK-G2', cliente: 'AMEX COQUETICAS SHOP', tipo: 'CAJA', peso: 2.2, encontrado: true },
+      ],
+    };
+
+    const { sheets, dataCruce, dataCobros, dataCobroConsolidado } = generarHojasPlanillaCobros(
+      [f1, f2, f3, f4, grupoCoqueticas],
+      'PLANILLA COBROS 26.11.xlsx',
+      {
+        resolveCuentaPortal: portalIndex.resolve,
+        agruparPorCuentaPortal: true,
+      }
+    );
+
+    // 1. Cruce Planilla conserva el consignatario TIB puro y agrega trazabilidad en OBSERVACIONES
+    const cruceRowF2 = dataCruce.find((r) => (r[2] as CellObject | null)?.value === 'WR000500002') as CellObject[];
+    expect(cruceRowF2[0].value).toBe('MARIA LOPEZ COQUETICAS');
+    expect(String(cruceRowF2[5].value)).toContain('Cuenta Portal: COQUETICAS');
+
+    const cruceRowParticular = dataCruce.find((r) => (r[2] as CellObject | null)?.value === 'WR000500004') as CellObject[];
+    expect(cruceRowParticular[0].value).toBe('JUAN PEREZ PARTICULAR');
+    expect(cruceRowParticular[5]).toBeNull();
+
+    // 2. COBRO DD.MM agrupa los 3 registros de COQUETICAS (2 simples + 1 Multi-WR promovido) en un solo bloque
+    const coqueticasStartIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'COQUETICAS');
+    expect(coqueticasStartIdx).toBeGreaterThan(0);
+    const coqRow1 = dataCobros[coqueticasStartIdx] as CellObject[];
+    const coqRow2 = dataCobros[coqueticasStartIdx + 1] as CellObject[];
+    const coqRow3 = dataCobros[coqueticasStartIdx + 2] as CellObject[];
+    const coqTotal = dataCobros[coqueticasStartIdx + 3] as CellObject[];
+
+    expect(coqRow1[1].value).toBe('COQUETICAS');
+    expect(coqRow2[1].value).toBeUndefined();
+    expect(coqRow3[1].value).toBeUndefined();
+    expect(coqTotal[1].value).toBe('TOTAL');
+
+    const coqConsignees = [coqRow1[2].value, coqRow2[2].value, coqRow3[2].value];
+    expect(coqConsignees).toContain('AMEX COQUETICAS SHOP');
+    expect(coqConsignees).toContain('MARIA LOPEZ COQUETICAS');
+    expect(coqConsignees).toContain('COQUETICAS PERU / AMEX COQUETICAS SHOP');
+
+    // AGENCIA AURA (match por sigla de grupo) y JUAN PEREZ PARTICULAR (fuera del Portal)
+    const auraIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'AGENCIA AURA');
+    expect(auraIdx).toBeGreaterThan(0);
+    expect((dataCobros[auraIdx][2] as CellObject).value).toBe('AMEX AURA JESSENIA');
+
+    const juanIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'JUAN PEREZ PARTICULAR');
+    expect(juanIdx).toBeGreaterThan(0);
+    expect((dataCobros[juanIdx][2] as CellObject).value).toBe('JUAN PEREZ PARTICULAR');
+
+    // 3. COBRO CONSOLIDADO unifica las 3 filas de COQUETICAS (2 simples + 1 Multi-WR) en UN SOLO bloque continuo con rowSpan: 3, sin fusionar CONSIGNATARIO TIB
+    const consRow1 = dataCobroConsolidado[1] as CellObject[];
+    const consRow2 = dataCobroConsolidado[2] as CellObject[];
+    const consRow3 = dataCobroConsolidado[3] as CellObject[];
+    const consRow4 = dataCobroConsolidado[4] as CellObject[];
+    const consRow5 = dataCobroConsolidado[5] as CellObject[];
+    const consTotal = dataCobroConsolidado[6] as CellObject[];
+
+    expect(consRow1[0].value).toBe('COQUETICAS');
+    expect(consRow1[0].rowSpan).toBe(3);
+    expect(consRow1[1].value).toBe('AMEX COQUETICAS SHOP');
+    expect(consRow2[0]).toBeNull();
+    expect(consRow2[1].value).toBe('MARIA LOPEZ COQUETICAS');
+    expect(consRow3[0]).toBeNull();
+    expect(consRow3[1].value).toBe('COQUETICAS PERU / AMEX COQUETICAS SHOP');
+    expect(consRow3[4].value).toBe('WR000500010 / WR000500011');
+    expect(consRow4[0].value).toBe('AGENCIA AURA');
+    expect(consRow4[1].value).toBe('AMEX AURA JESSENIA');
+    expect(consRow5[0].value).toBe('JUAN PEREZ PARTICULAR');
+    expect(consRow5[1].value).toBe('JUAN PEREZ PARTICULAR');
+    expect(consTotal[3].value).toBe('SUM(D2:D6)');
+
+    // 4. Toggle desactivado: NO agrupa bajo COQUETICAS pero mantiene la columna CONSIGNATARIO TIB
+    const sinAgrupar = generarHojasPlanillaCobros([f1, f2], 'PLANILLA COBROS 26.11.xlsx', {
+      resolveCuentaPortal: portalIndex.resolve,
+      agruparPorCuentaPortal: false,
+    });
+    const bloquesNombreSinAgrupar = sinAgrupar.dataCobros
+      .map((r) => (r[1] as CellObject | null | undefined)?.value)
+      .filter((v) => v && v !== 'NOMBRE' && v !== 'TOTAL' && !String(v).startsWith('COBROS REALIZADOS'));
+    expect(bloquesNombreSinAgrupar).toEqual(['AMEX COQUETICAS SHOP', 'MARIA LOPEZ COQUETICAS']);
+
+    // 5. Verificar generación binaria XLSX real sin errores
+    const { default: writeXlsxFileNode } = await import('write-excel-file/node');
+    const buffer = await writeXlsxFileNode(sheets).toBuffer();
+    expect(buffer.byteLength).toBeGreaterThan(1000);
+  });
+
+  it('promueve grupos Multi-WR homogéneos por Cuenta Portal o por repetirse en 2+ grupos sin WR simple, manteniendo grupos únicos y mixtos sin WR simple como pendientes', () => {
+    const cuentasPortal: PortalCuentaRule[] = [
+      {
+        id: 'portal-tabata',
+        nombreCuenta: 'TABATA SUAREZ',
+        email: 'tabata@test.com',
+        exactConsignees: ['AMEX TABATA SUAREZ'],
+        groupKeywords: [],
+      },
+    ];
+    const portalIndex = createPortalCuentaIndex(cuentasPortal);
+
+    const makeGroup = (
+      filaOriginal: number,
+      wr: string,
+      detalles: Array<{ wr: string; cliente: string; peso: number; tracking: string }>
+    ): FilaResultadoCobro => ({
+      filaOriginal,
+      wr,
+      wrs: detalles.map((d) => d.wr),
+      esMultiWr: true,
+      delimiter: ' - ',
+      cliente: detalles.map((d) => d.cliente).join(' - '),
+      pesoTotal: Math.round(detalles.reduce((s, d) => s + d.peso, 0) * 100) / 100,
+      pesoFormateado: detalles.map((d) => d.peso.toFixed(2)).join(' - '),
+      tracking: detalles.map((d) => d.tracking).join(' - '),
+      tipo: 'BOLSA',
+      observaciones: '',
+      descripcion: '',
+      dni: '',
+      encontrado: true,
+      matchParcial: false,
+      wrsEncontrados: detalles.length,
+      totalWrsFila: detalles.length,
+      detalles: detalles.map((d) => ({ ...d, tipo: 'BOLSA', encontrado: true })),
+    });
+
+    // 1. Grupo homogéneo de Cuenta Portal sin ningún WR simple arriba -> debe pasar a Cobro (portal-account)
+    const grupoTabataPortal = makeGroup(10, 'WR000505448 - WR000506092', [
+      { wr: 'WR000505448', cliente: 'AMEX TABATA SUAREZ', peso: 1.2, tracking: 'T1' },
+      { wr: 'WR000506092', cliente: 'AMEX TABATA SUAREZ', peso: 0.8, tracking: 'T2' },
+    ]);
+
+    // 2. Dos grupos homogéneos del mismo cliente fuera del Portal (AMEX TERRY VALENZUELA) sin WR simple -> pasan (multi-group)
+    const grupoTerry1 = makeGroup(20, 'WR000496780 - WR000501488', [
+      { wr: 'WR000496780', cliente: 'AMEX TERRY VALENZUELA', peso: 4.28, tracking: 'TY1' },
+      { wr: 'WR000501488', cliente: 'AMEX TERRY VALENZUELA', peso: 0.7, tracking: 'TY2' },
+    ]);
+    const grupoTerry2 = makeGroup(21, 'WR000500031 - WR000501841', [
+      { wr: 'WR000500031', cliente: 'AMEX TERRY VALENZUELA', peso: 4.28, tracking: 'TY3' },
+      { wr: 'WR000501841', cliente: 'AMEX TERRY VALENZUELA', peso: 2.14, tracking: 'TY4' },
+    ]);
+
+    // 3. Grupo homogéneo único fuera del Portal y sin WR simple (AMEX RODRIGO CASTRO) -> se mantiene pending
+    const grupoRodrigoUnico = makeGroup(30, 'WR000506002 - WR000504383', [
+      { wr: 'WR000506002', cliente: 'AMEX RODRIGO CASTRO CASTAÑEDA', peso: 0.42, tracking: 'R1' },
+      { wr: 'WR000504383', cliente: 'AMEX RODRIGO CASTRO CASTAÑEDA', peso: 5.0, tracking: 'R2' },
+    ]);
+
+    // 4. Grupo MIXTO con un WR de TABATA (Portal sin WR simple) y un WR de tercero -> NO debe disparar partial-match
+    const grupoMixtoSinSimple = makeGroup(40, 'WR000509001 - WR000509002', [
+      { wr: 'WR000509001', cliente: 'AMEX TABATA SUAREZ', peso: 1.0, tracking: 'M1' },
+      { wr: 'WR000509002', cliente: 'AMEX OTRO DESCONOCIDO', peso: 1.5, tracking: 'M2' },
+    ]);
+
+    const { dataCruce, dataCobros, dataCobroConsolidado } = generarHojasPlanillaCobros(
+      [grupoTabataPortal, grupoTerry1, grupoTerry2, grupoRodrigoUnico, grupoMixtoSinSimple],
+      'PLANILLA COBROS 23.11.xlsx',
+      {
+        resolveCuentaPortal: portalIndex.resolve,
+        agruparPorCuentaPortal: true,
+      }
+    );
+
+    // En COBRO CONSOLIDADO deben entrar: Tabata (1 fila combinada) + Terry1 + Terry2 = 3 filas de datos (+ header + TOTAL = 5)
+    expect(dataCobroConsolidado).toHaveLength(5);
+    const wrsEnCobro = dataCobroConsolidado.slice(1, 4).map((r) => (r as CellObject[])[4].value);
+    expect(wrsEnCobro).toEqual([
+      'WR000505448 / WR000506092',
+      'WR000496780 / WR000501488',
+      'WR000500031 / WR000501841',
+    ]);
+
+    // Verificar en COBRO DD.MM los bloques de TABATA SUAREZ (Cuenta Portal) y AMEX TERRY VALENZUELA (2 filas combinadas)
+    const tabataIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'TABATA SUAREZ');
+    expect(tabataIdx).toBeGreaterThan(0);
+    expect((dataCobros[tabataIdx][2] as CellObject).value).toBe('AMEX TABATA SUAREZ');
+    expect((dataCobros[tabataIdx][3] as CellObject).value).toBe(2.0);
+
+    const terryIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'AMEX TERRY VALENZUELA');
+    expect(terryIdx).toBeGreaterThan(0);
+    expect((dataCobros[terryIdx][3] as CellObject).value).toBe(4.98);
+    expect((dataCobros[terryIdx + 1][3] as CellObject).value).toBe(6.42);
+
+    // Ni Rodrigo Castro (grupo único sin simple) ni el grupo mixto sin simple entraron a Cobros
+    const cobrosJson = JSON.stringify(dataCobros);
+    expect(cobrosJson).not.toContain('WR000506002');
+    expect(cobrosJson).not.toContain('WR000509001');
+
+    // En Cruce Planilla los banners reflejan el motivo exacto de promoción
+    const cruceText = JSON.stringify(dataCruce);
+    expect(cruceText).toContain('PASADO A COBRO (CUENTA PORTAL)');
+    expect(cruceText).toContain('PASADO A COBRO (2+ GRUPOS MISMO CLIENTE)');
   });
 });

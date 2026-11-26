@@ -12,21 +12,30 @@ import {
   Search,
   Layers,
   Box,
+  Users,
 } from 'lucide-react';
 import { parseInstructivo, type InstructivoParseResult } from '../services/instructivo-parser';
 import { exportarPlanillaCobros, type FilaResultadoCobro } from '../services/planilla-exporter';
 import {
+  createPortalCuentaIndex,
+  type PortalCuentaMatch,
+  type PortalCuentaRule,
+} from '../services/portal-matching';
+import {
+  buildRecurringHomogeneousGroupClientKeySet,
   buildSimpleClientKeySet,
   classifyMultiWrGroup,
   extractMissingWrCodes,
   isGroupedWrRow,
+  resolveEffectiveBillingClientKey,
   updateMultiWrDetail,
   updateSimpleRow,
 } from '../services/wr-matching';
 import type { FuenteTibOpcion } from '@/app/api/cobros/ultimo-enviado/route';
+import type { PortalCuentasApiResponse } from '@/app/api/cobros/portal-cuentas/route';
 
 type Fase = 'idle' | 'cruzando' | 'listo';
-type FiltroEstado = 'todos' | 'multi' | 'sin-match';
+type FiltroEstado = 'todos' | 'portal' | 'multi' | 'sin-match';
 
 interface UltimoCruceMeta {
   vpsProcesado: boolean;
@@ -44,6 +53,10 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
   const [vpsOnline, setVpsOnline] = useState<boolean | null>(null);
   const [vpsRamWarm, setVpsRamWarm] = useState<boolean | null>(null);
   const [cargandoFuentes, setCargandoFuentes] = useState(true);
+  const [portalCuentas, setPortalCuentas] = useState<PortalCuentaRule[]>([]);
+  const [portalAvailable, setPortalAvailable] = useState<boolean | null>(null);
+  const [portalWarning, setPortalWarning] = useState<string | null>(null);
+  const [agruparPorPortal, setAgruparPorPortal] = useState<boolean>(true);
   const [isSyncingTib, setIsSyncingTib] = useState(false);
   const [syncSuccessMsg, setSyncSuccessMsg] = useState<string | null>(null);
   const [instructivo, setInstructivo] = useState<InstructivoParseResult | null>(null);
@@ -89,7 +102,33 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
   const cargarFuentes = useCallback(async () => {
     try {
       setCargandoFuentes(true);
-      const res = await fetch('/api/cobros/ultimo-enviado').then((r) => r.json());
+      const [tibResult, portalResult] = await Promise.allSettled([
+        fetch('/api/cobros/ultimo-enviado').then((r) => r.json()),
+        fetch('/api/cobros/portal-cuentas').then((r) => r.json() as Promise<PortalCuentasApiResponse>),
+      ]);
+
+      if (portalResult.status === 'fulfilled' && portalResult.value) {
+        const pData = portalResult.value;
+        if (pData.available && Array.isArray(pData.cuentas)) {
+          setPortalCuentas(pData.cuentas);
+          setPortalAvailable(true);
+          setPortalWarning(null);
+        } else {
+          setPortalCuentas([]);
+          setPortalAvailable(false);
+          setPortalWarning(pData.warning || 'Portal de Clientes no disponible.');
+        }
+      } else {
+        setPortalCuentas([]);
+        setPortalAvailable(false);
+        setPortalWarning('No se pudo conectar al Portal de Clientes.');
+      }
+
+      if (tibResult.status === 'rejected') {
+        throw tibResult.reason;
+      }
+
+      const res = tibResult.value;
       if (res.error) throw new Error(res.error);
       const list: FuenteTibOpcion[] = res.fuentes_disponibles || [];
       setFuentes(list);
@@ -211,6 +250,15 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
     );
   };
 
+  const portalIndex = useMemo(() => createPortalCuentaIndex(portalCuentas), [portalCuentas]);
+
+  const portalActivo = agruparPorPortal && portalIndex.totalCuentas > 0;
+
+  const resolveBillingName = useMemo(
+    () => (portalActivo ? (tibName: string) => portalIndex.resolve(tibName)?.nombreCuenta || null : undefined),
+    [portalActivo, portalIndex]
+  );
+
   const descargar = async () => {
     try {
       setError('');
@@ -219,6 +267,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       await exportarPlanillaCobros(filas, `PLANILLA COBROS ${base}.xlsx`, {
         getTarifaCliente,
         fechaReferencia: instructivo?.fileName,
+        resolveCuentaPortal: portalIndex.totalCuentas > 0 ? portalIndex.resolve : undefined,
+        agruparPorCuentaPortal: agruparPorPortal,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo generar la planilla Excel.');
@@ -241,52 +291,111 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
   const sinMatch = useMemo(() => extractMissingWrCodes(filas), [filas]);
 
   const simplesClientKeys = useMemo(
-    () => buildSimpleClientKeySet(filas.filter((f) => !isGroupedWrRow(f))),
-    [filas]
+    () => buildSimpleClientKeySet(filas.filter((f) => !isGroupedWrRow(f)), resolveBillingName),
+    [filas, resolveBillingName]
+  );
+
+  const recurringGroupClientKeys = useMemo(
+    () => buildRecurringHomogeneousGroupClientKeySet(filas.filter((f) => isGroupedWrRow(f)), resolveBillingName),
+    [filas, resolveBillingName]
+  );
+
+  const isPortalMatchFn = useMemo(
+    () => (portalActivo ? (tibName: string) => Boolean(portalIndex.resolve(tibName)) : undefined),
+    [portalActivo, portalIndex]
+  );
+
+  const multiWrClassifyOptions = useMemo(
+    () => ({
+      recurringGroupClientKeys,
+      isPortalMatch: isPortalMatchFn,
+    }),
+    [recurringGroupClientKeys, isPortalMatchFn]
+  );
+
+  const getRowPortalMatches = useCallback(
+    (f: FilaResultadoCobro): PortalCuentaMatch[] => {
+      if (portalIndex.totalCuentas === 0) return [];
+      if (isGroupedWrRow(f)) {
+        const list = Array.isArray(f.detalles) && f.detalles.length > 0 ? f.detalles : [];
+        return list
+          .map((d) => portalIndex.resolve(d.cliente))
+          .filter((m): m is PortalCuentaMatch => Boolean(m));
+      }
+      const single = portalIndex.resolve(f.cliente);
+      return single ? [single] : [];
+    },
+    [portalIndex]
   );
 
   const stats = useMemo(() => {
     const ok = filas.filter((f) => f.encontrado);
-    const clientes = new Set(ok.map((f) => (f.cliente || 'SIN CLIENTE').toUpperCase()));
+    const clientes = new Set<string>();
+    for (const f of ok) {
+      if (isGroupedWrRow(f) && Array.isArray(f.detalles) && f.detalles.length > 0) {
+        for (const d of f.detalles) {
+          const eff = resolveEffectiveBillingClientKey(d.cliente, resolveBillingName) || 'SIN CLIENTE';
+          clientes.add(eff);
+        }
+      } else {
+        const eff = resolveEffectiveBillingClientKey(f.cliente, resolveBillingName) || 'SIN CLIENTE';
+        clientes.add(eff);
+      }
+    }
     const pesoAcumulado = ok.reduce((s, f) => s + (f.pesoTotal || 0), 0);
     const grupos = filas.filter((f) => isGroupedWrRow(f));
     const multiCount = grupos.length;
     let gruposMovidosCompletos = 0;
     let gruposParciales = 0;
     for (const g of grupos) {
-      const cls = classifyMultiWrGroup(g, simplesClientKeys);
+      const cls = classifyMultiWrGroup(g, simplesClientKeys, resolveBillingName, multiWrClassifyOptions);
       if (cls.status === 'full-match') gruposMovidosCompletos++;
       else if (cls.status === 'partial-match') gruposParciales++;
     }
     const totalWrs = filas.reduce((s, f) => s + (f.totalWrsFila || 1), 0);
+    const conPortal = filas.filter((f) => getRowPortalMatches(f).length > 0).length;
 
     return {
       totalFilas: filas.length,
       totalWrs,
       conMatch: ok.length,
+      conPortal,
       multiCount,
       gruposMovidosCompletos,
       gruposParciales,
       clientes: clientes.size,
       peso: Math.round(pesoAcumulado * 100) / 100,
     };
-  }, [filas, simplesClientKeys]);
+  }, [filas, simplesClientKeys, resolveBillingName, multiWrClassifyOptions, getRowPortalMatches]);
 
   const filasFiltradas = useMemo(() => {
     return filas.filter((f) => {
+      if (filtro === 'portal' && getRowPortalMatches(f).length === 0) return false;
       if (filtro === 'multi' && !f.esMultiWr) return false;
       if (filtro === 'sin-match' && f.encontrado) return false;
 
       if (!busqueda) return true;
       const q = busqueda.toLowerCase().trim();
+      const portalNames = getRowPortalMatches(f).map((m) => m.nombreCuenta.toLowerCase());
+      const detalleMatch =
+        Array.isArray(f.detalles) &&
+        f.detalles.some(
+          (d) =>
+            d.wr.toLowerCase().includes(q) ||
+            d.cliente.toLowerCase().includes(q) ||
+            d.tracking.toLowerCase().includes(q)
+        );
+
       return (
         f.wr.toLowerCase().includes(q) ||
         f.cliente.toLowerCase().includes(q) ||
         f.tracking.toLowerCase().includes(q) ||
-        f.observaciones.toLowerCase().includes(q)
+        f.observaciones.toLowerCase().includes(q) ||
+        portalNames.some((name) => name.includes(q)) ||
+        detalleMatch
       );
     });
-  }, [filas, filtro, busqueda]);
+  }, [filas, filtro, busqueda, getRowPortalMatches]);
 
   const inputCell: React.CSSProperties = {
     width: '100%',
@@ -442,9 +551,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
           </button>
         </div>
 
-        {/* Sub-barra informativa de Cruce Multi-Estado */}
-        <div style={{ width: '100%', borderTop: '1px solid #f1f5f9', paddingTop: '8px', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        {/* Sub-barra informativa de Cruce Multi-Estado y Cuentas Portal */}
+        <div style={{ width: '100%', borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span
               style={{
                 fontSize: '11px',
@@ -461,10 +570,93 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
             >
               <CheckCircle2 style={{ width: '12px', height: '12px' }} /> Cruce Multi-Estado Profesional
             </span>
-            <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-              Compara contra los 3 estados oficiales de TIB (RECIBIDO + ENVIADO + ENTREGADO) y la base de datos para 0% de errores &quot;sin match&quot;.
-            </span>
+
+            {cargandoFuentes && portalAvailable === null ? (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: '#64748b',
+                  background: '#f1f5f9',
+                  border: '1px solid #e2e8f0',
+                  padding: '2px 8px',
+                  borderRadius: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <Users style={{ width: '12px', height: '12px' }} /> Cargando cuentas Portal…
+              </span>
+            ) : portalAvailable && portalIndex.totalCuentas > 0 ? (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color: '#c2410c',
+                  background: '#fff7ed',
+                  border: '1px solid #fed7aa',
+                  padding: '2px 8px',
+                  borderRadius: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+                title={`${portalIndex.totalReglasExactas} alias exactos y ${portalIndex.totalReglasGrupo} siglas de agencia activos en clientes_portal`}
+              >
+                <Users style={{ width: '12px', height: '12px' }} />
+                Portal Clientes: {portalIndex.totalCuentas} cuentas activas · {portalIndex.totalReglasExactas + portalIndex.totalReglasGrupo} reglas
+              </span>
+            ) : (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: '#92400e',
+                  background: '#fef3c7',
+                  border: '1px solid #fcd34d',
+                  padding: '2px 8px',
+                  borderRadius: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+                title={portalWarning || 'Solo lectura de clientes_portal no disponible'}
+              >
+                <AlertTriangle style={{ width: '12px', height: '12px' }} />
+                Portal Clientes: sin conexión (usando solo nombres TIB)
+              </span>
+            )}
           </div>
+
+          {/* Toggle de agrupación por Cuenta del Portal */}
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: portalActivo ? '#fff7ed' : '#f8fafc',
+              border: portalActivo ? '1px solid #fdba74' : '1px solid #cbd5e1',
+              cursor: portalIndex.totalCuentas > 0 ? 'pointer' : 'not-allowed',
+              opacity: portalIndex.totalCuentas > 0 ? 1 : 0.6,
+              fontSize: '11.5px',
+              fontWeight: 800,
+              color: portalActivo ? '#9a3412' : '#475569',
+              userSelect: 'none',
+            }}
+            title="Al activarlo, las hojas COBRO DD.MM y COBRO CONSOLIDADO agrupan por el nombre de la Cuenta del Portal conservando el Consignatario oficial de TIB en su columna dedicada."
+          >
+            <input
+              type="checkbox"
+              checked={agruparPorPortal}
+              disabled={portalIndex.totalCuentas === 0}
+              onChange={(e) => setAgruparPorPortal(e.target.checked)}
+              style={{ accentColor: '#ea580c', cursor: portalIndex.totalCuentas > 0 ? 'pointer' : 'not-allowed' }}
+            />
+            <span>Agrupar por Cuenta del Portal</span>
+          </label>
         </div>
       </div>
 
@@ -776,7 +968,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 opacity: descargando ? 0.6 : 1,
                 boxShadow: '0 2px 8px rgba(22, 163, 74, 0.3)',
               }}
-              title="Genera un libro con 3 hojas: 1. Cruce Planilla (todos los paquetes), 2. COBRO DD.MM (por cliente sin combinar) y 3. COBRO CONSOLIDADO (tabla continua de WRs simples con fila TOTAL)"
+              title="Genera un libro con 3 hojas: 1. Cruce Planilla, 2. COBRO DD.MM (NOMBRE Cuenta Portal + CONSIGNATARIO) y 3. COBRO CONSOLIDADO (NOMBRE + CONSIGNATARIO con fila TOTAL)"
             >
               <Download style={{ width: '16px', height: '16px' }} />
               {descargando ? 'Generando Excel (3 Hojas)…' : 'Descargar Planilla Excel (3 Hojas)'}
@@ -799,17 +991,18 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               />
               <input
                 type="text"
-                placeholder="Buscar por WR, cliente, tracking o casillero…"
+                placeholder="Buscar por Cuenta Portal, consignatario TIB, WR, tracking o casillero…"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 style={{ ...inputCell, paddingLeft: '32px' }}
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {(
                 [
                   { key: 'todos', label: `Todos (${filas.length})` },
+                  { key: 'portal', label: `Con Cuenta Portal (${stats.conPortal})` },
                   { key: 'multi', label: `Agrupados Multi-WR (${stats.multiCount})` },
                   { key: 'sin-match', label: `Sin Match (${Math.max(0, stats.totalFilas - stats.conMatch)})` },
                 ] as Array<{ key: FiltroEstado; label: string }>
@@ -841,7 +1034,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               <thead>
                 <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1.5px solid #e2e8f0' }}>
                   <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', width: '40px' }}>#</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>NOMBRE (CLIENTE)</th>
+                  <th style={{ padding: '10px 12px', color: '#c2410c', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '185px' }}>CUENTA PORTAL</th>
+                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CONSIGNATARIO TIB</th>
                   <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '150px' }}>PESO (kg)</th>
                   <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CODIGO WAREHOUSE (WR)</th>
                   <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>TRACKING USA</th>
@@ -854,13 +1048,16 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               <tbody>
                 {filasFiltradas.length === 0 ? (
                   <tr>
-                    <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
+                    <td colSpan={10} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
                       No hay registros que coincidan con el filtro aplicado.
                     </td>
                   </tr>
                 ) : (
                   filasFiltradas.map((f, idx) => {
-                    const tarifaInfo = getTarifaCliente ? getTarifaCliente(f.cliente) : null;
+                    const rowPortalMatch = portalIndex.totalCuentas > 0 ? portalIndex.resolve(f.cliente) : null;
+                    const effectiveClientName =
+                      portalActivo && rowPortalMatch ? rowPortalMatch.nombreCuenta : f.cliente;
+                    const tarifaInfo = getTarifaCliente ? getTarifaCliente(effectiveClientName) : null;
                     const tieneTarifa = Boolean(tarifaInfo && tarifaInfo.personalizada && tarifaInfo.tarifa > 0);
                     const tarifaVal = tieneTarifa ? tarifaInfo!.tarifa : null;
                     const pesoNum = typeof f.pesoTotal === 'number' && f.pesoTotal > 0
@@ -870,11 +1067,68 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                       ? Math.round(pesoNum * tarifaVal! * 100) / 100
                       : null;
 
+                    const renderPortalBadge = (match: PortalCuentaMatch | null) => {
+                      if (!match) {
+                        return (
+                          <span style={{ color: '#94a3b8', fontSize: '11px' }} title="Sin coincidencia en clientes_portal (se agrupa por Consignatario TIB)">
+                            —
+                          </span>
+                        );
+                      }
+                      const ruleHint =
+                        match.matchType === 'exacto'
+                          ? `Alias exacto: ${match.matchedRule}`
+                          : `Sigla agencia: ${match.matchedRule}`;
+                      const conflictHint = match.conflictoCon?.length
+                        ? ` · ⚠ Conflicto con: ${match.conflictoCon.join(', ')}`
+                        : '';
+                      return (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              background: portalActivo ? '#fff7ed' : '#f1f5f9',
+                              color: portalActivo ? '#c2410c' : '#64748b',
+                              border: portalActivo ? '1px solid #fed7aa' : '1px solid #cbd5e1',
+                              textDecoration: portalActivo ? 'none' : 'line-through',
+                              maxWidth: '100%',
+                            }}
+                            title={`${match.nombreCuenta} (${ruleHint})${conflictHint}${portalActivo ? '' : ' — Agrupación por Portal desactivada'}`}
+                          >
+                            <Users style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+                            <span>{match.nombreCuenta}</span>
+                          </span>
+                          <span style={{ fontSize: '10px', color: match.conflictoCon?.length ? '#b45309' : '#64748b', fontWeight: 600 }}>
+                            {match.matchType === 'exacto' ? 'Exacto' : `Grupo: ${match.matchedRule}`}
+                            {match.conflictoCon?.length ? ' · ⚠ Compartida' : ''}
+                          </span>
+                        </div>
+                      );
+                    };
+
                     // Si es una fila con múltiples WRs agrupados, renderizar el recuadro visual completo según su estado frente a WRs simples
                     if (isGroupedWrRow(f)) {
-                      const cls = classifyMultiWrGroup(f, simplesClientKeys);
+                      const cls = classifyMultiWrGroup(f, simplesClientKeys, resolveBillingName, multiWrClassifyOptions);
                       const detallesList = cls.detalles;
                       const cantPaquetes = detallesList.length;
+                      const fullMatchUiStatus =
+                        cls.promotionReason === 'portal-account'
+                          ? '✓ Pasado a Cobro · Cuenta Portal (1 fila combinada)'
+                          : cls.promotionReason === 'multi-group'
+                            ? '✓ Pasado a Cobro · 2+ Grupos mismo cliente (1 fila combinada)'
+                            : '✓ Pasado completo a Cobro (1 fila combinada)';
+                      const fullMatchUiFooter =
+                        cls.promotionReason === 'portal-account'
+                          ? 'Todos los paquetes pertenecen a la misma Cuenta activa del Portal: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.'
+                          : cls.promotionReason === 'multi-group'
+                            ? 'Todos los paquetes pertenecen al mismo cliente con 2 o más grupos homogéneos en el instructivo: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.'
+                            : 'Todos los paquetes pertenecen al mismo cliente con WR simple: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.';
                       const groupUiPalette =
                         cls.status === 'full-match'
                           ? {
@@ -885,10 +1139,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               pillBg: '#bbf7d0',
                               pillText: '#14532d',
                               pillBorder: '#86efac',
-                              statusLabel: '✓ Pasado completo a Cobro (1 fila combinada)',
+                              statusLabel: fullMatchUiStatus,
                               statusColor: '#15803d',
-                              footerNote:
-                                'Todos los paquetes pertenecen al mismo cliente con WR simple: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.',
+                              footerNote: fullMatchUiFooter,
                             }
                           : cls.status === 'partial-match'
                             ? {
@@ -931,7 +1184,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               borderRight: `2px solid ${groupUiPalette.borderColor}`,
                             }}
                           >
-                            <td colSpan={9} style={{ padding: '8px 12px' }}>
+                            <td colSpan={10} style={{ padding: '8px 12px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span
@@ -983,7 +1236,10 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
 
                           {/* Filas Hijas: Desglose individual editable de cada WR */}
                           {detallesList.map((d, dIdx) => {
-                            const dTarifaInfo = getTarifaCliente ? getTarifaCliente(d.cliente) : null;
+                            const dPortalMatch = portalIndex.totalCuentas > 0 ? portalIndex.resolve(d.cliente) : null;
+                            const dEffectiveClient =
+                              portalActivo && dPortalMatch ? dPortalMatch.nombreCuenta : d.cliente;
+                            const dTarifaInfo = getTarifaCliente ? getTarifaCliente(dEffectiveClient) : null;
                             const dTieneTarifa = Boolean(dTarifaInfo && dTarifaInfo.personalizada && dTarifaInfo.tarifa > 0);
                             const dTarifaVal = dTieneTarifa ? dTarifaInfo!.tarifa : null;
                             const dPesoNum = typeof d.peso === 'number' && d.peso > 0 ? d.peso : null;
@@ -1022,6 +1278,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               >
                                 <td style={{ padding: '6px 10px', color: groupUiPalette.titleColor, fontSize: '11px', textAlign: 'center', fontWeight: 700 }}>
                                   {idx + 1}.{dIdx + 1}
+                                </td>
+                                <td style={{ padding: '5px 8px' }}>
+                                  {renderPortalBadge(dPortalMatch)}
                                 </td>
                                 <td style={{ padding: '5px 8px' }}>
                                   <input
@@ -1137,7 +1396,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               borderRight: `2px solid ${groupUiPalette.borderColor}`,
                             }}
                           >
-                            <td colSpan={2} style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 800, fontSize: '11.5px', color: groupUiPalette.titleColor }}>
+                            <td colSpan={3} style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 800, fontSize: '11.5px', color: groupUiPalette.titleColor }}>
                               SUBTOTAL GRUPO ({cantPaquetes} PAQUETES):
                             </td>
                             <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 800, fontSize: '12.5px', color: '#047857' }}>
@@ -1167,7 +1426,12 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                           {idx + 1}
                         </td>
 
-                        {/* Nombre Cliente */}
+                        {/* Cuenta Titular del Portal */}
+                        <td style={{ padding: '6px 8px' }}>
+                          {renderPortalBadge(rowPortalMatch)}
+                        </td>
+
+                        {/* Consignatario TIB */}
                         <td style={{ padding: '6px 8px' }}>
                           <input
                             value={f.cliente}

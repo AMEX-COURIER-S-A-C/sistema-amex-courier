@@ -1,6 +1,8 @@
 import writeXlsxFile, { type SheetData, type Row } from 'write-excel-file/browser';
 import type { FilaResultadoCobro } from '@/app/api/cobros/cruzar-planilla/route';
+import type { PortalCuentaMatch } from './portal-matching';
 import {
+  buildRecurringHomogeneousGroupClientKeySet,
   buildSimpleClientKeySet,
   classifyMultiWrGroup,
   cleanTrackingValue,
@@ -9,6 +11,7 @@ import {
   isGroupedWrRow,
   normalizeClientNameKey,
   normalizeInstructivoWrToken,
+  resolveEffectiveBillingClientKey,
   type MultiWrGroupClassification,
   type WrNormalizationReason,
 } from './wr-matching';
@@ -154,6 +157,10 @@ export type { FilaResultadoCobro };
 export interface OpcionesExportarPlanilla {
   getTarifaCliente?: (clienteNombre: string) => { tarifa: number; personalizada: boolean };
   fechaReferencia?: string;
+  /** Resolvedor de Cuenta Titular del Portal a partir del consignatario oficial TIB */
+  resolveCuentaPortal?: (consignatarioTib: string) => PortalCuentaMatch | null;
+  /** Cuando es true (por defecto si se pasa resolveCuentaPortal), agrupa por Cuenta Portal */
+  agruparPorCuentaPortal?: boolean;
 }
 
 /**
@@ -201,15 +208,34 @@ const ACCOUNTING_USD_FORMAT = '_("$ "* #,##0.00_);_("$ "* (#,##0.00);_("$ "* "-"
 
 /**
  * Construye la 3ra hoja ("COBRO CONSOLIDADO"):
- * - Incluye únicamente los WRs simples (1 WR por fila), preservando el orden del instructivo.
- * - Tabla continua desde la columna A: NOMBRE | PESO | PRECIO $ | wr | tracking.
- * - Combina verticalmente (rowSpan) la celda NOMBRE solo cuando hay filas consecutivas del mismo cliente TIB.
- * - Columna PRECIO $ vacía para llenado manual, con fila TOTAL al final usando fórmula =SUM(...).
+ * - Incluye los WRs simples + filas promovidas de grupos Multi-WR.
+ * - Agrupa todos los paquetes de cada cuenta/cliente en UN SOLO bloque continuo,
+ *   respetando el orden de primera aparición de cada cliente en el instructivo y el orden interno de sus filas.
+ * - Tabla continua desde la columna A: NOMBRE | CONSIGNATARIO TIB | PESO | PRECIO $ | wr | tracking.
+ * - Combina verticalmente (rowSpan) únicamente la celda NOMBRE sobre todo el bloque del cliente.
+ * - CONSIGNATARIO TIB muestra siempre el nombre literal oficial de TIB en cada fila sin combinar.
+ * - Columna PRECIO $ vacía para llenado manual, con fila TOTAL al final usando fórmula =SUM(D2:D...).
  */
 export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[]): SheetData {
-  const ordenadasPorInstructivo = [...filasSimples].sort(
+  const ordenadasBase = [...filasSimples].sort(
     (a, b) => (a.filaOriginal ?? Number.MAX_SAFE_INTEGER) - (b.filaOriginal ?? Number.MAX_SAFE_INTEGER)
   );
+
+  // Agrupar manteniendo el orden de primera aparición en el instructivo para que ninguna cuenta quede partida
+  const bloquesPorCliente = new Map<string, FilaResultadoCobro[]>();
+  for (const fila of ordenadasBase) {
+    const key = normalizeClientNameKey(fila.cliente) || 'SIN NOMBRE';
+    const list = bloquesPorCliente.get(key);
+    if (list) {
+      list.push(fila);
+    } else {
+      bloquesPorCliente.set(key, [fila]);
+    }
+  }
+  const ordenadasPorInstructivo: FilaResultadoCobro[] = [];
+  for (const list of bloquesPorCliente.values()) {
+    ordenadasPorInstructivo.push(...list);
+  }
 
   const thinBlackBorder = {
     borderColor: '#000000',
@@ -233,6 +259,13 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
     ...thinBlackBorder,
   };
 
+  const consigneeCellBase = {
+    backgroundColor: '#F2F6FC',
+    align: 'left' as const,
+    alignVertical: 'center' as const,
+    ...thinBlackBorder,
+  };
+
   const blueCellBase = {
     backgroundColor: '#D9E1F2',
     alignVertical: 'center' as const,
@@ -249,6 +282,7 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
   const sheetData: SheetData = [
     [
       { value: 'NOMBRE', ...headerStyle },
+      { value: 'CONSIGNATARIO', ...headerStyle },
       { value: 'PESO', ...headerStyle },
       { value: 'PRECIO $', ...headerStyle },
       { value: 'wr', ...headerStyle },
@@ -279,6 +313,8 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
         : (parseFloat(String(it.pesoFormateado || '0').replace(',', '.')) || 0);
 
       const cleanTracking = cleanTrackingValue(it.tracking);
+      const consignatarioTib =
+        normalizeClientNameKey(it.consignatarioTib || it.cliente) || clienteActual;
 
       const nombreCell = j === idx
         ? {
@@ -292,6 +328,12 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
 
       sheetData.push([
         nombreCell,
+        {
+          value: consignatarioTib,
+          type: String,
+          wrap: true,
+          ...consigneeCellBase,
+        },
         {
           value: pesoNum,
           type: Number,
@@ -327,6 +369,7 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
   const lastDataExcelRow = ordenadasPorInstructivo.length + 1;
   sheetData.push([
     { ...greenCellBase },
+    { ...consigneeCellBase },
     {
       value: 'TOTAL',
       type: String,
@@ -335,7 +378,7 @@ export function buildCobroConsolidadoSheetData(filasSimples: FilaResultadoCobro[
       ...blueCellBase,
     },
     {
-      value: `SUM(C2:C${lastDataExcelRow})`,
+      value: `SUM(D2:D${lastDataExcelRow})`,
       type: 'Formula',
       fontWeight: 'bold' as const,
       ...precioCellBase,
@@ -404,13 +447,29 @@ export function generarHojasPlanillaCobros(
     (a.cliente || '').localeCompare(b.cliente || '', 'es') || (a.wr || '').localeCompare(b.wr || '')
   );
 
-  // Clasificar grupos contra clientes de WRs simples y reunir filas promovidas a Cobros
-  const simplesClientKeys = buildSimpleClientKeySet(filasSimples);
+  const usarPortal = Boolean(
+    opciones?.resolveCuentaPortal && opciones?.agruparPorCuentaPortal !== false
+  );
+  const resolvePortalMatch = (tibName: string | null | undefined): PortalCuentaMatch | null => {
+    if (!usarPortal || !opciones?.resolveCuentaPortal) return null;
+    return opciones.resolveCuentaPortal(String(tibName || ''));
+  };
+  const resolveBillingName = usarPortal
+    ? (tibName: string) => resolvePortalMatch(tibName)?.nombreCuenta || null
+    : undefined;
+
+  // Clasificar grupos contra cuentas efectivas de WRs simples, Cuentas Portal y grupos homogéneos recurrentes (2+)
+  const simplesClientKeys = buildSimpleClientKeySet(filasSimples, resolveBillingName);
+  const recurringGroupClientKeys = buildRecurringHomogeneousGroupClientKeySet(filasAgrupadas, resolveBillingName);
+  const isPortalMatch = usarPortal ? (tibName: string) => Boolean(resolvePortalMatch(tibName)) : undefined;
   const clasificacionesGrupos = new Map<FilaResultadoCobro, MultiWrGroupClassification>();
   const filasPromovidasACobros: FilaResultadoCobro[] = [];
 
   for (const g of filasAgrupadas) {
-    const cls = classifyMultiWrGroup(g, simplesClientKeys);
+    const cls = classifyMultiWrGroup(g, simplesClientKeys, resolveBillingName, {
+      recurringGroupClientKeys,
+      isPortalMatch,
+    });
     clasificacionesGrupos.set(g, cls);
     if (cls.status === 'full-match' && cls.combinedBillingRow) {
       filasPromovidasACobros.push(cls.combinedBillingRow);
@@ -419,7 +478,19 @@ export function generarHojasPlanillaCobros(
     }
   }
 
-  const filasParaCobros: FilaResultadoCobro[] = [...filasSimples, ...filasPromovidasACobros];
+  // Preparar filas simples para hojas de Cobro resolviendo Cuenta Portal y preservando Consignatario TIB
+  const filasSimplesParaCobros: FilaResultadoCobro[] = filasSimples.map((f) => {
+    const consignatarioTib = normalizeClientNameKey(f.consignatarioTib || f.cliente) || 'SIN NOMBRE';
+    const cuentaEfectiva =
+      resolveEffectiveBillingClientKey(consignatarioTib, resolveBillingName) || consignatarioTib;
+    return {
+      ...f,
+      cliente: cuentaEfectiva,
+      consignatarioTib,
+    };
+  });
+
+  const filasParaCobros: FilaResultadoCobro[] = [...filasSimplesParaCobros, ...filasPromovidasACobros];
 
   // =========================================================================
   // HOJA 1: "Cruce Planilla" (Referencia completa con agrupados al final)
@@ -496,9 +567,10 @@ export function generarHojasPlanillaCobros(
     }
 
     const normNote = formatWrNormalizationNote(normItems);
-    const obsValue = normNote
-      ? (it.observaciones ? `${it.observaciones} · ${normNote}` : normNote)
-      : (it.observaciones || '');
+    const portalMatch = resolvePortalMatch(nombreCliente);
+    const portalNote = portalMatch ? `Cuenta Portal: ${portalMatch.nombreCuenta}` : '';
+    const obsParts = [it.observaciones || '', portalNote, normNote].filter(Boolean);
+    const obsValue = obsParts.join(' · ');
 
     const simpleNormStyle = isNormalized
       ? {
@@ -559,6 +631,19 @@ export function generarHojasPlanillaCobros(
       const cantPaquetes = detallesList.length;
       const filaOriginalStr = it.filaOriginal ? `FILA INSTRUCTIVO ${it.filaOriginal}` : `GRUPO ${grupoIndex}`;
 
+      const fullMatchBannerSuffix =
+        cls.promotionReason === 'portal-account'
+          ? 'PASADO A COBRO (CUENTA PORTAL)'
+          : cls.promotionReason === 'multi-group'
+            ? 'PASADO A COBRO (2+ GRUPOS MISMO CLIENTE)'
+            : 'PASADO COMPLETO A COBRO';
+      const fullMatchSubtotalSuffix =
+        cls.promotionReason === 'portal-account'
+          ? `✓ MOVIDO A COBRO · PORTAL (${cantPaquetes}/${cantPaquetes})`
+          : cls.promotionReason === 'multi-group'
+            ? `✓ MOVIDO A COBRO · MULTI-GRUPO (${cantPaquetes}/${cantPaquetes})`
+            : `✓ MOVIDO A COBRO (${cantPaquetes}/${cantPaquetes})`;
+
       const groupPalette =
         cls.status === 'full-match'
           ? {
@@ -566,8 +651,8 @@ export function generarHojasPlanillaCobros(
               rowBg: '#F0FDF4',
               borderColor: '#16A34A',
               headerTextColor: '#166534',
-              bannerText: `✅ GRUPO ${grupoIndex} — ${filaOriginalStr} | ${cantPaquetes} PAQUETES ("${it.wr}") — PASADO COMPLETO A COBRO`,
-              subtotalStatus: `✓ MOVIDO A COBRO (${cantPaquetes}/${cantPaquetes})`,
+              bannerText: `✅ GRUPO ${grupoIndex} — ${filaOriginalStr} | ${cantPaquetes} PAQUETES ("${it.wr}") — ${fullMatchBannerSuffix}`,
+              subtotalStatus: fullMatchSubtotalSuffix,
               subtotalTextColor: '#15803d',
             }
           : cls.status === 'partial-match'
@@ -672,12 +757,12 @@ export function generarHojasPlanillaCobros(
                   ? (it.observaciones ? `${it.observaciones} · ✓ PASADO A COBRO` : '✓ PASADO A COBRO')
                   : (it.observaciones ? `${it.observaciones} · ⚠ PENDIENTE (SIN WR SIMPLE)` : '⚠ PENDIENTE (SIN WR SIMPLE)'))
               : (it.observaciones || '');
+        const childPortalMatch = resolvePortalMatch(nombreCliente);
+        const childPortalNote = childPortalMatch ? `Cuenta Portal: ${childPortalMatch.nombreCuenta}` : '';
         const childNormText = childNormItem
           ? `WR original: ${childNormItem.original} → ${childNormItem.normalizado}`
           : '';
-        const obsNote = childNormText
-          ? (baseObsNote ? `${baseObsNote} · ${childNormText}` : childNormText)
-          : baseObsNote;
+        const obsNote = [baseObsNote, childPortalNote, childNormText].filter(Boolean).join(' · ');
 
         const baseStyle = {
           backgroundColor: rowBg,
@@ -833,18 +918,19 @@ export function generarHojasPlanillaCobros(
   );
 
   const dataCobros: SheetData = [
-    // Fila 1: Columna A libre, Título general centrado sobre las 5 columnas B..F (sin KMMQ)
+    // Fila 1: Columna A libre, Título general centrado sobre las 6 columnas B..G (sin KMMQ)
     [
       null, // Columna A libre
       {
         value: tituloCobros,
-        columnSpan: 5,
+        columnSpan: 6,
         fontWeight: 'bold' as const,
         fontSize: 13,
         align: 'center' as const,
         alignVertical: 'center' as const,
         height: 26,
       },
+      null,
       null,
       null,
       null,
@@ -857,7 +943,7 @@ export function generarHojasPlanillaCobros(
     const n = items.length;
     if (n === 0) continue;
 
-    // Fila cabecera del cliente (Col A libre | B: NOMBRE | C: PESO | D: PRECIO $ | E: wr | F: TRACKING)
+    // Fila cabecera del cliente (Col A libre | B: NOMBRE | C: CONSIGNATARIO TIB | D: PESO | E: PRECIO $ | F: wr | G: TRACKING)
     dataCobros.push([
       null, // Columna A libre
       {
@@ -870,6 +956,16 @@ export function generarHojasPlanillaCobros(
         borderColor: '#000000',
         borderStyle: 'thin' as const,
         height: 20,
+      },
+      {
+        value: 'CONSIGNATARIO',
+        fontWeight: 'bold' as const,
+        backgroundColor: '#4472C4',
+        textColor: '#ffffff',
+        align: 'center' as const,
+        alignVertical: 'center' as const,
+        borderColor: '#000000',
+        borderStyle: 'thin' as const,
       },
       {
         value: 'PESO ',
@@ -934,6 +1030,9 @@ export function generarHojasPlanillaCobros(
         sumaPrecioTotal += precioFila;
       }
 
+      const consignatarioTibDisplay =
+        normalizeClientNameKey(it.consignatarioTib || it.cliente) || clienteNombre;
+
       dataCobros.push([
         null, // Columna A libre
         i === 0
@@ -949,6 +1048,15 @@ export function generarHojasPlanillaCobros(
               borderColor: '#000000',
               borderStyle: 'thin' as const,
             },
+        {
+          value: consignatarioTibDisplay,
+          type: String,
+          wrap: true,
+          align: 'center' as const,
+          alignVertical: 'center' as const,
+          borderColor: '#000000',
+          borderStyle: 'thin' as const,
+        },
         {
           value: pesoNum,
           type: Number,
@@ -1009,6 +1117,10 @@ export function generarHojasPlanillaCobros(
         borderColor: '#000000',
         borderStyle: 'thin' as const,
       },
+      {
+        borderColor: '#000000',
+        borderStyle: 'thin' as const,
+      },
       tieneTarifa && sumaPrecioTotal > 0
         ? {
             value: Math.round(sumaPrecioTotal * 100) / 100,
@@ -1024,8 +1136,8 @@ export function generarHojasPlanillaCobros(
             borderColor: '#000000',
             borderStyle: 'thin' as const,
           },
-      null, // Col E (wr)
-      null, // Col F (TRACKING)
+      null, // Col F (wr)
+      null, // Col G (TRACKING)
     ]);
 
     // Fila en blanco de separación entre clientes
@@ -1058,22 +1170,24 @@ export function generarHojasPlanillaCobros(
       data: dataCobros,
       columns: [
         { width: 14 }, // A: Libre / Vacía
-        { width: 44 }, // B: NOMBRE
-        { width: 14 }, // C: PESO
-        { width: 16 }, // D: PRECIO $
-        { width: 26 }, // E: wr
-        { width: 34 }, // F: TRACKING
+        { width: 34 }, // B: NOMBRE (Cuenta Portal o Cliente TIB)
+        { width: 38 }, // C: CONSIGNATARIO TIB
+        { width: 14 }, // D: PESO
+        { width: 16 }, // E: PRECIO $
+        { width: 26 }, // F: wr
+        { width: 34 }, // G: TRACKING
       ],
     },
     {
       sheet: 'COBRO CONSOLIDADO',
       data: dataCobroConsolidado,
       columns: [
-        { width: 34 }, // A: NOMBRE
-        { width: 12 }, // B: PESO
-        { width: 15 }, // C: PRECIO $
-        { width: 24 }, // D: wr
-        { width: 38 }, // E: tracking
+        { width: 32 }, // A: NOMBRE (Cuenta Portal o Cliente TIB)
+        { width: 36 }, // B: CONSIGNATARIO TIB
+        { width: 12 }, // C: PESO
+        { width: 15 }, // D: PRECIO $
+        { width: 24 }, // E: wr
+        { width: 38 }, // F: tracking
       ],
     },
   ];

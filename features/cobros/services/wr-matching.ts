@@ -10,21 +10,37 @@ export interface GrupoDetalleItem {
 }
 
 export interface GrupoDetalleClasificado extends GrupoDetalleItem {
+  /** Nombre literal oficial proveniente de TIB (normalizado) */
+  consignatarioTib: string;
+  /** Clave de cliente efectiva para cobro (Cuenta Portal si aplica, o consignatario TIB) */
   clientKey: string;
   matchesSimple: boolean;
 }
 
+export type BillingClientNameResolver = (consignatarioTib: string) => string | null | undefined;
+
 export type MultiWrGroupStatus = 'full-match' | 'partial-match' | 'pending';
+
+export type MultiWrPromotionReason = 'simple-match' | 'portal-account' | 'multi-group';
 
 export interface MultiWrGroupClassification {
   status: MultiWrGroupStatus;
+  /** Motivo por el cual un grupo homogéneo fue promovido a full-match */
+  promotionReason?: MultiWrPromotionReason;
   matchedCount: number;
   pendingCount: number;
   detalles: GrupoDetalleClasificado[];
-  /** Fila única combinada cuando todo el grupo pertenece al mismo cliente con WR simple. */
+  /** Fila única combinada cuando todo el grupo pertenece a la misma cuenta elegible. */
   combinedBillingRow: FilaResultadoCobro | null;
   /** Filas individuales extraídas cuando el grupo es mixto y solo parte coincide con WR simple. */
   extractedBillingRows: FilaResultadoCobro[];
+}
+
+export interface ClassifyMultiWrGroupOptions {
+  /** Clientes/cuentas que aparecen en 2 o más grupos Multi-WR homogéneos del mismo instructivo */
+  recurringGroupClientKeys?: Set<string>;
+  /** Devuelve true si el consignatario TIB pertenece a una Cuenta activa del Portal */
+  isPortalMatch?: (consignatarioTib: string) => boolean;
 }
 
 export type WrNormalizationReason = 'sin-prefijo' | 'ceros-completados';
@@ -184,10 +200,33 @@ function isValidClientKey(clientKey: string): boolean {
   );
 }
 
-export function buildSimpleClientKeySet(filasSimples: FilaResultadoCobro[]): Set<string> {
+/**
+ * Resuelve la clave de cuenta efectiva para cobro: si existe un resolver de Cuenta Portal
+ * y encuentra coincidencia válida, devuelve la Cuenta del Portal; si no, el nombre TIB normalizado.
+ */
+export function resolveEffectiveBillingClientKey(
+  consignatarioTib: string | null | undefined,
+  resolveBillingName?: BillingClientNameResolver
+): string {
+  const tibKey = normalizeClientNameKey(consignatarioTib);
+  if (!isValidClientKey(tibKey)) return tibKey;
+
+  if (resolveBillingName) {
+    const resolved = normalizeClientNameKey(resolveBillingName(tibKey));
+    if (isValidClientKey(resolved)) {
+      return resolved;
+    }
+  }
+  return tibKey;
+}
+
+export function buildSimpleClientKeySet(
+  filasSimples: FilaResultadoCobro[],
+  resolveBillingName?: BillingClientNameResolver
+): Set<string> {
   const keys = new Set<string>();
   for (const f of filasSimples) {
-    const key = normalizeClientNameKey(f.cliente);
+    const key = resolveEffectiveBillingClientKey(f.consignatarioTib || f.cliente, resolveBillingName);
     if (isValidClientKey(key)) {
       keys.add(key);
     }
@@ -196,23 +235,66 @@ export function buildSimpleClientKeySet(filasSimples: FilaResultadoCobro[]): Set
 }
 
 /**
- * Clasifica un grupo multi-WR frente al conjunto de clientes con WRs simples:
- * - full-match: todos los WRs del grupo pertenecen al mismo cliente TIB y ese cliente aparece en WRs simples -> pasa como 1 fila combinada.
- * - partial-match: grupo mixto donde al menos 1 WR coincide con un cliente simple -> se extraen los coincidentes en filas individuales y se marca el resto como pendiente.
- * - pending: ningún WR coincide con un cliente simple (aunque el grupo sea homogéneo) -> se mantiene solo en Cruce Planilla.
+ * Detecta las cuentas/clientes que aparecen en 2 o más grupos Multi-WR 100% homogéneos
+ * dentro del mismo instructivo (ej. AMEX TERRY VALENZUELA con 3 grupos o AMEX RENZO PERU con 7).
+ */
+export function buildRecurringHomogeneousGroupClientKeySet(
+  filasAgrupadas: FilaResultadoCobro[],
+  resolveBillingName?: BillingClientNameResolver
+): Set<string> {
+  const counts = new Map<string, number>();
+
+  for (const f of filasAgrupadas) {
+    const rawDetalles = getGroupDetailsList(f);
+    if (rawDetalles.length === 0) continue;
+
+    const effectiveKeys = rawDetalles.map((d) => {
+      const tib = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
+      return resolveEffectiveBillingClientKey(tib, resolveBillingName);
+    });
+
+    if (!effectiveKeys.every(isValidClientKey)) continue;
+    const uniqueKeys = new Set(effectiveKeys);
+    if (uniqueKeys.size !== 1) continue;
+
+    const singleKey = Array.from(uniqueKeys)[0];
+    counts.set(singleKey, (counts.get(singleKey) || 0) + 1);
+  }
+
+  const recurring = new Set<string>();
+  for (const [key, count] of counts.entries()) {
+    if (count >= 2) {
+      recurring.add(key);
+    }
+  }
+  return recurring;
+}
+
+/**
+ * Clasifica un grupo multi-WR frente al conjunto de clientes con WRs simples y reglas automáticas:
+ * - full-match: todos los WRs del grupo pertenecen a la misma cuenta efectiva válida Y se cumple al menos una:
+ *   1. Tiene WR simple arriba (`simple-match`)
+ *   2. Todos sus WRs pertenecen a una Cuenta activa del Portal (`portal-account`)
+ *   3. La misma cuenta aparece en 2 o más grupos Multi-WR homogéneos en el instructivo (`multi-group`)
+ * - partial-match: grupo mixto donde al menos 1 WR coincide con una cuenta con WR simple arriba -> extrae los coincidentes.
+ * - pending: grupo homogéneo único sin WR simple ni Portal, o grupo mixto sin coincidencias en simples.
  */
 export function classifyMultiWrGroup(
   f: FilaResultadoCobro,
-  simplesClientKeys: Set<string>
+  simplesClientKeys: Set<string>,
+  resolveBillingName?: BillingClientNameResolver,
+  options?: ClassifyMultiWrGroupOptions
 ): MultiWrGroupClassification {
   const rawDetalles = getGroupDetailsList(f);
 
   const detalles: GrupoDetalleClasificado[] = rawDetalles.map((d) => {
-    const clientKey = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
+    const consignatarioTib = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
+    const clientKey = resolveEffectiveBillingClientKey(consignatarioTib, resolveBillingName);
     const validKey = isValidClientKey(clientKey);
     const matchesSimple = validKey && simplesClientKeys.has(clientKey);
     return {
       ...d,
+      consignatarioTib,
       clientKey,
       matchesSimple,
     };
@@ -228,14 +310,33 @@ export function classifyMultiWrGroup(
     detalles.every((d) => isValidClientKey(d.clientKey));
 
   const singleClientKey = allHaveSameValidClient ? Array.from(uniqueValidKeys)[0] : '';
-  const isFullMatch = Boolean(allHaveSameValidClient && simplesClientKeys.has(singleClientKey));
+  const hasSimpleMatch = Boolean(allHaveSameValidClient && simplesClientKeys.has(singleClientKey));
+  const isPortalHomogeneous = Boolean(
+    allHaveSameValidClient &&
+      options?.isPortalMatch &&
+      detalles.every((d) => options.isPortalMatch!(d.consignatarioTib))
+  );
+  const isRecurringMultiGroup = Boolean(
+    allHaveSameValidClient && options?.recurringGroupClientKeys?.has(singleClientKey)
+  );
+  const isFullMatch = hasSimpleMatch || isPortalHomogeneous || isRecurringMultiGroup;
 
   if (isFullMatch) {
+    const promotionReason: MultiWrPromotionReason = hasSimpleMatch
+      ? 'simple-match'
+      : isPortalHomogeneous
+        ? 'portal-account'
+        : 'multi-group';
     const pesos = detalles.map((d) => (typeof d.peso === 'number' && Number.isFinite(d.peso) ? d.peso : 0));
     const totalPeso = Math.round(pesos.reduce((acc, p) => acc + p, 0) * 100) / 100;
     const wrCombined = detalles.map((d) => d.wr).filter(Boolean).join(' / ') || f.wr;
     const trackings = detalles.map((d) => cleanTrackingValue(d.tracking)).filter(Boolean);
     const trackingCombined = trackings.join(' / ');
+    const uniqueTibNames = Array.from(
+      new Set(detalles.map((d) => d.consignatarioTib).filter(isValidClientKey))
+    );
+    const consignatarioTibCombined =
+      uniqueTibNames.length > 0 ? uniqueTibNames.join(' / ') : singleClientKey;
 
     const combinedBillingRow: FilaResultadoCobro = {
       ...f,
@@ -244,6 +345,7 @@ export function classifyMultiWrGroup(
       esMultiWr: true,
       delimiter: ' / ',
       cliente: singleClientKey,
+      consignatarioTib: consignatarioTibCombined,
       pesoTotal: totalPeso > 0 ? totalPeso : f.pesoTotal,
       pesoFormateado:
         totalPeso > 0
@@ -258,6 +360,7 @@ export function classifyMultiWrGroup(
 
     return {
       status: 'full-match',
+      promotionReason,
       matchedCount: detalles.length,
       pendingCount: 0,
       detalles,
@@ -278,6 +381,7 @@ export function classifyMultiWrGroup(
           esMultiWr: false,
           delimiter: '',
           cliente: d.clientKey,
+          consignatarioTib: isValidClientKey(d.consignatarioTib) ? d.consignatarioTib : d.clientKey,
           pesoFormateado: pesoNum !== null ? pesoNum.toFixed(2) : '—',
           pesoTotal: pesoNum,
           tracking: cleanTrackingValue(d.tracking),

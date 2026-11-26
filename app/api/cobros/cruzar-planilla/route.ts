@@ -56,8 +56,10 @@ export interface FilaResultadoCobro {
   wrsNormalizados?: NormalizedWrDetail[];
   esMultiWr: boolean;
   delimiter: string;
-  /** Nombre del cliente oficial (del TIB o consignatario del instructivo) */
+  /** Nombre del cliente oficial (del TIB o consignatario del instructivo, o Cuenta Portal al exportar) */
   cliente: string;
+  /** Consignatario literal oficial proveniente de TIB (conservado al agrupar bajo Cuenta Portal) */
+  consignatarioTib?: string;
   /** Peso en texto formateado para la celda de Excel (ej: "3.98 - 2.22" o "2.50") */
   pesoFormateado: string;
   /** Suma numérica total de los pesos (para totales y estadísticas) */
