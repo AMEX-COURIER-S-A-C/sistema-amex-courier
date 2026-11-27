@@ -5,7 +5,13 @@ import writeXlsxFile from 'write-excel-file/browser';
 import { sheetsService, resolveSheetTemplateMode } from '../services/sheets.service';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { SheetRow, SheetStats, SheetTemplateMode, SPREADSHEET_COLUMNS } from '../types';
-import { extractLast6Digits, getSheetLongCode } from '../utils/codeFormatters';
+import {
+  extractLast6Digits,
+  getCodeLookupKeys,
+  getSheetLongCode,
+  sanitizeScanInput,
+  splitManifestCodes
+} from '../utils/codeFormatters';
 
 export function formatEstadoAmexLabel(estadoAmex?: string, ubicacionActual?: string): string {
   if (estadoAmex === 'entregado' || ubicacionActual === 'Entregado') return 'ENTREGADO';
@@ -193,14 +199,8 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     const set = new Set<string>();
     items.forEach(it => {
       if (it.tracking) {
-        const clean = it.tracking.toUpperCase().replace(/\s+/g, '');
-        if (clean) {
-          set.add(clean);
-          const digits = clean.replace(/^[A-Za-z]+0*/, '');
-          if (digits) {
-            set.add(digits);
-            set.add(`WR${digits}`);
-          }
+        for (const key of getCodeLookupKeys(it.tracking)) {
+          set.add(key);
         }
       }
     });
@@ -212,26 +212,20 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     const map = new Map<string, Paquete>();
     for (const p of paquetes) {
       if (!p.numeroReciboBodega) continue;
-      const wrUpper = p.numeroReciboBodega.toUpperCase().replace(/\s+/g, '');
-      if (!wrUpper) continue;
-      map.set(wrUpper, p);
-      map.set(`WR${wrUpper}`, p);
-      const digits = wrUpper.replace(/^[A-Za-z]+0*/, '');
-      if (digits) {
-        if (!map.has(digits)) map.set(digits, p);
-        if (!map.has(`WR${digits}`)) map.set(`WR${digits}`, p);
+      for (const key of getCodeLookupKeys(p.numeroReciboBodega)) {
+        if (!map.has(key)) map.set(key, p);
       }
     }
     return map;
   }, [paquetes]);
 
-  // Índice O(1) del manifiesto de la hoja actual (con nombre heredado de grupo en Columna A)
+  // Índice O(1) del manifiesto de la hoja actual (con nombre heredado de grupo en Columna A y soporte multi-WR)
   const manifestByCodeMap = useMemo(() => {
     const map = new Map<string, ItemCotejo>();
     items.forEach((m, idx) => {
-      const mWr = (m.codigoWr || '').toUpperCase().replace(/\s+/g, '');
-      const mTib = (m.casillero || '').toUpperCase().replace(/\s+/g, '');
-      if (!mWr && !mTib) return;
+      const wrTokens = splitManifestCodes(m.codigoWr);
+      const mTib = sanitizeScanInput(m.casillero);
+      if (wrTokens.length === 0 && !mTib) return;
 
       const inheritedName =
         inheritedConsignees.get(m.id || `idx-${idx}`) ||
@@ -242,14 +236,15 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
           ? { ...m, consignatario: inheritedName }
           : m;
 
-      if (mWr) {
-        if (!map.has(mWr)) map.set(mWr, resolvedItem);
-        if (!map.has(`WR${mWr}`)) map.set(`WR${mWr}`, resolvedItem);
-        const mDigits = mWr.replace(/^[A-Za-z]+0*/, '');
-        if (mDigits && !map.has(mDigits)) map.set(mDigits, resolvedItem);
+      for (const token of wrTokens) {
+        for (const key of getCodeLookupKeys(token)) {
+          if (!map.has(key)) map.set(key, resolvedItem);
+        }
       }
-      if (mTib && !map.has(mTib)) {
-        map.set(mTib, resolvedItem);
+      if (mTib) {
+        for (const key of getCodeLookupKeys(mTib)) {
+          if (!map.has(key)) map.set(key, resolvedItem);
+        }
       }
     });
     return map;
@@ -258,12 +253,12 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   // Comprobar coincidencia con manifiesto en O(1) (incluyendo herencia de nombre de grupo en Columna A)
   const checkCodeInManifest = useCallback(
     (scannedText: string): ItemCotejo | undefined => {
-      const cleanCode = scannedText.trim().toUpperCase().replace(/\s+/g, '');
-      if (!cleanCode) return undefined;
-      const direct = manifestByCodeMap.get(cleanCode) || manifestByCodeMap.get(`WR${cleanCode}`);
-      if (direct) return direct;
-      const cleanDigits = cleanCode.replace(/^[A-Za-z]+0*/, '');
-      return cleanDigits ? manifestByCodeMap.get(cleanDigits) : undefined;
+      const lookupKeys = getCodeLookupKeys(scannedText);
+      for (const key of lookupKeys) {
+        const found = manifestByCodeMap.get(key);
+        if (found) return found;
+      }
+      return undefined;
     },
     [manifestByCodeMap]
   );
@@ -279,15 +274,17 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
 
     if (activeTemplateMode === 'WR_LOOKUP') {
       items.forEach((it, idx) => {
-        const rawWr = (it.codigoWr || '').trim();
-        const cleanWr = rawWr.toUpperCase().replace(/\s+/g, '');
-        const cleanDigits = cleanWr.replace(/^[A-Za-z]+0*/, '');
-
-        const dbPkg = cleanWr
-          ? paquetesByWrMap.get(cleanWr) ||
-            paquetesByWrMap.get(`WR${cleanWr}`) ||
-            (cleanDigits ? paquetesByWrMap.get(cleanDigits) : undefined)
-          : undefined;
+        const cleanWr = sanitizeScanInput(it.codigoWr);
+        let dbPkg: Paquete | undefined;
+        if (cleanWr) {
+          for (const key of getCodeLookupKeys(cleanWr)) {
+            const found = paquetesByWrMap.get(key);
+            if (found) {
+              dbPkg = found;
+              break;
+            }
+          }
+        }
 
         const baseId = it.id || `item-${idx}`;
         const uniqueRowId = seenRowIds.has(baseId) ? `${baseId}-${idx}` : baseId;
@@ -365,15 +362,14 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       const consignee = (it.consignatario || '').trim();
       const effectiveGroupConsignee = inheritedConsignees.get(it.id || `idx-${idx}`) || consignee;
 
-      const wrUpper = (it.codigoWr || '').toUpperCase().replace(/\s+/g, '');
-      const tibUpper = (it.casillero || '').toUpperCase().replace(/\s+/g, '');
-      const wrDigits = wrUpper.replace(/^[A-Za-z]+0*/, '');
+      const wrTokens = splitManifestCodes(it.codigoWr);
+      const tibUpper = sanitizeScanInput(it.casillero);
+      const rowKeys = [
+        ...wrTokens.flatMap(t => getCodeLookupKeys(t)),
+        ...(tibUpper ? getCodeLookupKeys(tibUpper) : [])
+      ];
 
-      const isManifestFound =
-        (wrUpper && allScannedCodes.has(wrUpper)) ||
-        (wrUpper && allScannedCodes.has(`WR${wrUpper}`)) ||
-        (tibUpper && allScannedCodes.has(tibUpper)) ||
-        (wrDigits && allScannedCodes.has(wrDigits));
+      const isManifestFound = rowKeys.some(k => allScannedCodes.has(k));
 
       let displayEstado: 'ENCONTRADO' | 'NO ENCONTRADO' | 'PENDIENTE' | '' = '';
       const scannedCode = (it.tracking || '').trim();
@@ -463,15 +459,11 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     const total = items.filter(i => !!i.codigoWr).length;
     const manifestEncontrados = items.filter(i => {
       if (!i.codigoWr) return false;
-      const wr = i.codigoWr.toUpperCase().replace(/\s+/g, '');
-      const digits = wr.replace(/^[A-Za-z]+0*/, '');
-      const tib = (i.casillero || '').toUpperCase().replace(/\s+/g, '');
-      return (
-        allScannedCodes.has(wr) ||
-        allScannedCodes.has(`WR${wr}`) ||
-        allScannedCodes.has(tib) ||
-        (digits && allScannedCodes.has(digits))
-      );
+      const keys = [
+        ...splitManifestCodes(i.codigoWr).flatMap(t => getCodeLookupKeys(t)),
+        ...(i.casillero ? getCodeLookupKeys(i.casillero) : [])
+      ];
+      return keys.some(k => allScannedCodes.has(k));
     }).length;
 
     const noEncontrados = items.filter(i => i.tracking && i.estado === 'NO_LISTADO').length;

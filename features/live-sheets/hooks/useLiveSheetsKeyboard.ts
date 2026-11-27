@@ -13,7 +13,13 @@ import {
   MAX_SPREADSHEET_ROWS
 } from '../types';
 import { parseClipboardSpreadsheet } from '../utils/clipboardParser';
-import { extractLast6Digits } from '../utils/codeFormatters';
+import {
+  extractLast6Digits,
+  extractNormalizedDigits,
+  getCodeLookupKeys,
+  sanitizeScanInput,
+  splitManifestCodes
+} from '../utils/codeFormatters';
 import { sheetsService } from '../services/sheets.service';
 import { formatEstadoAmexLabel } from './useLiveSheetsData';
 
@@ -203,25 +209,24 @@ export function useLiveSheetsKeyboard({
   // Resolver coincidencia de código exclusivamente contra las columnas B/C y el nombre de la Columna A (con herencia de grupo) de la hoja actual
   const resolveScannedCodeMatch = useCallback(
     (scannedText: string, targetItemIndex?: number) => {
-      const cleanCode = scannedText.trim().toUpperCase().replace(/\s+/g, '');
-      const cleanDigits = cleanCode.replace(/^[A-Za-z]+0*/, '');
+      const cleanCode = sanitizeScanInput(scannedText);
+      const cleanDigits = extractNormalizedDigits(cleanCode);
+      const scanKeySet = new Set(getCodeLookupKeys(cleanCode));
 
-      // 1. Manifiesto de la hoja actual (incluye nombre heredado de grupo en Columna A)
+      // 1. Manifiesto de la hoja actual (incluye nombre heredado de grupo en Columna A y soporte multi-WR)
       const matchedManifest = checkCodeInManifest(cleanCode);
 
-      // 2. Fila actual objetivo si coincide con su propio WR o TIB en la hoja
+      // 2. Fila actual objetivo si coincide con su propio WR o TIB en la hoja (lee liveItemsRef para ráfagas)
       let rowItemMatch = false;
       let rowItemConsignee = '';
-      if (typeof targetItemIndex === 'number' && targetItemIndex >= 0 && targetItemIndex < items.length) {
-        const it = items[targetItemIndex];
-        const itWr = (it.codigoWr || '').toUpperCase().replace(/\s+/g, '');
-        const itTib = (it.casillero || '').toUpperCase().replace(/\s+/g, '');
-        const itDigits = itWr.replace(/^[A-Za-z]+0*/, '');
-        if (
-          (itWr && (itWr === cleanCode || `WR${itWr}` === cleanCode)) ||
-          (itTib && (itTib === cleanCode || cleanDigits === itTib)) ||
-          (itDigits && cleanDigits && itDigits === cleanDigits)
-        ) {
+      const currentList = liveItemsRef.current;
+      if (typeof targetItemIndex === 'number' && targetItemIndex >= 0 && targetItemIndex < currentList.length) {
+        const it = currentList[targetItemIndex];
+        const rowKeys = [
+          ...splitManifestCodes(it.codigoWr).flatMap(t => getCodeLookupKeys(t)),
+          ...(it.casillero ? getCodeLookupKeys(it.casillero) : [])
+        ];
+        if (rowKeys.some(k => scanKeySet.has(k))) {
           rowItemMatch = true;
           if (it.consignatario && it.consignatario.trim() && it.consignatario.trim() !== '[NOMBRE]') {
             rowItemConsignee = it.consignatario.trim();
@@ -255,7 +260,7 @@ export function useLiveSheetsKeyboard({
         resolvedName: hasValidName ? clientName : isMatch ? 'CLIENTE AMEX' : 'NO ASIGNADO'
       };
     },
-    [checkCodeInManifest, items]
+    [checkCodeInManifest]
   );
 
   // Reproducir sonido + voz para escaneo en Columna D (encontrado / no encontrado)
@@ -280,23 +285,18 @@ export function useLiveSheetsKeyboard({
       }
       setBarcodeInput('');
 
-      const cleanRaw = scannedText.trim().toUpperCase().replace(/\s+/g, '');
-      const cleanDigits = cleanRaw.replace(/^[A-Za-z]+0*/, '');
+      const cleanRaw = sanitizeScanInput(scannedText);
+      const cleanDigits = extractNormalizedDigits(cleanRaw);
       const nowIso = new Date().toISOString();
       const currentItems = liveItemsRef.current;
       const currentRowCursor = liveActiveRowRef.current;
 
       // MODO 3: ESCÁNER WR CONSULTA BD (escribe en Columna A y rellena B..F con datos de paquetes)
       if (templateMode === 'WR_LOOKUP') {
+        const scanKeySet = new Set(getCodeLookupKeys(cleanRaw));
         const dbPkg = paquetes.find(p => {
           if (!p.numeroReciboBodega) return false;
-          const pWr = p.numeroReciboBodega.toUpperCase().replace(/\s+/g, '');
-          const pDigits = pWr.replace(/^[A-Za-z]+0*/, '');
-          return (
-            pWr === cleanRaw ||
-            `WR${pWr}` === cleanRaw ||
-            (cleanDigits && pDigits === cleanDigits)
-          );
+          return getCodeLookupKeys(p.numeroReciboBodega).some(k => scanKeySet.has(k));
         });
 
         const isFound = !!dbPkg;

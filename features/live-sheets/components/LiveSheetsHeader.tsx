@@ -212,6 +212,8 @@ export function LiveSheetsHeader({
               type="text"
               className="gsheet-gun-input"
               value={barcodeInput}
+              onFocus={() => soundEffects.primeAudio()}
+              onKeyDown={() => soundEffects.primeAudio()}
               onChange={e => setBarcodeInput(e.target.value)}
               placeholder={
                 isWrLookupMode
@@ -301,7 +303,13 @@ export function LiveSheetsHeader({
             <button
               type="button"
               className={`gsheet-btn-tool ${isVoiceEnabled ? 'active' : ''}`}
-              onClick={() => setIsVoiceEnabled(!isVoiceEnabled)}
+              onClick={() => {
+                const next = !isVoiceEnabled;
+                setIsVoiceEnabled(next);
+                if (next) {
+                  soundEffects.primeAudio();
+                }
+              }}
               title={
                 isVoiceEnabled
                   ? 'Voz activada: anuncia el nombre del cliente o no encontrado'

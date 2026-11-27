@@ -27,6 +27,7 @@ import UniverPresetSheetsConditionalFormattingEsES from '@univerjs/preset-sheets
 import '@univerjs/preset-sheets-conditional-formatting/lib/index.css';
 
 import { supabase } from '@/lib/supabase/client';
+import { soundEffects } from '@/lib/audio/soundEffects';
 import { ItemCotejo, Paquete, TipoEstadoItemCotejo } from '@/types';
 import {
   ActiveCell,
@@ -35,7 +36,14 @@ import {
   SheetTemplateMode,
   SPREADSHEET_COLUMNS
 } from '../types';
-import { extractLast6Digits } from '../utils/codeFormatters';
+import {
+  extractCellDisplayText,
+  extractLast6Digits,
+  extractNormalizedDigits,
+  getCodeLookupKeys,
+  sanitizeScanInput,
+  splitManifestCodes
+} from '../utils/codeFormatters';
 import { formatEstadoAmexLabel } from '../hooks/useLiveSheetsData';
 
 export interface UniverAmexSheetProps {
@@ -258,13 +266,37 @@ export default function UniverAmexSheet({
 }: UniverAmexSheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const univerAPIRef = useRef<any>(null);
-  const isProgrammaticRef = useRef<boolean>(false);
+  const programmaticValueDepthRef = useRef<number>(0);
+  const programmaticSelectionDepthRef = useRef<number>(0);
+  const isBufferedCommitActiveRef = useRef<boolean>(false);
+  const bufferedCommitCoordRef = useRef<{ row: number; col: number } | null>(null);
+  const lastAutoCommitAtRef = useRef<number>(0);
   const isLocalExtraEditRef = useRef<boolean>(false);
   const previousRowCountRef = useRef<number>(0);
   const rowSignaturesRef = useRef<string[]>([]);
   const dbSyncQueueRef = useRef<Promise<void>>(Promise.resolve());
   const inFlightDbOpsRef = useRef<number>(0);
+  const pendingExternalSyncRef = useRef<boolean>(false);
+  const [cloudSyncDoneTick, setCloudSyncDoneTick] = useState(0);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+
+  const withProgrammaticValue = (fn: () => void) => {
+    programmaticValueDepthRef.current += 1;
+    try {
+      fn();
+    } finally {
+      programmaticValueDepthRef.current = Math.max(0, programmaticValueDepthRef.current - 1);
+    }
+  };
+
+  const withProgrammaticSelection = (fn: () => void) => {
+    programmaticSelectionDepthRef.current += 1;
+    try {
+      fn();
+    } finally {
+      programmaticSelectionDepthRef.current = Math.max(0, programmaticSelectionDepthRef.current - 1);
+    }
+  };
 
   // Interceptor de Ráfaga para Pistola Lectora USB/Bluetooth HID (0ms de pérdida de caracteres y soporte 5+ WRs/seg)
   const cursorCoordRef = useRef<{ row: number; col: number }>({
@@ -288,14 +320,8 @@ export default function UniverAmexSheet({
     const map = new Map<string, Paquete>();
     for (const p of paquetes) {
       if (!p.numeroReciboBodega) continue;
-      const wrUpper = p.numeroReciboBodega.toUpperCase().replace(/\s+/g, '');
-      if (!wrUpper) continue;
-      map.set(wrUpper, p);
-      map.set(`WR${wrUpper}`, p);
-      const digits = wrUpper.replace(/^[A-Za-z]+0*/, '');
-      if (digits) {
-        if (!map.has(digits)) map.set(digits, p);
-        if (!map.has(`WR${digits}`)) map.set(`WR${digits}`, p);
+      for (const key of getCodeLookupKeys(p.numeroReciboBodega)) {
+        if (!map.has(key)) map.set(key, p);
       }
     }
     return map;
@@ -429,88 +455,90 @@ export default function UniverAmexSheet({
     });
 
     univerAPIRef.current = univerAPI;
+    // Preparar voces TTS desde el montaje de la hoja (sin emitir sonido hasta el primer gesto)
+    soundEffects.primeAudio({ skipWarmupUtterance: true });
 
-    isProgrammaticRef.current = true;
-    univerAPI.createWorkbook({
-      id: `workbook-${activeHojaId}`,
-      name: docTitle || 'AMEX WR',
-      appVersion: '0.21.0',
-      locale: LocaleType.ES_ES,
-      styles: {},
-      sheetOrder: ['sheet-main'],
-      sheets: {
-        'sheet-main': {
-          id: 'sheet-main',
-          name: docTitle || 'Hoja 1',
-          rowCount: Math.max(1000, sheetRowsRef.current.length + 200),
-          columnCount: 26,
-          defaultColumnWidth: 120,
-          defaultRowHeight: 25,
-          ...(isBlankMode
-            ? {}
-            : {
-                freeze: {
-                  xSplit: 0,
-                  ySplit: 1,
-                  startRow: 1,
-                  startColumn: 0
-                },
-                rowData: {
-                  0: { h: 30 }
-                },
-                columnData: isWrLookupMode
-                  ? {
-                      0: { w: 185 }, // A: CODIGO WR
-                      1: { w: 245 }, // B: NOMBRE CLIENTE
-                      2: { w: 185 }, // C: TRACKING
-                      3: { w: 115 }, // D: PESO (KG)
-                      4: { w: 140 }, // E: UBICACIÓN
-                      5: { w: 165 }  // F: ESTADO AMEX
-                    }
-                  : {
-                      0: { w: 235 }, // A: NOMBRE
-                      1: { w: 175 }, // B: CODIGO WAREHOUSE
-                      2: { w: 120 }, // C: CODIGO TIB
-                      3: { w: 185 }, // D: CODIGO ESCANEADO
-                      4: { w: 145 }, // E: ESTADO
-                      5: { w: 235 }  // F: NOMBRE ESCANEADO
-                    }
-              }),
-          cellData: initialCellData
+    withProgrammaticValue(() => {
+      withProgrammaticSelection(() => {
+        univerAPI.createWorkbook({
+          id: `workbook-${activeHojaId}`,
+          name: docTitle || 'AMEX WR',
+          appVersion: '0.21.0',
+          locale: LocaleType.ES_ES,
+          styles: {},
+          sheetOrder: ['sheet-main'],
+          sheets: {
+            'sheet-main': {
+              id: 'sheet-main',
+              name: docTitle || 'Hoja 1',
+              rowCount: Math.max(1000, sheetRowsRef.current.length + 200),
+              columnCount: 26,
+              defaultColumnWidth: 120,
+              defaultRowHeight: 25,
+              ...(isBlankMode
+                ? {}
+                : {
+                    freeze: {
+                      xSplit: 0,
+                      ySplit: 1,
+                      startRow: 1,
+                      startColumn: 0
+                    },
+                    rowData: {
+                      0: { h: 30 }
+                    },
+                    columnData: isWrLookupMode
+                      ? {
+                          0: { w: 185 }, // A: CODIGO WR
+                          1: { w: 245 }, // B: NOMBRE CLIENTE
+                          2: { w: 185 }, // C: TRACKING
+                          3: { w: 115 }, // D: PESO (KG)
+                          4: { w: 140 }, // E: UBICACIÓN
+                          5: { w: 165 }  // F: ESTADO AMEX
+                        }
+                      : {
+                          0: { w: 235 }, // A: NOMBRE
+                          1: { w: 175 }, // B: CODIGO WAREHOUSE
+                          2: { w: 120 }, // C: CODIGO TIB
+                          3: { w: 185 }, // D: CODIGO ESCANEADO
+                          4: { w: 145 }, // E: ESTADO
+                          5: { w: 235 }  // F: NOMBRE ESCANEADO
+                        }
+                  }),
+              cellData: initialCellData
+            }
+          }
+        });
+
+        // Posicionar cursor inicial en la primera celda de escaneo según la plantilla activa
+        const initialRowZero = isBlankMode ? 0 : 1;
+        const initialColZero = currentMode === 'COTEJO' ? 3 : 0;
+        cursorCoordRef.current = { row: initialRowZero, col: initialColZero };
+        isManualEditorOpenRef.current = false;
+        liveScanBufferRef.current = '';
+        liveBufferStartCoordRef.current = null;
+        setLiveBufferPreview(null);
+
+        try {
+          const initSheet = univerAPI.getActiveWorkbook()?.getActiveSheet();
+          const initRange = initSheet?.getRange(initialRowZero, initialColZero, 1, 1);
+          if (initRange) {
+            if (typeof initSheet?.setActiveSelection === 'function') {
+              initSheet.setActiveSelection(initRange);
+            } else if (typeof initRange.activate === 'function') {
+              initRange.activate();
+            }
+          }
+        } catch {
+          // ignore initial selection
         }
-      }
-    });
-
-    // Posicionar cursor inicial en la primera celda de escaneo según la plantilla activa
-    const initialRowZero = isBlankMode ? 0 : 1;
-    const initialColZero = currentMode === 'COTEJO' ? 3 : 0;
-    cursorCoordRef.current = { row: initialRowZero, col: initialColZero };
-    isManualEditorOpenRef.current = false;
-    liveScanBufferRef.current = '';
-    liveBufferStartCoordRef.current = null;
-    setLiveBufferPreview(null);
-
-    try {
-      const initSheet = univerAPI.getActiveWorkbook()?.getActiveSheet();
-      const initRange = initSheet?.getRange(initialRowZero, initialColZero, 1, 1);
-      if (initRange) {
-        if (typeof initSheet?.setActiveSelection === 'function') {
-          initSheet.setActiveSelection(initRange);
-        } else if (typeof initRange.activate === 'function') {
-          initRange.activate();
-        }
-      }
-    } catch {
-      // ignore initial selection
-    }
-
-    queueMicrotask(() => {
-      isProgrammaticRef.current = false;
+      });
     });
 
     // Helper: Confirmar de inmediato el buffer capturado en memoria RAM hacia la celda objetivo y avanzar el cursor síncronamente
     const commitBufferedCell = (
-      direction: 'DOWN' | 'RIGHT' | 'UP' | 'LEFT' | 'NONE' = 'DOWN'
+      direction: 'DOWN' | 'RIGHT' | 'UP' | 'LEFT' | 'NONE' = 'DOWN',
+      source: 'MANUAL' | 'AUTO_BURST' = 'MANUAL'
     ) => {
       if (burstAutoCommitTimerRef.current) {
         clearTimeout(burstAutoCommitTimerRef.current);
@@ -521,7 +549,7 @@ export default function UniverAmexSheet({
         previewRafRef.current = null;
       }
 
-      const rawText = liveScanBufferRef.current;
+      const rawText = liveScanBufferRef.current.replace(/[\u0000-\u001F\u007F]+/g, '');
       const target = liveBufferStartCoordRef.current || { ...cursorCoordRef.current };
       liveScanBufferRef.current = '';
       liveBufferStartCoordRef.current = null;
@@ -529,6 +557,10 @@ export default function UniverAmexSheet({
       setLiveBufferPreview(null);
 
       if (!rawText) return;
+
+      if (source === 'AUTO_BURST') {
+        lastAutoCommitAtRef.current = performance.now();
+      }
 
       const minZeroRow = templateModeRef.current === 'BLANK' ? 0 : 1;
       let nextRow = target.row;
@@ -546,18 +578,24 @@ export default function UniverAmexSheet({
       const worksheet = activeWorkbook?.getActiveSheet();
       if (!worksheet) return;
 
-      // 2. Escribir valor completo en la celda objetivo (dispara SheetValueChanged con el código 100% íntegro)
+      // 2. Escribir valor completo en la celda objetivo (dispara SheetValueChanged síncrono con el código 100% íntegro)
       const cellRange = worksheet.getRange(target.row, target.col, 1, 1);
-      if (rawText.startsWith('=')) {
-        cellRange.setValues([[{ f: rawText, p: null, s: STYLE_CELL_DEFAULT }]]);
-      } else {
-        cellRange.setValues([[{ v: rawText, p: null, s: STYLE_CELL_DEFAULT }]]);
+      isBufferedCommitActiveRef.current = true;
+      bufferedCommitCoordRef.current = { row: target.row, col: target.col };
+      try {
+        if (rawText.startsWith('=')) {
+          cellRange.setValues([[{ f: rawText, p: null, s: STYLE_CELL_DEFAULT }]]);
+        } else {
+          cellRange.setValues([[{ v: rawText, p: null, s: STYLE_CELL_DEFAULT }]]);
+        }
+      } finally {
+        isBufferedCommitActiveRef.current = false;
+        bufferedCommitCoordRef.current = null;
       }
 
-      // 3. Mover selección visual en el lienzo a la nueva coordenada del cursor
+      // 3. Mover selección visual en el lienzo UNA SOLA VEZ a la nueva coordenada del cursor
       if (direction !== 'NONE') {
-        isProgrammaticRef.current = true;
-        try {
+        withProgrammaticSelection(() => {
           const nextRange = worksheet.getRange(
             cursorCoordRef.current.row,
             cursorCoordRef.current.col,
@@ -585,11 +623,7 @@ export default function UniverAmexSheet({
             endRow: rowNum1Based
           });
           broadcastActiveCell(colLetter, rowNum1Based);
-        } finally {
-          queueMicrotask(() => {
-            isProgrammaticRef.current = false;
-          });
-        }
+        });
       }
     };
 
@@ -610,6 +644,12 @@ export default function UniverAmexSheet({
         });
       });
     };
+
+    // Despertar AudioContext + SAPI5 en silencio al primer clic/toque en la hoja antes del primer pistoleo
+    const handleHostPointerDown = () => {
+      soundEffects.primeAudio();
+    };
+    hostEl.addEventListener('pointerdown', handleHostPointerDown, true);
 
     // Listener de doble clic para permitir edición manual nativa de Univer cuando el usuario hace doble clic en una celda
     const handleHostDblClick = () => {
@@ -660,6 +700,10 @@ export default function UniverAmexSheet({
 
       // A. Carácter imprimible (pistola lectora o teclado directo)
       if (e.key.length === 1) {
+        // Precalentar motor de audio/voz ANTES de cortar la propagación de teclado
+        if (liveScanBufferRef.current === '') {
+          soundEffects.primeAudio();
+        }
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -671,7 +715,7 @@ export default function UniverAmexSheet({
         if (liveScanBufferRef.current === '') {
           liveBufferStartCoordRef.current = { ...cursorCoordRef.current };
           rapidKeyStreakRef.current = 1;
-        } else if (dt < 45) {
+        } else if (dt < 70) {
           rapidKeyStreakRef.current += 1;
         } else {
           rapidKeyStreakRef.current = 1;
@@ -680,17 +724,30 @@ export default function UniverAmexSheet({
         liveScanBufferRef.current += e.key;
         schedulePreviewUpdate();
 
-        // Si se detecta ráfaga de hardware (>= 6 teclas a < 45ms), activar auto-commit de respaldo (85ms)
+        // Si se detecta ráfaga de hardware (>= 5 teclas a < 70ms), activar auto-commit de respaldo (180ms)
         // por si la pistola no envía Enter al final; si envía Enter a los 2ms, Enter lo confirma en 0ms.
+        // 180ms evita partir códigos largos en frío con pistolas USB/Bluetooth.
         if (burstAutoCommitTimerRef.current) {
           clearTimeout(burstAutoCommitTimerRef.current);
           burstAutoCommitTimerRef.current = null;
         }
-        if (rapidKeyStreakRef.current >= 6) {
+        if (rapidKeyStreakRef.current >= 5) {
           burstAutoCommitTimerRef.current = setTimeout(() => {
-            commitBufferedCell('DOWN');
-          }, 85);
+            commitBufferedCell('DOWN', 'AUTO_BURST');
+          }, 180);
         }
+        return;
+      }
+
+      // Absorber un Enter rezagado de la pistola justo después de un auto-commit de ráfaga (evita abrir editor en fila siguiente)
+      if (
+        e.key === 'Enter' &&
+        liveScanBufferRef.current.length === 0 &&
+        performance.now() - lastAutoCommitAtRef.current < 150
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         return;
       }
 
@@ -702,7 +759,12 @@ export default function UniverAmexSheet({
           e.stopImmediatePropagation();
           liveScanBufferRef.current = liveScanBufferRef.current.slice(0, -1);
           if (liveScanBufferRef.current.length === 0) {
+            if (burstAutoCommitTimerRef.current) {
+              clearTimeout(burstAutoCommitTimerRef.current);
+              burstAutoCommitTimerRef.current = null;
+            }
             liveBufferStartCoordRef.current = null;
+            rapidKeyStreakRef.current = 0;
             setLiveBufferPreview(null);
           } else {
             schedulePreviewUpdate();
@@ -775,7 +837,7 @@ export default function UniverAmexSheet({
         const endRowNum = Math.max(minRowAllowed, (sel.endRow ?? sel.startRow ?? (minRowAllowed - 1)) + 1);
 
         // Si el usuario cambió de celda manualmente con el mouse y había texto pendiente en el buffer, guardarlo
-        if (!isProgrammaticRef.current) {
+        if (programmaticSelectionDepthRef.current === 0) {
           if (liveScanBufferRef.current.length > 0) {
             commitBufferedCell('NONE');
           }
@@ -809,7 +871,7 @@ export default function UniverAmexSheet({
     const valueChangeDisp = univerAPI.addEvent(
       univerAPI.Event.SheetValueChanged,
       (params: any) => {
-        if (isProgrammaticRef.current) return;
+        if (programmaticValueDepthRef.current > 0) return;
 
         const effectedRanges: any[] = params?.effectedRanges || [];
         if (effectedRanges.length === 0) return;
@@ -939,17 +1001,12 @@ export default function UniverAmexSheet({
         // Proteger la fila 1 de encabezados fijos según el modo activo
         if (touchedHeaderRow) {
           const headersToRestore = liveMode === 'WR_LOOKUP' ? WR_LOOKUP_HEADERS : COTEJO_HEADERS;
-          isProgrammaticRef.current = true;
-          try {
+          withProgrammaticValue(() => {
             const headerRange = worksheet.getRange(0, 0, 1, 6);
             headerRange.setValues([
               headersToRestore.map(h => ({ v: h, p: null, s: STYLE_HEADER }))
             ]);
-          } finally {
-            queueMicrotask(() => {
-              isProgrammaticRef.current = false;
-            });
-          }
+          });
         }
 
         // Persistir celdas libres en columnas G..Z
@@ -976,11 +1033,12 @@ export default function UniverAmexSheet({
 
         if (touchedRowsInThisEvent.size === 0) return;
 
-        // Leer la región activa de filas usando directamente getValues() + cleanCellText (extrae tanto cell.v como rich-text cell.p en < 0.1ms sin el costo de getDisplayValues)
+        // Leer la región activa de filas soportando tanto cell.v como texto enriquecido cell.p pegado desde Excel/Sheets
         const totalRowsToInspect = Math.max(itemsRef.current.length, maxTouchedRow);
         if (totalRowsToInspect <= 0) return;
 
         const fullRange = worksheet.getRange(1, 0, totalRowsToInspect, 6);
+        const displayGrid: any[][] = fullRange.getDisplayValues?.() || [];
         const rawGrid: any[][] = fullRange.getValues?.() || [];
 
         const gridRows: Array<{
@@ -996,19 +1054,21 @@ export default function UniverAmexSheet({
 
         for (let i = 0; i < totalRowsToInspect; i++) {
           const vRow = rawGrid[i] || [];
+          const dRow = displayGrid[i] || [];
           gridRows.push({
             r: i + 1,
             itemIdx: i,
-            rawA: cleanCellText(vRow[0]),
-            rawB: cleanCellText(vRow[1]),
-            rawC: cleanCellText(vRow[2]),
-            rawD: cleanCellText(vRow[3]),
-            rawE: cleanCellText(vRow[4]),
-            rawF: cleanCellText(vRow[5])
+            rawA: extractCellDisplayText(vRow[0], dRow[0]),
+            rawB: extractCellDisplayText(vRow[1], dRow[1]),
+            rawC: extractCellDisplayText(vRow[2], dRow[2]),
+            rawD: extractCellDisplayText(vRow[3], dRow[3]),
+            rawE: extractCellDisplayText(vRow[4], dRow[4]),
+            rawF: extractCellDisplayText(vRow[5], dRow[5])
           });
         }
 
         let feedbackPlayed = false;
+        const activeBufferedCoord = isBufferedCommitActiveRef.current ? bufferedCommitCoordRef.current : null;
         const reconciledCellsMatrix: any[][] = [];
 
         interface ReconciledRowData {
@@ -1036,20 +1096,28 @@ export default function UniverAmexSheet({
             const gr = gridRows[i];
             const existingItem = itemsRef.current[i];
 
-            const prevWrClean = (existingItem?.codigoWr || '').trim().toUpperCase().replace(/\s+/g, '');
-            const currentAClean = gr.rawA.toUpperCase().replace(/\s+/g, '');
-            const currentADigits = currentAClean.replace(/^[A-Za-z]+0*/, '');
+            const prevWrClean = sanitizeScanInput(existingItem?.codigoWr);
+            const currentAClean = sanitizeScanInput(gr.rawA);
+            const currentADigits = extractNormalizedDigits(currentAClean);
 
+            const isDirectScanAtRow =
+              activeBufferedCoord !== null &&
+              activeBufferedCoord.row === gr.r &&
+              activeBufferedCoord.col === 0;
             const scanChangedInThisEvent =
               touchedRowsInThisEvent.has(gr.r) &&
               touchedColsInThisEvent.has(0) &&
               currentAClean !== prevWrClean;
 
             if (currentAClean) {
-              const dbPkg =
-                pkgMap.get(currentAClean) ||
-                pkgMap.get(`WR${currentAClean}`) ||
-                (currentADigits ? pkgMap.get(currentADigits) : undefined);
+              let dbPkg: Paquete | undefined;
+              for (const key of getCodeLookupKeys(currentAClean)) {
+                const found = pkgMap.get(key);
+                if (found) {
+                  dbPkg = found;
+                  break;
+                }
+              }
 
               const isFound = !!dbPkg;
               const resolvedWr = dbPkg?.numeroReciboBodega?.toUpperCase() || currentAClean;
@@ -1060,7 +1128,7 @@ export default function UniverAmexSheet({
                 resolvedClient !== 'CLIENTE AMEX' &&
                 resolvedClient !== 'NO ASIGNADO';
 
-              if (scanChangedInThisEvent && !feedbackPlayed) {
+              if ((scanChangedInThisEvent || isDirectScanAtRow) && !feedbackPlayed) {
                 feedbackPlayed = true;
                 playScanFeedbackRef.current(isFound, hasValidClient, resolvedClient);
               }
@@ -1142,75 +1210,84 @@ export default function UniverAmexSheet({
             itemIdx: number;
             effectiveConsignee: string;
             rawConsignee: string;
-            wrClean: string;
-            wrDigits: string;
+            wrTokens: string[];
             tibClean: string;
+            lookupKeys: string[];
           }
           const liveManifest: ManifestEntry[] = [];
           const manifestLookupMap = new Map<string, ManifestEntry>();
 
           for (const gr of gridRows) {
             const rawConsignee = gr.rawA;
-            const wrClean = gr.rawB.toUpperCase().replace(/\s+/g, '');
-            const wrDigits = wrClean.replace(/^[A-Za-z]+0*/, '');
-            const tibClean = extractLast6Digits(gr.rawB) || gr.rawC.toUpperCase().replace(/\s+/g, '');
+            const wrTokens = splitManifestCodes(gr.rawB);
+            const hasWr = wrTokens.length > 0;
+            const tibClean = extractLast6Digits(gr.rawB) || sanitizeScanInput(gr.rawC);
 
             if (rawConsignee && rawConsignee !== '[NOMBRE]') {
               runningGroupName = rawConsignee;
-            } else if (!wrClean && !rawConsignee) {
+            } else if (!hasWr && !rawConsignee) {
               runningGroupName = '';
             }
 
             const effectiveConsignee =
               rawConsignee && rawConsignee !== '[NOMBRE]'
                 ? rawConsignee
-                : wrClean
+                : hasWr
                 ? runningGroupName
                 : '';
 
+            const entryKeys = new Set<string>();
+            for (const token of wrTokens) {
+              for (const key of getCodeLookupKeys(token)) {
+                entryKeys.add(key);
+              }
+            }
+            if (tibClean) {
+              for (const key of getCodeLookupKeys(tibClean)) {
+                entryKeys.add(key);
+              }
+            }
+
+            const lookupKeys = Array.from(entryKeys);
             const entry: ManifestEntry = {
               itemIdx: gr.itemIdx,
               effectiveConsignee,
               rawConsignee,
-              wrClean,
-              wrDigits,
-              tibClean
+              wrTokens,
+              tibClean,
+              lookupKeys
             };
             liveManifest.push(entry);
 
-            if (wrClean) {
-              if (!manifestLookupMap.has(wrClean)) manifestLookupMap.set(wrClean, entry);
-              if (!manifestLookupMap.has(`WR${wrClean}`)) manifestLookupMap.set(`WR${wrClean}`, entry);
-              if (wrDigits && !manifestLookupMap.has(wrDigits)) manifestLookupMap.set(wrDigits, entry);
-            }
-            if (tibClean && !manifestLookupMap.has(tibClean)) {
-              manifestLookupMap.set(tibClean, entry);
+            for (const key of lookupKeys) {
+              if (!manifestLookupMap.has(key)) {
+                manifestLookupMap.set(key, entry);
+              }
             }
           }
 
           const allLiveScannedCodes = new Set<string>();
           for (const gr of gridRows) {
             if (gr.rawD) {
-              const cleanD = gr.rawD.toUpperCase().replace(/\s+/g, '');
-              const digitsD = cleanD.replace(/^[A-Za-z]+0*/, '');
-              if (cleanD) {
-                allLiveScannedCodes.add(cleanD);
-                if (digitsD) {
-                  allLiveScannedCodes.add(digitsD);
-                  allLiveScannedCodes.add(`WR${digitsD}`);
-                }
+              for (const key of getCodeLookupKeys(gr.rawD)) {
+                allLiveScannedCodes.add(key);
               }
             }
           }
 
           const matchAgainstLiveSheet = (scanText: string) => {
-            const cleanCode = scanText.toUpperCase().replace(/\s+/g, '');
-            const cleanDigits = cleanCode.replace(/^[A-Za-z]+0*/, '');
+            const cleanCode = sanitizeScanInput(scanText);
+            const cleanDigits = extractNormalizedDigits(cleanCode);
+            const scanKeys = getCodeLookupKeys(cleanCode);
 
-            const manifestEntry =
-              manifestLookupMap.get(cleanCode) ||
-              manifestLookupMap.get(`WR${cleanCode}`) ||
-              (cleanDigits ? manifestLookupMap.get(cleanDigits) : undefined);
+            let manifestEntry: ManifestEntry | undefined;
+            for (const key of scanKeys) {
+              const found = manifestLookupMap.get(key);
+              if (found) {
+                manifestEntry = found;
+                break;
+              }
+            }
 
             const isMatch = !!manifestEntry;
             const clientName = manifestEntry?.effectiveConsignee?.trim() || '';
@@ -1240,20 +1317,20 @@ export default function UniverAmexSheet({
             const codigoWr = gr.rawB;
             const casillero = extractLast6Digits(codigoWr) || (codigoWr ? '' : gr.rawC);
 
-            const isManifestFound = !!(
-              (mf.wrClean && allLiveScannedCodes.has(mf.wrClean)) ||
-              (mf.wrClean && allLiveScannedCodes.has(`WR${mf.wrClean}`)) ||
-              (mf.tibClean && allLiveScannedCodes.has(mf.tibClean)) ||
-              (mf.wrDigits && allLiveScannedCodes.has(mf.wrDigits))
-            );
+            const isManifestFound =
+              mf.lookupKeys.length > 0 && mf.lookupKeys.some(k => allLiveScannedCodes.has(k));
 
             let tracking = '';
             let estado: TipoEstadoItemCotejo = 'PENDIENTE';
             let displayEstado: 'ENCONTRADO' | 'NO ENCONTRADO' | '' = '';
             let notas = '';
 
-            const prevTrackingClean = (existingItem?.tracking || '').trim().toUpperCase().replace(/\s+/g, '');
-            const currentDClean = gr.rawD.toUpperCase().replace(/\s+/g, '');
+            const prevTrackingClean = sanitizeScanInput(existingItem?.tracking);
+            const currentDClean = sanitizeScanInput(gr.rawD);
+            const isDirectScanAtRow =
+              activeBufferedCoord !== null &&
+              activeBufferedCoord.row === gr.r &&
+              activeBufferedCoord.col === 3;
             const scanChangedInThisEvent =
               touchedRowsInThisEvent.has(gr.r) &&
               touchedColsInThisEvent.has(3) &&
@@ -1266,7 +1343,7 @@ export default function UniverAmexSheet({
               displayEstado = match.isMatch ? 'ENCONTRADO' : 'NO ENCONTRADO';
               notas = match.isMatch ? match.resolvedName : 'NO ASIGNADO';
 
-              if (scanChangedInThisEvent && !feedbackPlayed) {
+              if ((scanChangedInThisEvent || isDirectScanAtRow) && !feedbackPlayed) {
                 feedbackPlayed = true;
                 playScanFeedbackRef.current(
                   match.isMatch,
@@ -1306,8 +1383,7 @@ export default function UniverAmexSheet({
         }
 
         // Pintar selectivamente solo las filas que cambiaron (diffing O(1) para fluidez instantánea)
-        isProgrammaticRef.current = true;
-        try {
+        withProgrammaticValue(() => {
           const prevSigs = rowSignaturesRef.current;
           const nextSigs: string[] = new Array(reconciledCellsMatrix.length);
           const changedRowIndices: number[] = [];
@@ -1338,9 +1414,10 @@ export default function UniverAmexSheet({
           rowSignaturesRef.current = nextSigs;
           previousRowCountRef.current = reconciledCellsMatrix.length;
 
-          // Auto-avance a la fila inferior cuando se pistolea/da Enter en 1 sola celda de escaneo (Col A en WR_LOOKUP, Col D en COTEJO)
+          // Auto-avance solo cuando la edición vino directo del editor nativo de Univer (commitBufferedCell ya avanza 1 vez)
           const targetScanCol = liveMode === 'WR_LOOKUP' ? 0 : 3;
           if (
+            !isBufferedCommitActiveRef.current &&
             touchedColsInThisEvent.size === 1 &&
             touchedColsInThisEvent.has(targetScanCol) &&
             touchedRowsInThisEvent.size === 1
@@ -1349,21 +1426,19 @@ export default function UniverAmexSheet({
             const recRow = reconciledRows[singleTouchedRow - 1];
             const hasScanText = liveMode === 'WR_LOOKUP' ? !!recRow?.codigoWr : !!recRow?.tracking;
             if (hasScanText) {
-              const nextZeroRow = Math.max(cursorCoordRef.current.row, singleTouchedRow + 1);
-              cursorCoordRef.current = { row: nextZeroRow, col: targetScanCol };
-              const nextRange = worksheet.getRange(nextZeroRow, targetScanCol, 1, 1);
-              if (typeof worksheet.setActiveSelection === 'function') {
-                worksheet.setActiveSelection(nextRange);
-              } else if (typeof nextRange?.activate === 'function') {
-                nextRange.activate();
-              }
+              withProgrammaticSelection(() => {
+                const nextZeroRow = Math.max(cursorCoordRef.current.row, singleTouchedRow + 1);
+                cursorCoordRef.current = { row: nextZeroRow, col: targetScanCol };
+                const nextRange = worksheet.getRange(nextZeroRow, targetScanCol, 1, 1);
+                if (typeof worksheet.setActiveSelection === 'function') {
+                  worksheet.setActiveSelection(nextRange);
+                } else if (typeof nextRange?.activate === 'function') {
+                  nextRange.activate();
+                }
+              });
             }
           }
-        } finally {
-          queueMicrotask(() => {
-            isProgrammaticRef.current = false;
-          });
-        }
+        });
 
         // 3. Actualización OPTIMISTA SÍNCRONA en memoria (0ms) + Cola secuencial hacia Supabase
         // Garantiza que si se escanean 2 o 5 WRs en 1 segundo, el 2.º disparo ya vea el 1.º en itemsRef.current sin esperar a la red
@@ -1619,6 +1694,10 @@ export default function UniverAmexSheet({
             inFlightDbOpsRef.current = Math.max(0, inFlightDbOpsRef.current - 1);
             if (inFlightDbOpsRef.current === 0) {
               setIsSyncingCloud(false);
+              if (pendingExternalSyncRef.current) {
+                pendingExternalSyncRef.current = false;
+                setCloudSyncDoneTick(t => t + 1);
+              }
             }
           });
       }
@@ -1626,6 +1705,7 @@ export default function UniverAmexSheet({
 
     return () => {
       window.removeEventListener('keydown', handleCaptureKeyDown, true);
+      hostEl.removeEventListener('pointerdown', handleHostPointerDown, true);
       hostEl.removeEventListener('dblclick', handleHostDblClick, true);
       if (burstAutoCommitTimerRef.current) {
         clearTimeout(burstAutoCommitTimerRef.current);
@@ -1662,35 +1742,35 @@ export default function UniverAmexSheet({
     const worksheet = activeWorkbook?.getActiveSheet();
     if (!worksheet) return;
 
-    isProgrammaticRef.current = true;
-    try {
-      Object.entries(extraCells || {}).forEach(([key, val]) => {
-        if (!val) return;
-        const [colLetter, rowStr] = key.split('-');
-        const colIdx = SPREADSHEET_COLUMNS.indexOf(colLetter as any);
-        const rowNum = Number(rowStr);
-        if (colIdx >= 0 && rowNum >= 1) {
-          const cellRange = worksheet.getRange(rowNum - 1, colIdx, 1, 1);
-          if (String(val).startsWith('=')) {
-            cellRange.setValues([[{ f: String(val), p: null, s: STYLE_CELL_DEFAULT }]]);
-          } else {
-            cellRange.setValues([[{ v: String(val), p: null, s: STYLE_CELL_DEFAULT }]]);
+    withProgrammaticValue(() => {
+      try {
+        Object.entries(extraCells || {}).forEach(([key, val]) => {
+          if (!val) return;
+          const [colLetter, rowStr] = key.split('-');
+          const colIdx = SPREADSHEET_COLUMNS.indexOf(colLetter as any);
+          const rowNum = Number(rowStr);
+          if (colIdx >= 0 && rowNum >= 1) {
+            const cellRange = worksheet.getRange(rowNum - 1, colIdx, 1, 1);
+            if (String(val).startsWith('=')) {
+              cellRange.setValues([[{ f: String(val), p: null, s: STYLE_CELL_DEFAULT }]]);
+            } else {
+              cellRange.setValues([[{ v: String(val), p: null, s: STYLE_CELL_DEFAULT }]]);
+            }
           }
-        }
-      });
-    } catch (err) {
-      console.error('[UniverAmexSheet] Error sincronizando extraCells en modo BLANK:', err);
-    } finally {
-      queueMicrotask(() => {
-        isProgrammaticRef.current = false;
-      });
-    }
+        });
+      } catch (err) {
+        console.error('[UniverAmexSheet] Error sincronizando extraCells en modo BLANK:', err);
+      }
+    });
   }, [extraCells, templateMode]);
 
   // Sincronizar cambios externos de sheetRows (pistola superior, modales, Reiniciar, Realtime) usando diffing por fila
   useEffect(() => {
     if (templateMode === 'BLANK') return;
-    if (inFlightDbOpsRef.current > 0) return;
+    if (inFlightDbOpsRef.current > 0) {
+      pendingExternalSyncRef.current = true;
+      return;
+    }
     const univerAPI = univerAPIRef.current;
     if (!univerAPI) return;
 
@@ -1698,60 +1778,57 @@ export default function UniverAmexSheet({
     const worksheet = activeWorkbook?.getActiveSheet();
     if (!worksheet) return;
 
-    isProgrammaticRef.current = true;
-    try {
-      const currentLen = sheetRows.length;
-      const prevLen = previousRowCountRef.current;
-      const prevSigs = rowSignaturesRef.current;
-      const nextSigs: string[] = new Array(currentLen);
+    withProgrammaticValue(() => {
+      try {
+        const currentLen = sheetRows.length;
+        const prevLen = previousRowCountRef.current;
+        const prevSigs = rowSignaturesRef.current;
+        const nextSigs: string[] = new Array(currentLen);
 
-      if (currentLen > 0) {
-        const matrix = sheetRows.map(r =>
-          templateMode === 'WR_LOOKUP' ? buildLookupRowCells(r) : buildRowCells(r)
-        );
-        const changedIndices: number[] = [];
-        for (let i = 0; i < currentLen; i++) {
-          const sig = computeRowSignature(matrix[i]);
-          nextSigs[i] = sig;
-          if (prevSigs[i] !== sig) {
-            changedIndices.push(i);
-          }
-        }
-
-        if (changedIndices.length > 0) {
-          if (changedIndices.length <= 6) {
-            for (const idx of changedIndices) {
-              worksheet.getRange(idx + 1, 0, 1, 6).setValues([matrix[idx]]);
+        if (currentLen > 0) {
+          const matrix = sheetRows.map(r =>
+            templateMode === 'WR_LOOKUP' ? buildLookupRowCells(r) : buildRowCells(r)
+          );
+          const changedIndices: number[] = [];
+          for (let i = 0; i < currentLen; i++) {
+            const sig = computeRowSignature(matrix[i]);
+            nextSigs[i] = sig;
+            if (prevSigs[i] !== sig) {
+              changedIndices.push(i);
             }
-          } else {
-            const minIdx = changedIndices[0];
-            const maxIdx = changedIndices[changedIndices.length - 1];
-            worksheet
-              .getRange(minIdx + 1, 0, maxIdx - minIdx + 1, 6)
-              .setValues(matrix.slice(minIdx, maxIdx + 1));
+          }
+
+          if (changedIndices.length > 0) {
+            if (changedIndices.length <= 6) {
+              for (const idx of changedIndices) {
+                worksheet.getRange(idx + 1, 0, 1, 6).setValues([matrix[idx]]);
+              }
+            } else {
+              const minIdx = changedIndices[0];
+              const maxIdx = changedIndices[changedIndices.length - 1];
+              worksheet
+                .getRange(minIdx + 1, 0, maxIdx - minIdx + 1, 6)
+                .setValues(matrix.slice(minIdx, maxIdx + 1));
+            }
           }
         }
-      }
 
-      if (prevLen > currentLen) {
-        const diff = prevLen - currentLen;
-        const emptyMatrix = Array.from({ length: diff }, () =>
-          Array.from({ length: 6 }, () => ({ v: '', p: null, s: STYLE_CELL_DEFAULT }))
-        );
-        const clearRange = worksheet.getRange(currentLen + 1, 0, diff, 6);
-        clearRange.setValues(emptyMatrix);
-      }
+        if (prevLen > currentLen) {
+          const diff = prevLen - currentLen;
+          const emptyMatrix = Array.from({ length: diff }, () =>
+            Array.from({ length: 6 }, () => ({ v: '', p: null, s: STYLE_CELL_DEFAULT }))
+          );
+          const clearRange = worksheet.getRange(currentLen + 1, 0, diff, 6);
+          clearRange.setValues(emptyMatrix);
+        }
 
-      rowSignaturesRef.current = nextSigs;
-      previousRowCountRef.current = currentLen;
-    } catch (err) {
-      console.error('[UniverAmexSheet] Error sincronizando filas con Univer:', err);
-    } finally {
-      queueMicrotask(() => {
-        isProgrammaticRef.current = false;
-      });
-    }
-  }, [sheetRows, templateMode]);
+        rowSignaturesRef.current = nextSigs;
+        previousRowCountRef.current = currentLen;
+      } catch (err) {
+        console.error('[UniverAmexSheet] Error sincronizando filas con Univer:', err);
+      }
+    });
+  }, [sheetRows, templateMode, cloudSyncDoneTick]);
 
   return (
     <div
