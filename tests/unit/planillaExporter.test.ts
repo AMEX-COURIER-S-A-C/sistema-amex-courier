@@ -145,14 +145,14 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     // Orden real en instructivo:
     // fila 2: FLAVIO MENDOZA (2.16)
     // fila 3: FLAVIO MENDOZA (3.70)  -> consecutivo con fila 2 => rowSpan: 2
-    // fila 4: [MULTI-WR] GABRIELLA MORE -> excluido de COBRO CONSOLIDADO
+    // fila 4: [MULTI-WR mixto 1x+1x] GABRIELLA MORE / OTRO UNICO -> pendiente, excluido de COBRO CONSOLIDADO
     // fila 5: IVAN LIENDO (0.98)
     // fila 6: WHINY ESTEBAN (11.60)
-    // fila 7: IVAN LIENDO (0.58)     -> mismo cliente pero NO consecutivo => fila separada sin unir con fila 5
+    // fila 7: IVAN LIENDO (0.58)     -> mismo cliente unificado en un solo bloque continuo por primera aparición
     const inputOrdenadoPorCliente: FilaResultadoCobro[] = [
       makeFila(2, 'FLAVIO MENDOZA', 'WR000453710', 2.16, '-'),
       makeFila(3, 'FLAVIO MENDOZA', 'WR000454346', 3.70, ''),
-      makeFila(4, 'GABRIELLA MORE', 'WR000452047 / WR000452238', 12.28, 'TBA1 / TBA2', true),
+      makeFila(4, 'GABRIELLA MORE / OTRO UNICO', 'WR000452047 / WR000452238', 12.28, 'TBA1 / TBA2', true),
       makeFila(5, 'IVAN LIENDO', 'WR000454878', 0.98, ''),
       makeFila(7, 'IVAN LIENDO', 'WR000452841', 0.58, ''),
       makeFila(6, 'WHINY ESTEBAN', 'WR000454524', 11.60, '1Z78Y4120425181046'),
@@ -363,14 +363,14 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
       ],
     };
 
-    // Caso B: Grupo homogéneo sin ningún WR simple (AMEX JHULINIO) -> NO pasa a hojas de cobro
-    const grupoJhulinioSinSimple: FilaResultadoCobro = {
+    // Caso B: Grupo mixto 1x + 1x sin WR simple, sin Portal y sin repetirse en otro grupo -> NO pasa a hojas de cobro
+    const grupoSinCoincidencia1x: FilaResultadoCobro = {
       filaOriginal: 6,
       wr: 'WR000450216-WR000450713',
       wrs: ['WR000450216', 'WR000450713'],
       esMultiWr: true,
       delimiter: ' - ',
-      cliente: 'AMEX JHULINIO - AMEX JHULINIO',
+      cliente: 'AMEX JHULINIO - AMEX OTRO UNICO',
       pesoTotal: 1.78,
       pesoFormateado: '1.02 - 0.76',
       tracking: 'TRK-JH1 - TRK-JH2',
@@ -384,7 +384,7 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
       totalWrsFila: 2,
       detalles: [
         { wr: 'WR000450216', cliente: 'AMEX JHULINIO', peso: 1.02, tracking: 'TRK-JH1', tipo: 'CAJA', encontrado: true },
-        { wr: 'WR000450713', cliente: 'AMEX JHULINIO', peso: 0.76, tracking: 'TRK-JH2', tipo: 'CAJA', encontrado: true },
+        { wr: 'WR000450713', cliente: 'AMEX OTRO UNICO', peso: 0.76, tracking: 'TRK-JH2', tipo: 'CAJA', encontrado: true },
       ],
     };
 
@@ -441,7 +441,7 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(normalizeClientNameKey('AMEX  KDR JOSUE VENTONCILLA')).toBe('AMEX KDR JOSUE VENTONCILLA');
     const keys = buildSimpleClientKeySet([simpleLiss, simpleCatalina, simpleJosueDobleEspacio]);
     expect(classifyMultiWrGroup(grupoLissFullMatch, keys).status).toBe('full-match');
-    expect(classifyMultiWrGroup(grupoJhulinioSinSimple, keys).status).toBe('pending');
+    expect(classifyMultiWrGroup(grupoSinCoincidencia1x, keys).status).toBe('pending');
     expect(classifyMultiWrGroup(grupoMixtoCatalina, keys).status).toBe('partial-match');
     expect(classifyMultiWrGroup(grupoDobleEspacio, keys).status).toBe('partial-match');
 
@@ -451,7 +451,7 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
         simpleCatalina,
         simpleJosueDobleEspacio,
         grupoLissFullMatch,
-        grupoJhulinioSinSimple,
+        grupoSinCoincidencia1x,
         grupoMixtoCatalina,
         grupoDobleEspacio,
       ],
@@ -978,13 +978,20 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     expect(buffer.byteLength).toBeGreaterThan(1000);
   });
 
-  it('promueve grupos Multi-WR homogéneos por Cuenta Portal o por repetirse en 2+ grupos sin WR simple, manteniendo grupos únicos y mixtos sin WR simple como pendientes', () => {
+  it('promueve con regla unificada Multi-WR (Portal, repetición >=2x dentro del mismo grupo o en otro grupo), combina los >=2x en mixtos y deja en pendiente solo 1x desconocidos', () => {
     const cuentasPortal: PortalCuentaRule[] = [
       {
         id: 'portal-tabata',
         nombreCuenta: 'TABATA SUAREZ',
         email: 'tabata@test.com',
         exactConsignees: ['AMEX TABATA SUAREZ'],
+        groupKeywords: [],
+      },
+      {
+        id: 'portal-aldo',
+        nombreCuenta: 'ALDO DEMARINI',
+        email: 'aldo@test.com',
+        exactConsignees: ['AMEX / GINA DEMARINI'],
         groupKeywords: [],
       },
     ];
@@ -1015,71 +1022,96 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
       detalles: detalles.map((d) => ({ ...d, tipo: 'BOLSA', encontrado: true })),
     });
 
-    // 1. Grupo homogéneo de Cuenta Portal sin ningún WR simple arriba -> debe pasar a Cobro (portal-account)
+    // 1. Grupo homogéneo de Cuenta Portal sin WR simple -> full-match (portal-account)
     const grupoTabataPortal = makeGroup(10, 'WR000505448 - WR000506092', [
       { wr: 'WR000505448', cliente: 'AMEX TABATA SUAREZ', peso: 1.2, tracking: 'T1' },
       { wr: 'WR000506092', cliente: 'AMEX TABATA SUAREZ', peso: 0.8, tracking: 'T2' },
     ]);
 
-    // 2. Dos grupos homogéneos del mismo cliente fuera del Portal (AMEX TERRY VALENZUELA) sin WR simple -> pasan (multi-group)
-    const grupoTerry1 = makeGroup(20, 'WR000496780 - WR000501488', [
-      { wr: 'WR000496780', cliente: 'AMEX TERRY VALENZUELA', peso: 4.28, tracking: 'TY1' },
-      { wr: 'WR000501488', cliente: 'AMEX TERRY VALENZUELA', peso: 0.7, tracking: 'TY2' },
-    ]);
-    const grupoTerry2 = makeGroup(21, 'WR000500031 - WR000501841', [
-      { wr: 'WR000500031', cliente: 'AMEX TERRY VALENZUELA', peso: 4.28, tracking: 'TY3' },
-      { wr: 'WR000501841', cliente: 'AMEX TERRY VALENZUELA', peso: 2.14, tracking: 'TY4' },
-    ]);
-
-    // 3. Grupo homogéneo único fuera del Portal y sin WR simple (AMEX RODRIGO CASTRO) -> se mantiene pending
-    const grupoRodrigoUnico = makeGroup(30, 'WR000506002 - WR000504383', [
+    // 2. Grupo homogéneo único de 2 WRs fuera del Portal (AMEX RODRIGO CASTRO) -> >= 2x => full-match (multi-group)
+    const grupoRodrigo2x = makeGroup(20, 'WR000506002 - WR000504383', [
       { wr: 'WR000506002', cliente: 'AMEX RODRIGO CASTRO CASTAÑEDA', peso: 0.42, tracking: 'R1' },
       { wr: 'WR000504383', cliente: 'AMEX RODRIGO CASTRO CASTAÑEDA', peso: 5.0, tracking: 'R2' },
     ]);
 
-    // 4. Grupo MIXTO con un WR de TABATA (Portal sin WR simple) y un WR de tercero -> NO debe disparar partial-match
-    const grupoMixtoSinSimple = makeGroup(40, 'WR000509001 - WR000509002', [
-      { wr: 'WR000509001', cliente: 'AMEX TABATA SUAREZ', peso: 1.0, tracking: 'M1' },
-      { wr: 'WR000509002', cliente: 'AMEX OTRO DESCONOCIDO', peso: 1.5, tracking: 'M2' },
+    // 3. Grupo MIXTO donde NICOLAS aparece 2x y LUIS 1x -> partial-match combinando los 2 de NICOLAS en 1 sola fila y dejando LUIS pendiente
+    const grupoMixtoNicolas = makeGroup(30, 'WR000506114 - WR000500863 - WR000503531', [
+      { wr: 'WR000506114', cliente: 'AMEX NICOLAS AMASIFUEN DE PAZ', peso: 0.88, tracking: 'N1' },
+      { wr: 'WR000500863', cliente: 'AMEX NICOLAS AMASIFUEN DE PAZ', peso: 0.94, tracking: 'N2' },
+      { wr: 'WR000503531', cliente: 'AMEX LUIS PORTOCARRERO', peso: 1.56, tracking: 'L1' },
+    ]);
+
+    // 4. Grupo MIXTO donde ALDO DEMARINI (Portal 1x) viene junto a ISABEL 1x -> extrae ALDO DEMARINI a Cobro y deja ISABEL pendiente
+    const grupoMixtoPortal1x = makeGroup(40, 'WR000505706 - WR000502365', [
+      { wr: 'WR000505706', cliente: 'AMEX ISABEL AMEX', peso: 2.22, tracking: 'I1' },
+      { wr: 'WR000502365', cliente: 'AMEX / GINA DEMARINI', peso: 0.2, tracking: 'G1' },
+    ]);
+
+    // 5. Grupo MIXTO 1x + 1x desconocidos (KAMILA + ANTHONY) -> se mantiene pending
+    const grupoDesconocidos1x = makeGroup(50, 'WR000496747 - WR000506054', [
+      { wr: 'WR000496747', cliente: 'AMEX KAMILA RAMOS', peso: 1.26, tracking: 'K1' },
+      { wr: 'WR000506054', cliente: 'AMEX ANTHONY MOLINA', peso: 0.3, tracking: 'A1' },
+    ]);
+
+    // 6. Cliente que aparece 1x en grupo 60 y 1x en grupo 61 (repartido en 2 grupos mixtos) -> elegible (>= 2x total)
+    const grupoMixtoCruzado1 = makeGroup(60, 'WR000600001 - WR000600002', [
+      { wr: 'WR000600001', cliente: 'AMEX CLIENTE CRUZADO', peso: 1.1, tracking: 'C1' },
+      { wr: 'WR000600002', cliente: 'AMEX DESCONOCIDO UNO', peso: 0.5, tracking: 'U1' },
+    ]);
+    const grupoMixtoCruzado2 = makeGroup(61, 'WR000600003 - WR000600004', [
+      { wr: 'WR000600003', cliente: 'AMEX CLIENTE CRUZADO', peso: 2.3, tracking: 'C2' },
+      { wr: 'WR000600004', cliente: 'AMEX DESCONOCIDO DOS', peso: 0.6, tracking: 'U2' },
     ]);
 
     const { dataCruce, dataCobros, dataCobroConsolidado } = generarHojasPlanillaCobros(
-      [grupoTabataPortal, grupoTerry1, grupoTerry2, grupoRodrigoUnico, grupoMixtoSinSimple],
-      'PLANILLA COBROS 23.11.xlsx',
+      [
+        grupoTabataPortal,
+        grupoRodrigo2x,
+        grupoMixtoNicolas,
+        grupoMixtoPortal1x,
+        grupoDesconocidos1x,
+        grupoMixtoCruzado1,
+        grupoMixtoCruzado2,
+      ],
+      'PLANILLA COBROS 24.11.xlsx',
       {
         resolveCuentaPortal: portalIndex.resolve,
         agruparPorCuentaPortal: true,
       }
     );
 
-    // En COBRO CONSOLIDADO deben entrar: Tabata (1 fila combinada) + Terry1 + Terry2 = 3 filas de datos (+ header + TOTAL = 5)
-    expect(dataCobroConsolidado).toHaveLength(5);
-    const wrsEnCobro = dataCobroConsolidado.slice(1, 4).map((r) => (r as CellObject[])[4].value);
+    // En COBRO CONSOLIDADO entran: Tabata (1), Rodrigo (1), Nicolas combinado (1), Aldo Demarini (1), Cliente Cruzado (2) = 6 filas (+ header + TOTAL = 8)
+    expect(dataCobroConsolidado).toHaveLength(8);
+    const wrsEnCobro = dataCobroConsolidado.slice(1, 7).map((r) => (r as CellObject[])[4].value);
     expect(wrsEnCobro).toEqual([
       'WR000505448 / WR000506092',
-      'WR000496780 / WR000501488',
-      'WR000500031 / WR000501841',
+      'WR000506002 / WR000504383',
+      'WR000506114 / WR000500863',
+      'WR000502365',
+      'WR000600001',
+      'WR000600003',
     ]);
 
-    // Verificar en COBRO DD.MM los bloques de TABATA SUAREZ (Cuenta Portal) y AMEX TERRY VALENZUELA (2 filas combinadas)
-    const tabataIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'TABATA SUAREZ');
-    expect(tabataIdx).toBeGreaterThan(0);
-    expect((dataCobros[tabataIdx][2] as CellObject).value).toBe('AMEX TABATA SUAREZ');
-    expect((dataCobros[tabataIdx][3] as CellObject).value).toBe(2.0);
+    // Verificar combinación de NICOLAS en COBRO DD.MM (1.82 kg en una sola fila)
+    const nicolasIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'AMEX NICOLAS AMASIFUEN DE PAZ');
+    expect(nicolasIdx).toBeGreaterThan(0);
+    expect((dataCobros[nicolasIdx][3] as CellObject).value).toBe(1.82);
+    expect((dataCobros[nicolasIdx][5] as CellObject).value).toBe('WR000506114 / WR000500863');
 
-    const terryIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'AMEX TERRY VALENZUELA');
-    expect(terryIdx).toBeGreaterThan(0);
-    expect((dataCobros[terryIdx][3] as CellObject).value).toBe(4.98);
-    expect((dataCobros[terryIdx + 1][3] as CellObject).value).toBe(6.42);
+    // Verificar ALDO DEMARINI promovido por ser Cuenta Portal en mixto
+    const aldoIdx = dataCobros.findIndex((r) => (r[1] as CellObject | null)?.value === 'ALDO DEMARINI');
+    expect(aldoIdx).toBeGreaterThan(0);
+    expect((dataCobros[aldoIdx][2] as CellObject).value).toBe('AMEX / GINA DEMARINI');
 
-    // Ni Rodrigo Castro (grupo único sin simple) ni el grupo mixto sin simple entraron a Cobros
+    // Los 1x desconocidos NO entraron a Cobros
     const cobrosJson = JSON.stringify(dataCobros);
-    expect(cobrosJson).not.toContain('WR000506002');
-    expect(cobrosJson).not.toContain('WR000509001');
+    expect(cobrosJson).not.toContain('WR000503531'); // Luis Portocarrero 1x
+    expect(cobrosJson).not.toContain('WR000505706'); // Isabel 1x
+    expect(cobrosJson).not.toContain('WR000496747'); // Kamila 1x
+    expect(cobrosJson).not.toContain('WR000600002'); // Desconocido Uno 1x
 
-    // En Cruce Planilla los banners reflejan el motivo exacto de promoción
     const cruceText = JSON.stringify(dataCruce);
     expect(cruceText).toContain('PASADO A COBRO (CUENTA PORTAL)');
-    expect(cruceText).toContain('PASADO A COBRO (2+ GRUPOS MISMO CLIENTE)');
+    expect(cruceText).toContain('PASADO A COBRO (REPETIDO 2+ WRs)');
   });
 });

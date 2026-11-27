@@ -37,7 +37,7 @@ export interface MultiWrGroupClassification {
 }
 
 export interface ClassifyMultiWrGroupOptions {
-  /** Clientes/cuentas que aparecen en 2 o más grupos Multi-WR homogéneos del mismo instructivo */
+  /** Clientes/cuentas que aparecen 2 o más veces en Multi-WR (dentro del mismo grupo o en varios grupos) */
   recurringGroupClientKeys?: Set<string>;
   /** Devuelve true si el consignatario TIB pertenece a una Cuenta activa del Portal */
   isPortalMatch?: (consignatarioTib: string) => boolean;
@@ -235,10 +235,11 @@ export function buildSimpleClientKeySet(
 }
 
 /**
- * Detecta las cuentas/clientes que aparecen en 2 o más grupos Multi-WR 100% homogéneos
- * dentro del mismo instructivo (ej. AMEX TERRY VALENZUELA con 3 grupos o AMEX RENZO PERU con 7).
+ * Detecta las cuentas/clientes válidos que aparecen 2 o más veces en total
+ * dentro de los grupos Multi-WR del instructivo (ya sea repetidos >= 2 veces
+ * dentro de un mismo grupo Multi-WR — homogéneo o mixto — o repartidos en 2+ grupos).
  */
-export function buildRecurringHomogeneousGroupClientKeySet(
+export function buildRepeatedMultiWrClientKeySet(
   filasAgrupadas: FilaResultadoCobro[],
   resolveBillingName?: BillingClientNameResolver
 ): Set<string> {
@@ -246,38 +247,100 @@ export function buildRecurringHomogeneousGroupClientKeySet(
 
   for (const f of filasAgrupadas) {
     const rawDetalles = getGroupDetailsList(f);
-    if (rawDetalles.length === 0) continue;
-
-    const effectiveKeys = rawDetalles.map((d) => {
+    for (const d of rawDetalles) {
       const tib = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
-      return resolveEffectiveBillingClientKey(tib, resolveBillingName);
-    });
-
-    if (!effectiveKeys.every(isValidClientKey)) continue;
-    const uniqueKeys = new Set(effectiveKeys);
-    if (uniqueKeys.size !== 1) continue;
-
-    const singleKey = Array.from(uniqueKeys)[0];
-    counts.set(singleKey, (counts.get(singleKey) || 0) + 1);
-  }
-
-  const recurring = new Set<string>();
-  for (const [key, count] of counts.entries()) {
-    if (count >= 2) {
-      recurring.add(key);
+      const effectiveKey = resolveEffectiveBillingClientKey(tib, resolveBillingName);
+      if (!isValidClientKey(effectiveKey)) continue;
+      counts.set(effectiveKey, (counts.get(effectiveKey) || 0) + 1);
     }
   }
-  return recurring;
+
+  const repeated = new Set<string>();
+  for (const [key, count] of counts.entries()) {
+    if (count >= 2) {
+      repeated.add(key);
+    }
+  }
+  return repeated;
+}
+
+/** Alias de compatibilidad hacia atrás para buildRepeatedMultiWrClientKeySet */
+export const buildRecurringHomogeneousGroupClientKeySet = buildRepeatedMultiWrClientKeySet;
+
+function buildCombinedRowFromDetails(
+  parentRow: FilaResultadoCobro,
+  clientKey: string,
+  items: GrupoDetalleClasificado[]
+): FilaResultadoCobro {
+  const pesos = items.map((d) => (typeof d.peso === 'number' && Number.isFinite(d.peso) ? d.peso : 0));
+  const totalPeso = Math.round(pesos.reduce((acc, p) => acc + p, 0) * 100) / 100;
+  const wrCombined = items.map((d) => d.wr).filter(Boolean).join(' / ') || parentRow.wr;
+  const trackings = items.map((d) => cleanTrackingValue(d.tracking)).filter(Boolean);
+  const trackingCombined = trackings.join(' / ');
+  const uniqueTibNames = Array.from(
+    new Set(items.map((d) => d.consignatarioTib).filter(isValidClientKey))
+  );
+  const consignatarioTibCombined =
+    uniqueTibNames.length > 0 ? uniqueTibNames.join(' / ') : clientKey;
+  const tiposSet = new Set(items.map((d) => String(d.tipo || '').trim()).filter(Boolean));
+
+  if (items.length === 1) {
+    const d = items[0];
+    const pesoNum = typeof d.peso === 'number' && Number.isFinite(d.peso) ? Math.round(d.peso * 100) / 100 : null;
+    return {
+      filaOriginal: parentRow.filaOriginal,
+      wr: d.wr,
+      wrs: [d.wr],
+      esMultiWr: false,
+      delimiter: '',
+      cliente: clientKey,
+      consignatarioTib: isValidClientKey(d.consignatarioTib) ? d.consignatarioTib : clientKey,
+      pesoFormateado: pesoNum !== null ? pesoNum.toFixed(2) : '—',
+      pesoTotal: pesoNum,
+      tracking: cleanTrackingValue(d.tracking),
+      tipo: d.tipo || parentRow.tipo || 'CAJA',
+      observaciones: parentRow.observaciones || '',
+      descripcion: parentRow.descripcion || '',
+      dni: parentRow.dni || '',
+      encontrado: d.encontrado,
+      matchParcial: false,
+      wrsEncontrados: d.encontrado ? 1 : 0,
+      totalWrsFila: 1,
+      detalles: [d],
+    };
+  }
+
+  return {
+    ...parentRow,
+    wr: wrCombined,
+    wrs: items.map((d) => d.wr),
+    esMultiWr: true,
+    delimiter: ' / ',
+    cliente: clientKey,
+    consignatarioTib: consignatarioTibCombined,
+    pesoTotal: totalPeso > 0 ? totalPeso : null,
+    pesoFormateado: totalPeso > 0 ? totalPeso.toFixed(2) : '—',
+    tracking: trackingCombined,
+    tipo: tiposSet.size > 0 ? Array.from(tiposSet).join(' / ') : (parentRow.tipo || 'CAJA'),
+    encontrado: items.every((d) => d.encontrado),
+    matchParcial: false,
+    wrsEncontrados: items.filter((d) => d.encontrado).length,
+    totalWrsFila: items.length,
+    detalles: items,
+  };
 }
 
 /**
- * Clasifica un grupo multi-WR frente al conjunto de clientes con WRs simples y reglas automáticas:
- * - full-match: todos los WRs del grupo pertenecen a la misma cuenta efectiva válida Y se cumple al menos una:
+ * Clasifica un grupo multi-WR con regla unificada de elegibilidad:
+ * Un WR es elegible si su cuenta efectiva válida cumple al menos una:
  *   1. Tiene WR simple arriba (`simple-match`)
- *   2. Todos sus WRs pertenecen a una Cuenta activa del Portal (`portal-account`)
- *   3. La misma cuenta aparece en 2 o más grupos Multi-WR homogéneos en el instructivo (`multi-group`)
- * - partial-match: grupo mixto donde al menos 1 WR coincide con una cuenta con WR simple arriba -> extrae los coincidentes.
- * - pending: grupo homogéneo único sin WR simple ni Portal, o grupo mixto sin coincidencias en simples.
+ *   2. Pertenece a una Cuenta activa del Portal (`portal-account`)
+ *   3. Aparece >= 2 veces en Multi-WR en el instructivo (`multi-group`, dentro del mismo grupo o en varios grupos)
+ *
+ * - full-match: todos los WRs del grupo pertenecen a la misma cuenta elegible -> pasa como 1 fila combinada.
+ * - partial-match: grupo mixto donde al menos 1 WR es elegible -> extrae los elegibles agrupando en 1 fila
+ *   combinada cuando un cliente tiene 2+ WRs dentro de ese mismo grupo (o 1 fila individual si tiene 1 WR).
+ * - pending: ningún WR cumple las 3 condiciones (ej. 1x + 1x desconocidos fuera del Portal).
  */
 export function classifyMultiWrGroup(
   f: FilaResultadoCobro,
@@ -291,7 +354,10 @@ export function classifyMultiWrGroup(
     const consignatarioTib = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
     const clientKey = resolveEffectiveBillingClientKey(consignatarioTib, resolveBillingName);
     const validKey = isValidClientKey(clientKey);
-    const matchesSimple = validKey && simplesClientKeys.has(clientKey);
+    const isSimple = validKey && simplesClientKeys.has(clientKey);
+    const isPortal = validKey && Boolean(options?.isPortalMatch && options.isPortalMatch(consignatarioTib));
+    const isRepeatedMulti = validKey && Boolean(options?.recurringGroupClientKeys?.has(clientKey));
+    const matchesSimple = isSimple || isPortal || isRepeatedMulti;
     return {
       ...d,
       consignatarioTib,
@@ -327,36 +393,8 @@ export function classifyMultiWrGroup(
       : isPortalHomogeneous
         ? 'portal-account'
         : 'multi-group';
-    const pesos = detalles.map((d) => (typeof d.peso === 'number' && Number.isFinite(d.peso) ? d.peso : 0));
-    const totalPeso = Math.round(pesos.reduce((acc, p) => acc + p, 0) * 100) / 100;
-    const wrCombined = detalles.map((d) => d.wr).filter(Boolean).join(' / ') || f.wr;
-    const trackings = detalles.map((d) => cleanTrackingValue(d.tracking)).filter(Boolean);
-    const trackingCombined = trackings.join(' / ');
-    const uniqueTibNames = Array.from(
-      new Set(detalles.map((d) => d.consignatarioTib).filter(isValidClientKey))
-    );
-    const consignatarioTibCombined =
-      uniqueTibNames.length > 0 ? uniqueTibNames.join(' / ') : singleClientKey;
 
-    const combinedBillingRow: FilaResultadoCobro = {
-      ...f,
-      wr: wrCombined,
-      wrs: detalles.map((d) => d.wr),
-      esMultiWr: true,
-      delimiter: ' / ',
-      cliente: singleClientKey,
-      consignatarioTib: consignatarioTibCombined,
-      pesoTotal: totalPeso > 0 ? totalPeso : f.pesoTotal,
-      pesoFormateado:
-        totalPeso > 0
-          ? totalPeso.toFixed(2)
-          : f.pesoFormateado,
-      tracking: trackingCombined,
-      encontrado: detalles.every((d) => d.encontrado),
-      matchParcial: false,
-      wrsEncontrados: detalles.filter((d) => d.encontrado).length,
-      totalWrsFila: detalles.length,
-    };
+    const combinedBillingRow = buildCombinedRowFromDetails(f, singleClientKey, detalles);
 
     return {
       status: 'full-match',
@@ -370,32 +408,19 @@ export function classifyMultiWrGroup(
   }
 
   if (matchedCount > 0) {
-    const extractedBillingRows: FilaResultadoCobro[] = detalles
-      .filter((d) => d.matchesSimple)
-      .map((d) => {
-        const pesoNum = typeof d.peso === 'number' && Number.isFinite(d.peso) ? Math.round(d.peso * 100) / 100 : null;
-        return {
-          filaOriginal: f.filaOriginal,
-          wr: d.wr,
-          wrs: [d.wr],
-          esMultiWr: false,
-          delimiter: '',
-          cliente: d.clientKey,
-          consignatarioTib: isValidClientKey(d.consignatarioTib) ? d.consignatarioTib : d.clientKey,
-          pesoFormateado: pesoNum !== null ? pesoNum.toFixed(2) : '—',
-          pesoTotal: pesoNum,
-          tracking: cleanTrackingValue(d.tracking),
-          tipo: d.tipo || f.tipo || 'CAJA',
-          observaciones: f.observaciones || '',
-          descripcion: f.descripcion || '',
-          dni: f.dni || '',
-          encontrado: d.encontrado,
-          matchParcial: false,
-          wrsEncontrados: d.encontrado ? 1 : 0,
-          totalWrsFila: 1,
-          detalles: [d],
-        };
-      });
+    // Agrupar los WRs elegibles por cliente dentro de este grupo mixto para combinar los >= 2x en 1 sola fila
+    const matchedByClient = new Map<string, GrupoDetalleClasificado[]>();
+    for (const d of detalles) {
+      if (!d.matchesSimple) continue;
+      const list = matchedByClient.get(d.clientKey);
+      if (list) list.push(d);
+      else matchedByClient.set(d.clientKey, [d]);
+    }
+
+    const extractedBillingRows: FilaResultadoCobro[] = [];
+    for (const [clientKey, groupItems] of matchedByClient.entries()) {
+      extractedBillingRows.push(buildCombinedRowFromDetails(f, clientKey, groupItems));
+    }
 
     return {
       status: 'partial-match',

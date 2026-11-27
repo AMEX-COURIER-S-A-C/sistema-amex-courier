@@ -635,13 +635,13 @@ export function generarHojasPlanillaCobros(
         cls.promotionReason === 'portal-account'
           ? 'PASADO A COBRO (CUENTA PORTAL)'
           : cls.promotionReason === 'multi-group'
-            ? 'PASADO A COBRO (2+ GRUPOS MISMO CLIENTE)'
+            ? 'PASADO A COBRO (REPETIDO 2+ WRs)'
             : 'PASADO COMPLETO A COBRO';
       const fullMatchSubtotalSuffix =
         cls.promotionReason === 'portal-account'
           ? `✓ MOVIDO A COBRO · PORTAL (${cantPaquetes}/${cantPaquetes})`
           : cls.promotionReason === 'multi-group'
-            ? `✓ MOVIDO A COBRO · MULTI-GRUPO (${cantPaquetes}/${cantPaquetes})`
+            ? `✓ MOVIDO A COBRO · 2+ WRs (${cantPaquetes}/${cantPaquetes})`
             : `✓ MOVIDO A COBRO (${cantPaquetes}/${cantPaquetes})`;
 
       const groupPalette =

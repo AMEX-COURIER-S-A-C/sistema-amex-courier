@@ -1121,13 +1121,13 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                         cls.promotionReason === 'portal-account'
                           ? '✓ Pasado a Cobro · Cuenta Portal (1 fila combinada)'
                           : cls.promotionReason === 'multi-group'
-                            ? '✓ Pasado a Cobro · 2+ Grupos mismo cliente (1 fila combinada)'
+                            ? '✓ Pasado a Cobro · 2+ WRs mismo cliente (1 fila combinada)'
                             : '✓ Pasado completo a Cobro (1 fila combinada)';
                       const fullMatchUiFooter =
                         cls.promotionReason === 'portal-account'
                           ? 'Todos los paquetes pertenecen a la misma Cuenta activa del Portal: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.'
                           : cls.promotionReason === 'multi-group'
-                            ? 'Todos los paquetes pertenecen al mismo cliente con 2 o más grupos homogéneos en el instructivo: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.'
+                            ? 'Todos los paquetes pertenecen al mismo cliente con 2 o más WRs en Multi-WR: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.'
                             : 'Todos los paquetes pertenecen al mismo cliente con WR simple: pasan agrupados en 1 fila a COBRO DD.MM y COBRO CONSOLIDADO.';
                       const groupUiPalette =
                         cls.status === 'full-match'
