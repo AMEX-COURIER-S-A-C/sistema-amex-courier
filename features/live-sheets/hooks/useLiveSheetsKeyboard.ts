@@ -100,6 +100,40 @@ export function useLiveSheetsKeyboard({
     soundEffects.setMuted(isMuted);
   }, [isVoiceEnabled, isMuted]);
 
+  // Mantener vivo el canal WebAudio mientras Hoja de Cotejo esté activa con Voz ON (evita sueño de drivers/Bluetooth)
+  useEffect(() => {
+    const shouldKeepAlive =
+      Boolean(activeHojaId) && templateMode !== 'BLANK' && isVoiceEnabled && !isMuted;
+    soundEffects.setKeepAlive(shouldKeepAlive);
+    return () => {
+      soundEffects.setKeepAlive(false);
+    };
+  }, [activeHojaId, templateMode, isVoiceEnabled, isMuted]);
+
+  // Precargar en segundo plano las voces HD de los nombres únicos de la hoja + frases fijas ("No encontrado", "Encontrado")
+  useEffect(() => {
+    if (!activeHojaId || templateMode === 'BLANK' || !isVoiceEnabled || isMuted) return;
+
+    const timer = setTimeout(() => {
+      const candidates: string[] = ['No encontrado', 'Encontrado'];
+      for (const it of items) {
+        const name = (it.consignatario || '').trim();
+        if (
+          name &&
+          name !== '[NOMBRE]' &&
+          name !== 'CLIENTE AMEX' &&
+          name !== 'NO ASIGNADO' &&
+          name !== 'NO ENCONTRADO EN BD'
+        ) {
+          candidates.push(name);
+        }
+      }
+      soundEffects.prefetchTexts(candidates, { maxItems: 60, concurrency: 3 });
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [activeHojaId, templateMode, isVoiceEnabled, isMuted, items]);
+
   const focusBarcodeInput = useCallback(() => {
     if (barcodeInputRef.current) {
       barcodeInputRef.current.focus();
