@@ -1,9 +1,15 @@
 import { z } from 'zod';
 import { withApi } from '@/lib/api/withApi';
 import { apiError } from '@/lib/contracts/api';
-import { normalizeTextForSpeech } from '@/lib/audio/soundEffects';
+import { normalizeTextForSpeech, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
 
 export const runtime = 'nodejs';
+
+const SPEED_BY_PRESET: Record<VoiceSpeedPreset, number> = {
+  normal: 1.15,
+  rapido: 1.32,
+  turbo: 1.48,
+};
 
 const TtsBodySchema = z.object({
   text: z
@@ -11,20 +17,22 @@ const TtsBodySchema = z.object({
     .trim()
     .min(1, 'El texto es obligatorio.')
     .max(160, 'El texto supera el máximo permitido (160 caracteres).'),
+  speedPreset: z.enum(['normal', 'rapido', 'turbo']).optional().default('rapido'),
 });
 
 const SPANISH_TTS_INSTRUCTIONS =
-  'Habla en español latinoamericano (Perú) con voz femenina clara, natural, ágil y nítida, ' +
-  'como operadora de almacén anunciando el nombre de un cliente al escanear un paquete. ' +
-  'Pronuncia únicamente el texto exacto recibido sin agregar palabras ni pausas iniciales.';
+  'Habla en español latinoamericano (Perú) con voz femenina directa, seca, nítida y muy bien articulada, ' +
+  'como operadora profesional de logística anunciando el destinatario al pistolear paquetes en ráfaga. ' +
+  'Empieza sin silencio inicial, sin pausas entre nombre y apellido, sin alargar vocales y con ritmo ágil y firme. ' +
+  'Pronuncia únicamente el texto exacto recibido sin agregar palabras extra.';
 
+const SERVER_CACHE_VERSION = 'v2';
 const MAX_SERVER_CACHE_ENTRIES = 250;
 const serverAudioCache = new Map<string, Uint8Array>();
 
 function getServerCachedAudio(key: string): Uint8Array | null {
   const hit = serverAudioCache.get(key);
   if (!hit) return null;
-  // Refresh LRU order
   serverAudioCache.delete(key);
   serverAudioCache.set(key, hit);
   return hit;
@@ -42,31 +50,47 @@ function setServerCachedAudio(key: string, bytes: Uint8Array) {
 
 async function synthesizeWithOpenAi(
   apiKey: string,
-  text: string
-): Promise<{ bytes: Uint8Array; model: string }> {
+  text: string,
+  speed: number
+): Promise<{ bytes: Uint8Array; model: string; voice: string }> {
   const attempts: Array<{
     model: string;
+    voice: string;
     body: Record<string, unknown>;
   }> = [
     {
       model: 'gpt-4o-mini-tts',
+      voice: 'marin',
       body: {
         model: 'gpt-4o-mini-tts',
-        voice: 'coral',
+        voice: 'marin',
         input: text,
         instructions: SPANISH_TTS_INSTRUCTIONS,
         response_format: 'mp3',
-        speed: 1.1,
+        speed,
+      },
+    },
+    {
+      model: 'gpt-4o-mini-tts',
+      voice: 'shimmer',
+      body: {
+        model: 'gpt-4o-mini-tts',
+        voice: 'shimmer',
+        input: text,
+        instructions: SPANISH_TTS_INSTRUCTIONS,
+        response_format: 'mp3',
+        speed,
       },
     },
     {
       model: 'tts-1',
+      voice: 'shimmer',
       body: {
         model: 'tts-1',
-        voice: 'nova',
+        voice: 'shimmer',
         input: text,
         response_format: 'mp3',
-        speed: 1.1,
+        speed,
       },
     },
   ];
@@ -88,14 +112,13 @@ async function synthesizeWithOpenAi(
     if (res.ok) {
       const arrayBuf = await res.arrayBuffer();
       if (arrayBuf.byteLength > 0) {
-        return { bytes: new Uint8Array(arrayBuf), model: attempt.model };
+        return { bytes: new Uint8Array(arrayBuf), model: attempt.model, voice: attempt.voice };
       }
     }
 
     lastStatus = res.status;
     lastDetail = await res.text().catch(() => res.statusText);
 
-    // Si es error de autenticación o cuota, no reintentar otro modelo
     if (res.status === 401 || res.status === 429) {
       break;
     }
@@ -108,7 +131,7 @@ export const POST = withApi(
   {
     auth: true,
     rateLimit: {
-      limit: 240, // Soporta precarga inicial de hojas completas + escaneos en ráfaga
+      limit: 240,
       windowMs: 60_000,
       prefix: 'ai-tts-voice',
     },
@@ -130,7 +153,10 @@ export const POST = withApi(
       return apiError('VALIDATION_ERROR', 'El texto normalizado quedó vacío.', requestId, 400);
     }
 
-    const cacheKey = `v1:${spokenText}`;
+    const speedPreset: VoiceSpeedPreset = body.speedPreset || 'rapido';
+    const speed = SPEED_BY_PRESET[speedPreset] ?? SPEED_BY_PRESET.rapido;
+    const cacheKey = `${SERVER_CACHE_VERSION}:${speedPreset}:${spokenText}`;
+
     const cached = getServerCachedAudio(cacheKey);
     if (cached) {
       const copy = new Uint8Array(cached.byteLength);
@@ -141,11 +167,12 @@ export const POST = withApi(
           'Content-Type': 'audio/mpeg',
           'Cache-Control': 'private, max-age=2592000, immutable',
           'X-TTS-Cache': 'HIT',
+          'X-TTS-Speed': speedPreset,
         },
       });
     }
 
-    const { bytes, model } = await synthesizeWithOpenAi(apiKey, spokenText);
+    const { bytes, model, voice } = await synthesizeWithOpenAi(apiKey, spokenText, speed);
     setServerCachedAudio(cacheKey, bytes);
 
     const copy = new Uint8Array(bytes.byteLength);
@@ -157,6 +184,8 @@ export const POST = withApi(
         'Cache-Control': 'private, max-age=2592000, immutable',
         'X-TTS-Cache': 'MISS',
         'X-TTS-Model': model,
+        'X-TTS-Voice': voice,
+        'X-TTS-Speed': speedPreset,
       },
     });
   }

@@ -14,11 +14,12 @@ import {
   Volume2,
   VolumeX,
   Mic,
+  Gauge,
   ArrowRight,
   Undo2
 } from 'lucide-react';
 import { Collaborator, SheetStats, SheetTemplateMode } from '../types';
-import { soundEffects } from '@/lib/audio/soundEffects';
+import { soundEffects, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
 
 interface LiveSheetsHeaderProps {
   activeHojaId: string;
@@ -46,8 +47,42 @@ interface LiveSheetsHeaderProps {
   setIsMuted?: (val: boolean) => void;
   isVoiceEnabled?: boolean;
   setIsVoiceEnabled?: (val: boolean) => void;
+  voiceSpeed?: VoiceSpeedPreset;
+  setVoiceSpeed?: (val: VoiceSpeedPreset) => void;
   onSyncToMainPackages?: () => void;
 }
+
+const VOICE_SPEED_CYCLE: VoiceSpeedPreset[] = ['rapido', 'turbo', 'normal'];
+
+const VOICE_SPEED_META: Record<
+  VoiceSpeedPreset,
+  { label: string; sample: string; border: string; bg: string; color: string; title: string }
+> = {
+  normal: {
+    label: 'Normal',
+    sample: 'Velocidad normal',
+    border: '#cbd5e1',
+    bg: '#f8fafc',
+    color: '#334155',
+    title: 'Velocidad Normal (1.15x) — clic para cambiar a Rápido'
+  },
+  rapido: {
+    label: 'Rápido',
+    sample: 'Velocidad rápida',
+    border: '#7dd3fc',
+    bg: '#f0f9ff',
+    color: '#0369a1',
+    title: 'Velocidad Rápida (1.32x) — clic para cambiar a Turbo'
+  },
+  turbo: {
+    label: 'Turbo',
+    sample: 'Velocidad turbo',
+    border: '#fdba74',
+    bg: '#fff7ed',
+    color: '#c2410c',
+    title: 'Velocidad Turbo (1.48x) — clic para cambiar a Normal'
+  }
+};
 
 export function LiveSheetsHeader({
   templateMode = 'COTEJO',
@@ -72,6 +107,8 @@ export function LiveSheetsHeader({
   setIsMuted,
   isVoiceEnabled = true,
   setIsVoiceEnabled,
+  voiceSpeed = 'rapido',
+  setVoiceSpeed,
   onSyncToMainPackages
 }: LiveSheetsHeaderProps) {
   const isBlankMode = templateMode === 'BLANK';
@@ -331,6 +368,43 @@ export function LiveSheetsHeader({
             >
               <Mic size={12} />
               <span>{isVoiceEnabled ? 'Voz ON' : 'Voz OFF'}</span>
+            </button>
+          )}
+
+          {/* Selector rápido de velocidad de voz (Normal / Rápido / Turbo) */}
+          {isVoiceEnabled && setVoiceSpeed && (
+            <button
+              type="button"
+              onClick={() => {
+                const idx = VOICE_SPEED_CYCLE.indexOf(voiceSpeed);
+                const nextPreset = VOICE_SPEED_CYCLE[(idx + 1) % VOICE_SPEED_CYCLE.length];
+                setVoiceSpeed(nextPreset);
+                if (!isMuted) {
+                  soundEffects.primeAudio({ skipWarmupUtterance: true });
+                  soundEffects.speak(VOICE_SPEED_META[nextPreset].sample, {
+                    force: true,
+                    delayMs: 20
+                  });
+                }
+              }}
+              title={VOICE_SPEED_META[voiceSpeed].title}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '0 8px',
+                height: '30px',
+                borderRadius: '6px',
+                border: `1px solid ${VOICE_SPEED_META[voiceSpeed].border}`,
+                background: VOICE_SPEED_META[voiceSpeed].bg,
+                color: VOICE_SPEED_META[voiceSpeed].color,
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              <Gauge size={12} />
+              <span>{VOICE_SPEED_META[voiceSpeed].label}</span>
             </button>
           )}
 

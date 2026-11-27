@@ -130,6 +130,8 @@ export default function LiveSheetsTab({
         setIsMuted={keyboard.setIsMuted}
         isVoiceEnabled={keyboard.isVoiceEnabled}
         setIsVoiceEnabled={keyboard.setIsVoiceEnabled}
+        voiceSpeed={keyboard.voiceSpeed}
+        setVoiceSpeed={keyboard.setVoiceSpeed}
         onSyncToMainPackages={data.handleSyncToMainPackages}
       />
 

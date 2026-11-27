@@ -1,5 +1,7 @@
 // Utilidad de sintetizador de audio y voz hablada (TTS Híbrido: AudioContext HD cacheado + Fallback SAPI5 blindado)
 
+export type VoiceSpeedPreset = 'normal' | 'rapido' | 'turbo';
+
 const KNOWN_ACRONYMS = new Set(['AMC', 'SAC', 'SRL', 'EIRL', 'DNI', 'RUC', 'TIB', 'USA', 'MIA']);
 const SPANISH_LOWER_CONNECTORS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'en', 'da', 'do']);
 
@@ -19,12 +21,80 @@ const PREFERRED_LOCAL_VOICE_HINTS = [
   'neural'
 ];
 
-const TTS_CACHE_NAME = 'amex-tts-audio-v1';
-const TTS_CACHE_VERSION = 'v1';
+const TTS_CACHE_NAME = 'amex-tts-audio-v2';
+const LEGACY_TTS_CACHE_NAMES = ['amex-tts-audio-v1'];
+const TTS_CACHE_VERSION = 'v2';
+const SPEED_STORAGE_KEY = 'amex_tts_speed_preset';
 const MAX_RAM_BUFFERS = 400;
 const MAX_PERSISTENT_CACHE_ENTRIES = 500;
 const NEURAL_WAIT_BUDGET_MS = 1200;
 const NEURAL_FAILURE_COOLDOWN_MS = 60_000;
+
+const BROWSER_RATE_BY_PRESET: Record<VoiceSpeedPreset, number> = {
+  normal: 1.05,
+  rapido: 1.24,
+  turbo: 1.42
+};
+
+const SCAN_VOICE_DELAY_BY_PRESET: Record<VoiceSpeedPreset, { found: number; notFound: number }> = {
+  normal: { found: 130, notFound: 175 },
+  rapido: { found: 105, notFound: 145 },
+  turbo: { found: 80, notFound: 115 }
+};
+
+/**
+ * Recorta el silencio muerto inicial que suelen incluir los MP3 de TTS (~100–220ms)
+ * dejando solo ~8ms de entrada limpia para que el nombre suene instantáneo tras el bip.
+ */
+export function trimLeadingAudioSilence(
+  buffer: AudioBuffer,
+  ctx: AudioContext,
+  threshold: number = 0.015
+): AudioBuffer {
+  try {
+    if (
+      !buffer ||
+      typeof buffer.getChannelData !== 'function' ||
+      typeof ctx?.createBuffer !== 'function' ||
+      !buffer.sampleRate ||
+      !buffer.length
+    ) {
+      return buffer;
+    }
+
+    const numChannels = Math.max(1, buffer.numberOfChannels || 1);
+    const channel0 = buffer.getChannelData(0);
+    if (!channel0 || channel0.length === 0) return buffer;
+
+    let firstLoudSample = 0;
+    const maxScan = Math.floor(channel0.length * 0.5);
+    while (firstLoudSample < maxScan && Math.abs(channel0[firstLoudSample]) < threshold) {
+      firstLoudSample += 1;
+    }
+
+    // Conservar 8ms de margen de ataque suave
+    const leadMargin = Math.floor(buffer.sampleRate * 0.008);
+    const trimStart = Math.max(0, firstLoudSample - leadMargin);
+
+    // Solo recortar si ahorramos al menos 25ms reales y queda contenido suficiente (>= 100ms)
+    const minSavingsSamples = Math.floor(buffer.sampleRate * 0.025);
+    const minRemainingSamples = Math.floor(buffer.sampleRate * 0.1);
+    if (trimStart < minSavingsSamples || buffer.length - trimStart < minRemainingSamples) {
+      return buffer;
+    }
+
+    const newLength = buffer.length - trimStart;
+    const trimmed = ctx.createBuffer(numChannels, newLength, buffer.sampleRate);
+    for (let ch = 0; ch < numChannels; ch++) {
+      const src = buffer.getChannelData(ch);
+      const dst = trimmed.getChannelData(ch);
+      dst.set(src.subarray(trimStart));
+    }
+    return trimmed;
+  } catch {
+    return buffer;
+  }
+}
 
 /**
  * Normaliza un nombre o frase para pronunciación natural en español (tanto para voz neural HD como SAPI5).
@@ -141,7 +211,6 @@ export interface SpeakOptions {
   force?: boolean;
   delayMs?: number;
   ignoreMute?: boolean;
-  /** Permite desactivar voz neural HD en pruebas o modo 100% offline */
   preferLocalOnly?: boolean;
 }
 
@@ -150,10 +219,11 @@ export class SoundSynthesizer {
   private isMuted: boolean = false;
   private volume: number = 0.95;
   private voiceEnabled: boolean = true;
+  private voiceSpeedPreset: VoiceSpeedPreset = 'rapido';
   private neuralTtsEnabled: boolean = true;
   private neuralTtsCooldownUntil: number = 0;
 
-  // Caché L1 en RAM (AudioBuffer listo para reproducir en 0.001ms por el mismo canal del BIP)
+  // Caché L1 en RAM (AudioBuffer recortado y listo para sonar en 0.001ms por el mismo canal del BIP)
   private ramAudioCache: Map<string, AudioBuffer> = new Map();
   private pendingAudioLoads: Map<string, Promise<AudioBuffer | null>> = new Map();
   private activeVoiceSource: AudioBufferSourceNode | null = null;
@@ -182,14 +252,58 @@ export class SoundSynthesizer {
 
   constructor() {
     if (typeof window !== 'undefined') {
+      this.restoreSpeedPreset();
+      this.cleanupLegacyCaches();
       this.initVoices();
       this.setupAutoUnlock();
       this.setupVisibilityHandler();
     }
   }
 
-  private getCacheKey(cleanText: string): string {
-    return `${TTS_CACHE_VERSION}:${cleanText}`;
+  private restoreSpeedPreset() {
+    try {
+      const saved = window.localStorage?.getItem(SPEED_STORAGE_KEY);
+      if (saved === 'normal' || saved === 'rapido' || saved === 'turbo') {
+        this.voiceSpeedPreset = saved;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private cleanupLegacyCaches() {
+    if (typeof window === 'undefined' || !('caches' in window)) return;
+    try {
+      for (const oldName of LEGACY_TTS_CACHE_NAMES) {
+        if (typeof window.caches.delete === 'function') {
+          void window.caches.delete(oldName).catch(() => {});
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  public getVoiceSpeedPreset(): VoiceSpeedPreset {
+    return this.voiceSpeedPreset;
+  }
+
+  public setVoiceSpeedPreset(preset: VoiceSpeedPreset) {
+    if (preset !== 'normal' && preset !== 'rapido' && preset !== 'turbo') return;
+    this.voiceSpeedPreset = preset;
+    this.lastSpokenText = '';
+    this.lastSpokenStarted = false;
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage?.setItem(SPEED_STORAGE_KEY, preset);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  private getCacheKey(cleanText: string, speedPreset: VoiceSpeedPreset = this.voiceSpeedPreset): string {
+    return `${TTS_CACHE_VERSION}:${speedPreset}:${cleanText}`;
   }
 
   private getCacheRequestUrl(cacheKey: string): string {
@@ -282,7 +396,6 @@ export class SoundSynthesizer {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(20, ctx.currentTime);
-      // -86 dB: totalmente inaudible para el oído humano, suficiente para mantener abierto el stream WASAPI/Bluetooth
       gain.gain.setValueAtTime(0.00005, ctx.currentTime);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -399,7 +512,6 @@ export class SoundSynthesizer {
       }
     };
 
-    // Fase CAPTURE (true) para que e.stopImmediatePropagation() del interceptor de pistola nunca bloquee el desbloqueo
     window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
     window.addEventListener('keydown', unlock, { capture: true, passive: true });
     window.addEventListener('touchstart', unlock, { capture: true, passive: true });
@@ -458,9 +570,9 @@ export class SoundSynthesizer {
     const ctx = this.getAudioContext();
     if (!ctx || typeof ctx.decodeAudioData !== 'function') return null;
     try {
-      // Copiar buffer porque decodeAudioData puede transferir/desvincular el ArrayBuffer original
       const copy = arrayBuffer.slice(0);
-      return await ctx.decodeAudioData(copy);
+      const rawBuffer = await ctx.decodeAudioData(copy);
+      return trimLeadingAudioSilence(rawBuffer, ctx);
     } catch {
       return null;
     }
@@ -492,7 +604,6 @@ export class SoundSynthesizer {
       });
       await cache.put(this.getCacheRequestUrl(cacheKey), res);
 
-      // Poda suave si el caché persistente supera el límite
       const keys = await cache.keys();
       if (keys.length > MAX_PERSISTENT_CACHE_ENTRIES) {
         const overflow = keys.length - MAX_PERSISTENT_CACHE_ENTRIES + 40;
@@ -501,7 +612,7 @@ export class SoundSynthesizer {
         }
       }
     } catch {
-      // Ignorar si almacenamiento está lleno o en modo privado restrictivo
+      // ignore
     }
   }
 
@@ -515,14 +626,15 @@ export class SoundSynthesizer {
   }
 
   /**
-   * Obtiene el AudioBuffer de voz HD desde L1 RAM → L2 Cache Storage → /api/ai/tts.
-   * Deduplica peticiones simultáneas para el mismo texto.
+   * Obtiene el AudioBuffer de voz HD (sin silencio inicial) desde L1 RAM → L2 Cache Storage → /api/ai/tts.
    */
-  private loadNeuralAudioBuffer(cleanText: string): Promise<AudioBuffer | null> {
-    const cacheKey = this.getCacheKey(cleanText);
+  private loadNeuralAudioBuffer(
+    cleanText: string,
+    speedPreset: VoiceSpeedPreset = this.voiceSpeedPreset
+  ): Promise<AudioBuffer | null> {
+    const cacheKey = this.getCacheKey(cleanText, speedPreset);
     const ramHit = this.ramAudioCache.get(cacheKey);
     if (ramHit) {
-      // Actualizar orden LRU
       this.ramAudioCache.delete(cacheKey);
       this.ramAudioCache.set(cacheKey, ramHit);
       return Promise.resolve(ramHit);
@@ -533,7 +645,6 @@ export class SoundSynthesizer {
 
     const loader = (async (): Promise<AudioBuffer | null> => {
       try {
-        // 1. Intentar L2 Cache Storage persistente del navegador (0 llamadas de red)
         const cachedBytes = await this.readFromPersistentCache(cacheKey);
         if (cachedBytes) {
           const decoded = await this.decodeAudioBytes(cachedBytes);
@@ -545,7 +656,6 @@ export class SoundSynthesizer {
 
         if (!this.isNeuralAvailable()) return null;
 
-        // 2. Pedir audio MP3 HD al endpoint autenticado /api/ai/tts
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const abortTimer = controller ? setTimeout(() => controller.abort(), 5000) : null;
 
@@ -554,7 +664,7 @@ export class SoundSynthesizer {
           res = await fetch('/api/ai/tts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: cleanText }),
+            body: JSON.stringify({ text: cleanText, speedPreset }),
             ...(controller ? { signal: controller.signal } : {})
           });
         } finally {
@@ -590,7 +700,7 @@ export class SoundSynthesizer {
 
   /**
    * Precarga en segundo plano los nombres únicos de la Hoja de Cotejo + frases fijas ("No encontrado", "Encontrado")
-   * en L1 RAM + L2 Cache Storage para que al pistolear suenen en 0 ms por el canal WebAudio del BIP.
+   * en L1 RAM + L2 Cache Storage para la velocidad activa.
    */
   public prefetchTexts(texts: string[], options?: { maxItems?: number; concurrency?: number }) {
     if (typeof window === 'undefined') return;
@@ -598,6 +708,7 @@ export class SoundSynthesizer {
 
     const maxItems = options?.maxItems ?? 60;
     const concurrency = Math.max(1, Math.min(4, options?.concurrency ?? 3));
+    const speedPreset = this.voiceSpeedPreset;
 
     const uniqueClean: string[] = [];
     const seen = new Set<string>();
@@ -609,7 +720,7 @@ export class SoundSynthesizer {
       if (seen.has(clean)) continue;
       seen.add(clean);
 
-      const cacheKey = this.getCacheKey(clean);
+      const cacheKey = this.getCacheKey(clean, speedPreset);
       if (this.ramAudioCache.has(cacheKey) || this.pendingAudioLoads.has(cacheKey)) {
         continue;
       }
@@ -622,9 +733,10 @@ export class SoundSynthesizer {
     const worker = async () => {
       while (cursor < uniqueClean.length) {
         if (this.isMuted || !this.voiceEnabled || !this.isNeuralAvailable()) return;
+        if (this.voiceSpeedPreset !== speedPreset) return;
         const item = uniqueClean[cursor++];
         if (!item) continue;
-        await this.loadNeuralAudioBuffer(item);
+        await this.loadNeuralAudioBuffer(item, speedPreset);
       }
     };
 
@@ -803,7 +915,7 @@ export class SoundSynthesizer {
     this.neuralTtsEnabled = enabled;
   }
 
-  // 1. Sonido de Éxito: Bip agudo doble y limpio (Match encontrado)
+  // 1. Sonido de Éxito: Bip agudo doble y compacto (150ms total para dejar entrar la voz al instante)
   public playSuccess(options?: { ignoreMute?: boolean }) {
     if (this.isMuted && !options?.ignoreMute) return;
     try {
@@ -818,22 +930,22 @@ export class SoundSynthesizer {
         osc1.type = 'sine';
         osc1.frequency.setValueAtTime(880, now);
         gain1.gain.setValueAtTime(0.3, now);
-        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
         osc1.connect(gain1);
         gain1.connect(masterGain);
         osc1.start(now);
-        osc1.stop(now + 0.08);
+        osc1.stop(now + 0.065);
 
         const osc2 = ctx.createOscillator();
         const gain2 = ctx.createGain();
         osc2.type = 'sine';
-        osc2.frequency.setValueAtTime(1320, now + 0.07);
-        gain2.gain.setValueAtTime(0.35, now + 0.07);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc2.frequency.setValueAtTime(1320, now + 0.055);
+        gain2.gain.setValueAtTime(0.35, now + 0.055);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc2.connect(gain2);
         gain2.connect(masterGain);
-        osc2.start(now + 0.07);
-        osc2.stop(now + 0.2);
+        osc2.start(now + 0.055);
+        osc2.stop(now + 0.15);
       });
 
       this.triggerHaptic([60, 40, 80]);
@@ -872,7 +984,7 @@ export class SoundSynthesizer {
     }
   }
 
-  // 3. Sonido de Error / No Encontrado: Zumbido grave de rechazo
+  // 3. Sonido de Error / No Encontrado: Zumbido grave compacto (220ms)
   public playNotFound() {
     if (this.isMuted) return;
     try {
@@ -886,15 +998,15 @@ export class SoundSynthesizer {
         const gain = ctx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(240, now);
-        osc.frequency.linearRampToValueAtTime(150, now + 0.28);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.22);
 
         gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
 
         osc.connect(gain);
         gain.connect(masterGain);
         osc.start(now);
-        osc.stop(now + 0.28);
+        osc.stop(now + 0.22);
       });
 
       this.triggerHaptic([250]);
@@ -994,7 +1106,7 @@ export class SoundSynthesizer {
           utterance.lang = 'es-MX';
         }
 
-        utterance.rate = 1.06;
+        utterance.rate = BROWSER_RATE_BY_PRESET[this.voiceSpeedPreset] ?? 1.24;
         utterance.pitch = 1.0;
         utterance.volume = Math.max(0.85, this.volume);
 
@@ -1033,7 +1145,6 @@ export class SoundSynthesizer {
           if (token !== this.speechGeneration) return;
           clearOwnTimers();
 
-          // Detectar corte prematuro típico de Windows SAPI5 tras inactividad (< 180ms para palabras >= 6 letras)
           const elapsed = startedAt > 0 ? Date.now() - startedAt : 0;
           if (attempt === 0 && cleanText.length >= 6 && elapsed > 0 && elapsed < 180) {
             this.speechTimer = setTimeout(() => {
@@ -1063,7 +1174,6 @@ export class SoundSynthesizer {
 
         synth.speak(utterance);
 
-        // Watchdog de arranque (950ms): si Chrome/SAPI5 tragó silenciosamente el primer speak(), reintentar 1 vez
         this.startWatchdogTimer = setTimeout(() => {
           this.startWatchdogTimer = null;
           if (started || settled || token !== this.speechGeneration) return;
@@ -1085,7 +1195,6 @@ export class SoundSynthesizer {
           }
         }, 950);
 
-        // Watchdog de finalización proporcional al largo del nombre
         this.endWatchdogTimer = setTimeout(() => {
           this.endWatchdogTimer = null;
           if (settled || token !== this.speechGeneration) return;
@@ -1124,9 +1233,9 @@ export class SoundSynthesizer {
   }
 
   // 6. Síntesis de voz híbrida:
-  //    (1) Si está en RAM -> reproduce en 0ms directo por AudioContext (mismo canal infalible del BIP).
+  //    (1) Si está en RAM -> reproduce en 0ms directo por AudioContext (sin silencio inicial).
   //    (2) Si está en Cache Storage o /api/ai/tts responde <= 1.2s -> reproduce HD por AudioContext y cachea.
-  //    (3) Si tarda > 1.2s o falla red -> cae al instante al fallback local SAPI5 blindado mientras termina de cachear HD.
+  //    (3) Si tarda > 1.2s o falla red -> cae al instante al fallback local SAPI5 blindado.
   public speak(text: string, options?: SpeakOptions) {
     const ignoreMute = !!options?.ignoreMute;
     const force = !!options?.force;
@@ -1153,12 +1262,12 @@ export class SoundSynthesizer {
     this.clearAllSpeechTimers();
     this.stopActiveAudioBufferVoice();
 
-    const delayMs = options?.delayMs ?? 30;
+    const delayMs = options?.delayMs ?? 25;
+    const speedPreset = this.voiceSpeedPreset;
     const useNeural = !options?.preferLocalOnly && this.isNeuralAvailable();
 
-    // Ruta ultrarrápida (0ms): AudioBuffer ya decodificado en L1 RAM -> programar directo en el reloj de AudioContext
     if (useNeural) {
-      const cacheKey = this.getCacheKey(cleanText);
+      const cacheKey = this.getCacheKey(cleanText, speedPreset);
       const ramHit = this.ramAudioCache.get(cacheKey);
       if (ramHit) {
         this.ramAudioCache.delete(cacheKey);
@@ -1174,9 +1283,8 @@ export class SoundSynthesizer {
 
       if (useNeural) {
         const startedAt = Date.now();
-        const loadPromise = this.loadNeuralAudioBuffer(cleanText);
+        const loadPromise = this.loadNeuralAudioBuffer(cleanText, speedPreset);
 
-        // Esperar hasta NEURAL_WAIT_BUDGET_MS (1.2s) por voz HD; si no llega, pasar al fallback local
         const buffer = await new Promise<AudioBuffer | null>((resolve) => {
           let finished = false;
           const budgetTimer = setTimeout(() => {
@@ -1204,11 +1312,9 @@ export class SoundSynthesizer {
         }
       }
 
-      // Fallback local blindado (si no hubo red, /api/ai/tts tardó > 1.2s, o modo local)
       await this.speakWithBrowserFallback(cleanText, token, ignoreMute, force);
     };
 
-    // Si usamos neural y aún no está en RAM, lanzar la carga en paralelo durante el delayMs del BIP para ganar ~165ms!
     if (useNeural) {
       void runHybridPipeline();
       return;
@@ -1220,7 +1326,7 @@ export class SoundSynthesizer {
     }, delayMs);
   }
 
-  // Feedback integral de escaneo WR: Bip limpio + Voz HD por el mismo AudioContext (sin solaparse con el bip)
+  // Feedback integral de escaneo WR: Bip compacto + Voz HD instantánea sin aire muerto inicial
   public announceScanResult(params: {
     status: 'FOUND' | 'NOT_FOUND';
     clientName?: string;
@@ -1228,6 +1334,7 @@ export class SoundSynthesizer {
     if (this.isMuted) return;
 
     this.primeAudio({ skipWarmupUtterance: true });
+    const timing = SCAN_VOICE_DELAY_BY_PRESET[this.voiceSpeedPreset] ?? SCAN_VOICE_DELAY_BY_PRESET.rapido;
 
     if (params.status === 'FOUND') {
       this.playSuccess();
@@ -1239,14 +1346,14 @@ export class SoundSynthesizer {
           params.clientName !== '[NOMBRE]'
             ? params.clientName
             : 'Encontrado';
-        this.speak(spokenName, { delayMs: 165 });
+        this.speak(spokenName, { delayMs: timing.found });
       }
       return;
     }
 
     this.playNotFound();
     if (this.voiceEnabled) {
-      this.speak('No encontrado', { delayMs: 210 });
+      this.speak('No encontrado', { delayMs: timing.notFound });
     }
   }
 
@@ -1254,10 +1361,11 @@ export class SoundSynthesizer {
   public testVoice() {
     this.primeAudio({ skipWarmupUtterance: true });
     this.playSuccess({ ignoreMute: true });
+    const timing = SCAN_VOICE_DELAY_BY_PRESET[this.voiceSpeedPreset] ?? SCAN_VOICE_DELAY_BY_PRESET.rapido;
     this.speak('Voz de escáner Amex activada', {
       force: true,
       ignoreMute: true,
-      delayMs: 165
+      delayMs: timing.found
     });
   }
 

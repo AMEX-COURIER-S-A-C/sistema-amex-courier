@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { soundEffects } from '@/lib/audio/soundEffects';
+import { soundEffects, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
 import { HojaCotejo, ItemCotejo, Paquete, TipoEstadoItemCotejo } from '@/types';
 import {
   ActiveCell,
@@ -94,6 +94,16 @@ export function useLiveSheetsKeyboard({
   // Audio & Voice settings
   const [isMuted, setIsMuted] = useState(false);
   const [isVoiceEnabled, setIsVoiceEnabled] = useState(true);
+  const [voiceSpeed, setVoiceSpeedState] = useState<VoiceSpeedPreset>('rapido');
+
+  useEffect(() => {
+    setVoiceSpeedState(soundEffects.getVoiceSpeedPreset());
+  }, []);
+
+  const setVoiceSpeed = useCallback((preset: VoiceSpeedPreset) => {
+    setVoiceSpeedState(preset);
+    soundEffects.setVoiceSpeedPreset(preset);
+  }, []);
 
   useEffect(() => {
     soundEffects.setVoiceEnabled(isVoiceEnabled);
@@ -132,7 +142,7 @@ export function useLiveSheetsKeyboard({
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [activeHojaId, templateMode, isVoiceEnabled, isMuted, items]);
+  }, [activeHojaId, templateMode, isVoiceEnabled, isMuted, items, voiceSpeed]);
 
   const focusBarcodeInput = useCallback(() => {
     if (barcodeInputRef.current) {
@@ -962,6 +972,8 @@ export function useLiveSheetsKeyboard({
     setIsMuted,
     isVoiceEnabled,
     setIsVoiceEnabled,
+    voiceSpeed,
+    setVoiceSpeed,
     resolveScannedCodeMatch,
     playScanFeedback,
     getCellValue,

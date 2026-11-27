@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   normalizeTextForSpeech,
   selectBestSpanishVoice,
+  trimLeadingAudioSilence,
   SoundSynthesizer
 } from '@/lib/audio/soundEffects';
 
@@ -41,6 +42,34 @@ describe('normalizeTextForSpeech', () => {
   });
 });
 
+describe('trimLeadingAudioSilence', () => {
+  it('recorta el silencio inicial del MP3 dejando solo ~8ms de ataque limpio', () => {
+    const sampleRate = 1000; // 1 muestra = 1ms para aserciones exactas
+    const samples = new Float32Array(600);
+    // Primeros 180ms en silencio, luego voz audible (0.35) del 180 al 599
+    samples.fill(0.001, 0, 180);
+    samples.fill(0.35, 180, 600);
+
+    const makeMockBuffer = (data: Float32Array): AudioBuffer =>
+      ({
+        sampleRate,
+        length: data.length,
+        numberOfChannels: 1,
+        duration: data.length / sampleRate,
+        getChannelData: () => data
+      }) as unknown as AudioBuffer;
+
+    const mockCtx = {
+      createBuffer: (_ch: number, len: number) => makeMockBuffer(new Float32Array(len))
+    } as unknown as AudioContext;
+
+    const trimmed = trimLeadingAudioSilence(makeMockBuffer(samples), mockCtx);
+    // Debe recortar 180 - 8 = 172 muestras, quedando 428 muestras
+    expect(trimmed.length).toBe(428);
+    expect(trimmed.getChannelData(0)[8]).toBeCloseTo(0.35, 3);
+  });
+});
+
 describe('selectBestSpanishVoice', () => {
   it('prioriza siempre voces locales offline sobre voces remotas de Google en Chromium', () => {
     const remotePe = makeVoice({
@@ -73,7 +102,7 @@ describe('selectBestSpanishVoice', () => {
   });
 });
 
-describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)', () => {
+describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fallback SAPI5)', () => {
   const originalWindow = globalThis.window;
   const originalUtterance = globalThis.SpeechSynthesisUtterance;
   const originalFetch = globalThis.fetch;
@@ -87,6 +116,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
   let audioCtxResumeSpy: ReturnType<typeof vi.fn<() => Promise<void>>>;
   let decodeAudioDataSpy: ReturnType<typeof vi.fn<(buf: ArrayBuffer) => Promise<AudioBuffer>>>;
   let persistentCacheStore: Map<string, Response>;
+  let storageMap: Map<string, string>;
   let fetchSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -97,6 +127,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     playedBufferSources = [];
     windowListeners = [];
     persistentCacheStore = new Map();
+    storageMap = new Map();
     audioCtxResumeSpy = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
     decodeAudioDataSpy = vi.fn<(buf: ArrayBuffer) => Promise<AudioBuffer>>(async (buf) => {
       return { duration: 0.75, length: buf.byteLength } as unknown as AudioBuffer;
@@ -197,7 +228,8 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
         }),
         keys: vi.fn(async () => Array.from(persistentCacheStore.keys())),
         delete: vi.fn(async (key: string) => persistentCacheStore.delete(key))
-      }))
+      })),
+      delete: vi.fn(async () => true)
     };
 
     fetchSpy = vi.fn().mockResolvedValue({
@@ -212,6 +244,10 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
       speechSynthesis: synthMock,
       AudioContext: MockAudioContext,
       caches: mockCaches,
+      localStorage: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => storageMap.set(k, v)
+      },
       addEventListener: vi.fn((type: string, fn: () => void, opts?: any) => {
         const capture = typeof opts === 'boolean' ? opts : Boolean(opts?.capture);
         windowListeners.push({ type, capture, fn });
@@ -235,23 +271,31 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     expect(pointerListener?.capture).toBe(true);
   });
 
-  it('precarga nombres únicos de la hoja y al pistolear reproduce en 0ms vía AudioContext sin tocar speechSynthesis', async () => {
+  it('usa preset rápido por defecto (105ms tras bip) y persiste cambios de velocidad en localStorage', async () => {
     const synth = new SoundSynthesizer();
+    expect(synth.getVoiceSpeedPreset()).toBe('rapido');
 
     synth.prefetchTexts(['RUTAALESKA', 'RUTAALESKA', 'No encontrado']);
     await vi.advanceTimersByTimeAsync(20);
 
-    // Solo debe hacer 2 peticiones únicas (deduplicadas) y guardar en caché persistente + RAM
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(persistentCacheStore.size).toBe(2);
+    const firstBody = JSON.parse(fetchSpy.mock.calls[0][1].body);
+    expect(firstBody.speedPreset).toBe('rapido');
 
-    // Pistoleo tras pausa larga: reproduce instantáneamente por AudioContext (mismo canal del BIP)
     synth.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
     expect(playedBufferSources.length).toBe(1);
-    expect(playedBufferSources[0].startedAt).toBeCloseTo(1.165, 3);
+    expect(playedBufferSources[0].startedAt).toBeCloseTo(1.105, 3);
     expect(spokenUtterances.length).toBe(0);
-    // Sin nuevas peticiones de red (L1 RAM HIT)
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    // Cambiar a turbo actualiza localStorage, reduce el delay a 80ms y pide audio con speedPreset=turbo
+    synth.setVoiceSpeedPreset('turbo');
+    expect(storageMap.get('amex_tts_speed_preset')).toBe('turbo');
+    synth.prefetchTexts(['RUTAALESKA']);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(JSON.parse(fetchSpy.mock.calls[2][1].body).speedPreset).toBe('turbo');
+
+    synth.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
+    expect(playedBufferSources[1].startedAt).toBeCloseTo(1.08, 3);
   });
 
   it('recupera audio desde caché persistente (L2) entre recargas con 0 llamadas de red', async () => {
@@ -260,12 +304,11 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     await vi.advanceTimersByTimeAsync(20);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    // Nueva instancia (simula recarga de página con L1 RAM vacío pero L2 Cache Storage poblado)
     const secondSession = new SoundSynthesizer();
     secondSession.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
     await vi.advanceTimersByTimeAsync(20);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(1); // 0 fetches nuevos!
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(playedBufferSources.length).toBe(1);
   });
 
@@ -283,17 +326,15 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     const synth = new SoundSynthesizer();
     synth.announceScanResult({ status: 'FOUND', clientName: 'CLIENTE NUEVO LENTO' });
 
-    // A los 600ms todavía está esperando dentro del presupuesto de 1.2s
     await vi.advanceTimersByTimeAsync(600);
     expect(spokenUtterances.length).toBe(0);
 
-    // Al superar 1.2s dispara automáticamente el fallback local del navegador
     await vi.advanceTimersByTimeAsync(650);
     expect(spokenUtterances.length).toBe(1);
     expect(spokenUtterances[0].text).toBe('Cliente Nuevo Lento');
     expect(spokenUtterances[0].voice?.name).toBe('Microsoft Sabina');
+    expect(spokenUtterances[0].rate).toBe(1.24);
 
-    // Si la respuesta lenta llega después, igual se guarda en caché para el siguiente escaneo
     resolveSlowFetch({
       ok: true,
       status: 200,
@@ -312,7 +353,6 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     await vi.advanceTimersByTimeAsync(25);
     expect(spokenUtterances.length).toBe(1);
 
-    // SAPI5 arranca pero termina en apenas 40ms (síntoma de audio tragado tras inactividad)
     spokenUtterances[0].onstart?.();
     await vi.advanceTimersByTimeAsync(40);
     spokenUtterances[0].onend?.();
@@ -331,7 +371,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
       clientName: 'AMEX / FREDDIE RENZO RIVERA RIOS'
     });
 
-    await vi.advanceTimersByTimeAsync(170);
+    await vi.advanceTimersByTimeAsync(120);
     expect(spokenUtterances.length).toBe(0);
 
     mockVoices = [
@@ -345,7 +385,6 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + Fallback SAPI5 blindado)'
     expect(spokenUtterances[0].text).toBe('Amex Freddie Renzo Rivera Rios');
     expect(spokenUtterances[0].voice?.name).toBe('Microsoft Sabina');
 
-    // Simular fallo silencioso sin onstart -> reintento automático a 950ms + 110ms
     await vi.advanceTimersByTimeAsync(960);
     expect(synthMock.cancel).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(120);
