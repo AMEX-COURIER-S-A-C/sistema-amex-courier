@@ -1,31 +1,120 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { dniDb, DniSlotData } from '@/lib/dni-matrix/db';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
-import { ToastMessage, DniFilterType, ZoomImageState, DniStats, CloudSyncStatus } from '../types';
+import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import {
+  findDuplicateDnis,
+  matchesSlotSearch,
+  normalizePrintSizeSetting,
+} from '@/lib/dni-matrix/validators';
+import {
+  ToastMessage,
+  DniFilterType,
+  ZoomImageState,
+  CropTargetState,
+  DniStats,
+  CloudSyncStatus,
+} from '../types';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
-import { DniCloudService } from '../services/dniCloud.service';
+import { DniCloudService, mergeLocalAndCloudSlots } from '../services/dniCloud.service';
 
-export function useDniMatrixState(currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null) {
+function fetchBlobUrlAsBase64(url: string): Promise<string> {
+  return fetch(url)
+    .then((res) => res.blob())
+    .then(
+      (blob) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        })
+    );
+}
+
+function convertImageUrlToBase64(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (/^https?:\/\//i.test(url)) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject('No canvas context');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/jpeg', 0.95));
+      } catch {
+        fetchBlobUrlAsBase64(url).then(resolve).catch(reject);
+      }
+    };
+    img.onerror = () => {
+      fetchBlobUrlAsBase64(url).then(resolve).catch(reject);
+    };
+    img.src = url;
+  });
+}
+
+export function useDniMatrixState(
+  currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null
+) {
+  const userEmail = currentUser?.email;
+  const userId = currentUser?.id;
+
   const [totalSlots, setTotalSlots] = useState<number>(100);
   const [printSize, setPrintSize] = useState<DniPrintSize>('xlarge');
   const [activeSlotId, setActiveSlotIdState] = useState<number>(1);
   const [focusedSide, setFocusedSide] = useState<'anverso' | 'reverso' | null>(null);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('synced');
-  const isHydratedRef = useRef<boolean>(false);
-  const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const setActiveSlotId = useCallback((idOrFn: number | ((prev: number) => number)) => {
-    setActiveSlotIdState((prev) => {
-      const nextId = typeof idOrFn === 'function' ? idOrFn(prev) : idOrFn;
-      dniDb.saveSetting('activeSlotId', nextId).catch(() => {});
-      return nextId;
-    });
-  }, []);
+  const isHydratedRef = useRef<boolean>(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipNextAutosaveRef = useRef<boolean>(false);
+  const textSaveTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  const pendingTextSlotsRef = useRef<Map<number, DniSlotData>>(new Map());
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const [slotsData, setSlotsData] = useState<Record<number, DniSlotData>>({});
+  const slotsDataRef = useRef<Record<number, DniSlotData>>(slotsData);
+  const activeSlotRef = useRef<number>(activeSlotId);
+
+  useEffect(() => {
+    slotsDataRef.current = slotsData;
+  }, [slotsData]);
+
+  useEffect(() => {
+    activeSlotRef.current = activeSlotId;
+  }, [activeSlotId]);
+
+  const flushPendingTextSaves = useCallback(() => {
+    textSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
+    textSaveTimersRef.current.clear();
+    pendingTextSlotsRef.current.forEach((slot) => {
+      dniDb.saveSlot(slot).catch(() => {});
+    });
+    pendingTextSlotsRef.current.clear();
+  }, []);
+
+  const setActiveSlotId = useCallback(
+    (idOrFn: number | ((prev: number) => number)) => {
+      flushPendingTextSaves();
+      setActiveSlotIdState((prev) => {
+        const nextId = typeof idOrFn === 'function' ? idOrFn(prev) : idOrFn;
+        dniDb.saveSetting('activeSlotId', nextId).catch(() => {});
+        return nextId;
+      });
+    },
+    [flushPendingTextSaves]
+  );
+
   const [currentFilter, setCurrentFilter] = useState<DniFilterType>('all');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [quickJumpVal, setQuickJumpVal] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isExtractingName, setIsExtractingName] = useState<boolean>(false);
 
@@ -37,6 +126,7 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState<boolean>(false);
 
   const [zoomImage, setZoomImage] = useState<ZoomImageState | null>(null);
+  const [cropTarget, setCropTarget] = useState<CropTargetState | null>(null);
   const [previewZoom, setPreviewZoomState] = useState<number>(1.2);
   const [dragHoverSide, setDragHoverSide] = useState<'anverso' | 'reverso' | 'surface' | null>(null);
 
@@ -48,8 +138,16 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     });
   }, []);
 
-  const activeSlotRef = useRef<number>(activeSlotId);
-  activeSlotRef.current = activeSlotId;
+  // Flush debounced text saves on unmount
+  useEffect(() => {
+    return () => {
+      flushPendingTextSaves();
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, [flushPendingTextSaves]);
 
   // Toast helper
   const showToast = useCallback((text: string, type: 'info' | 'success' | 'error' = 'info') => {
@@ -60,14 +158,23 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     }, 3200);
   }, []);
 
-  // Web Audio API feedback
+  // Web Audio API feedback (singleton AudioContext + tono para errores)
   const playSound = useCallback(
     (type: 'complete' | 'paste' | 'click' | 'error') => {
       if (!soundEnabled || typeof window === 'undefined') return;
       try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
@@ -95,6 +202,14 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
           osc.start(ctx.currentTime);
           osc.stop(ctx.currentTime + 0.08);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, ctx.currentTime);
+          osc.frequency.setValueAtTime(165, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.28);
         }
       } catch {
         // Silencioso
@@ -103,11 +218,10 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     [soundEnabled]
   );
 
-  // Carga inicial (Prioridad: IndexedDB local primero -> Sincronización y Merge con Supabase Nube)
+  // Carga inicial (Prioridad: IndexedDB local primero -> Sincronización y Merge con Supabase + R2)
   useEffect(() => {
     let isMounted = true;
     async function initData() {
-      // 1. Cargar SIEMPRE primero desde IndexedDB local (Inmediato, offline-first, seguro contra pérdidas)
       const savedSlots = await dniDb.loadAllSlots();
       const localMap: Record<number, DniSlotData> = {};
       savedSlots.forEach((s) => {
@@ -118,18 +232,20 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         setSlotsData(localMap);
       }
 
-      // Cargar configuraciones de IndexedDB
       const savedTotal = await dniDb.getSetting<number>('totalSlots', 100);
       if (isMounted) setTotalSlots(savedTotal);
 
       const savedSound = await dniDb.getSetting<boolean>('soundEnabled', true);
       if (isMounted) setSoundEnabled(savedSound);
 
-      const savedPrintSize = await dniDb.getSetting<DniPrintSize>('dniPrintSize', 'xlarge');
-      const effectivePrintSize = (!savedPrintSize || savedPrintSize === 'large') ? 'xlarge' : savedPrintSize;
+      // Respeta 'large', 'xlarge' y 'standard' (sin sobrescribir 'large' a 'xlarge')
+      const savedPrintSize = await dniDb.getSetting<string | null>('dniPrintSize', null);
+      const effectivePrintSize = normalizePrintSizeSetting(savedPrintSize);
       if (isMounted) {
         setPrintSize(effectivePrintSize);
-        dniDb.saveSetting('dniPrintSize', effectivePrintSize).catch(() => {});
+        if (savedPrintSize !== effectivePrintSize) {
+          dniDb.saveSetting('dniPrintSize', effectivePrintSize).catch(() => {});
+        }
       }
 
       const savedZoom = await dniDb.getSetting<number>('previewZoom', 1.2);
@@ -147,44 +263,16 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         setActiveSlotIdState(savedActiveSlot);
       }
 
-      // 2. Si hay usuario logueado, sincronizar/enriquecer con la nube (MERGE INTELIGENTE, NUNCA destructivo)
-      if (currentUser?.email) {
+      if (userEmail) {
         setCloudSyncStatus('saving');
         try {
-          const cloudDraft = await DniCloudService.loadDraftFromCloud(currentUser.email);
+          const cloudDraft = await DniCloudService.loadDraftFromCloud(userEmail);
           if (isMounted && cloudDraft && Array.isArray(cloudDraft.slots) && cloudDraft.slots.length > 0) {
-            // MERGE: Para cada slot, si local existe y tiene imágenes/datos, PRESERVAR local!
-            const mergedMap: Record<number, DniSlotData> = { ...localMap };
-
-            cloudDraft.slots.forEach((cs) => {
-              const ls = localMap[cs.id];
-              if (!ls) {
-                // Cupo nuevo de la nube que no estaba en local
-                mergedMap[cs.id] = cs;
-                dniDb.saveSlot(cs).catch(() => {});
-              } else {
-                // Fusionar inteligentemente sin sobreescribir imágenes locales si la nube no las tiene o están recortadas
-                const hasLocalAnverso = Boolean(ls.anverso && !ls.anverso.includes('[local_only]'));
-                const hasCloudAnverso = Boolean(cs.anverso && !cs.anverso.includes('[local_only]'));
-                const hasLocalReverso = Boolean(ls.reverso && !ls.reverso.includes('[local_only]'));
-                const hasCloudReverso = Boolean(cs.reverso && !cs.reverso.includes('[local_only]'));
-
-                const merged: DniSlotData = {
-                  ...cs,
-                  ...ls,
-                  label: ls.label || cs.label || '',
-                  dni: ls.dni || cs.dni || '',
-                  anverso: hasLocalAnverso ? ls.anverso : (hasCloudAnverso ? cs.anverso : ls.anverso),
-                  reverso: hasLocalReverso ? ls.reverso : (hasCloudReverso ? cs.reverso : ls.reverso),
-                  anversoRotation: ls.anversoRotation ?? cs.anversoRotation ?? 0,
-                  reversoRotation: ls.reversoRotation ?? cs.reversoRotation ?? 0,
-                  updatedAt: Math.max(ls.updatedAt || 0, cs.updatedAt || 0)
-                };
-                mergedMap[cs.id] = merged;
-                dniDb.saveSlot(merged).catch(() => {});
-              }
+            const mergedMap = mergeLocalAndCloudSlots(localMap, cloudDraft.slots);
+            Object.values(mergedMap).forEach((slot) => {
+              dniDb.saveSlot(slot).catch(() => {});
             });
-
+            skipNextAutosaveRef.current = true;
             setSlotsData(mergedMap);
 
             if (cloudDraft.totalSlots && cloudDraft.totalSlots > savedTotal) {
@@ -194,11 +282,12 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
           }
         } catch (err) {
           console.warn('[DNI Matrix] Error sincronizando con borrador remoto en initData:', err);
+          if (isMounted) setCloudSyncStatus('error');
         }
       }
 
       if (isMounted) {
-        setCloudSyncStatus('synced');
+        setCloudSyncStatus((prev) => (prev === 'error' ? 'error' : 'synced'));
         isHydratedRef.current = true;
       }
     }
@@ -206,33 +295,88 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.email]);
+  }, [userEmail]);
+
+  // Helper reutilizable para ejecutar guardado en nube (R2 + Supabase)
+  const performCloudSave = useCallback(
+    async (
+      snapshotSlots: Record<number, DniSlotData>,
+      snapshotTotal: number,
+      snapshotPrintSize: DniPrintSize,
+      snapshotSound: boolean,
+      snapshotActiveSlot: number
+    ) => {
+      if (!userEmail) return;
+
+      setCloudSyncStatus('saving');
+      const slotsList = Object.values(snapshotSlots).filter(
+        (s) => s && (isUsableSlotImage(s.anverso) || isUsableSlotImage(s.reverso) || s.label || s.dni)
+      );
+
+      const { ok, uploadedMedia } = await DniCloudService.saveDraftToCloud({
+        slots: slotsList,
+        settings: {
+          printSize: snapshotPrintSize,
+          soundEnabled: snapshotSound,
+          activeSlotId: snapshotActiveSlot,
+        },
+        totalSlots: snapshotTotal,
+        userEmail,
+        userId,
+      });
+
+      // Cachear las claves R2 recién subidas en estado e IndexedDB sin re-disparar otro autosave
+      if (uploadedMedia.length > 0) {
+        skipNextAutosaveRef.current = true;
+        setSlotsData((prev) => {
+          const next = { ...prev };
+          for (const item of uploadedMedia) {
+            const existing = next[item.slotId];
+            if (!existing) continue;
+            const patched: DniSlotData =
+              item.side === 'anverso'
+                ? { ...existing, anversoKey: item.key }
+                : { ...existing, reversoKey: item.key };
+            next[item.slotId] = patched;
+            dniDb.saveSlot(patched).catch(() => {});
+          }
+          return next;
+        });
+      }
+
+      setCloudSyncStatus(ok ? 'synced' : 'error');
+    },
+    [userEmail, userId]
+  );
+
+  const retryCloudSync = useCallback(async () => {
+    if (!userEmail) return;
+    flushPendingTextSaves();
+    await performCloudSave(
+      slotsDataRef.current,
+      totalSlots,
+      printSize,
+      soundEnabled,
+      activeSlotRef.current
+    );
+  }, [userEmail, flushPendingTextSaves, performCloudSave, totalSlots, printSize, soundEnabled]);
 
   // Sincronización continua en la nube (Debounce 1500ms al detectar cambios)
   useEffect(() => {
-    if (!isHydratedRef.current || !currentUser?.email) return;
+    if (!isHydratedRef.current || !userEmail) return;
+
+    if (skipNextAutosaveRef.current) {
+      skipNextAutosaveRef.current = false;
+      return;
+    }
 
     setCloudSyncStatus('saving');
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
     }
 
-    autosaveTimerRef.current = setTimeout(async () => {
-      const slotsList = Object.values(slotsData).filter(
-        (s) => s && (s.anverso || s.reverso || s.label || s.dni)
-      );
-      const ok = await DniCloudService.saveDraftToCloud({
-        slots: slotsList,
-        settings: {
-          printSize,
-          soundEnabled,
-          activeSlotId
-        },
-        totalSlots,
-        userEmail: currentUser.email!,
-        userId: currentUser?.id
-      });
-      setCloudSyncStatus(ok ? 'synced' : 'error');
+    autosaveTimerRef.current = setTimeout(() => {
+      void performCloudSave(slotsData, totalSlots, printSize, soundEnabled, activeSlotId);
     }, 1500);
 
     return () => {
@@ -240,47 +384,89 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         clearTimeout(autosaveTimerRef.current);
       }
     };
-  }, [slotsData, totalSlots, printSize, soundEnabled, activeSlotId, currentUser?.email, currentUser?.id]);
+  }, [slotsData, totalSlots, printSize, soundEnabled, activeSlotId, userEmail, performCloudSave]);
 
   const clearCloudDraft = useCallback(async () => {
-    if (!currentUser?.email) return;
+    // Cancelar autosaves pendientes y evitar que el reseteo de slotsData vuelva a insertar fila vacía
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    textSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
+    textSaveTimersRef.current.clear();
+    pendingTextSlotsRef.current.clear();
+    skipNextAutosaveRef.current = true;
+
+    if (!userEmail) return;
     setCloudSyncStatus('saving');
-    const ok = await DniCloudService.clearDraftFromCloud(currentUser.email);
+    const ok = await DniCloudService.clearDraftFromCloud(userEmail);
     setCloudSyncStatus(ok ? 'synced' : 'error');
-  }, [currentUser?.email]);
+  }, [userEmail]);
 
   const padNum = (num: number): string => String(num).padStart(3, '0');
 
-  const getSlot = useCallback(
-    (id: number): DniSlotData => {
-      return slotsData[id] || { id };
-    },
-    [slotsData]
-  );
-
-  const updateSlot = useCallback(async (slot: DniSlotData) => {
-    setSlotsData((prev) => ({ ...prev, [slot.id]: slot }));
-    await dniDb.saveSlot(slot);
+  const getSlot = useCallback((id: number): DniSlotData => {
+    return slotsDataRef.current[id] || { id };
   }, []);
 
-  const getSlotStatus = (slot?: DniSlotData): 'ready' | 'partial' | 'empty' => {
+  const updateSlot = useCallback(async (slot: DniSlotData) => {
+    const withTimestamp: DniSlotData = { ...slot, updatedAt: Date.now() };
+    setSlotsData((prev) => ({ ...prev, [slot.id]: withTimestamp }));
+    // Cancelar cualquier debounce de texto pendiente para este cupo
+    const pendingTimer = textSaveTimersRef.current.get(slot.id);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      textSaveTimersRef.current.delete(slot.id);
+      pendingTextSlotsRef.current.delete(slot.id);
+    }
+    await dniDb.saveSlot(withTimestamp);
+  }, []);
+
+  /**
+   * Actualización optimizada para inputs de texto (`label`, `dni`):
+   * refresca React inmediatamente y agrupa escrituras pesadas a IndexedDB cada 300ms.
+   */
+  const updateSlotText = useCallback((slot: DniSlotData) => {
+    const withTimestamp: DniSlotData = { ...slot, updatedAt: Date.now() };
+    setSlotsData((prev) => ({ ...prev, [slot.id]: withTimestamp }));
+    pendingTextSlotsRef.current.set(slot.id, withTimestamp);
+
+    const existingTimer = textSaveTimersRef.current.get(slot.id);
+    if (existingTimer) clearTimeout(existingTimer);
+
+    const timer = setTimeout(() => {
+      const latest = pendingTextSlotsRef.current.get(slot.id);
+      textSaveTimersRef.current.delete(slot.id);
+      pendingTextSlotsRef.current.delete(slot.id);
+      if (latest) {
+        dniDb.saveSlot(latest).catch(() => {});
+      }
+    }, 300);
+
+    textSaveTimersRef.current.set(slot.id, timer);
+  }, []);
+
+  const getSlotStatus = useCallback((slot?: DniSlotData): 'ready' | 'partial' | 'empty' => {
     if (!slot) return 'empty';
-    if (slot.anverso && slot.reverso) return 'ready';
-    if (slot.anverso || slot.reverso) return 'partial';
+    const hasAnverso = isUsableSlotImage(slot.anverso);
+    const hasReverso = isUsableSlotImage(slot.reverso);
+    if (hasAnverso && hasReverso) return 'ready';
+    if (hasAnverso || hasReverso) return 'partial';
     return 'empty';
-  };
+  }, []);
 
   const jumpToNextIncompleteSlot = useCallback(() => {
+    const currentMap = slotsDataRef.current;
     let nextId: number | null = null;
     for (let id = activeSlotRef.current + 1; id <= totalSlots; id++) {
-      if (getSlotStatus(slotsData[id]) !== 'ready') {
+      if (getSlotStatus(currentMap[id]) !== 'ready') {
         nextId = id;
         break;
       }
     }
     if (!nextId) {
       for (let id = 1; id < activeSlotRef.current; id++) {
-        if (getSlotStatus(slotsData[id]) !== 'ready') {
+        if (getSlotStatus(currentMap[id]) !== 'ready') {
           nextId = id;
           break;
         }
@@ -303,39 +489,38 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         playSound('complete');
       }
     }
-  }, [slotsData, totalSlots, playSound, showToast, setActiveSlotId]);
+  }, [totalSlots, getSlotStatus, playSound, showToast, setActiveSlotId]);
 
   const handleExtractNameWithAi = async () => {
     const slot = getSlot(activeSlotId);
-    if (!slot.anverso) {
+    if (!isUsableSlotImage(slot.anverso)) {
       playSound('error');
       showToast('⚠️ Primero pega o carga la imagen del ANVERSO (frente) para que AMEXito lea el nombre.', 'error');
       return;
     }
 
-    // Señalizar al sistema que hay una extracción de IA en curso para pausar el monitor de sesión
     if (typeof window !== 'undefined') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).__AMEX_AI_EXTRACTION_ACTIVE__ = true;
     }
 
     const abortController = new AbortController();
     const timeoutId = setTimeout(() => {
       abortController.abort();
-    }, 25000); // 25s timeout para salvaguardar la UI
+    }, 25000);
 
     try {
       setIsExtractingName(true);
       playSound('click');
       showToast('🤖 AMEXito está leyendo el DNI...', 'info');
 
-      // Optimización de nitidez y rotación: Reducir a 1024px para transferencia ultra-rápida a OpenAI Vision
-      const optimizedImage = await compressImageForAi(slot.anverso, 1024, 0.80, slot.anversoRotation || 0);
+      const optimizedImage = await compressImageForAi(slot.anverso, 1024, 0.8, slot.anversoRotation || 0);
 
       const res = await fetch('/api/ai/extract-dni-name', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: optimizedImage }),
-        signal: abortController.signal
+        signal: abortController.signal,
       });
 
       clearTimeout(timeoutId);
@@ -354,7 +539,8 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
       const extractedName = (data.nombre_completo || '').toUpperCase().trim();
       const extractedDni = (data.dni || '').trim();
 
-      const updatedSlot: DniSlotData = { ...slot };
+      const latestSlot = getSlot(slot.id);
+      const updatedSlot: DniSlotData = { ...latestSlot };
       if (extractedName) updatedSlot.label = extractedName;
       if (extractedDni) updatedSlot.dni = extractedDni;
 
@@ -379,59 +565,104 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     } finally {
       clearTimeout(timeoutId);
       if (typeof window !== 'undefined') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__AMEX_AI_EXTRACTION_ACTIVE__ = false;
       }
       setIsExtractingName(false);
     }
   };
 
-  const rotateSide = async (side: 'anverso' | 'reverso', degrees: number) => {
-    const slot = getSlot(activeSlotId);
-    if (!slot[side]) return;
-    playSound('click');
+  const rotateSide = useCallback(
+    async (side: 'anverso' | 'reverso', degrees: number) => {
+      const slot = getSlot(activeSlotRef.current);
+      if (!isUsableSlotImage(slot[side])) return;
+      playSound('click');
 
-    const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
-    const currentRot = slot[rotKey] || 0;
-    const rawRot = (currentRot + degrees) % 360;
-    const newRot = Math.round(((rawRot + 360) % 360) * 10) / 10;
+      const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
+      const currentRot = slot[rotKey] || 0;
+      const rawRot = (currentRot + degrees) % 360;
+      const newRot = Math.round(((rawRot + 360) % 360) * 10) / 10;
 
-    showToast(`Rotación ${side === 'anverso' ? 'Anverso' : 'Reverso'}: ${newRot}°`);
-    await updateSlot({ ...slot, [rotKey]: newRot });
-  };
+      showToast(`Rotación ${side === 'anverso' ? 'Anverso' : 'Reverso'}: ${newRot}°`);
+      await updateSlot({ ...slot, [rotKey]: newRot });
+    },
+    [getSlot, playSound, showToast, updateSlot]
+  );
 
-  const setSideRotation = async (side: 'anverso' | 'reverso', targetRotation: number) => {
-    const slot = getSlot(activeSlotId);
-    if (!slot[side]) return;
+  const setSideRotation = useCallback(
+    async (side: 'anverso' | 'reverso', targetRotation: number) => {
+      const slot = getSlot(activeSlotRef.current);
+      if (!isUsableSlotImage(slot[side])) return;
 
-    const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
-    const rawRot = targetRotation % 360;
-    const normalizedRot = Math.round(((rawRot + 360) % 360) * 10) / 10;
+      const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
+      const rawRot = targetRotation % 360;
+      const normalizedRot = Math.round(((rawRot + 360) % 360) * 10) / 10;
 
-    await updateSlot({ ...slot, [rotKey]: normalizedRot });
-  };
+      await updateSlot({ ...slot, [rotKey]: normalizedRot });
+    },
+    [getSlot, updateSlot]
+  );
 
-  const clearSide = async (side: 'anverso' | 'reverso') => {
-    const slot = getSlot(activeSlotId);
-    if (!slot[side]) return;
-    playSound('click');
-    const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
-    await updateSlot({ ...slot, [side]: null, [rotKey]: 0 });
-    showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} eliminado`);
-  };
+  const clearSide = useCallback(
+    async (side: 'anverso' | 'reverso') => {
+      const slot = getSlot(activeSlotRef.current);
+      if (!slot[side]) return;
+      playSound('click');
 
-  const swapSides = async () => {
-    const slot = getSlot(activeSlotId);
-    if (!slot.anverso && !slot.reverso) return;
+      const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
+      const r2KeyField = side === 'anverso' ? 'anversoKey' : 'reversoKey';
+      const oldKey = slot[r2KeyField];
+
+      await updateSlot({ ...slot, [side]: null, [r2KeyField]: null, [rotKey]: 0 });
+
+      if (oldKey) {
+        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
+      }
+
+      showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} eliminado`);
+    },
+    [getSlot, playSound, showToast, updateSlot]
+  );
+
+  const swapSides = useCallback(async () => {
+    const slot = getSlot(activeSlotRef.current);
+    if (!isUsableSlotImage(slot.anverso) && !isUsableSlotImage(slot.reverso)) return;
     playSound('click');
     await updateSlot({
       ...slot,
-      anverso: slot.reverso,
-      reverso: slot.anverso,
+      anverso: slot.reverso || null,
+      reverso: slot.anverso || null,
+      anversoKey: slot.reversoKey || null,
+      reversoKey: slot.anversoKey || null,
       anversoRotation: slot.reversoRotation || 0,
-      reversoRotation: slot.anversoRotation || 0
+      reversoRotation: slot.anversoRotation || 0,
     });
     showToast('Caras intercambiadas exitosamente', 'success');
-  };
+  }, [getSlot, playSound, showToast, updateSlot]);
+
+  const applyCroppedImage = useCallback(
+    async (side: 'anverso' | 'reverso', croppedDataUrl: string) => {
+      const slot = getSlot(activeSlotRef.current);
+      const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
+      const r2KeyField = side === 'anverso' ? 'anversoKey' : 'reversoKey';
+      const oldKey = slot[r2KeyField];
+
+      await updateSlot({
+        ...slot,
+        [side]: croppedDataUrl,
+        [r2KeyField]: null, // Fuerza subida del recorte actualizado a R2
+        [rotKey]: 0, // La rotación ya fue horneada en el recorte
+      });
+
+      if (oldKey) {
+        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
+      }
+
+      playSound('complete');
+      showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} recortado y encuadrado con éxito`, 'success');
+    },
+    [getSlot, playSound, showToast, updateSlot]
+  );
 
   const processImagePayload = useCallback(
     async (base64Data: string, explicitSide?: 'anverso' | 'reverso' | null) => {
@@ -440,9 +671,9 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
 
       let sideToAssign = explicitSide || focusedSide;
       if (!sideToAssign) {
-        if (!currentSlot.anverso) {
+        if (!isUsableSlotImage(currentSlot.anverso)) {
           sideToAssign = 'anverso';
-        } else if (!currentSlot.reverso) {
+        } else if (!isUsableSlotImage(currentSlot.reverso)) {
           sideToAssign = 'reverso';
         } else {
           sideToAssign = 'anverso';
@@ -451,27 +682,37 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
 
       let finalBase64 = base64Data;
       try {
-        // Optimizar imágenes hiperpesadas (> 1.2 MB base64) para preservar memoria y agilidad sin perder nitidez de impresión A4
         if (base64Data && base64Data.length > 1_200_000) {
-          finalBase64 = await compressImageForAi(base64Data, 1600, 0.90, 0);
+          finalBase64 = await compressImageForAi(base64Data, 1600, 0.9, 0);
         }
       } catch {
         finalBase64 = base64Data;
       }
 
       const rotKey = sideToAssign === 'anverso' ? 'anversoRotation' : 'reversoRotation';
+      const r2KeyField = sideToAssign === 'anverso' ? 'anversoKey' : 'reversoKey';
+      const oldKey = currentSlot[r2KeyField];
+
       const updatedSlot: DniSlotData = {
         ...currentSlot,
         [sideToAssign]: finalBase64,
-        [rotKey]: 0
+        [r2KeyField]: null, // Nueva imagen: disparar subida limpia a R2
+        [rotKey]: 0,
       };
 
       await updateSlot(updatedSlot);
+
+      if (oldKey) {
+        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
+      }
+
       const sideName = sideToAssign === 'anverso' ? 'Anverso' : 'Reverso';
       showToast(`${sideName} cargado en Expediente #${padNum(currentId)}`, 'success');
 
-      const isNowComplete = Boolean(updatedSlot.anverso && updatedSlot.reverso);
-      if (isNowComplete) {
+      const hasAnverso = isUsableSlotImage(updatedSlot.anverso);
+      const hasReverso = isUsableSlotImage(updatedSlot.reverso);
+
+      if (hasAnverso && hasReverso) {
         playSound('complete');
         setFocusedSide(null);
         showToast(
@@ -480,53 +721,14 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         );
       } else {
         playSound('paste');
-        setFocusedSide('reverso');
+        // Enfocar la cara realmente faltante
+        setFocusedSide(!hasAnverso ? 'anverso' : 'reverso');
       }
     },
     [focusedSide, getSlot, updateSlot, showToast, playSound]
   );
 
-  const convertUrlToBase64 = (url: string): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return reject('No canvas context');
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL('image/jpeg', 0.95));
-        } catch {
-          fetchBlobUrl(url).then(resolve).catch(reject);
-        }
-      };
-      img.onerror = () => {
-        fetchBlobUrl(url).then(resolve).catch(reject);
-      };
-      img.src = url;
-    });
-  };
-
-  const fetchBlobUrl = (url: string): Promise<string> => {
-    return fetch(url)
-      .then((res) => res.blob())
-      .then(
-        (blob) =>
-          new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          })
-      );
-  };
-
-  const extractBase64FromDataTransfer = async (dt: DataTransfer): Promise<string | null> => {
+  const extractBase64FromDataTransfer = useCallback(async (dt: DataTransfer): Promise<string | null> => {
     if (dt.files && dt.files.length > 0) {
       for (let i = 0; i < dt.files.length; i++) {
         const f = dt.files[i];
@@ -565,7 +767,7 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
         const src = match[1];
         if (src.startsWith('data:image')) return src;
         try {
-          return await convertUrlToBase64(src);
+          return await convertImageUrlToBase64(src);
         } catch {
           // Fallback
         }
@@ -576,14 +778,24 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     if (uri && (uri.startsWith('blob:') || uri.startsWith('http') || uri.startsWith('data:image'))) {
       if (uri.startsWith('data:image')) return uri;
       try {
-        return await convertUrlToBase64(uri);
+        return await convertImageUrlToBase64(uri);
       } catch {
         // Fallback
       }
     }
 
     return null;
-  };
+  }, []);
+
+  const hasOpenModal = Boolean(
+    showConfigModal ||
+      showPreviewModal ||
+      showPdfModal ||
+      showAmexLinkModal ||
+      showDeleteConfirmModal ||
+      zoomImage ||
+      cropTarget
+  );
 
   // Window drag/drop prevention
   useEffect(() => {
@@ -599,6 +811,8 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
       e.preventDefault();
       e.stopPropagation();
       setDragHoverSide(null);
+
+      if (hasOpenModal) return;
 
       const dt = e.dataTransfer;
       if (!dt) return;
@@ -618,11 +832,13 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
       window.removeEventListener('dragover', handleWindowDragOver);
       window.removeEventListener('drop', handleWindowDrop);
     };
-  }, [focusedSide, processImagePayload]);
+  }, [focusedSide, hasOpenModal, extractBase64FromDataTransfer, processImagePayload]);
 
   // Pegado global (Ctrl + V)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
+      if (hasOpenModal) return;
+
       if (
         document.activeElement &&
         (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')
@@ -660,71 +876,105 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [focusedSide, processImagePayload]);
+  }, [focusedSide, hasOpenModal, processImagePayload]);
 
-  // Atajos de teclado
+  // Atajos de teclado (protegidos contra modales abiertos y sin stale closure en rotateSide)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const isTyping =
-        document.activeElement &&
-        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT');
-
-      if (e.key === 'Enter' && !isTyping) {
-        e.preventDefault();
-        jumpToNextIncompleteSlot();
-      } else if (e.key === 'ArrowLeft' && !isTyping) {
-        e.preventDefault();
-        if (activeSlotRef.current > 1) {
-          playSound('click');
-          setActiveSlotId((prev) => prev - 1);
-        }
-      } else if (e.key === 'ArrowRight' && !isTyping) {
-        e.preventDefault();
-        if (activeSlotRef.current < totalSlots) {
-          playSound('click');
-          setActiveSlotId((prev) => prev + 1);
-        }
-      } else if ((e.key === 'r' || e.key === 'R') && !isTyping && !e.ctrlKey) {
-        e.preventDefault();
-        const targetSide = focusedSide || 'anverso';
-        rotateSide(targetSide, 90);
-      } else if (e.key === 'Escape') {
+      if (e.key === 'Escape') {
         setShowDeleteConfirmModal(false);
         setShowConfigModal(false);
         setShowPreviewModal(false);
         setShowPdfModal(false);
         setShowAmexLinkModal(false);
+        setZoomImage(null);
+        setCropTarget(null);
+        return;
+      }
+
+      if (hasOpenModal) return;
+
+      const isTyping =
+        document.activeElement &&
+        (document.activeElement.tagName === 'INPUT' ||
+          document.activeElement.tagName === 'TEXTAREA' ||
+          document.activeElement.tagName === 'SELECT');
+
+      if (isTyping) return;
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        jumpToNextIncompleteSlot();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (activeSlotRef.current > 1) {
+          playSound('click');
+          setActiveSlotId((prev) => prev - 1);
+        }
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (activeSlotRef.current < totalSlots) {
+          playSound('click');
+          setActiveSlotId((prev) => prev + 1);
+        }
+      } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const targetSide = focusedSide || 'anverso';
+        void rotateSide(targetSide, 90);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [totalSlots, focusedSide, jumpToNextIncompleteSlot, playSound, setActiveSlotId]);
+  }, [totalSlots, focusedSide, hasOpenModal, jumpToNextIncompleteSlot, playSound, setActiveSlotId, rotateSide]);
+
+  // Índice de DNIs duplicados en el lote
+  const duplicateIndex = useMemo(
+    () => findDuplicateDnis(slotsData, totalSlots),
+    [slotsData, totalSlots]
+  );
 
   // Estadísticas globales
-  const allSlotsArray = Array.from({ length: totalSlots }, (_, i) => i + 1);
-  const stats: DniStats = allSlotsArray.reduce(
-    (acc, id) => {
-      const st = getSlotStatus(slotsData[id]);
-      if (st === 'ready') acc.ready++;
-      else if (st === 'partial') acc.partial++;
-      else acc.empty++;
-      return acc;
-    },
-    { ready: 0, partial: 0, empty: 0 }
+  const allSlotsArray = useMemo(
+    () => Array.from({ length: totalSlots }, (_, i) => i + 1),
+    [totalSlots]
+  );
+
+  const stats: DniStats = useMemo(
+    () =>
+      allSlotsArray.reduce(
+        (acc, id) => {
+          const st = getSlotStatus(slotsData[id]);
+          if (st === 'ready') acc.ready++;
+          else if (st === 'partial') acc.partial++;
+          else acc.empty++;
+          return acc;
+        },
+        { ready: 0, partial: 0, empty: 0 }
+      ),
+    [allSlotsArray, slotsData, getSlotStatus]
   );
 
   const progressPercent = totalSlots > 0 ? Math.round((stats.ready / totalSlots) * 100) : 0;
 
-  const filteredSlotIds = allSlotsArray.filter((id) => {
-    const st = getSlotStatus(slotsData[id]);
-    if (currentFilter === 'ready') return st === 'ready';
-    if (currentFilter === 'partial') return st === 'partial';
-    if (currentFilter === 'empty') return st === 'empty';
-    return true;
-  });
+  const filteredSlotIds = useMemo(
+    () =>
+      allSlotsArray.filter((id) => {
+        const slot = slotsData[id];
+        if (searchQuery.trim() && !matchesSlotSearch(slot, id, searchQuery)) {
+          return false;
+        }
+        const st = getSlotStatus(slot);
+        if (currentFilter === 'ready') return st === 'ready';
+        if (currentFilter === 'partial') return st === 'partial';
+        if (currentFilter === 'empty') return st === 'empty';
+        if (currentFilter === 'duplicates') return duplicateIndex.duplicateSlotIds.has(id);
+        return true;
+      }),
+    [allSlotsArray, slotsData, searchQuery, currentFilter, getSlotStatus, duplicateIndex.duplicateSlotIds]
+  );
 
-  const activeSlot = getSlot(activeSlotId);
+  const activeSlot = slotsData[activeSlotId] || { id: activeSlotId };
   const activeStatus = getSlotStatus(activeSlot);
 
   return {
@@ -739,13 +989,14 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     focusedSide,
     setFocusedSide,
     slotsData,
+    slotsDataRef,
     setSlotsData,
     currentFilter,
     setCurrentFilter,
     soundEnabled,
     setSoundEnabled,
-    quickJumpVal,
-    setQuickJumpVal,
+    searchQuery,
+    setSearchQuery,
     toasts,
     isExtractingName,
     previewZoom,
@@ -754,9 +1005,12 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     setDragHoverSide,
     zoomImage,
     setZoomImage,
+    cropTarget,
+    setCropTarget,
     stats,
     progressPercent,
     filteredSlotIds,
+    duplicateIndex,
     showConfigModal,
     setShowConfigModal,
     showPreviewModal,
@@ -770,6 +1024,8 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     padNum,
     getSlot,
     updateSlot,
+    updateSlotText,
+    flushPendingTextSaves,
     getSlotStatus,
     jumpToNextIncompleteSlot,
     handleExtractNameWithAi,
@@ -777,11 +1033,13 @@ export function useDniMatrixState(currentUser?: { nombre?: string; email?: strin
     setSideRotation,
     clearSide,
     swapSides,
+    applyCroppedImage,
     processImagePayload,
     extractBase64FromDataTransfer,
     playSound,
     showToast,
     cloudSyncStatus,
-    clearCloudDraft
+    retryCloudSync,
+    clearCloudDraft,
   };
 }

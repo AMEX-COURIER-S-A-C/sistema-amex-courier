@@ -49,9 +49,10 @@ export const POST = withApi(
       );
     }
 
-    console.log('[API DNI Extraction Success]:', {
-      nombre: result.nombre_completo,
-      dni: result.dni,
+    console.info('[API DNI Extraction Success]:', {
+      hasNombre: Boolean(result.nombre_completo),
+      hasDni: Boolean(result.dni),
+      dniLength: result.dni ? result.dni.length : 0,
     });
 
     return NextResponse.json({

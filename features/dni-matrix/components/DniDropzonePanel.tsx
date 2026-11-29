@@ -1,5 +1,6 @@
 import React from 'react';
 import { DniSlotData, ZoomImageState } from '../types';
+import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
 
 interface DniDropzonePanelProps {
   activeSlot: DniSlotData;
@@ -11,6 +12,7 @@ interface DniDropzonePanelProps {
   previewZoom: number;
   setPreviewZoom: React.Dispatch<React.SetStateAction<number>>;
   setZoomImage: (zoom: ZoomImageState | null) => void;
+  onOpenCrop: (side: 'anverso' | 'reverso') => void;
   rotateSide: (side: 'anverso' | 'reverso', deg: number) => void;
   setSideRotation?: (side: 'anverso' | 'reverso', deg: number) => void;
   clearSide: (side: 'anverso' | 'reverso') => void;
@@ -35,6 +37,7 @@ export function DniDropzonePanel({
   previewZoom,
   setPreviewZoom,
   setZoomImage,
+  onOpenCrop,
   rotateSide,
   setSideRotation,
   clearSide,
@@ -256,7 +259,7 @@ export function DniDropzonePanel({
                 <strong>ANVERSO (FRENTE)</strong>
               </div>
               <div className="dropzone-actions">
-                {activeSlot.anverso && (
+                {isUsableSlotImage(activeSlot.anverso) && (
                   <>
                     <button
                       type="button"
@@ -267,11 +270,23 @@ export function DniDropzonePanel({
                         setZoomImage({
                           url: activeSlot.anverso!,
                           title: `Anverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
-                          rotation: activeSlot.anversoRotation || 0
+                          rotation: activeSlot.anversoRotation || 0,
+                          side: 'anverso'
                         });
                       }}
                     >
                       🔍
+                    </button>
+                    <button
+                      type="button"
+                      className="action-btn"
+                      title="Recortar y auto-encuadrar bordes"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenCrop('anverso');
+                      }}
+                    >
+                      ✂️
                     </button>
                     <div className="zoom-pill-group" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -351,9 +366,9 @@ export function DniDropzonePanel({
             </div>
 
             {/* PANEL DE ROTACIÓN Y NIVELACIÓN 360° */}
-            {activeRotateSide === 'anverso' && activeSlot.anverso && renderRotate360Panel('anverso')}
+            {activeRotateSide === 'anverso' && isUsableSlotImage(activeSlot.anverso) && renderRotate360Panel('anverso')}
 
-            {activeSlot.anverso ? (
+            {isUsableSlotImage(activeSlot.anverso) ? (
               <div
                 className="dropzone-preview"
                 title="Haz clic para ampliar en grande o usa Ctrl+Rueda para zoom"
@@ -476,7 +491,7 @@ export function DniDropzonePanel({
                 <strong>REVERSO (POSTERIOR)</strong>
               </div>
               <div className="dropzone-actions">
-                {activeSlot.reverso && (
+                {isUsableSlotImage(activeSlot.reverso) && (
                   <>
                     <button
                       type="button"
@@ -487,11 +502,23 @@ export function DniDropzonePanel({
                         setZoomImage({
                           url: activeSlot.reverso!,
                           title: `Reverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
-                          rotation: activeSlot.reversoRotation || 0
+                          rotation: activeSlot.reversoRotation || 0,
+                          side: 'reverso'
                         });
                       }}
                     >
                       🔍
+                    </button>
+                    <button
+                      type="button"
+                      className="action-btn"
+                      title="Recortar y auto-encuadrar bordes"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenCrop('reverso');
+                      }}
+                    >
+                      ✂️
                     </button>
                     <div className="zoom-pill-group" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -571,9 +598,9 @@ export function DniDropzonePanel({
             </div>
 
             {/* PANEL DE ROTACIÓN Y NIVELACIÓN 360° */}
-            {activeRotateSide === 'reverso' && activeSlot.reverso && renderRotate360Panel('reverso')}
+            {activeRotateSide === 'reverso' && isUsableSlotImage(activeSlot.reverso) && renderRotate360Panel('reverso')}
 
-            {activeSlot.reverso ? (
+            {isUsableSlotImage(activeSlot.reverso) ? (
               <div
                 className="dropzone-preview"
                 title="Haz clic para ampliar en grande o usa Ctrl+Rueda para zoom"

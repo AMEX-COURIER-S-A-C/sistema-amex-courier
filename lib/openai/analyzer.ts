@@ -377,6 +377,35 @@ export interface ExtractedDniResult {
   };
 }
 
+/**
+ * Normaliza el número de documento extraído por IA:
+ * - Si viene un DNI de 8 dígitos con dígito verificador separado por guion/espacio (ej. "CUI 76219579-3"),
+ *   conserva únicamente los 8 dígitos principales.
+ * - Conserva intactos los Carnets de Extranjería (CE) de 9 dígitos sin truncarlos.
+ * - Descarta códigos internos de 6 dígitos (ubigeo/lote de emisión en DNIe).
+ */
+export function normalizeExtractedDocumentNumber(rawValue: unknown): string {
+  const original = String(rawValue ?? '').trim();
+  if (!original) return '';
+
+  const strippedPrefix = original
+    .replace(/^(?:CUI|DNI|C\.?E\.?|N°|NO\.?)\s*:?\s*/i, '')
+    .trim();
+
+  const hyphenDniMatch = strippedPrefix.match(/^(\d{8})\s*[-–—\s]\s*[0-9A-Za-z]$/);
+  if (hyphenDniMatch) {
+    return hyphenDniMatch[1];
+  }
+
+  const cleaned = strippedPrefix.replace(/[^0-9A-Za-z]/g, '').trim().toUpperCase();
+
+  if (/^\d{6}$/.test(cleaned)) {
+    return '';
+  }
+
+  return cleaned;
+}
+
 export async function extractDniNameFromImage(imageInput: string): Promise<ExtractedDniResult> {
   const prompt = `Analiza con máxima precisión la imagen de este Documento de Identidad del Perú (DNI 1.0 clásico azul/amarillo, DNIe 2.0/3.0 electrónico blanco, o Carnet de Extranjería CE).
 
@@ -432,18 +461,7 @@ Reglas estrictas:
   try {
     const parsed = parseAiJsonResponse(ultrafastResult.text);
     const nombreCompleto = (parsed.nombre_completo || '').trim().toUpperCase();
-    let rawDni = (parsed.dni || '').toString().replace(/[^0-9A-Za-z]/g, '').trim();
-
-    // Si viene con guión o dígito verificador pegado (9 dígitos de DNI estándar que no empieza en 00):
-    if (rawDni.length === 9 && !rawDni.startsWith('00')) {
-      rawDni = rawDni.slice(0, 8);
-    }
-
-    // Regla de salvaguarda: Un DNI peruano NUNCA tiene 6 dígitos (código de ubigeo o lote)
-    if (rawDni.length === 6) {
-      console.warn(`[DNI Parser] Se descartó código interno de 6 dígitos (${rawDni}), no corresponde a un DNI.`);
-      rawDni = '';
-    }
+    const rawDni = normalizeExtractedDocumentNumber(parsed.dni);
 
     return {
       nombre_completo: nombreCompleto,

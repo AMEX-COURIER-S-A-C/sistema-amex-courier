@@ -3,6 +3,7 @@ import jsPDF from 'jspdf';
 import { saveAs } from 'file-saver';
 import { DniSlotData } from './db';
 import { normalizeImage, DniPrintSize, DNI_SIZE_PRESETS } from './docx-exporter';
+import { buildUniqueExportFilename, getLimaDateString, isUsableSlotImage } from './export-utils';
 
 function uint8ArrayToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -14,7 +15,100 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
 }
 
 /**
- * Convierte un único archivo .docx a un documento PDF A4 con medidas exactas
+ * Detecta el formato MIME y tipo jsPDF a partir del nombre de archivo dentro de `word/media/`.
+ */
+export function detectMediaImageFormat(mediaKey: string): { mime: string; pdfFormat: 'JPEG' | 'PNG' | 'WEBP' } {
+  const lower = mediaKey.toLowerCase();
+  if (lower.endsWith('.png')) {
+    return { mime: 'image/png', pdfFormat: 'PNG' };
+  }
+  if (lower.endsWith('.webp')) {
+    return { mime: 'image/webp', pdfFormat: 'WEBP' };
+  }
+  return { mime: 'image/jpeg', pdfFormat: 'JPEG' };
+}
+
+/**
+ * Ordena claves de `word/media/` con orden numérico natural (image1, image2, ..., image10).
+ */
+export function sortDocxMediaKeys(keys: string[]): string[] {
+  return [...keys].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
+function drawFittedImageOnPdfPage(
+  doc: jsPDF,
+  dataUrl: string,
+  pdfFormat: 'JPEG' | 'PNG' | 'WEBP',
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  knownDimensions?: { width: number; height: number }
+): void {
+  try {
+    const props = knownDimensions || doc.getImageProperties(dataUrl);
+    const imgRatio = props.width / Math.max(1, props.height);
+    let drawW = boxW;
+    let drawH = drawW / imgRatio;
+    if (drawH > boxH) {
+      drawH = boxH;
+      drawW = drawH * imgRatio;
+    }
+    const drawX = boxX + (boxW - drawW) / 2;
+    const drawY = boxY + (boxH - drawH) / 2;
+    doc.addImage(dataUrl, pdfFormat, drawX, drawY, drawW, drawH);
+  } catch {
+    doc.addImage(dataUrl, pdfFormat, boxX, boxY, boxW, boxH);
+  }
+}
+
+async function appendSlotPageToPdf(
+  doc: jsPDF,
+  slot: DniSlotData,
+  sizePreset: DniPrintSize,
+  addNewPage: boolean
+): Promise<void> {
+  const config = DNI_SIZE_PRESETS[sizePreset] || DNI_SIZE_PRESETS.xlarge;
+  if (addNewPage) {
+    doc.addPage('a4', 'portrait');
+  }
+
+  const x = config.pdfX;
+  const w = config.widthMm;
+  const h = config.heightMm;
+
+  if (isUsableSlotImage(slot.anverso)) {
+    const anversoImg = await normalizeImage(
+      slot.anverso,
+      slot.anversoRotation || 0,
+      config.widthPx,
+      config.heightPx
+    );
+    const anversoDataUrl = `data:image/jpeg;base64,${uint8ArrayToBase64(anversoImg.buffer)}`;
+    drawFittedImageOnPdfPage(doc, anversoDataUrl, 'JPEG', x, config.pdfY1, w, h, {
+      width: anversoImg.width,
+      height: anversoImg.height
+    });
+  }
+
+  if (isUsableSlotImage(slot.reverso)) {
+    const reversoImg = await normalizeImage(
+      slot.reverso,
+      slot.reversoRotation || 0,
+      config.widthPx,
+      config.heightPx
+    );
+    const reversoDataUrl = `data:image/jpeg;base64,${uint8ArrayToBase64(reversoImg.buffer)}`;
+    drawFittedImageOnPdfPage(doc, reversoDataUrl, 'JPEG', x, config.pdfY2, w, h, {
+      width: reversoImg.width,
+      height: reversoImg.height
+    });
+  }
+}
+
+/**
+ * Convierte un archivo .docx (individual o Word Maestro multipágina) a un documento PDF A4
+ * con medidas exactas, orden numérico natural de imágenes y detección de formato PNG/JPEG/WEBP.
  */
 export async function convertDocxBufferToPdf(
   arrayBuffer: ArrayBuffer,
@@ -24,10 +118,13 @@ export async function convertDocxBufferToPdf(
   const config = DNI_SIZE_PRESETS[sizePreset] || DNI_SIZE_PRESETS.xlarge;
 
   // Las imágenes del documento Word residen en word/media/
-  const mediaKeys = Object.keys(zip.files).filter(
-    (key) => key.startsWith('word/media/') && !zip.files[key].dir
+  const rawMediaKeys = Object.keys(zip.files).filter(
+    (key) =>
+      key.startsWith('word/media/') &&
+      !zip.files[key].dir &&
+      /\.(jpe?g|png|webp)$/i.test(key)
   );
-  mediaKeys.sort(); // image1.jpeg (Anverso), image2.jpeg (Reverso)
+  const mediaKeys = sortDocxMediaKeys(rawMediaKeys);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -39,45 +136,28 @@ export async function convertDocxBufferToPdf(
   const w = config.widthMm;
   const h = config.heightMm;
 
-  // Anverso (mitad superior)
-  if (mediaKeys.length > 0) {
-    const anversoB64 = await zip.files[mediaKeys[0]].async('base64');
-    const anversoUrl = `data:image/jpeg;base64,${anversoB64}`;
-    try {
-      const props = doc.getImageProperties(anversoUrl);
-      const imgRatio = props.width / props.height;
-      let drawW = w;
-      let drawH = drawW / imgRatio;
-      if (drawH > h) {
-        drawH = h;
-        drawW = drawH * imgRatio;
-      }
-      const drawX = x + (w - drawW) / 2;
-      const drawY = config.pdfY1 + (h - drawH) / 2;
-      doc.addImage(anversoUrl, 'JPEG', drawX, drawY, drawW, drawH);
-    } catch {
-      doc.addImage(anversoUrl, 'JPEG', x, config.pdfY1, w, h);
-    }
-  }
+  const totalPages = Math.max(1, Math.ceil(mediaKeys.length / 2));
 
-  // Reverso (mitad inferior)
-  if (mediaKeys.length > 1) {
-    const reversoB64 = await zip.files[mediaKeys[1]].async('base64');
-    const reversoUrl = `data:image/jpeg;base64,${reversoB64}`;
-    try {
-      const props = doc.getImageProperties(reversoUrl);
-      const imgRatio = props.width / props.height;
-      let drawW = w;
-      let drawH = drawW / imgRatio;
-      if (drawH > h) {
-        drawH = h;
-        drawW = drawH * imgRatio;
-      }
-      const drawX = x + (w - drawW) / 2;
-      const drawY = config.pdfY2 + (h - drawH) / 2;
-      doc.addImage(reversoUrl, 'JPEG', drawX, drawY, drawW, drawH);
-    } catch {
-      doc.addImage(reversoUrl, 'JPEG', x, config.pdfY2, w, h);
+  for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
+    if (pageIndex > 0) {
+      doc.addPage('a4', 'portrait');
+    }
+
+    const anversoKey = mediaKeys[pageIndex * 2];
+    const reversoKey = mediaKeys[pageIndex * 2 + 1];
+
+    if (anversoKey) {
+      const fmt = detectMediaImageFormat(anversoKey);
+      const anversoB64 = await zip.files[anversoKey].async('base64');
+      const anversoUrl = `data:${fmt.mime};base64,${anversoB64}`;
+      drawFittedImageOnPdfPage(doc, anversoUrl, fmt.pdfFormat, x, config.pdfY1, w, h);
+    }
+
+    if (reversoKey) {
+      const fmt = detectMediaImageFormat(reversoKey);
+      const reversoB64 = await zip.files[reversoKey].async('base64');
+      const reversoUrl = `data:${fmt.mime};base64,${reversoB64}`;
+      drawFittedImageOnPdfPage(doc, reversoUrl, fmt.pdfFormat, x, config.pdfY2, w, h);
     }
   }
 
@@ -96,7 +176,6 @@ export async function convertDocxFolderToPdf(
   onProgress?: (current: number, total: number, filename: string) => void,
   sizePreset: DniPrintSize = 'xlarge'
 ): Promise<{ success: boolean; total: number; errors: number; destFolder: string }> {
-  // 1. Escaneo de archivos .docx en la carpeta seleccionada
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const docxEntries: { name: string; handle: any }[] = [];
   for await (const entry of dirHandle.values()) {
@@ -113,7 +192,6 @@ export async function convertDocxFolderToPdf(
     throw new Error('No se encontraron archivos Word (.docx) válidos en la carpeta seleccionada.');
   }
 
-  // 2. Crear o seleccionar la carpeta de destino
   let targetDirHandle = dirHandle;
   let destName = dirHandle.name;
   if (!sameFolder) {
@@ -136,7 +214,6 @@ export async function convertDocxFolderToPdf(
       const baseName = name.replace(/\.docx$/i, '').toUpperCase();
       const pdfFilename = `${baseName}.pdf`;
 
-      // Escribir el archivo .pdf directamente en el disco duro del usuario
       const pdfFileHandle = await targetDirHandle.getFileHandle(pdfFilename, { create: true });
       const writable = await pdfFileHandle.createWritable();
       await writable.write(pdfBlob);
@@ -158,58 +235,52 @@ export async function createPdfForSlot(
   slot: DniSlotData,
   sizePreset: DniPrintSize = 'xlarge'
 ): Promise<Blob> {
-  const config = DNI_SIZE_PRESETS[sizePreset] || DNI_SIZE_PRESETS.xlarge;
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4'
   });
 
-  const x = config.pdfX;
-  const w = config.widthMm;
-  const h = config.heightMm;
-
-  if (slot.anverso) {
-    const anversoImg = await normalizeImage(
-      slot.anverso,
-      slot.anversoRotation || 0,
-      config.widthPx,
-      config.heightPx
-    );
-    const anversoDataUrl = `data:image/jpeg;base64,${uint8ArrayToBase64(anversoImg.buffer)}`;
-    const imgRatio = anversoImg.width / anversoImg.height;
-    let drawW = w;
-    let drawH = drawW / imgRatio;
-    if (drawH > h) {
-      drawH = h;
-      drawW = drawH * imgRatio;
-    }
-    const drawX = x + (w - drawW) / 2;
-    const drawY = config.pdfY1 + (h - drawH) / 2;
-    doc.addImage(anversoDataUrl, 'JPEG', drawX, drawY, drawW, drawH);
-  }
-
-  if (slot.reverso) {
-    const reversoImg = await normalizeImage(
-      slot.reverso,
-      slot.reversoRotation || 0,
-      config.widthPx,
-      config.heightPx
-    );
-    const reversoDataUrl = `data:image/jpeg;base64,${uint8ArrayToBase64(reversoImg.buffer)}`;
-    const imgRatio = reversoImg.width / reversoImg.height;
-    let drawW = w;
-    let drawH = drawW / imgRatio;
-    if (drawH > h) {
-      drawH = h;
-      drawW = drawH * imgRatio;
-    }
-    const drawX = x + (w - drawW) / 2;
-    const drawY = config.pdfY2 + (h - drawH) / 2;
-    doc.addImage(reversoDataUrl, 'JPEG', drawX, drawY, drawW, drawH);
-  }
-
+  await appendSlotPageToPdf(doc, slot, sizePreset, false);
   return doc.output('blob');
+}
+
+/**
+ * EXPORTAR PDF MAESTRO ÚNICO (.PDF)
+ * Genera un único documento PDF A4 multipágina (1 hoja exacta por expediente completo),
+ * listo para impresión masiva en una sola orden.
+ */
+export async function exportMasterPdf(
+  slots: DniSlotData[],
+  onProgress?: (status: string) => void,
+  sizePreset: DniPrintSize = 'xlarge'
+): Promise<void> {
+  const completeSlots = slots
+    .filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso))
+    .sort((a, b) => a.id - b.id);
+
+  if (completeSlots.length === 0) {
+    throw new Error('No hay expedientes completos (con anverso y reverso) para exportar en PDF Maestro.');
+  }
+
+  onProgress?.('Preparando PDF Maestro A4...');
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4'
+  });
+
+  for (let i = 0; i < completeSlots.length; i++) {
+    const slot = completeSlots[i];
+    onProgress?.(`Maquetando hoja PDF ${i + 1} de ${completeSlots.length} (#${slot.id})...`);
+    await appendSlotPageToPdf(doc, slot, sizePreset, i > 0);
+  }
+
+  onProgress?.('Generando archivo PDF Maestro final...');
+  const pdfBlob = doc.output('blob');
+  const dateStr = getLimaDateString();
+  saveAs(pdfBlob, `DNI_Maestro_${completeSlots.length}_Expedientes_${dateStr}.pdf`);
+  onProgress?.('¡Descarga de PDF Maestro completada!');
 }
 
 /**
@@ -220,34 +291,26 @@ export async function exportPdfZip(
   onProgress?: (current: number, total: number) => void,
   sizePreset: DniPrintSize = 'xlarge'
 ): Promise<void> {
-  const completeSlots = slots.filter((s) => s.anverso && s.reverso);
+  const completeSlots = slots.filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso));
   if (completeSlots.length === 0) {
     throw new Error('No hay expedientes completos para exportar en PDF.');
   }
 
   const zip = new JSZip();
+  const usedNames = new Set<string>();
 
   for (let i = 0; i < completeSlots.length; i++) {
     const slot = completeSlots[i];
     onProgress?.(i + 1, completeSlots.length);
 
     const pdfBlob = await createPdfForSlot(slot, sizePreset);
-    const cleanLabel = (slot.label || '').replace(/[\\/:*?"<>|]/g, '_').trim().toUpperCase();
-    const cleanDni = (slot.dni || '').replace(/[\\/:*?"<>|]/g, '_').trim();
-    const numStr = String(slot.id).padStart(3, '0');
-    const filename = cleanLabel && cleanDni 
-      ? `${cleanLabel}_${cleanDni}.pdf` 
-      : cleanLabel 
-      ? `${cleanLabel}.pdf` 
-      : cleanDni 
-      ? `DNI_${cleanDni}.pdf` 
-      : `Expediente_${numStr}.pdf`;
+    const filename = buildUniqueExportFilename(slot, 'pdf', usedNames);
 
     zip.file(filename, pdfBlob);
   }
 
   const zipBlob = await zip.generateAsync({ type: 'blob' });
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLimaDateString();
   saveAs(zipBlob, `Lote_PDFs_${completeSlots.length}_Expedientes_${dateStr}.zip`);
 }
 
@@ -266,7 +329,7 @@ export async function exportPdfToDirectoryFolder(
     throw new Error('Tu navegador no soporta la selección directa de carpetas. Usa Google Chrome o Microsoft Edge.');
   }
 
-  const completeSlots = slots.filter((s) => s.anverso && s.reverso);
+  const completeSlots = slots.filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso));
   if (completeSlots.length === 0) {
     throw new Error('No hay expedientes completos para exportar en PDF.');
   }
@@ -296,23 +359,7 @@ export async function exportPdfToDirectoryFolder(
     onProgress?.(`Generando y guardando PDF ${i + 1} de ${total}...`, percent);
 
     const pdfBlob = await createPdfForSlot(slot, sizePreset);
-    const cleanLabel = (slot.label || '').replace(/[\\/:*?"<>|]/g, '_').trim().toUpperCase();
-    const cleanDni = (slot.dni || '').replace(/[\\/:*?"<>|]/g, '_').trim();
-    const numStr = String(slot.id).padStart(3, '0');
-
-    const baseName = cleanLabel && cleanDni
-      ? `${cleanLabel}_${cleanDni}`
-      : cleanLabel
-      ? cleanLabel
-      : cleanDni
-      ? `DNI_${cleanDni}` 
-      : `Expediente_${numStr}`;
-
-    let pdfName = `${baseName}.pdf`;
-    if (usedNames.has(pdfName)) {
-      pdfName = `${baseName}_(${numStr}).pdf`;
-    }
-    usedNames.add(pdfName);
+    const pdfName = buildUniqueExportFilename(slot, 'pdf', usedNames);
 
     const fileHandle = await dirHandle.getFileHandle(pdfName, { create: true });
     const writable = await fileHandle.createWritable();
@@ -323,4 +370,3 @@ export async function exportPdfToDirectoryFolder(
   onProgress?.('¡Todos los archivos PDF han sido guardados con éxito!', 100);
   return { success: true, count: total };
 }
-

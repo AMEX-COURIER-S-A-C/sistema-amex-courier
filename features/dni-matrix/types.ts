@@ -25,12 +25,26 @@ export interface ZoomImageState {
   side?: 'anverso' | 'reverso';
 }
 
+export interface CropTargetState {
+  side: 'anverso' | 'reverso';
+  url: string;
+  rotation: number;
+  title: string;
+}
+
+export interface BatchAiProgress {
+  completed: number;
+  total: number;
+  succeeded: number;
+  failed: number;
+}
+
 export interface DniStats {
   ready: number;
   partial: number;
   empty: number;
 }
 
-export type DniFilterType = 'all' | 'ready' | 'partial' | 'empty';
+export type DniFilterType = 'all' | 'ready' | 'partial' | 'empty' | 'duplicates';
 
 export { type DniSlotData, type DniPrintSize };

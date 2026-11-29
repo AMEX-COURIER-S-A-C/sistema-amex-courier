@@ -1,6 +1,7 @@
 import writeXlsxFile from 'write-excel-file/browser';
 import { saveAs } from 'file-saver';
 import { DniSlotData } from './db';
+import { getLimaDateString } from './export-utils';
 
 /**
  * Exporta los expedientes a un archivo Excel con dos columnas:
@@ -29,7 +30,7 @@ export function exportDniDataToExcel(
     dni: (s.dni || '').trim()
   }));
 
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLimaDateString();
   const filename = `DNI_Reporte_${populatedSlots.length}_Registros_${dateStr}.xlsx`;
   const writer = writeXlsxFile(data, {
     sheet: 'DNI y Datos',

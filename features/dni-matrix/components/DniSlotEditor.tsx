@@ -1,5 +1,12 @@
 import React from 'react';
-import { DniSlotData } from '../types';
+import { AlertTriangle, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
+import { DniSlotData, BatchAiProgress } from '../types';
+import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import {
+  DuplicateDniIndex,
+  normalizeDniForComparison,
+  validateDniNumber,
+} from '@/lib/dni-matrix/validators';
 
 interface DniSlotEditorProps {
   activeSlot: DniSlotData;
@@ -7,10 +14,17 @@ interface DniSlotEditorProps {
   totalSlots: number;
   activeStatus: 'ready' | 'partial' | 'empty';
   isExtractingName: boolean;
+  isBatchRunning: boolean;
+  batchProgress: BatchAiProgress;
+  pendingBatchCount: number;
+  duplicateIndex: DuplicateDniIndex;
   padNum: (num: number) => string;
-  updateSlot: (slot: DniSlotData) => Promise<void>;
+  updateSlotText: (slot: DniSlotData) => void;
+  flushPendingTextSaves: () => void;
   jumpToNextIncompleteSlot: () => void;
   handleExtractNameWithAi: () => Promise<void>;
+  startBatchExtract: () => Promise<void>;
+  cancelBatchExtract: () => void;
   setActiveSlotId: (idOrFn: number | ((prev: number) => number)) => void;
   playSound: (type: 'complete' | 'paste' | 'click' | 'error') => void;
 }
@@ -21,13 +35,33 @@ export function DniSlotEditor({
   totalSlots,
   activeStatus,
   isExtractingName,
+  isBatchRunning,
+  batchProgress,
+  pendingBatchCount,
+  duplicateIndex,
   padNum,
-  updateSlot,
+  updateSlotText,
+  flushPendingTextSaves,
   jumpToNextIncompleteSlot,
   handleExtractNameWithAi,
+  startBatchExtract,
+  cancelBatchExtract,
   setActiveSlotId,
-  playSound
+  playSound,
 }: DniSlotEditorProps) {
+  const dniValidation = validateDniNumber(activeSlot.dni);
+  const normalizedDni = normalizeDniForComparison(activeSlot.dni);
+  const duplicatePeerSlots =
+    normalizedDni.length >= 6
+      ? (duplicateIndex.duplicatesByDni.get(normalizedDni) || []).filter((id) => id !== activeSlotId)
+      : [];
+
+  const hasAnverso = isUsableSlotImage(activeSlot.anverso);
+  const batchPercent =
+    batchProgress.total > 0
+      ? Math.round((batchProgress.completed / batchProgress.total) * 100)
+      : 0;
+
   return (
     <>
       {/* Indicador de Expediente Activo */}
@@ -63,10 +97,12 @@ export function DniSlotEditor({
           className="metadata-input"
           placeholder="Ej: LUIS JUAN PEREZ ROJAS"
           value={activeSlot.label || ''}
-          onChange={(e) => updateSlot({ ...activeSlot, label: e.target.value.toUpperCase() })}
+          onChange={(e) => updateSlotText({ ...activeSlot, label: e.target.value.toUpperCase() })}
+          onBlur={flushPendingTextSaves}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
+              flushPendingTextSaves();
               (e.target as HTMLInputElement).blur();
               jumpToNextIncompleteSlot();
             }
@@ -75,34 +111,85 @@ export function DniSlotEditor({
         />
       </div>
 
-      {/* Campo DNI del expediente */}
+      {/* Campo DNI del expediente con validación inteligente */}
       <div className="matrix-slot-metadata">
-        <label className="metadata-label">DNI:</label>
+        <label className="metadata-label">DNI / CE:</label>
         <input
           type="text"
-          className="metadata-input"
-          placeholder="Ej: 12345678"
+          className={`metadata-input ${
+            duplicatePeerSlots.length > 0
+              ? 'input-dup-warning'
+              : dniValidation.status === 'suspicious_ubigeo' || dniValidation.status === 'invalid_length'
+              ? 'input-format-warning'
+              : ''
+          }`}
+          placeholder="Ej: 12345678 (DNI) o 9 dígitos (CE)"
           value={activeSlot.dni || ''}
-          onChange={(e) => updateSlot({ ...activeSlot, dni: e.target.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 15) })}
+          onChange={(e) =>
+            updateSlotText({
+              ...activeSlot,
+              dni: e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 15),
+            })
+          }
+          onBlur={flushPendingTextSaves}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
+              flushPendingTextSaves();
               (e.target as HTMLInputElement).blur();
               jumpToNextIncompleteSlot();
             }
           }}
           maxLength={15}
         />
+
+        {/* Indicador de formato DNI/CE */}
+        {dniValidation.status !== 'empty' && (
+          <div className={`dni-validation-row status-${dniValidation.status}`}>
+            {dniValidation.status === 'valid_dni' || dniValidation.status === 'valid_ce' ? (
+              <CheckCircle2 size={12} />
+            ) : (
+              <AlertTriangle size={12} />
+            )}
+            <span>{dniValidation.message}</span>
+          </div>
+        )}
+
+        {/* Alerta interactiva de DNI duplicado en el lote */}
+        {duplicatePeerSlots.length > 0 && (
+          <div className="dni-dup-alert">
+            <div className="dni-dup-alert-text">
+              <AlertTriangle size={13} />
+              <span>DNI duplicado en:</span>
+            </div>
+            <div className="dni-dup-chips">
+              {duplicatePeerSlots.map((peerId) => (
+                <button
+                  key={peerId}
+                  type="button"
+                  className="dni-dup-jump-btn"
+                  onClick={() => {
+                    playSound('click');
+                    setActiveSlotId(peerId);
+                  }}
+                  title={`Ir al expediente duplicado #${padNum(peerId)}`}
+                >
+                  #{padNum(peerId)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Botón Inteligente AMEXito: Lectura Automática del Anverso */}
       <button
         type="button"
-        className={`btn-ai-extract ${isExtractingName ? 'loading' : ''} ${!activeSlot.anverso ? 'unready' : ''}`}
+        className={`btn-ai-extract ${isExtractingName ? 'loading' : ''} ${!hasAnverso ? 'unready' : ''}`}
         onClick={handleExtractNameWithAi}
-        disabled={isExtractingName}
+        disabled={isExtractingName || isBatchRunning}
         title={
-          activeSlot.anverso
+          hasAnverso
             ? 'Extraer automáticamente nombres, apellidos y DNI del Anverso con AMEXito'
             : 'Carga primero la imagen del anverso del DNI para usar a AMEXito'
         }
@@ -122,6 +209,46 @@ export function DniSlotEditor({
           </>
         )}
       </button>
+
+      {/* Extracción Masiva en Lote (AMEXito Batch Queue) */}
+      {isBatchRunning ? (
+        <div className="dni-batch-ai-card">
+          <div className="dni-batch-ai-header">
+            <div className="dni-batch-ai-title">
+              <div className="spinner-ai" style={{ marginRight: 0 }} />
+              <span>
+                Extrayendo lote: {batchProgress.completed}/{batchProgress.total}
+              </span>
+              <span className="dni-batch-ok-pill">{batchProgress.succeeded} OK</span>
+            </div>
+            <button
+              type="button"
+              onClick={cancelBatchExtract}
+              className="dni-batch-cancel-btn"
+              title="Cancelar extracción masiva"
+            >
+              <XCircle size={13} />
+              <span>Cancelar</span>
+            </button>
+          </div>
+          <div className="dni-batch-track">
+            <div className="dni-batch-fill" style={{ width: `${batchPercent}%` }} />
+          </div>
+        </div>
+      ) : (
+        pendingBatchCount > 0 && (
+          <button
+            type="button"
+            className="btn-ai-batch"
+            onClick={startBatchExtract}
+            disabled={isExtractingName}
+            title="Procesa automáticamente en cola (3 a la vez) todos los cupos con anverso al que le falte Nombre o DNI"
+          >
+            <Sparkles size={14} />
+            <span>Extraer todos los pendientes ({pendingBatchCount})</span>
+          </button>
+        )
+      )}
 
       {/* Barra de Navegación del Expediente Activo */}
       <div className="matrix-active-nav-bar">

@@ -10,10 +10,11 @@
  * - Separación calculada de 2.5 cm que garantiza 1 sola página estricta por expediente.
  */
 
-import { Document, Paragraph, ImageRun, AlignmentType, Packer, WidthType, PageBreak, convertMillimetersToTwip } from 'docx';
+import { Document, Paragraph, ImageRun, AlignmentType, Packer, convertMillimetersToTwip } from 'docx';
 import { saveAs } from 'file-saver';
 import JSZip from 'jszip';
 import { DniSlotData } from './db';
+import { buildUniqueExportFilename, getLimaDateString, isUsableSlotImage } from './export-utils';
 
 export type DniPrintSize = 'large' | 'xlarge' | 'standard';
 
@@ -101,7 +102,9 @@ export async function normalizeImage(
     }
 
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (/^https?:\/\//i.test(base64Data)) {
+      img.crossOrigin = 'anonymous';
+    }
 
     img.onload = () => {
       // Normalizar ángulo en rango [0, 360)
@@ -171,10 +174,6 @@ export async function normalizeImage(
     img.onerror = () => reject(new Error('Failed to load image for normalization'));
     img.src = base64Data;
   });
-}
-
-function sanitizeFilename(text: string): string {
-  return (text || '').replace(/[\\/:*?"<>|]/g, '_').trim().toUpperCase();
 }
 
 /**
@@ -250,7 +249,7 @@ export async function exportMasterDocx(
   onProgress?: (status: string) => void,
   sizePreset: DniPrintSize = 'xlarge'
 ): Promise<void> {
-  const completeSlots = slots.filter((s) => s.anverso && s.reverso);
+  const completeSlots = slots.filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso));
   if (completeSlots.length === 0) {
     throw new Error('No hay expedientes completos (con anverso y reverso) para exportar.');
   }
@@ -294,7 +293,7 @@ export async function exportMasterDocx(
   });
 
   const blob = await Packer.toBlob(doc);
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLimaDateString();
   const filename = `DNI_Procesador_${completeSlots.length}_Expedientes_${dateStr}.docx`;
 
   saveAs(blob, filename);
@@ -310,13 +309,14 @@ export async function exportZipDocx(
   onProgress?: (current: number, total: number) => void,
   sizePreset: DniPrintSize = 'xlarge'
 ): Promise<void> {
-  const completeSlots = slots.filter((s) => s.anverso && s.reverso);
+  const completeSlots = slots.filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso));
   if (completeSlots.length === 0) {
     throw new Error('No hay expedientes completos (con anverso y reverso) para exportar en ZIP.');
   }
 
   const config = DNI_SIZE_PRESETS[sizePreset] || DNI_SIZE_PRESETS.xlarge;
   const zip = new JSZip();
+  const usedNames = new Set<string>();
 
   for (let i = 0; i < completeSlots.length; i++) {
     const slot = completeSlots[i];
@@ -349,21 +349,12 @@ export async function exportZipDocx(
     });
 
     const docBlob = await Packer.toBlob(doc);
-    const cleanLabel = sanitizeFilename(slot.label || '');
-    const cleanDni = sanitizeFilename(slot.dni || '');
-    const fileNum = String(slot.id).padStart(3, '0');
-    const docxName = cleanLabel && cleanDni 
-      ? `${cleanLabel}_${cleanDni}.docx` 
-      : cleanLabel 
-      ? `${cleanLabel}.docx` 
-      : cleanDni 
-      ? `DNI_${cleanDni}.docx` 
-      : `Expediente_${fileNum}.docx`;
+    const docxName = buildUniqueExportFilename(slot, 'docx', usedNames);
 
     zip.file(docxName, docBlob);
   }
 
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLimaDateString();
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   saveAs(zipBlob, `Lote_DNI_Matrix_${completeSlots.length}_Expedientes_${dateStr}.zip`);
 }
@@ -383,7 +374,7 @@ export async function exportToDirectoryFolder(
     throw new Error('Tu navegador no soporta la selección directa de carpetas. Usa Google Chrome o Microsoft Edge.');
   }
 
-  const completeSlots = slots.filter((s) => s.anverso && s.reverso);
+  const completeSlots = slots.filter((s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso));
   if (completeSlots.length === 0) {
     throw new Error('No hay expedientes completos para exportar.');
   }
@@ -407,6 +398,7 @@ export async function exportToDirectoryFolder(
   }
 
   const total = completeSlots.length;
+  const usedNames = new Set<string>();
   for (let i = 0; i < total; i++) {
     const slot = completeSlots[i];
     const percent = Math.round(((i + 1) / total) * 100);
@@ -438,16 +430,7 @@ export async function exportToDirectoryFolder(
     });
 
     const docBlob = await Packer.toBlob(doc);
-    const cleanLabel = sanitizeFilename(slot.label || '');
-    const cleanDni = sanitizeFilename(slot.dni || '');
-    const fileNum = String(slot.id).padStart(3, '0');
-    const docxName = cleanLabel && cleanDni 
-      ? `${cleanLabel}_${cleanDni}.docx` 
-      : cleanLabel 
-      ? `${cleanLabel}.docx` 
-      : cleanDni 
-      ? `DNI_${cleanDni}.docx` 
-      : `Expediente_${fileNum}.docx`;
+    const docxName = buildUniqueExportFilename(slot, 'docx', usedNames);
 
     const fileHandle = await dirHandle.getFileHandle(docxName, { create: true });
     const writable = await fileHandle.createWritable();

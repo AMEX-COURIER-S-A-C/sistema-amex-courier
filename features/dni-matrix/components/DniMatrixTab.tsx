@@ -6,6 +6,7 @@ import { dniDb } from '@/lib/dni-matrix/db';
 import type { DniMatrixTabProps } from '../types';
 import { useDniMatrixState } from '../hooks/useDniMatrixState';
 import { useDniExport } from '../hooks/useDniExport';
+import { useDniBatchAi } from '../hooks/useDniBatchAi';
 import { DniDropzonePanel } from '../components/DniDropzonePanel';
 import { DniSlotEditor } from '../components/DniSlotEditor';
 import { DniToolbar } from '../components/DniToolbar';
@@ -16,24 +17,50 @@ import { DniPdfConverterModal } from '../modals/DniPdfConverterModal';
 import { DniLinkClientModal } from '../modals/DniLinkClientModal';
 import { DniDeleteConfirmModal } from '../modals/DniDeleteConfirmModal';
 import { DniZoomModal } from '../modals/DniZoomModal';
+import { DniCropModal } from '../modals/DniCropModal';
 
 export default function DniMatrixTab({
   paquetes = [],
   clientes = [],
   currentUser,
   onGlobalRefresh,
-  isRefreshing = false
+  isRefreshing = false,
 }: DniMatrixTabProps) {
-  // 1. Hook de Estado del Lote, Matriz, Arrastre/Pegado e IA (con Cloud Sync)
+  // 1. Hook de Estado del Lote, Matriz, Arrastre/Pegado e IA (con R2 + Cloud Sync)
   const state = useDniMatrixState(currentUser);
 
-  // 2. Hook de Exportación DOCX, ZIP, PDF y Conversión Masiva
+  // 2. Hook de Extracción Masiva con AMEXito IA (Cola controlada x3)
+  const batchAi = useDniBatchAi({
+    totalSlots: state.totalSlots,
+    slotsData: state.slotsData,
+    slotsDataRef: state.slotsDataRef,
+    updateSlot: state.updateSlot,
+    showToast: state.showToast,
+    playSound: state.playSound,
+  });
+
+  // 3. Hook de Exportación DOCX, ZIP, PDF Maestro, PDF ZIP y Conversión Masiva
   const exportOps = useDniExport({
     slotsData: state.slotsData,
     printSize: state.printSize,
     showToast: state.showToast,
-    playSound: state.playSound
+    playSound: state.playSound,
   });
+
+  const handleOpenCrop = (side: 'anverso' | 'reverso') => {
+    const imgUrl = side === 'anverso' ? state.activeSlot.anverso : state.activeSlot.reverso;
+    if (!imgUrl) return;
+    const rot =
+      side === 'anverso'
+        ? state.activeSlot.anversoRotation || 0
+        : state.activeSlot.reversoRotation || 0;
+    state.setCropTarget({
+      side,
+      url: imgUrl,
+      rotation: rot,
+      title: `${side === 'anverso' ? 'Anverso' : 'Reverso'} • Cupo #${state.padNum(state.activeSlotId)}`,
+    });
+  };
 
   return (
     <div className="dni-matrix-theme">
@@ -50,6 +77,7 @@ export default function DniMatrixTab({
           previewZoom={state.previewZoom}
           setPreviewZoom={state.setPreviewZoom}
           setZoomImage={state.setZoomImage}
+          onOpenCrop={handleOpenCrop}
           rotateSide={state.rotateSide}
           setSideRotation={state.setSideRotation}
           clearSide={state.clearSide}
@@ -61,22 +89,29 @@ export default function DniMatrixTab({
 
         {/* COLUMNA DERECHA: EXPEDIENTE ACTIVO, BARRA DE ACCIONES Y MATRIZ DE CUPOS */}
         <div className="matrix-column">
-          {/* Indicador de Expediente Activo, Metadatos y Navegación */}
+          {/* Indicador de Expediente Activo, Metadatos, Validación y Lote IA */}
           <DniSlotEditor
             activeSlot={state.activeSlot}
             activeSlotId={state.activeSlotId}
             totalSlots={state.totalSlots}
             activeStatus={state.activeStatus}
             isExtractingName={state.isExtractingName}
+            isBatchRunning={batchAi.isBatchRunning}
+            batchProgress={batchAi.batchProgress}
+            pendingBatchCount={batchAi.pendingCount}
+            duplicateIndex={state.duplicateIndex}
             padNum={state.padNum}
-            updateSlot={state.updateSlot}
+            updateSlotText={state.updateSlotText}
+            flushPendingTextSaves={state.flushPendingTextSaves}
             jumpToNextIncompleteSlot={state.jumpToNextIncompleteSlot}
             handleExtractNameWithAi={state.handleExtractNameWithAi}
+            startBatchExtract={batchAi.startBatchExtract}
+            cancelBatchExtract={batchAi.cancelBatchExtract}
             setActiveSlotId={state.setActiveSlotId}
             playSound={state.playSound}
           />
 
-          {/* Barra de Acciones y Herramientas Globales */}
+          {/* Barra de Acciones, Estado de Nube y Herramientas Globales */}
           <DniToolbar
             soundEnabled={state.soundEnabled}
             setSoundEnabled={state.setSoundEnabled}
@@ -90,9 +125,12 @@ export default function DniMatrixTab({
             toggleExportMenu={exportOps.toggleExportMenu}
             setShowExportMenu={exportOps.setShowExportMenu}
             stats={state.stats}
+            cloudSyncStatus={state.cloudSyncStatus}
+            onRetryCloudSync={state.retryCloudSync}
             handleExportFolder={exportOps.handleExportFolder}
             handleExportMaster={exportOps.handleExportMaster}
             handleExportZip={exportOps.handleExportZip}
+            handleExportMasterPdf={exportOps.handleExportMasterPdf}
             handleExportPdfFolder={exportOps.handleExportPdfFolder}
             handleExportPdfZip={exportOps.handleExportPdfZip}
             handleExportExcel={exportOps.handleExportExcel}
@@ -103,7 +141,7 @@ export default function DniMatrixTab({
             isRefreshing={isRefreshing}
           />
 
-          {/* PANEL DERECHO: MATRIZ DE CUPOS */}
+          {/* PANEL DERECHO: MATRIZ DE CUPOS CON BUSCADOR Y DUPLICADOS */}
           <DniSlotsGrid
             totalSlots={state.totalSlots}
             activeSlotId={state.activeSlotId}
@@ -112,9 +150,10 @@ export default function DniMatrixTab({
             stats={state.stats}
             progressPercent={state.progressPercent}
             filteredSlotIds={state.filteredSlotIds}
+            duplicateSlotIds={state.duplicateIndex.duplicateSlotIds}
             slotsData={state.slotsData}
-            quickJumpVal={state.quickJumpVal}
-            setQuickJumpVal={state.setQuickJumpVal}
+            searchQuery={state.searchQuery}
+            setSearchQuery={state.setSearchQuery}
             padNum={state.padNum}
             getSlotStatus={state.getSlotStatus}
             setActiveSlotId={state.setActiveSlotId}
@@ -164,7 +203,7 @@ export default function DniMatrixTab({
         onStartPdfConversion={exportOps.handleStartPdfConversion}
       />
 
-      {/* MODAL: VINCULAR CON CLIENTE O GUÍA AMEX */}
+      {/* MODAL: VINCULAR CON CLIENTE O GUÍA AMEX (intacto fuera de alcance) */}
       <DniLinkClientModal
         isOpen={state.showAmexLinkModal}
         onClose={() => state.setShowAmexLinkModal(false)}
@@ -199,6 +238,13 @@ export default function DniMatrixTab({
         }}
       />
 
+      {/* MODAL: RECORTAR Y AUTO-ENCUADRAR DNI */}
+      <DniCropModal
+        cropTarget={state.cropTarget}
+        onClose={() => state.setCropTarget(null)}
+        onApply={state.applyCroppedImage}
+      />
+
       {/* MODAL: CONFIRMACIÓN ELEGANTE DE BORRADO DE LOTE */}
       <DniDeleteConfirmModal
         isOpen={state.showDeleteConfirmModal}
@@ -206,9 +252,11 @@ export default function DniMatrixTab({
         totalSlots={state.totalSlots}
         padNum={state.padNum}
         onCleared={() => {
+          state.clearCloudDraft();
           state.setSlotsData({});
           state.setActiveSlotId(1);
-          state.clearCloudDraft();
+          state.setSearchQuery('');
+          state.setCurrentFilter('all');
           state.setShowDeleteConfirmModal(false);
           state.setShowConfigModal(false);
         }}

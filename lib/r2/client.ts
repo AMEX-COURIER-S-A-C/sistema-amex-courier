@@ -4,6 +4,7 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
   ListObjectsV2Command,
+  type ListObjectsV2CommandOutput,
   DeleteObjectsCommand,
 } from '@aws-sdk/client-s3';
 
@@ -158,32 +159,45 @@ export async function deleteFileFromR2(key: string): Promise<void> {
 }
 
 /**
- * Elimina todos los objetos bajo un prefijo (carpeta) en Cloudflare R2
+ * Elimina todos los objetos bajo un prefijo (carpeta) en Cloudflare R2 con paginación completa
  */
 export async function deletePrefixFromR2(prefix: string): Promise<number> {
   if (!prefix) return 0;
   try {
     const client = getR2Client();
-    const listRes = await client.send(
-      new ListObjectsV2Command({
-        Bucket: R2_BUCKET_NAME,
-        Prefix: prefix,
-      })
-    );
-    const objects = (listRes.Contents || [])
-      .filter((obj) => Boolean(obj.Key))
-      .map((obj) => ({ Key: obj.Key! }));
+    let totalDeleted = 0;
+    let continuationToken: string | undefined = undefined;
 
-    if (objects.length === 0) return 0;
+    do {
+      const listRes: ListObjectsV2CommandOutput = await client.send(
+        new ListObjectsV2Command({
+          Bucket: R2_BUCKET_NAME,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        })
+      );
 
-    await client.send(
-      new DeleteObjectsCommand({
-        Bucket: R2_BUCKET_NAME,
-        Delete: { Objects: objects, Quiet: true },
-      })
-    );
-    console.log(`[R2] Carpeta/prefijo eliminado de Cloudflare R2 (${prefix}): ${objects.length} archivos.`);
-    return objects.length;
+      const objects = (listRes.Contents || [])
+        .filter((obj) => Boolean(obj.Key))
+        .map((obj) => ({ Key: obj.Key! }));
+
+      if (objects.length > 0) {
+        await client.send(
+          new DeleteObjectsCommand({
+            Bucket: R2_BUCKET_NAME,
+            Delete: { Objects: objects, Quiet: true },
+          })
+        );
+        totalDeleted += objects.length;
+      }
+
+      continuationToken = listRes.IsTruncated ? listRes.NextContinuationToken : undefined;
+    } while (continuationToken);
+
+    if (totalDeleted > 0) {
+      console.log(`[R2] Carpeta/prefijo eliminado de Cloudflare R2 (${prefix}): ${totalDeleted} archivos.`);
+    }
+    return totalDeleted;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn(`[R2] Advertencia al eliminar prefijo de R2 (${prefix}): ${msg}`);

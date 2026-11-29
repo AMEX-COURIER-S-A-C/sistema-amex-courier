@@ -7,6 +7,8 @@ export interface DniSlotData {
   id: number;
   anverso?: string | null;
   reverso?: string | null;
+  anversoKey?: string | null;
+  reversoKey?: string | null;
   label?: string;
   dni?: string;
   clienteId?: string;

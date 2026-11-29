@@ -7,10 +7,12 @@ import {
 } from '@/lib/dni-matrix/docx-exporter';
 import {
   convertDocxFolderToPdf,
+  exportMasterPdf,
   exportPdfZip,
   exportPdfToDirectoryFolder
 } from '@/lib/dni-matrix/pdf-converter';
 import { exportDniDataToExcel } from '@/lib/dni-matrix/excel-exporter';
+import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
 import { DniSlotData } from '@/lib/dni-matrix/db';
 
 interface UseDniExportProps {
@@ -81,7 +83,9 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
 
   // Exportar Word Maestro
   const handleExportMaster = async () => {
-    const completed = Object.values(slotsData).filter((s) => s.anverso && s.reverso);
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
     if (completed.length === 0) {
       showToast('No hay expedientes completos para exportar.', 'error');
       return;
@@ -102,7 +106,9 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
 
   // Exportar ZIP
   const handleExportZip = async () => {
-    const completed = Object.values(slotsData).filter((s) => s.anverso && s.reverso);
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
     if (completed.length === 0) {
       showToast('No hay expedientes completos para exportar.', 'error');
       return;
@@ -129,7 +135,9 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
 
   // Exportar directamente a carpeta de Windows
   const handleExportFolder = async () => {
-    const completed = Object.values(slotsData).filter((s) => s.anverso && s.reverso);
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
     if (completed.length === 0) {
       showToast('No hay expedientes completos para exportar.', 'error');
       return;
@@ -156,9 +164,37 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
     }
   };
 
+  // Exportar PDF Maestro Único (1 archivo A4 con todas las hojas)
+  const handleExportMasterPdf = async () => {
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
+    if (completed.length === 0) {
+      playSound('error');
+      showToast('No hay expedientes completos para exportar en PDF Maestro.', 'error');
+      return;
+    }
+    try {
+      setIsExporting(true);
+      setExportStatusMessage('Generando PDF Maestro Único A4...');
+      await exportMasterPdf(completed, (msg) => setExportStatusMessage(msg), printSize);
+      showToast(`¡PDF Maestro generado (${completed.length} hojas A4)!`, 'success');
+      playSound('complete');
+    } catch (err: unknown) {
+      playSound('error');
+      const msg = err instanceof Error ? err.message : 'Error al exportar PDF Maestro';
+      showToast(msg, 'error');
+    } finally {
+      setIsExporting(false);
+      setExportStatusMessage('');
+    }
+  };
+
   // Exportar directamente a ZIP con archivos PDF A4
   const handleExportPdfZip = async () => {
-    const completed = Object.values(slotsData).filter((s) => s.anverso && s.reverso);
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
     if (completed.length === 0) {
       showToast('No hay expedientes completos para exportar.', 'error');
       return;
@@ -186,7 +222,9 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
 
   // Exportar directamente PDFs a carpeta de Windows
   const handleExportPdfFolder = async () => {
-    const completed = Object.values(slotsData).filter((s) => s.anverso && s.reverso);
+    const completed = Object.values(slotsData).filter(
+      (s) => isUsableSlotImage(s.anverso) && isUsableSlotImage(s.reverso)
+    );
     if (completed.length === 0) {
       playSound('error');
       showToast('No hay expedientes completos para exportar en PDF.', 'error');
@@ -334,6 +372,7 @@ export function useDniExport({ slotsData, printSize, showToast, playSound }: Use
     handleExportMaster,
     handleExportZip,
     handleExportFolder,
+    handleExportMasterPdf,
     handleExportPdfZip,
     handleExportPdfFolder,
     handleExportExcel,

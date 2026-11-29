@@ -35,7 +35,9 @@ export async function compressImageForAi(
   return new Promise((resolve) => {
     try {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      if (/^https?:\/\//i.test(base64OrDataUrl)) {
+        img.crossOrigin = 'anonymous';
+      }
 
       img.onload = () => {
         try {
@@ -109,11 +111,17 @@ export async function compressImageForAi(
         resolve(base64OrDataUrl);
       };
 
-      // Si es base64 puro sin cabecera data:, anteponer data:image/jpeg;base64,
-      if (!base64OrDataUrl.startsWith('data:')) {
-        img.src = `data:image/jpeg;base64,${base64OrDataUrl}`;
-      } else {
+      // Si es URL (proxy R2 / HTTP / Blob) o Data URL, asignar directo; si es base64 puro, anteponer cabecera
+      if (
+        base64OrDataUrl.startsWith('data:') ||
+        base64OrDataUrl.startsWith('/api/') ||
+        base64OrDataUrl.startsWith('http://') ||
+        base64OrDataUrl.startsWith('https://') ||
+        base64OrDataUrl.startsWith('blob:')
+      ) {
         img.src = base64OrDataUrl;
+      } else {
+        img.src = `data:image/jpeg;base64,${base64OrDataUrl}`;
       }
     } catch (err) {
       console.warn('[AMEXito Compressor] Excepción en compressImageForAi:', err);
