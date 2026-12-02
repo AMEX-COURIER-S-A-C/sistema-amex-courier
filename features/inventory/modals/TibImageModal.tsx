@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { Paquete } from '@/types';
 import { resolveDisplayTicketUrl, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
+import { isErpAppShellActive, restoreIosShellViewport } from '@/lib/ui/iosViewportGuard';
+import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import '../styles/inventory.css';
 
 export interface TibImageModalProps {
@@ -73,20 +75,36 @@ export default function TibImageModal({
   const [copiedTracking, setCopiedTracking] = useState(false);
   const [mobileTab, setMobileTab] = useState<'both' | 'photo' | 'data'>('both');
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', handleKeyDown);
+
+    // En el shell ERP (.app-layout-shell) el body ya tiene overflow: hidden por CSS.
+    // Evitar mutar body.style.overflow innecesariamente previene el bug de WKWebView/Chrome iOS
+    // que desplaza o desaparece .sap-header al cerrar el modal.
+    const inErpShell = isErpAppShellActive();
     const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (!inErpShell) {
+      document.body.style.overflow = 'hidden';
+    }
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      if (!inErpShell) {
+        document.body.style.overflow = prevOverflow;
+      }
+      restoreIosShellViewport();
+      smoothScrollManager.resizeAll();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -998,8 +1016,7 @@ export default function TibImageModal({
             position: 'fixed',
             inset: 0,
             zIndex: 100000,
-            background: 'rgba(5, 8, 15, 0.97)',
-            backdropFilter: 'blur(10px)',
+            background: 'rgba(5, 8, 15, 0.98)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -1168,7 +1185,7 @@ export default function TibImageModal({
               alt={`Paquete ${paquete.numeroReciboBodega} (${safePhotoIdx + 1}/${photoList.length})`}
               style={{
                 maxWidth: '94vw',
-                maxHeight: '82vh',
+                maxHeight: '82dvh',
                 objectFit: 'contain',
                 borderRadius: '8px',
                 boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
