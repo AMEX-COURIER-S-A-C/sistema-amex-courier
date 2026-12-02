@@ -253,7 +253,7 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
       estColor = '#15803d';
       estLabel = 'ENTREGADO';
       estBorder = '#bbf7d0';
-    } else if (est === 'en_almacen') {
+    } else if (est === 'en_almacen' || est === 'recibido' || est === 'listo_recojo') {
       estBg = '#faf5ff';
       estColor = '#7e22ce';
       estLabel = 'EN ALMACÉN';
@@ -263,11 +263,6 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
       estColor = '#c2410c';
       estLabel = 'EN RUTA';
       estBorder = '#fed7aa';
-    } else if (est === 'listo_recojo') {
-      estBg = '#f0fdfa';
-      estColor = '#0f766e';
-      estLabel = 'LISTO RECOJO';
-      estBorder = '#99f6e4';
     }
 
     ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';

@@ -36,7 +36,7 @@ describe('Delivery Protection & Anti-Chancado Logic', () => {
       numeroReciboBodega: 'WR000000003',
       tracking: 'TRK003',
       nombreConsignatario: 'Cliente Tres',
-      estadoAmex: 'listo_recojo',
+      estadoAmex: 'en_ruta',
       posicionEstante: 'A-2',
       tipoEmpaque: 'CAJA',
       pesoKg: 1.0,

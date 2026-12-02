@@ -21,7 +21,7 @@ export interface PaqueteSyncData {
  */
 export function getEstadoVisiblePortal(estadoAmex?: string | null, estadoTib?: string | null): string {
   if (estadoAmex === 'entregado') return 'ENTREGADO';
-  if (estadoAmex === 'en_almacen' || estadoAmex === 'recibido') return 'EN ALMACÉN LINCE';
+  if (estadoAmex === 'en_almacen' || estadoAmex === 'recibido' || estadoAmex === 'listo_recojo') return 'EN ALMACÉN LINCE';
   if (estadoTib === 'Enviado') return 'EN VUELO';
   return 'RECIBIDO MIAMI';
 }

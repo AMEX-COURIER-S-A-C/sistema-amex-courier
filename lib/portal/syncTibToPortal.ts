@@ -13,7 +13,7 @@ export function getEstadoVisiblePortal(estadoAmex?: string | null, estadoTib?: s
   if (normTib === 'ENTREGADO' || estadoAmex === 'entregado') return 'ENTREGADO';
   if (normTib === 'ENVIADO') return 'EN VUELO';
   if (normTib === 'RECIBIDO') return 'RECIBIDO MIAMI';
-  if (estadoAmex === 'en_almacen' || estadoAmex === 'recibido') return 'EN ALMACÉN LINCE';
+  if (estadoAmex === 'en_almacen' || estadoAmex === 'recibido' || estadoAmex === 'listo_recojo') return 'EN ALMACÉN LINCE';
   return 'RECIBIDO MIAMI';
 }
 

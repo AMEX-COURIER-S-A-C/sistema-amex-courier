@@ -17,7 +17,6 @@ export interface InventoryToolbarProps {
     activas?: number;
     recibido?: number;
     en_almacen: number;
-    listo_recojo: number;
     en_ruta: number;
     entregado: number;
   };

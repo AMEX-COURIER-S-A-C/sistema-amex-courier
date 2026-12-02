@@ -45,8 +45,15 @@ export function exportToExcel(
 export function mapEstadoAmexLabel(estado?: string | null): string {
   if (!estado) return 'En Almacén';
   const norm = estado.trim().toLowerCase();
-  if (norm === 'recibido' || norm === 'en_almacen' || norm === 'enalmacen') return 'En Almacén';
-  if (norm === 'listo_recojo' || norm === 'listorecojo') return 'Listo para Recojo';
+  if (
+    norm === 'recibido' ||
+    norm === 'en_almacen' ||
+    norm === 'enalmacen' ||
+    norm === 'listo_recojo' ||
+    norm === 'listorecojo'
+  ) {
+    return 'En Almacén';
+  }
   if (norm === 'en_ruta' || norm === 'enruta') return 'En Ruta';
   if (norm === 'entregado') return 'Entregado';
   return norm.charAt(0).toUpperCase() + norm.slice(1);
@@ -113,7 +120,11 @@ export function exportPaquetesToExcel(paquetes: Paquete[], filenamePrefix = 'Inv
     'Tipo Paquete': p.tipoEmpaque || '',
     'Peso (Kg)': p.pesoKg && Number(p.pesoKg) > 0 ? Number(p.pesoKg) : '',
     'Estado AMEX': mapEstadoAmexLabel(p.estadoAmex),
-    'Tipo de Entrega': p.tipoEntrega ? (p.tipoEntrega === 'Motorizado' ? 'Motorizado (Cliente)' : p.tipoEntrega) : (p.estadoAmex === 'entregado' ? 'Presencial' : 'Pendiente'),
+    'Tipo de Entrega': p.tipoEntrega
+      ? (p.tipoEntrega === 'Motorizado o Carro' || p.tipoEntrega === 'Motorizado'
+        ? 'Motorizado o Carro (Cliente)'
+        : p.tipoEntrega)
+      : (p.estadoAmex === 'entregado' ? 'Presencial' : 'Pendiente'),
     'Detalle / Agencia': p.detalleEntrega || '',
     'Modificado': formatFechaModificado(p.actualizadoEn || p.creadoEn),
     'Estado TIB': mapEstadoTibLabel(p.estadoTib || p.estadoEntrega),

@@ -70,7 +70,7 @@ describe('Bulk WR Parser & Matcher', () => {
   const samplePackages: Partial<Paquete>[] = [
     { id: '1', numeroReciboBodega: 'WR-1001', tracking: '1Z999AAA', estadoAmex: 'en_almacen' },
     { id: '2', numeroReciboBodega: 'WR-1002', tracking: 'TBA12345', estadoAmex: 'en_almacen' },
-    { id: '3', numeroReciboBodega: 'WR-1003', tracking: '94001000', estadoAmex: 'listo_recojo' }
+    { id: '3', numeroReciboBodega: 'WR-1003', tracking: '94001000', estadoAmex: 'en_ruta' }
   ];
 
   it('correctly matches multiple WRs separated by newlines and commas', () => {

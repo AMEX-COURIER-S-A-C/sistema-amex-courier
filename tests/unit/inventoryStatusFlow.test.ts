@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Paquete, TipoEstadoAmex } from '@/types';
+import { formatEstadoAmexLabel } from '@/features/live-sheets/hooks/useLiveSheetsData';
+import { getEstadoVisiblePortal } from '@/lib/portal/syncPackageToPortal';
 
 describe('Inventory Status Transition Flow & Optimistic Retention', () => {
   const samplePaquetes: Paquete[] = [
@@ -78,8 +80,6 @@ describe('Inventory Status Transition Flow & Optimistic Retention', () => {
         ? 'Entregado'
         : targetStatusAmex === 'en_almacen'
         ? 'En Almacén'
-        : targetStatusAmex === 'listo_recojo'
-        ? 'Listo Recojo'
         : targetStatusAmex === 'en_ruta'
         ? 'En Ruta'
         : targetStatusAmex;
@@ -87,6 +87,14 @@ describe('Inventory Status Transition Flow & Optimistic Retention', () => {
     const message = `Se cambiaron a "${statusLabel}" ${updatedCount} paquetes con éxito.`;
 
     expect(message).toBe('Se cambiaron a "Entregado" 15 paquetes con éxito.');
+  });
+
+  it('normalizes retired listo_recojo status to En Almacén in Live Sheets and Portal helpers', () => {
+    expect(formatEstadoAmexLabel('listo_recojo')).toBe('EN ALMACÉN');
+    expect(formatEstadoAmexLabel('en_almacen')).toBe('EN ALMACÉN');
+    expect(formatEstadoAmexLabel('en_ruta')).toBe('EN RUTA');
+    expect(formatEstadoAmexLabel('entregado')).toBe('ENTREGADO');
+    expect(getEstadoVisiblePortal('listo_recojo', 'Recibido')).toBe('EN ALMACÉN LINCE');
   });
 
   it('verifies silent fetch parameter suppresses loading spinner flicker', () => {

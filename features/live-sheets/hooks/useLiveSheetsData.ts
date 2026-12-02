@@ -16,8 +16,6 @@ import {
 export function formatEstadoAmexLabel(estadoAmex?: string, ubicacionActual?: string): string {
   if (estadoAmex === 'entregado' || ubicacionActual === 'Entregado') return 'ENTREGADO';
   if (estadoAmex === 'en_ruta') return 'EN RUTA';
-  if (estadoAmex === 'listo_recojo') return 'LISTO RECOJO';
-  if (estadoAmex === 'en_almacen' || estadoAmex === 'recibido') return 'EN ALMACÉN';
   return 'EN ALMACÉN';
 }
 

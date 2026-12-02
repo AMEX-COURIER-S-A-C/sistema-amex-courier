@@ -226,8 +226,13 @@ export async function POST(req: NextRequest) {
         actualizado_en: nowIso
       };
 
-      if (targetEstadoAmex && targetEstadoAmex !== 'mantener') {
-        updateData.estado_amex = targetEstadoAmex;
+      const normalizedTargetEstadoAmex =
+        targetEstadoAmex === 'listo_recojo' || targetEstadoAmex === 'recibido'
+          ? 'en_almacen'
+          : targetEstadoAmex;
+
+      if (normalizedTargetEstadoAmex && normalizedTargetEstadoAmex !== 'mantener') {
+        updateData.estado_amex = normalizedTargetEstadoAmex;
       }
 
       const { error: updErr } = await admin
@@ -280,7 +285,10 @@ export async function POST(req: NextRequest) {
         anaquel: resolvedAnaquel,
         piso: resolvedPiso,
         posicion_estante: finalPosicion,
-        estado_amex: targetEstadoAmex && targetEstadoAmex !== 'mantener' ? targetEstadoAmex : 'recibido',
+        estado_amex:
+          targetEstadoAmex && targetEstadoAmex !== 'mantener'
+            ? (targetEstadoAmex === 'listo_recojo' || targetEstadoAmex === 'recibido' ? 'en_almacen' : targetEstadoAmex)
+            : 'en_almacen',
         usuario_email: userEmail,
         creado_por: userId,
         creado_en: nowIso,

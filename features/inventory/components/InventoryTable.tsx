@@ -22,7 +22,7 @@ export interface InventoryTableProps {
   recentlyDeliveredIds?: string[];
   onToggleSelect: (id: string) => void;
   onSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onQuickDeliver?: (pkg: Paquete, tipoEntrega?: string, detalleEntrega?: string) => Promise<void> | void;
+  onQuickDeliver?: (pkg: Paquete, tipoEntrega: string, detalleEntrega?: string) => Promise<void> | void;
   onUpdateDeliveryMethod?: (pkgId: string, tipoEntrega: string, detalleEntrega?: string) => Promise<boolean | void> | boolean | void;
   onOpenTransferModal: (pkg: Paquete) => void;
   onOpenEditModal: (pkg: Paquete) => void;
@@ -384,30 +384,24 @@ export default function InventoryTable({
                             background:
                               isRecentlyDelivered || pkg.estadoAmex === 'entregado'
                                 ? '#dcfce7'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido'
+                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
                                 ? '#e0e7ff'
-                                : pkg.estadoAmex === 'listo_recojo'
-                                ? '#fef3c7'
                                 : pkg.estadoAmex === 'en_ruta'
                                 ? '#f3e8ff'
                                 : '#f1f5f9',
                             color:
                               isRecentlyDelivered || pkg.estadoAmex === 'entregado'
                                 ? '#15803d'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido'
+                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
                                 ? '#3730a3'
-                                : pkg.estadoAmex === 'listo_recojo'
-                                ? '#92400e'
                                 : pkg.estadoAmex === 'en_ruta'
                                 ? '#6b21a8'
                                 : '#475569',
                             border:
                               isRecentlyDelivered || pkg.estadoAmex === 'entregado'
                                 ? '1px solid #86efac'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido'
+                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
                                 ? '1px solid #c7d2fe'
-                                : pkg.estadoAmex === 'listo_recojo'
-                                ? '1px solid #fde68a'
                                 : pkg.estadoAmex === 'en_ruta'
                                 ? '1px solid #e9d5ff'
                                 : '1px solid #e2e8f0',
@@ -417,10 +411,8 @@ export default function InventoryTable({
                         >
                           {isRecentlyDelivered || pkg.estadoAmex === 'entregado'
                             ? '✅ ENTREGADO'
-                            : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido'
+                            : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
                             ? '📦 EN ALMACÉN'
-                            : pkg.estadoAmex === 'listo_recojo'
-                            ? '🏪 LISTO RECOJO'
                             : pkg.estadoAmex === 'en_ruta'
                             ? '🚚 EN RUTA'
                             : (pkg.estadoAmex || 'EN ALMACÉN').toUpperCase()}
@@ -478,7 +470,7 @@ export default function InventoryTable({
                                 </span>
                               );
                             }
-                            if (tipo === 'Motorizado') {
+                            if (tipo === 'Motorizado o Carro' || tipo === 'Motorizado') {
                               return (
                                 <span
                                   style={{
@@ -493,10 +485,10 @@ export default function InventoryTable({
                                     color: '#7e22ce',
                                     border: '1px solid #e9d5ff'
                                   }}
-                                  title={`Motorizado contratado por el cliente${pkg.detalleEntrega ? ': ' + pkg.detalleEntrega : ''}`}
+                                  title={`Motorizado o carro contratado por el cliente${pkg.detalleEntrega ? ': ' + pkg.detalleEntrega : ''}`}
                                 >
                                   <span>🛵</span>
-                                  <span>Motorizado</span>
+                                  <span>Motorizado / Carro</span>
                                 </span>
                               );
                             }

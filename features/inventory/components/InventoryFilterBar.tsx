@@ -23,7 +23,6 @@ export interface InventoryFilterBarProps {
     activas?: number;
     recibido?: number;
     en_almacen: number;
-    listo_recojo: number;
     en_ruta: number;
     entregado: number;
   };
@@ -441,7 +440,6 @@ export default function InventoryFilterBar({
                 >
                   <option value="ALL">Todos los Estados ({amexStatusCounts?.total ?? totalPaquetesCount})</option>
                   <option value="en_almacen">📦 En Almacén ({amexStatusCounts?.en_almacen ?? 0})</option>
-                  <option value="listo_recojo">🏪 Listo Recojo ({amexStatusCounts?.listo_recojo ?? 0})</option>
                   <option value="en_ruta">🚚 En Ruta ({amexStatusCounts?.en_ruta ?? 0})</option>
                   <option value="entregado">✅ Entregado ({amexStatusCounts?.entregado ?? 0})</option>
                 </select>
@@ -469,7 +467,7 @@ export default function InventoryFilterBar({
                   <option value="Presencial">🏢 Presencial</option>
                   <option value="Agencia">📦 Agencia</option>
                   <option value="Domicilio">🚐 A Domicilio</option>
-                  <option value="Motorizado">🛵 Motorizado (Cliente)</option>
+                  <option value="Motorizado o Carro">🛵 Motorizado o Carro (Cliente)</option>
                 </select>
               </div>
             )}
@@ -810,10 +808,8 @@ export default function InventoryFilterBar({
                   <option value="Enviado">Enviado</option>
                   <option value="Recibido">Recibido</option>
                   <option value="EnAlmacen">En Almacén</option>
-                  <option value="ListoParaRecojo">Listo Recojo</option>
                   <option value="EnRutaCarroAmex">En Ruta Carro</option>
                   <option value="EnRutaMotorizado">En Ruta Moto</option>
-                  <option value="EnRutaProvincia">En Ruta Provincia</option>
                   <option value="Entregado">Entregado</option>
                 </select>
               </div>

@@ -126,7 +126,7 @@ export default function InventoryStatsCards({
       : paquetesActivos.length;
 
   const countEnAlmacen = useMemo(
-    () => paquetes.filter(p => (p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido') && p.ubicacionActual !== 'Entregado').length,
+    () => paquetes.filter(p => (p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo') && p.ubicacionActual !== 'Entregado').length,
     [paquetes]
   );
   const countEnRuta = useMemo(

@@ -4,9 +4,9 @@ export type TipoUbicacion = 'AmexLince' | 'Entregado';
 export type TipoMetodoEntrega = 'RecojoLince' | 'CarroAmexDomicilio' | 'AgenciaProvincia';
 export type TipoEstadoTib = 'EnAlmacen' | 'Enviado' | 'Recibido' | 'Entregado' | string;
 export type TipoEstadoEntrega = TipoEstadoTib; // Alias de retrocompatibilidad
-export type TipoEstadoAmex = 'en_almacen' | 'listo_recojo' | 'en_ruta' | 'entregado' | string;
+export type TipoEstadoAmex = 'en_almacen' | 'en_ruta' | 'entregado' | string;
 export type TipoMonedaPago = 'PEN' | 'USD';
-export type TipoModalidadEntrega = 'Presencial' | 'Agencia' | 'Domicilio' | 'Motorizado' | string;
+export type TipoModalidadEntrega = 'Presencial' | 'Agencia' | 'Domicilio' | 'Motorizado o Carro' | string;
 
 export interface Cliente {
   id: string;

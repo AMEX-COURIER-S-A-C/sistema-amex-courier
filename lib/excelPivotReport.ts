@@ -23,7 +23,7 @@ export interface ClientSummaryItem {
 }
 
 /**
- * Filtra paquetes cuyo estado AMEX sea 'en_almacen' o 'recibido'
+ * Filtra paquetes cuyo estado AMEX sea 'en_almacen' (o legados 'recibido' / 'listo_recojo')
  * (los que constituyen la carga física en almacén).
  */
 export function selectEnAlmacen(paquetes: Paquete[]): EnAlmacenRow[] {
@@ -32,7 +32,7 @@ export function selectEnAlmacen(paquetes: Paquete[]): EnAlmacenRow[] {
   return paquetes
     .filter(p => {
       const norm = (p.estadoAmex || '').trim().toLowerCase();
-      return norm === 'en_almacen' || norm === 'recibido';
+      return norm === 'en_almacen' || norm === 'recibido' || norm === 'listo_recojo';
     })
     .map(p => {
       const rawCliente = (p.nombreConsignatario || '').trim();

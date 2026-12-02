@@ -2,24 +2,22 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  FileText,
   CheckCircle2,
   AlertTriangle,
   Zap,
-  Clock,
-  Search,
   ChevronDown,
   ChevronUp,
-  X,
-  Building2,
-  Package as PackageIcon,
-  Truck,
-  Bike,
   AlertCircle
 } from 'lucide-react';
-import { Paquete, TipoEstadoAmex, TipoEstadoEntrega, TipoModalidadEntrega } from '@/types';
+import { Paquete, TipoEstadoAmex, TipoEstadoEntrega } from '@/types';
 import { alertDialog } from '@/lib/dialog';
 import { smartFormatWr } from '@/lib/validations/wr';
+import DeliveryMethodSelector, {
+  DeliverySelectionState,
+  createEmptyDeliverySelection,
+  getDeliveryValidationError,
+  resolveDeliveryPayload
+} from '../components/DeliveryMethodSelector';
 
 export interface BulkStatusByWrModalProps {
   isOpen: boolean;
@@ -42,11 +40,10 @@ export default function BulkStatusByWrModal({
   onApply
 }: BulkStatusByWrModalProps) {
   const [rawText, setRawText] = useState('');
-  const [targetStatusAmex, setTargetStatusAmex] = useState<TipoEstadoAmex>('entregado');
-  const [selectedModalidad, setSelectedModalidad] = useState<TipoModalidadEntrega>('Presencial');
-  const [agenciaSeleccionada, setAgenciaSeleccionada] = useState<string>('Shalom');
-  const [otraAgenciaTexto, setOtraAgenciaTexto] = useState<string>('');
-  const [motorizadoDetalle, setMotorizadoDetalle] = useState<string>('');
+  const [targetStatusAmex, setTargetStatusAmex] = useState<TipoEstadoAmex | ''>('');
+  const [deliverySelection, setDeliverySelection] = useState<DeliverySelectionState>(() =>
+    createEmptyDeliverySelection()
+  );
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'loading' | 'success'>('idle');
   const [isClosing, setIsClosing] = useState(false);
   const [skipDelivered, setSkipDelivered] = useState(true);
@@ -57,11 +54,8 @@ export default function BulkStatusByWrModal({
       setSubmitStatus('idle');
       setIsClosing(false);
       setSkipDelivered(true);
-      setTargetStatusAmex('entregado');
-      setSelectedModalidad('Presencial');
-      setAgenciaSeleccionada('Shalom');
-      setOtraAgenciaTexto('');
-      setMotorizadoDetalle('');
+      setTargetStatusAmex('');
+      setDeliverySelection(createEmptyDeliverySelection());
     }
   }, [isOpen]);
 
@@ -137,30 +131,32 @@ export default function BulkStatusByWrModal({
     () => matchedPackages.filter(p => p.estadoAmex === 'entregado').length,
     [matchedPackages]
   );
-  const hasDeliveredConflict = targetStatusAmex !== 'entregado' && deliveredCount > 0;
-  const effectiveCount = hasDeliveredConflict && skipDelivered
-    ? Math.max(0, matchedPackages.length - deliveredCount)
-    : matchedPackages.length;
+  const hasDeliveredConflict =
+    Boolean(targetStatusAmex) && targetStatusAmex !== 'entregado' && deliveredCount > 0;
+  const effectiveCount =
+    hasDeliveredConflict && skipDelivered
+      ? Math.max(0, matchedPackages.length - deliveredCount)
+      : matchedPackages.length;
+
+  const validationError = useMemo(() => {
+    if (!targetStatusAmex) {
+      return 'Selecciona el nuevo estado operativo AMEX para continuar.';
+    }
+    if (targetStatusAmex === 'entregado') {
+      return getDeliveryValidationError(deliverySelection);
+    }
+    return null;
+  }, [targetStatusAmex, deliverySelection]);
 
   const isFormValid = useMemo(() => {
     if (matchedPackages.length === 0 || effectiveCount === 0) return false;
-    if (
-      targetStatusAmex === 'entregado' &&
-      selectedModalidad === 'Agencia' &&
-      agenciaSeleccionada === 'Otra Agencia' &&
-      !otraAgenciaTexto.trim()
-    ) {
-      return false;
-    }
-    return true;
-  }, [
-    matchedPackages.length,
-    effectiveCount,
-    targetStatusAmex,
-    selectedModalidad,
-    agenciaSeleccionada,
-    otraAgenciaTexto
-  ]);
+    return validationError === null;
+  }, [matchedPackages.length, effectiveCount, validationError]);
+
+  const handleStatusChange = (nextStatus: TipoEstadoAmex | '') => {
+    setTargetStatusAmex(nextStatus);
+    setDeliverySelection(createEmptyDeliverySelection());
+  };
 
   const handleClose = () => {
     if (submitStatus === 'loading') return;
@@ -174,11 +170,12 @@ export default function BulkStatusByWrModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (matchedPackages.length === 0 || submitStatus !== 'idle') return;
-    if (!isFormValid) return;
+    if (!isFormValid || !targetStatusAmex) return;
 
-    const idsToApply = hasDeliveredConflict && skipDelivered
-      ? matchedPackages.filter(p => p.estadoAmex !== 'entregado').map(p => p.id)
-      : matchedPackages.map(p => p.id);
+    const idsToApply =
+      hasDeliveredConflict && skipDelivered
+        ? matchedPackages.filter(p => p.estadoAmex !== 'entregado').map(p => p.id)
+        : matchedPackages.map(p => p.id);
 
     if (idsToApply.length === 0) {
       await alertDialog({
@@ -193,14 +190,10 @@ export default function BulkStatusByWrModal({
     let detalleFinal: string | undefined = undefined;
 
     if (targetStatusAmex === 'entregado') {
-      tipoEntregaFinal = selectedModalidad;
-      if (selectedModalidad === 'Agencia') {
-        detalleFinal = agenciaSeleccionada === 'Otra Agencia'
-          ? (otraAgenciaTexto.trim() || 'Agencia Externa')
-          : agenciaSeleccionada;
-      } else if (selectedModalidad === 'Motorizado') {
-        detalleFinal = motorizadoDetalle.trim() || undefined;
-      }
+      const resolved = resolveDeliveryPayload(deliverySelection);
+      if (!resolved) return;
+      tipoEntregaFinal = resolved.tipoEntrega;
+      detalleFinal = resolved.detalleEntrega;
     }
 
     try {
@@ -467,7 +460,7 @@ export default function BulkStatusByWrModal({
                         >
                           {pkg.estadoAmex === 'entregado'
                             ? '✅ YA ENTREGADO'
-                            : `Actual: ${(pkg.estadoAmex === 'recibido' ? 'EN ALMACÉN' : (pkg.estadoAmex || 'EN ALMACÉN')).toUpperCase()}`}
+                            : `Actual: ${(pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo' ? 'EN ALMACÉN' : (pkg.estadoAmex || 'EN ALMACÉN')).toUpperCase()}`}
                         </span>
                       </div>
                     ))}
@@ -480,273 +473,39 @@ export default function BulkStatusByWrModal({
           {/* Selector de Nuevo Estado AMEX */}
           <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              ⭐ Nuevo Estado Operativo AMEX
+              ⭐ Nuevo Estado Operativo AMEX <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <select
               value={targetStatusAmex}
               disabled={submitStatus !== 'idle'}
-              onChange={e => setTargetStatusAmex(e.target.value as TipoEstadoAmex)}
+              onChange={e => handleStatusChange(e.target.value as TipoEstadoAmex | '')}
               className="form-control"
               style={{
-                fontWeight: 800,
-                borderColor: '#93c5fd',
-                background: '#f0f9ff',
-                color: '#0369a1',
+                fontWeight: targetStatusAmex ? 800 : 600,
+                border: targetStatusAmex ? '1px solid #93c5fd' : '1.5px dashed #60a5fa',
+                background: targetStatusAmex ? '#f0f9ff' : '#ffffff',
+                color: targetStatusAmex ? '#0369a1' : '#64748b',
                 padding: '8px 12px',
                 borderRadius: '8px',
-                cursor: submitStatus !== 'idle' ? 'not-allowed' : 'default',
+                cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
                 opacity: submitStatus !== 'idle' ? 0.7 : 1
               }}
             >
+              <option value="">— Selecciona el nuevo estado —</option>
               <option value="entregado">✅ Entregado al Cliente Final</option>
-              <option value="listo_recojo">🏪 Listo para Recojo en Tienda Lince</option>
-              <option value="en_ruta">🚚 En Ruta (Reparto / Envío a Provincia)</option>
+              <option value="en_ruta">🚚 En Ruta (Reparto)</option>
               <option value="en_almacen">📦 En Almacén (Ubicado en Estante)</option>
             </select>
           </div>
 
           {/* Selector Obligatorio de Modalidades de Entrega (solo visible cuando se marca Entregado) */}
           {targetStatusAmex === 'entregado' && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: '10px',
-                padding: '12px 14px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12.5px',
-                    fontWeight: 800,
-                    color: '#1e293b',
-                    margin: 0
-                  }}
-                >
-                  🚚 Modalidad de Entrega <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-                  Selecciona cómo se entregó el lote
-                </span>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-                {/* 1. Presencial */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedModalidad('Presencial')}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelectedModalidad('Presencial'); }}
-                  style={{
-                    border: selectedModalidad === 'Presencial' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Presencial' ? '#eff6ff' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s ease',
-                    userSelect: 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Building2 className={`w-4 h-4 ${selectedModalidad === 'Presencial' ? 'text-blue-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Presencial' ? '#1d4ed8' : '#334155' }}>
-                      Presencial
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Retiro en mostrador Lince
-                  </div>
-                </div>
-
-                {/* 2. Agencia */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedModalidad('Agencia')}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelectedModalidad('Agencia'); }}
-                  style={{
-                    border: selectedModalidad === 'Agencia' ? '2px solid #d97706' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Agencia' ? '#fffbeb' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s ease',
-                    userSelect: 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <PackageIcon className={`w-4 h-4 ${selectedModalidad === 'Agencia' ? 'text-amber-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Agencia' ? '#b45309' : '#334155' }}>
-                      Agencia
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Shalom / Olva / Provincias
-                  </div>
-                </div>
-
-                {/* 3. A Domicilio */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedModalidad('Domicilio')}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelectedModalidad('Domicilio'); }}
-                  style={{
-                    border: selectedModalidad === 'Domicilio' ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Domicilio' ? '#f0fdf4' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s ease',
-                    userSelect: 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Truck className={`w-4 h-4 ${selectedModalidad === 'Domicilio' ? 'text-emerald-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Domicilio' ? '#15803d' : '#334155' }}>
-                      A Domicilio
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Móvil / Carro AMEX
-                  </div>
-                </div>
-
-                {/* 4. Motorizado */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedModalidad('Motorizado')}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelectedModalidad('Motorizado'); }}
-                  style={{
-                    border: selectedModalidad === 'Motorizado' ? '2px solid #7e22ce' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Motorizado' ? '#faf5ff' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s ease',
-                    userSelect: 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Bike className={`w-4 h-4 ${selectedModalidad === 'Motorizado' ? 'text-purple-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Motorizado' ? '#7e22ce' : '#334155' }}>
-                      Motorizado
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Contratado por Cliente
-                  </div>
-                </div>
-              </div>
-
-              {/* Sub-formulario cuando es Agencia */}
-              {selectedModalidad === 'Agencia' && (
-                <div
-                  style={{
-                    background: '#fffbeb',
-                    border: '1px solid #fde68a',
-                    borderRadius: '9px',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px'
-                  }}
-                >
-                  <label style={{ fontSize: '12px', fontWeight: 800, color: '#92400e', margin: 0 }}>
-                    Agencia de Transporte:
-                  </label>
-                  <select
-                    value={agenciaSeleccionada}
-                    disabled={submitStatus !== 'idle'}
-                    onChange={e => setAgenciaSeleccionada(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '7px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #f59e0b',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      background: '#ffffff',
-                      color: '#78350f'
-                    }}
-                  >
-                    <option value="Shalom">Shalom (Agencia Oficial)</option>
-                    <option value="Olva Courier">Olva Courier</option>
-                    <option value="Marvisur">Marvisur</option>
-                    <option value="Flores Hermanos">Flores Hermanos</option>
-                    <option value="Cavassa">Cavassa</option>
-                    <option value="Otra Agencia">Otra Agencia (Escribir nombre)</option>
-                  </select>
-
-                  {agenciaSeleccionada === 'Otra Agencia' && (
-                    <input
-                      type="text"
-                      placeholder="Escribe el nombre de la agencia (ej. Cruz del Sur, Móvil Bus...)"
-                      value={otraAgenciaTexto}
-                      disabled={submitStatus !== 'idle'}
-                      onChange={e => setOtraAgenciaTexto(e.target.value)}
-                      autoFocus
-                      required
-                      style={{
-                        width: '100%',
-                        padding: '7px 10px',
-                        borderRadius: '6px',
-                        border: '1px solid #d97706',
-                        fontSize: '12px',
-                        background: '#ffffff'
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Sub-formulario cuando es Motorizado */}
-              {selectedModalidad === 'Motorizado' && (
-                <div
-                  style={{
-                    background: '#faf5ff',
-                    border: '1px solid #e9d5ff',
-                    borderRadius: '9px',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: '#6b21a8', fontWeight: 700 }}>
-                    <AlertCircle className="w-4 h-4 text-purple-600 flex-shrink-0" />
-                    <span>Servicio de motorizado contratado y pagado por el cliente (no por AMEX).</span>
-                  </div>
-
-                  <label style={{ fontSize: '12px', fontWeight: 800, color: '#581c87', marginTop: '2px', margin: 0 }}>
-                    Datos del Motorizado o App (Opcional):
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej: Rappi - Carlos R. / PedidosYa / Particular Placa 4512-AB"
-                    value={motorizadoDetalle}
-                    disabled={submitStatus !== 'idle'}
-                    onChange={e => setMotorizadoDetalle(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '7px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #a855f7',
-                      fontSize: '12px',
-                      background: '#ffffff'
-                    }}
-                  />
-                </div>
-              )}
-            </div>
+            <DeliveryMethodSelector
+              value={deliverySelection}
+              onChange={setDeliverySelection}
+              disabled={submitStatus !== 'idle'}
+              subtitle="Selecciona cómo se entregó el lote"
+            />
           )}
 
           {/* Banner de protección si hay paquetes ya entregados */}
@@ -801,6 +560,28 @@ export default function BulkStatusByWrModal({
                   Proteger historial: Omitir {deliveredCount} paquetes ya entregados (Actualiza solo {effectiveCount} pendientes)
                 </span>
               </label>
+            </div>
+          )}
+
+          {/* Aviso guía cuando falta seleccionar un campo obligatorio */}
+          {submitStatus === 'idle' && validationError && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#1d4ed8'
+              }}
+            >
+              <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
+              <span>{validationError}</span>
             </div>
           )}
 
@@ -869,7 +650,7 @@ export default function BulkStatusByWrModal({
                 className="btn btn-primary"
                 style={{
                   fontWeight: 800,
-                  opacity: !isFormValid ? 0.6 : 1,
+                  opacity: !isFormValid ? 0.55 : 1,
                   cursor: !isFormValid ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',

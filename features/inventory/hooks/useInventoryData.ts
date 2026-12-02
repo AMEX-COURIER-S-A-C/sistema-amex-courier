@@ -86,7 +86,7 @@ export function useInventoryData({
   const [isBatchStatusModalOpen, setIsBatchStatusModalOpen] = useState(false);
   const [isBulkWrModalOpen, setIsBulkWrModalOpen] = useState(false);
   const [batchTargetStatus, setBatchTargetStatus] = useState<TipoEstadoEntrega>('EnAlmacen');
-  const [batchTargetStatusAmex, setBatchTargetStatusAmex] = useState<TipoEstadoAmex>('en_almacen');
+  const [batchTargetStatusAmex, setBatchTargetStatusAmex] = useState<TipoEstadoAmex | ''>('');
   const [selectedThermalPkg, setSelectedThermalPkg] = useState<Paquete | null>(null);
   const [selectedPackageForAction, setSelectedPackageForAction] = useState<Paquete | null>(null);
 
@@ -418,7 +418,6 @@ export function useInventoryData({
   // Conteos en tiempo real por Estado AMEX para píldoras rápidas
   const amexStatusCounts = useMemo(() => {
     let en_almacen = 0;
-    let listo_recojo = 0;
     let en_ruta = 0;
     let entregado = 0;
 
@@ -426,8 +425,7 @@ export function useInventoryData({
 
     nonDeleted.forEach(p => {
       const st = p.estadoAmex;
-      if (st === 'en_almacen' || st === 'recibido') en_almacen++;
-      else if (st === 'listo_recojo') listo_recojo++;
+      if (st === 'en_almacen' || st === 'recibido' || st === 'listo_recojo') en_almacen++;
       else if (st === 'en_ruta') en_ruta++;
       else if (st === 'entregado') entregado++;
     });
@@ -441,7 +439,6 @@ export function useInventoryData({
       activas,
       recibido: 0,
       en_almacen,
-      listo_recojo,
       en_ruta,
       entregado
     };
@@ -593,17 +590,28 @@ export function useInventoryData({
     const pis = parsed.piso || '';
     const pos = parsed.posicionEstante;
 
-    const targetStatusAmex = (editFormData.estadoAmex === 'recibido'
-      ? 'en_almacen'
-      : (editFormData.estadoAmex || selectedPackageForAction.estadoAmex || 'en_almacen')) as TipoEstadoAmex;
+    const targetStatusAmex = (
+      editFormData.estadoAmex === 'recibido' || editFormData.estadoAmex === 'listo_recojo'
+        ? 'en_almacen'
+        : (editFormData.estadoAmex || selectedPackageForAction.estadoAmex || 'en_almacen')
+    ) as TipoEstadoAmex;
+
+    if (targetStatusAmex === 'entregado') {
+      if (!editFormData.tipoEntrega) {
+        toast.warning('Modalidad requerida', 'Selecciona una modalidad de entrega antes de guardar.');
+        return;
+      }
+      if (editFormData.tipoEntrega === 'Agencia' && !editFormData.detalleEntrega?.trim()) {
+        toast.warning('Agencia requerida', 'Selecciona o escribe la agencia de transporte antes de guardar.');
+        return;
+      }
+    }
 
     // Protección anti-chancado: si el paquete ya estaba ENTREGADO y se intenta cambiar a otro estado
     if (selectedPackageForAction.estadoAmex === 'entregado' && targetStatusAmex !== 'entregado') {
       const statusLabel =
         targetStatusAmex === 'en_almacen'
           ? 'En Almacén'
-          : targetStatusAmex === 'listo_recojo'
-          ? 'Listo Recojo'
           : targetStatusAmex === 'en_ruta'
           ? 'En Ruta'
           : targetStatusAmex;
@@ -701,10 +709,8 @@ export function useInventoryData({
       const statusLabel =
         newStatusAmex === 'entregado'
           ? 'Entregado'
-          : newStatusAmex === 'en_almacen' || newStatusAmex === 'recibido'
+          : newStatusAmex === 'en_almacen' || newStatusAmex === 'recibido' || newStatusAmex === 'listo_recojo'
           ? 'En Almacén'
-          : newStatusAmex === 'listo_recojo'
-          ? 'Listo Recojo'
           : newStatusAmex === 'en_ruta'
           ? 'En Ruta'
           : newStatusAmex;
@@ -718,9 +724,11 @@ export function useInventoryData({
   // Entrega con modalidad obligatoria (Presencial, Agencia, Domicilio, Motorizado)
   const handleQuickDeliver = async (
     pkg: Paquete,
-    tipoEntrega: string = 'Presencial',
+    tipoEntrega: string,
     detalleEntrega?: string
   ) => {
+    if (!tipoEntrega) return;
+    if (tipoEntrega === 'Agencia' && !detalleEntrega?.trim()) return;
     // 1. Marcar como procesando y guardar temporalmente en entrega reciente
     setDeliveringIds(prev => [...prev, pkg.id]);
     setRecentlyDeliveredIds(prev => [...prev, pkg.id]);
@@ -745,7 +753,7 @@ export function useInventoryData({
 
     // 3. Audio de éxito corporativo y Toast instantáneo
     soundEffects.playSuccess();
-    const detalleToast = tipoEntrega === 'Agencia' ? `Agencia (${detalleEntrega || 'Shalom'})` : tipoEntrega;
+    const detalleToast = tipoEntrega === 'Agencia' ? `Agencia (${detalleEntrega})` : tipoEntrega;
     toast.success('Entrega Registrada', `Guía ${pkg.numeroReciboBodega} • Modalidad: ${detalleToast}`);
 
     try {
@@ -828,8 +836,6 @@ export function useInventoryData({
           ? 'Entregado'
           : targetStatusAmex === 'en_almacen'
           ? 'En Almacén'
-          : targetStatusAmex === 'listo_recojo'
-          ? 'Listo Recojo'
           : targetStatusAmex === 'en_ruta'
           ? 'En Ruta'
           : targetStatusAmex;
@@ -876,7 +882,11 @@ export function useInventoryData({
     tipoEntrega?: string,
     detalleEntrega?: string
   ) => {
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || !batchTargetStatusAmex) return;
+    if (batchTargetStatusAmex === 'entregado') {
+      if (!tipoEntrega) return;
+      if (tipoEntrega === 'Agencia' && !detalleEntrega?.trim()) return;
+    }
     const currentSelected = [...selectedIds];
     try {
       if (batchTargetStatusAmex === 'entregado') {
@@ -907,8 +917,6 @@ export function useInventoryData({
           ? 'Entregado'
           : batchTargetStatusAmex === 'en_almacen'
           ? 'En Almacén'
-          : batchTargetStatusAmex === 'listo_recojo'
-          ? 'Listo Recojo'
           : batchTargetStatusAmex === 'en_ruta'
           ? 'En Ruta'
           : batchTargetStatusAmex;

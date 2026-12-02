@@ -174,8 +174,14 @@ export const inventoryService = {
         piso: updated.piso,
         posicion_estante: updated.posicionEstante,
         estado_tib: updated.estadoTib || updated.estadoEntrega || 'EnAlmacen',
-        estado_amex: updated.estadoAmex === 'recibido' ? 'en_almacen' : (updated.estadoAmex || 'en_almacen'),
-        tipo_entrega: updated.tipoEntrega || null,
+        estado_amex:
+          updated.estadoAmex === 'recibido' || updated.estadoAmex === 'listo_recojo'
+            ? 'en_almacen'
+            : (updated.estadoAmex || 'en_almacen'),
+        tipo_entrega:
+          updated.tipoEntrega === 'Motorizado'
+            ? 'Motorizado o Carro'
+            : (updated.tipoEntrega || null),
         detalle_entrega: updated.detalleEntrega || null,
         actualizado_en: nowIso
       })
@@ -247,20 +253,30 @@ export const inventoryService = {
   // Entrega con modalidad obligatoria (Presencial, Agencia, Domicilio, Motorizado)
   async quickDeliver(
     pkg: Paquete,
-    tipoEntrega: string = 'Presencial',
+    tipoEntrega: string,
     detalleEntrega?: string,
     usuarioOperador?: string
   ): Promise<Paquete> {
+    if (!tipoEntrega) {
+      throw new Error('Debes seleccionar una modalidad de entrega.');
+    }
+    if (tipoEntrega === 'Agencia' && !detalleEntrega?.trim()) {
+      throw new Error('Debes seleccionar o indicar la agencia de transporte.');
+    }
+
     const nowIso = new Date().toISOString();
+    const normalizedTipoEntrega =
+      tipoEntrega === 'Motorizado' ? 'Motorizado o Carro' : tipoEntrega;
+    const cleanDetalle = detalleEntrega?.trim() || undefined;
     
-    let detalleKardex = tipoEntrega;
-    if (tipoEntrega === 'Agencia') {
-      detalleKardex = `Agencia ${detalleEntrega || 'Shalom'}`;
-    } else if (tipoEntrega === 'Motorizado') {
-      detalleKardex = `Motorizado Cliente ${detalleEntrega ? `(${detalleEntrega})` : ''}`.trim();
-    } else if (tipoEntrega === 'Domicilio') {
+    let detalleKardex = normalizedTipoEntrega;
+    if (normalizedTipoEntrega === 'Agencia') {
+      detalleKardex = `Agencia ${cleanDetalle}`;
+    } else if (normalizedTipoEntrega === 'Motorizado o Carro') {
+      detalleKardex = `Motorizado o Carro Cliente ${cleanDetalle ? `(${cleanDetalle})` : ''}`.trim();
+    } else if (normalizedTipoEntrega === 'Domicilio') {
       detalleKardex = 'A Domicilio (Carro AMEX)';
-    } else if (tipoEntrega === 'Presencial') {
+    } else if (normalizedTipoEntrega === 'Presencial') {
       detalleKardex = 'Presencial (Mostrador Lince)';
     }
 
@@ -270,8 +286,8 @@ export const inventoryService = {
         estado_amex: 'entregado',
         estado_tib: 'Entregado',
         ubicacion_actual: 'Entregado',
-        tipo_entrega: tipoEntrega,
-        detalle_entrega: detalleEntrega || null,
+        tipo_entrega: normalizedTipoEntrega,
+        detalle_entrega: cleanDetalle || null,
         actualizado_en: nowIso
       })
       .eq('id', pkg.id);
@@ -293,8 +309,8 @@ export const inventoryService = {
       estadoTib: 'Entregado',
       estadoEntrega: 'Entregado',
       ubicacionActual: 'Entregado',
-      tipoEntrega: tipoEntrega as any,
-      detalleEntrega: detalleEntrega || undefined,
+      tipoEntrega: normalizedTipoEntrega as any,
+      detalleEntrega: cleanDetalle,
       actualizadoEn: nowIso
     };
   },
@@ -306,10 +322,12 @@ export const inventoryService = {
     detalleEntrega?: string
   ): Promise<void> {
     const nowIso = new Date().toISOString();
+    const normalizedTipoEntrega =
+      tipoEntrega === 'Motorizado' ? 'Motorizado o Carro' : tipoEntrega;
     await supabase
       .from('paquetes')
       .update({
-        tipo_entrega: tipoEntrega,
+        tipo_entrega: normalizedTipoEntrega,
         detalle_entrega: detalleEntrega || null,
         actualizado_en: nowIso
       })
@@ -468,14 +486,23 @@ export const inventoryService = {
     }
 
     const nowIso = new Date().toISOString();
+    const normalizedTipoEntrega =
+      tipoEntrega === 'Motorizado' ? 'Motorizado o Carro' : tipoEntrega;
+    const cleanDetalle = detalleEntrega?.trim() || undefined;
     // Por requerimiento: el cambio masivo actualiza estado_amex y datos de entrega si aplica
     const updatePayload: Record<string, any> = {
       estado_amex: targetStatusAmex,
       actualizado_en: nowIso
     };
     if (targetStatusAmex === 'entregado') {
-      updatePayload.tipo_entrega = tipoEntrega || 'Presencial';
-      updatePayload.detalle_entrega = detalleEntrega || null;
+      if (!normalizedTipoEntrega) {
+        throw new Error('Debes seleccionar una modalidad de entrega.');
+      }
+      if (normalizedTipoEntrega === 'Agencia' && !cleanDetalle) {
+        throw new Error('Debes seleccionar o indicar la agencia de transporte.');
+      }
+      updatePayload.tipo_entrega = normalizedTipoEntrega;
+      updatePayload.detalle_entrega = cleanDetalle || null;
       updatePayload.ubicacion_actual = 'Entregado';
       updatePayload.estado_tib = 'Entregado';
     }
@@ -497,8 +524,8 @@ export const inventoryService = {
           actualizadoEn: nowIso,
           ...(targetStatusAmex === 'entregado'
             ? {
-                tipoEntrega: (tipoEntrega || 'Presencial') as any,
-                detalleEntrega: detalleEntrega || undefined,
+                tipoEntrega: normalizedTipoEntrega as any,
+                detalleEntrega: cleanDetalle,
                 ubicacionActual: 'Entregado',
                 estadoTib: 'Entregado',
                 estadoEntrega: 'Entregado'
@@ -508,14 +535,14 @@ export const inventoryService = {
         };
         updatedList.push(updated);
 
-        let detalleKardex = tipoEntrega || 'Presencial';
-        if (tipoEntrega === 'Agencia') {
-          detalleKardex = `Agencia ${detalleEntrega || 'Shalom'}`;
-        } else if (tipoEntrega === 'Motorizado') {
-          detalleKardex = `Motorizado Cliente ${detalleEntrega ? `(${detalleEntrega})` : ''}`.trim();
-        } else if (tipoEntrega === 'Domicilio') {
+        let detalleKardex = normalizedTipoEntrega || '';
+        if (normalizedTipoEntrega === 'Agencia') {
+          detalleKardex = `Agencia ${cleanDetalle}`;
+        } else if (normalizedTipoEntrega === 'Motorizado o Carro') {
+          detalleKardex = `Motorizado o Carro Cliente ${cleanDetalle ? `(${cleanDetalle})` : ''}`.trim();
+        } else if (normalizedTipoEntrega === 'Domicilio') {
           detalleKardex = 'A Domicilio (Carro AMEX)';
-        } else if (tipoEntrega === 'Presencial') {
+        } else if (normalizedTipoEntrega === 'Presencial') {
           detalleKardex = 'Presencial (Mostrador Lince)';
         }
 
@@ -694,7 +721,7 @@ export const inventoryService = {
         .from('paquetes')
         .select('*')
         .is('eliminado_en', null)
-        .or('estado_amex.eq.en_almacen,estado_amex.eq.recibido')
+        .or('estado_amex.eq.en_almacen,estado_amex.eq.recibido,estado_amex.eq.listo_recojo')
         .order('creado_en', { ascending: false })
         .range(offset, offset + CHUNK_SIZE - 1);
 
@@ -883,11 +910,17 @@ function mapPaqueteDbRow(row: Record<string, unknown>): Paquete {
     metodoEntrega: 'CarroAmexDomicilio',
     estadoTib: ((row.estado_tib || row.estado_entrega) as TipoEstadoTib) || 'EnAlmacen',
     estadoEntrega: ((row.estado_tib || row.estado_entrega) as TipoEstadoEntrega) || 'EnAlmacen',
-    estadoAmex: (row.estado_amex === 'recibido' ? 'en_almacen' : ((row.estado_amex as TipoEstadoAmex) || 'en_almacen')),
+    estadoAmex:
+      row.estado_amex === 'recibido' || row.estado_amex === 'listo_recojo'
+        ? 'en_almacen'
+        : ((row.estado_amex as TipoEstadoAmex) || 'en_almacen'),
     facturaPdfUrl: '',
     tibImagenUrl: row.tib_imagen_url ? String(row.tib_imagen_url) : undefined,
     tibTicketPdfUrl: row.tib_ticket_pdf_url ? String(row.tib_ticket_pdf_url) : undefined,
-    tipoEntrega: (row.tipo_entrega as any) || (row.estado_amex === 'entregado' ? 'Presencial' : undefined),
+    tipoEntrega:
+      row.tipo_entrega === 'Motorizado'
+        ? 'Motorizado o Carro'
+        : ((row.tipo_entrega as any) || (row.estado_amex === 'entregado' ? 'Presencial' : undefined)),
     detalleEntrega: row.detalle_entrega ? String(row.detalle_entrega) : undefined,
     usuarioEmail: String(row.usuario_email || ''),
     creadoPor: row.creado_por ? String(row.creado_por) : undefined,

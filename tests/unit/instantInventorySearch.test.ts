@@ -49,7 +49,7 @@ describe('Instant Inventory In-Memory Search Engine', () => {
       posicionEstante: 'DSP-Z1',
       anaquel: 'DSP-Z1',
       piso: '',
-      estadoAmex: 'listo_recojo',
+      estadoAmex: 'en_ruta',
       estadoTib: 'ListoParaRecojo',
       estadoEntrega: 'ListoParaRecojo',
       ubicacionActual: 'AmexLince',

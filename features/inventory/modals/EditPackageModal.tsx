@@ -1,8 +1,17 @@
 'use client';
 
-import React from 'react';
-import { Edit3 } from 'lucide-react';
-import { Paquete, TipoUbicacion, TipoEstadoEntrega, TipoEstadoAmex } from '@/types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Edit3, AlertCircle } from 'lucide-react';
+import { Paquete, TipoUbicacion, TipoEstadoAmex } from '@/types';
+import DeliveryMethodSelector, {
+  DeliverySelectionState,
+  OTHER_AGENCY_VALUE,
+  createEmptyDeliverySelection,
+  createDeliverySelectionFromPackage,
+  getDeliveryValidationError,
+  isMotorizadoOCarro,
+  normalizeTipoEntrega
+} from '../components/DeliveryMethodSelector';
 
 export interface EditPackageModalProps {
   isOpen: boolean;
@@ -21,12 +30,92 @@ export default function EditPackageModal({
   setEditFormData,
   onSave
 }: EditPackageModalProps) {
+  const [deliverySelection, setDeliverySelection] = useState<DeliverySelectionState>(() =>
+    createDeliverySelectionFromPackage(selectedPackage)
+  );
+
+  useEffect(() => {
+    if (isOpen && selectedPackage) {
+      setDeliverySelection(createDeliverySelectionFromPackage(selectedPackage));
+    }
+  }, [isOpen, selectedPackage]);
+
+  const isEntregado = editFormData.estadoAmex === 'entregado';
+
+  const validationError = useMemo(() => {
+    if (!isEntregado) return null;
+    return getDeliveryValidationError(deliverySelection);
+  }, [isEntregado, deliverySelection]);
+
   if (!isOpen || !selectedPackage) return null;
+
+  const syncDeliveryToForm = (next: DeliverySelectionState) => {
+    setDeliverySelection(next);
+    let detalleEntrega: string | undefined = undefined;
+    if (next.modalidad === 'Agencia') {
+      detalleEntrega =
+        next.agencia === OTHER_AGENCY_VALUE
+          ? next.otraAgencia.trim() || undefined
+          : next.agencia || undefined;
+    } else if (isMotorizadoOCarro(next.modalidad)) {
+      detalleEntrega = next.motorizadoDetalle.trim() || undefined;
+    }
+
+    setEditFormData((prev) => ({
+      ...prev,
+      tipoEntrega: normalizeTipoEntrega(next.modalidad),
+      detalleEntrega
+    }));
+  };
+
+  const handleEstadoAmexChange = (nextEstado: TipoEstadoAmex) => {
+    if (nextEstado === 'entregado') {
+      // Si el paquete YA estaba entregado al abrir el modal, conservamos sus datos guardados;
+      // si NO estaba entregado, obligamos a elegir modalidad y agencia desde cero.
+      const nextSelection =
+        selectedPackage.estadoAmex === 'entregado'
+          ? createDeliverySelectionFromPackage(selectedPackage)
+          : createEmptyDeliverySelection();
+
+      setDeliverySelection(nextSelection);
+
+      let detalleEntrega: string | undefined = undefined;
+      if (nextSelection.modalidad === 'Agencia') {
+        detalleEntrega =
+          nextSelection.agencia === OTHER_AGENCY_VALUE
+            ? nextSelection.otraAgencia.trim() || undefined
+            : nextSelection.agencia || undefined;
+      } else if (isMotorizadoOCarro(nextSelection.modalidad)) {
+        detalleEntrega = nextSelection.motorizadoDetalle.trim() || undefined;
+      }
+
+      setEditFormData((prev) => ({
+        ...prev,
+        estadoAmex: nextEstado,
+        tipoEntrega: normalizeTipoEntrega(nextSelection.modalidad),
+        detalleEntrega
+      }));
+    } else {
+      setDeliverySelection(createEmptyDeliverySelection());
+      setEditFormData((prev) => ({
+        ...prev,
+        estadoAmex: nextEstado
+      }));
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    if (validationError) {
+      e.preventDefault();
+      return;
+    }
+    onSave(e);
+  };
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-dialog" style={{ maxWidth: '560px' }}>
-        <div className="modal-header">
+      <div className="modal-dialog" style={{ maxWidth: '580px', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+        <div className="modal-header" style={{ flexShrink: 0 }}>
           <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Edit3 className="w-5 h-5 text-blue-600" /> Editar Paquete / Ajustar Existencia
           </span>
@@ -39,7 +128,11 @@ export default function EditPackageModal({
           </button>
         </div>
 
-        <form onSubmit={onSave} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form
+          onSubmit={handleSubmit}
+          className="modal-body"
+          style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}
+        >
           <div className="wms-modal-grid-2">
             <div className="form-group">
               <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Guía WR (No editable)</label>
@@ -134,14 +227,17 @@ export default function EditPackageModal({
             <div className="form-group">
               <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1' }}>Estado AMEX (Operativo)</label>
               <select
-                value={editFormData.estadoAmex === 'recibido' ? 'en_almacen' : (editFormData.estadoAmex || 'en_almacen')}
-                onChange={e => setEditFormData({ ...editFormData, estadoAmex: e.target.value as TipoEstadoAmex })}
+                value={
+                  editFormData.estadoAmex === 'recibido' || editFormData.estadoAmex === 'listo_recojo'
+                    ? 'en_almacen'
+                    : (editFormData.estadoAmex || 'en_almacen')
+                }
+                onChange={e => handleEstadoAmexChange(e.target.value as TipoEstadoAmex)}
                 className="form-control"
                 style={{ borderColor: '#93c5fd', background: '#f0f9ff', fontWeight: 700, color: '#0369a1' }}
               >
                 <option value="en_almacen">📦 En Almacén</option>
-                <option value="listo_recojo">🏪 Listo Recojo en Tienda</option>
-                <option value="en_ruta">🚚 En Ruta (Reparto / Agencia)</option>
+                <option value="en_ruta">🚚 En Ruta (Reparto)</option>
                 <option value="entregado">✅ Entregado al Cliente</option>
               </select>
             </div>
@@ -165,37 +261,32 @@ export default function EditPackageModal({
           </div>
 
           {/* Modalidad de Entrega (solo visible cuando Estado AMEX es entregado) */}
-          {editFormData.estadoAmex === 'entregado' && (
-            <div className="wms-modal-grid-2" style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px 12px' }}>
-              <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1' }}>Modalidad de Entrega</label>
-                <select
-                  value={editFormData.tipoEntrega || 'Presencial'}
-                  onChange={e => setEditFormData({ ...editFormData, tipoEntrega: e.target.value as any })}
-                  className="form-control"
-                  style={{ fontWeight: 700 }}
-                >
-                  <option value="Presencial">🏢 Presencial (Mostrador Lince)</option>
-                  <option value="Agencia">📦 Agencia (Shalom/Olva/etc)</option>
-                  <option value="Domicilio">🚐 A Domicilio</option>
-                  <option value="Motorizado">🛵 Motorizado (Cliente)</option>
-                </select>
-              </div>
+          {isEntregado && (
+            <DeliveryMethodSelector
+              value={deliverySelection}
+              onChange={syncDeliveryToForm}
+              subtitle="Obligatorio para paquetes entregados"
+            />
+          )}
 
-              {(editFormData.tipoEntrega === 'Agencia' || editFormData.tipoEntrega === 'Motorizado') && (
-                <div className="form-group">
-                  <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1' }}>
-                    {editFormData.tipoEntrega === 'Agencia' ? 'Agencia / Destino' : 'Detalles Motorizado'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={editFormData.tipoEntrega === 'Agencia' ? 'Ej: Shalom, Olva...' : 'Ej: Rappi, placa 1234-AB'}
-                    value={editFormData.detalleEntrega || ''}
-                    onChange={e => setEditFormData({ ...editFormData, detalleEntrega: e.target.value })}
-                    className="form-control"
-                  />
-                </div>
-              )}
+          {validationError && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#1d4ed8'
+              }}
+            >
+              <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
+              <span>{validationError}</span>
             </div>
           )}
 
@@ -208,7 +299,16 @@ export default function EditPackageModal({
             >
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>
+            <button
+              type="submit"
+              disabled={Boolean(validationError)}
+              className="btn btn-primary"
+              style={{
+                fontWeight: 800,
+                opacity: validationError ? 0.55 : 1,
+                cursor: validationError ? 'not-allowed' : 'pointer'
+              }}
+            >
               ✓ Guardar Cambios
             </button>
           </div>

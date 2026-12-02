@@ -8,7 +8,6 @@ import {
   Layers,
   Inbox,
   Package,
-  Store,
   Truck,
   CheckCircle2,
   CheckSquare,
@@ -43,8 +42,7 @@ export default function ExcelExportDropdown({
   const filteredCount = filteredPaquetes.length;
   const selectedCount = selectedIds.length;
   const activasCount = paquetes.filter(p => p.estadoAmex !== 'entregado' && p.ubicacionActual !== 'Entregado').length;
-  const enAlmacenCount = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido').length;
-  const listoRecojoCount = paquetes.filter(p => p.estadoAmex === 'listo_recojo').length;
+  const enAlmacenCount = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo').length;
   const enRutaCount = paquetes.filter(p => p.estadoAmex === 'en_ruta').length;
   const entregadoCount = paquetes.filter(p => p.estadoAmex === 'entregado').length;
 
@@ -77,7 +75,7 @@ export default function ExcelExportDropdown({
             dataAlmacen = await inventoryService.getPaquetesEnAlmacen();
           } catch (e) {
             console.warn('Fallback local para reporte analítico:', e);
-            dataAlmacen = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido');
+            dataAlmacen = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo');
           }
 
           if (dataAlmacen.length === 0) {
@@ -100,7 +98,7 @@ export default function ExcelExportDropdown({
             dataAlmacen = await inventoryService.getPaquetesEnAlmacen();
           } catch (e) {
             console.warn('Fallback local para exportación en almacén:', e);
-            dataAlmacen = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido');
+            dataAlmacen = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo');
           }
           exportPaquetesToExcel(dataAlmacen, 'Inventario_AMEX_Solo_EnAlmacen');
           break;
@@ -134,13 +132,6 @@ export default function ExcelExportDropdown({
 
         case 'filtered':
           exportPaquetesToExcel(filteredPaquetes, 'Inventario_Vista_Actual');
-          break;
-
-        case 'listo_recojo':
-          exportPaquetesToExcel(
-            paquetes.filter(p => p.estadoAmex === 'listo_recojo'),
-            'Inventario_AMEX_Solo_ListoRecojo'
-          );
           break;
 
         case 'en_ruta':
@@ -356,22 +347,7 @@ export default function ExcelExportDropdown({
             <span style={badgeStyle('#e0e7ff', '#3730a3')}>{enAlmacenCount}</span>
           </button>
 
-          {/* 6. Listos para Recojo */}
-          <button
-            type="button"
-            onClick={() => handleExport('listo_recojo')}
-            style={dropdownItemStyle}
-            onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Store className="w-4 h-4 text-amber-600" />
-              <span style={{ fontWeight: 600, color: '#334155', fontSize: '12px' }}>Solo Listo para Recojo</span>
-            </div>
-            <span style={badgeStyle('#fef3c7', '#92400e')}>{listoRecojoCount}</span>
-          </button>
-
-          {/* 7. En Ruta */}
+          {/* 6. En Ruta */}
           <button
             type="button"
             onClick={() => handleExport('en_ruta')}

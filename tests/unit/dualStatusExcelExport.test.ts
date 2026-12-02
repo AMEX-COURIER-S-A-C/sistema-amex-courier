@@ -14,12 +14,12 @@ describe('Dual Status Label Formatting & Mapping', () => {
       expect(mapEstadoAmexLabel('')).toBe('En Almacén');
     });
 
-    it('maps all standard Estado AMEX keys accurately', () => {
+    it('maps all standard Estado AMEX keys accurately and normalizes retired listo_recojo to En Almacén', () => {
       expect(mapEstadoAmexLabel('recibido')).toBe('En Almacén');
       expect(mapEstadoAmexLabel('en_almacen')).toBe('En Almacén');
       expect(mapEstadoAmexLabel('enalmacen')).toBe('En Almacén');
-      expect(mapEstadoAmexLabel('listo_recojo')).toBe('Listo para Recojo');
-      expect(mapEstadoAmexLabel('listorecojo')).toBe('Listo para Recojo');
+      expect(mapEstadoAmexLabel('listo_recojo')).toBe('En Almacén');
+      expect(mapEstadoAmexLabel('listorecojo')).toBe('En Almacén');
       expect(mapEstadoAmexLabel('en_ruta')).toBe('En Ruta');
       expect(mapEstadoAmexLabel('enruta')).toBe('En Ruta');
       expect(mapEstadoAmexLabel('entregado')).toBe('Entregado');

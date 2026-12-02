@@ -29,7 +29,7 @@ function createMockPaquete(overrides: Partial<Paquete>): Paquete {
 
 describe('excelPivotReport - Merged Cells and Clean Border Tests', () => {
   describe('selectEnAlmacen', () => {
-    it('includes en_almacen and recibido, while excluding other states', () => {
+    it('includes en_almacen, recibido, and retired listo_recojo while excluding entregado and en_ruta', () => {
       const paquetes: Paquete[] = [
         createMockPaquete({ id: '1', estadoAmex: 'en_almacen', nombreConsignatario: 'JUAN PEREZ' }),
         createMockPaquete({ id: '2', estadoAmex: 'recibido', nombreConsignatario: 'MARIA LOPEZ' }),
@@ -39,8 +39,8 @@ describe('excelPivotReport - Merged Cells and Clean Border Tests', () => {
       ];
 
       const rows = selectEnAlmacen(paquetes);
-      expect(rows).toHaveLength(2);
-      expect(rows.map(r => r.cliente)).toEqual(['JUAN PEREZ', 'MARIA LOPEZ']);
+      expect(rows).toHaveLength(3);
+      expect(rows.map(r => r.cliente)).toEqual(['JUAN PEREZ', 'MARIA LOPEZ', 'PEDRO RUIZ']);
     });
   });
 

@@ -1,8 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Building2, Package, Truck, Bike, AlertCircle, Loader2 } from 'lucide-react';
-import { Paquete, TipoModalidadEntrega } from '@/types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Paquete } from '@/types';
+import DeliveryMethodSelector, {
+  DeliverySelectionState,
+  createDeliverySelectionFromPackage,
+  getDeliveryValidationError,
+  resolveDeliveryPayload
+} from '../components/DeliveryMethodSelector';
 
 export interface ConfirmDeliveryModalProps {
   isOpen: boolean;
@@ -17,58 +23,35 @@ export default function ConfirmDeliveryModal({
   pkg,
   onConfirmDelivery
 }: ConfirmDeliveryModalProps) {
-  const [selectedModalidad, setSelectedModalidad] = useState<TipoModalidadEntrega>('Presencial');
-  const [agenciaSeleccionada, setAgenciaSeleccionada] = useState<string>('Shalom');
-  const [otraAgenciaTexto, setOtraAgenciaTexto] = useState<string>('');
-  const [motorizadoDetalle, setMotorizadoDetalle] = useState<string>('');
+  const [deliverySelection, setDeliverySelection] = useState<DeliverySelectionState>(() =>
+    createDeliverySelectionFromPackage(pkg)
+  );
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (isOpen && pkg) {
-      // Si el paquete ya tenía pre-asignada una modalidad, cargarla
-      const preTipo = pkg.tipoEntrega || 'Presencial';
-      setSelectedModalidad(preTipo);
-      if (preTipo === 'Agencia') {
-        const det = pkg.detalleEntrega || 'Shalom';
-        if (['Shalom', 'Olva Courier', 'Marvisur', 'Flores Hermanos', 'Cavassa'].includes(det)) {
-          setAgenciaSeleccionada(det);
-          setOtraAgenciaTexto('');
-        } else {
-          setAgenciaSeleccionada('Otra Agencia');
-          setOtraAgenciaTexto(det);
-        }
-      } else if (preTipo === 'Motorizado') {
-        setMotorizadoDetalle(pkg.detalleEntrega || '');
-      } else {
-        setAgenciaSeleccionada('Shalom');
-        setOtraAgenciaTexto('');
-        setMotorizadoDetalle('');
-      }
+      setDeliverySelection(createDeliverySelectionFromPackage(pkg));
       setIsSubmitting(false);
     }
   }, [isOpen, pkg]);
 
+  const validationError = useMemo(
+    () => getDeliveryValidationError(deliverySelection),
+    [deliverySelection]
+  );
+
   if (!isOpen || !pkg) return null;
+
+  const isFormValid = validationError === null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedModalidad) return;
-
-    let detalleFinal: string | undefined = undefined;
-
-    if (selectedModalidad === 'Agencia') {
-      if (agenciaSeleccionada === 'Otra Agencia') {
-        detalleFinal = otraAgenciaTexto.trim() || 'Agencia Externa';
-      } else {
-        detalleFinal = agenciaSeleccionada;
-      }
-    } else if (selectedModalidad === 'Motorizado') {
-      detalleFinal = motorizadoDetalle.trim() || 'Motorizado Particular';
-    }
+    const resolved = resolveDeliveryPayload(deliverySelection);
+    if (!resolved) return;
 
     setIsSubmitting(true);
     try {
-      await onConfirmDelivery(pkg, selectedModalidad, detalleFinal);
+      await onConfirmDelivery(pkg, resolved.tipoEntrega, resolved.detalleEntrega);
       onClose();
     } catch (err) {
       console.error('Error al confirmar entrega:', err);
@@ -76,14 +59,6 @@ export default function ConfirmDeliveryModal({
       setIsSubmitting(false);
     }
   };
-
-  const isFormValid = (() => {
-    if (!selectedModalidad) return false;
-    if (selectedModalidad === 'Agencia' && agenciaSeleccionada === 'Otra Agencia') {
-      return otraAgenciaTexto.trim().length > 0;
-    }
-    return true;
-  })();
 
   return (
     <div className="modal-backdrop">
@@ -145,200 +120,33 @@ export default function ConfirmDeliveryModal({
             </div>
 
             {/* Selector Obligatorio de Modalidades */}
-            <div>
-              <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 800, color: '#334155', marginBottom: '8px' }}>
-                Selecciona la Modalidad de Entrega <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <DeliveryMethodSelector
+              value={deliverySelection}
+              onChange={setDeliverySelection}
+              disabled={isSubmitting}
+              label="Selecciona la Modalidad de Entrega"
+              boxed={false}
+            />
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                {/* 1. Presencial */}
-                <div
-                  onClick={() => setSelectedModalidad('Presencial')}
-                  style={{
-                    border: selectedModalidad === 'Presencial' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Presencial' ? '#eff6ff' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Building2 className={`w-4 h-4 ${selectedModalidad === 'Presencial' ? 'text-blue-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Presencial' ? '#1d4ed8' : '#334155' }}>
-                      Presencial
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Retiro en mostrador Lince
-                  </div>
-                </div>
-
-                {/* 2. Agencia */}
-                <div
-                  onClick={() => setSelectedModalidad('Agencia')}
-                  style={{
-                    border: selectedModalidad === 'Agencia' ? '2px solid #d97706' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Agencia' ? '#fffbeb' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Package className={`w-4 h-4 ${selectedModalidad === 'Agencia' ? 'text-amber-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Agencia' ? '#b45309' : '#334155' }}>
-                      Agencia
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Shalom / Olva / Provincias
-                  </div>
-                </div>
-
-                {/* 3. A Domicilio */}
-                <div
-                  onClick={() => setSelectedModalidad('Domicilio')}
-                  style={{
-                    border: selectedModalidad === 'Domicilio' ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Domicilio' ? '#f0fdf4' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Truck className={`w-4 h-4 ${selectedModalidad === 'Domicilio' ? 'text-emerald-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Domicilio' ? '#15803d' : '#334155' }}>
-                      A Domicilio
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Móvil / Carro AMEX
-                  </div>
-                </div>
-
-                {/* 4. Motorizado */}
-                <div
-                  onClick={() => setSelectedModalidad('Motorizado')}
-                  style={{
-                    border: selectedModalidad === 'Motorizado' ? '2px solid #7e22ce' : '1px solid #cbd5e1',
-                    background: selectedModalidad === 'Motorizado' ? '#faf5ff' : '#ffffff',
-                    borderRadius: '9px',
-                    padding: '10px 12px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                    <Bike className={`w-4 h-4 ${selectedModalidad === 'Motorizado' ? 'text-purple-600' : 'text-slate-500'}`} />
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: selectedModalidad === 'Motorizado' ? '#7e22ce' : '#334155' }}>
-                      Motorizado
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
-                    Contratado por Cliente
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Sub-formulario cuando es Agencia */}
-            {selectedModalidad === 'Agencia' && (
+            {/* Aviso guía cuando falta seleccionar modalidad o agencia */}
+            {!isSubmitting && validationError && (
               <div
+                role="status"
                 style={{
-                  background: '#fffbeb',
-                  border: '1px solid #fde68a',
-                  borderRadius: '9px',
-                  padding: '12px',
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px'
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#1d4ed8'
                 }}
               >
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#92400e' }}>
-                  Agencia de Transporte:
-                </label>
-                <select
-                  value={agenciaSeleccionada}
-                  onChange={e => setAgenciaSeleccionada(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '7px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid #f59e0b',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    background: '#ffffff',
-                    color: '#78350f'
-                  }}
-                >
-                  <option value="Shalom">Shalom (Agencia Oficial)</option>
-                  <option value="Olva Courier">Olva Courier</option>
-                  <option value="Marvisur">Marvisur</option>
-                  <option value="Flores Hermanos">Flores Hermanos</option>
-                  <option value="Cavassa">Cavassa</option>
-                  <option value="Otra Agencia">Otra Agencia (Escribir nombre)</option>
-                </select>
-
-                {agenciaSeleccionada === 'Otra Agencia' && (
-                  <input
-                    type="text"
-                    placeholder="Escribe el nombre de la agencia (ej. Cruz del Sur, Móvil Bus...)"
-                    value={otraAgenciaTexto}
-                    onChange={e => setOtraAgenciaTexto(e.target.value)}
-                    autoFocus
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '7px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #d97706',
-                      fontSize: '12px',
-                      background: '#ffffff'
-                    }}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Sub-formulario cuando es Motorizado */}
-            {selectedModalidad === 'Motorizado' && (
-              <div
-                style={{
-                  background: '#faf5ff',
-                  border: '1px solid #e9d5ff',
-                  borderRadius: '9px',
-                  padding: '12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: '#6b21a8', fontWeight: 700 }}>
-                  <AlertCircle className="w-4 h-4 text-purple-600 flex-shrink-0" />
-                  <span>Servicio de motorizado contratado y pagado por el cliente (no por AMEX).</span>
-                </div>
-
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#581c87', marginTop: '2px' }}>
-                  Datos del Motorizado o App (Opcional):
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ej: Rappi - Carlos R. / PedidosYa / Particular Placa 4512-AB"
-                  value={motorizadoDetalle}
-                  onChange={e => setMotorizadoDetalle(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '7px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid #a855f7',
-                    fontSize: '12px',
-                    background: '#ffffff'
-                  }}
-                />
+                <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                <span>{validationError}</span>
               </div>
             )}
           </div>
