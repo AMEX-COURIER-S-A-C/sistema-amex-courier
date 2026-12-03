@@ -81,3 +81,4 @@ playwright-report/
 backup_*.json
 scratch/
 .vercel
+public/version.json

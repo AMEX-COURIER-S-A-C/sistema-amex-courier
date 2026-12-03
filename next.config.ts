@@ -1,7 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+function resolveBuildId(): string {
+  if (process.env.VERCEL_DEPLOYMENT_ID) return process.env.VERCEL_DEPLOYMENT_ID;
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12);
+  if (process.env.NEXT_PUBLIC_BUILD_ID) return process.env.NEXT_PUBLIC_BUILD_ID;
+  return process.env.NODE_ENV === "production" ? "prod-local" : "dev";
+}
+
+const BUILD_ID = resolveBuildId();
+
+try {
+  const versionFilePath = path.join(process.cwd(), "public", "version.json");
+  const nextPayload = JSON.stringify({ buildId: BUILD_ID });
+  const currentPayload = fs.existsSync(versionFilePath)
+    ? fs.readFileSync(versionFilePath, "utf8").trim()
+    : "";
+  if (currentPayload !== nextPayload) {
+    fs.writeFileSync(versionFilePath, `${nextPayload}\n`, "utf8");
+  }
+} catch {
+  // Evitar bloquear entornos de solo lectura
+}
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_BUILD_ID: BUILD_ID,
+  },
   allowedDevOrigins: ['192.168.1.126', '192.168.*.*', '10.*.*.*', 'localhost:3000'],
   async headers() {
     return [
@@ -19,7 +46,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/((?!_next/static|_next/image|images|wasm|favicon.ico).*)',
+        source: '/version.json',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=0, s-maxage=30, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/((?!_next/static|_next/image|images|wasm|favicon.ico|version.json).*)',
         headers: [
           {
             key: 'Cache-Control',
@@ -83,7 +119,8 @@ const nextConfig: NextConfig = {
       ],
       fallback: [
         {
-          source: '/:path*',
+          // Nunca reescribir rutas /api/* inexistentes hacia / (deben devolver 404 limpio)
+          source: '/((?!api(?:/|$)).*)',
           destination: '/',
         },
       ],

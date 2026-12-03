@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import DialogProvider from "@/components/providers/DialogProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
+import VersionGuard from "@/components/providers/VersionGuard";
 
 export const metadata: Metadata = {
   title: "SISTEMA AMEX COURIER",
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <DialogProvider>
           <ToastProvider>
+            <VersionGuard />
             {children}
           </ToastProvider>
         </DialogProvider>

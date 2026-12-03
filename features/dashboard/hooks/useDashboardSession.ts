@@ -312,6 +312,9 @@ export function useDashboardSession() {
       }
     });
 
+    const AUTH_POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutos entre llamadas a /api/auth/me
+    const AUTH_FOCUS_THROTTLE_MS = 3 * 60 * 1000; // 3 minutos mínimos entre revalidaciones al enfocar
+
     const sessionTimer = setInterval(() => {
       if (isLoggingOutRef.current) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -322,18 +325,22 @@ export function useDashboardSession() {
         return;
       }
 
+      // Validación local inmediata de expiración de 8 horas (0 tráfico de red)
       const sessionStart = getSessionStartCookie();
       if (sessionStart && isSessionExpired(sessionStart)) {
         void logout('session-expired');
         return;
       }
+
+      // Espaciar llamadas al servidor /api/auth/me a cada 5 minutos para minimizar invocaciones en Vercel
+      if (Date.now() - lastCheckTimeRef.current < AUTH_POLL_INTERVAL_MS) return;
       void fetchSession();
     }, 60000);
 
     const handleFocus = () => {
       if (isLoggingOutRef.current) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      if (Date.now() - lastCheckTimeRef.current < 60000) return;
+      if (Date.now() - lastCheckTimeRef.current < AUTH_FOCUS_THROTTLE_MS) return;
 
       if (focusDebounceTimerRef.current) clearTimeout(focusDebounceTimerRef.current);
       focusDebounceTimerRef.current = setTimeout(() => {

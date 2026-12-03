@@ -11,16 +11,11 @@ async function handleGet() {
     const sessionStart = cookieStore.get(SESSION_START_COOKIE)?.value;
 
     const supabase = await createClient();
-    const { data: sessionData } = await supabase.auth.getSession();
-    let authUser = sessionData?.session?.user || null;
-
-    if (!authUser) {
-      const { data, error } = await supabase.auth.getUser();
-      if (error || !data.user) {
-        return NextResponse.json({ user: null }, { status: 401 });
-      }
-      authUser = data.user;
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      return NextResponse.json({ user: null }, { status: 401 });
     }
+    const authUser = data.user;
 
     if (isSessionExpired(sessionStart)) {
       try {

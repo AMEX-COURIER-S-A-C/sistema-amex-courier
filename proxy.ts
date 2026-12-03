@@ -44,6 +44,18 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // Rechazo rápido para endpoint legado eliminado sin inicializar cliente de auth
+  if (pathname.startsWith('/api/dni-matrix/draft-media')) {
+    return setRequestIdHeader(
+      apiError(
+        'ENDPOINT_REMOVED',
+        'El sincronizador legado de borradores DNI fue retirado. Recarga la aplicación para usar la versión actual.',
+        requestId,
+        410
+      )
+    );
+  }
+
   // Permitir túnel de monitoreo de Sentry sin interferencia de auth
   if (pathname.startsWith('/monitoring') || pathname === '/sentry-example-page' || pathname === '/api/sentry-test') {
     return response;
@@ -106,19 +118,37 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Resolver sesión de Supabase rápidamente desde cookies (getSession) con fallback seguro a getUser
-  let user = null;
+  // Resolver y verificar sesión de Supabase usando getClaims() (sin getSession() inseguro en servidor)
+  let user: {
+    id: string;
+    app_metadata?: Record<string, unknown>;
+    user_metadata?: Record<string, unknown>;
+  } | null = null;
   const authHeader = request.headers.get('authorization');
   const hasSbCookies = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
 
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-    const { data: tokenData } = await supabase.auth.getUser(token);
-    user = tokenData?.user || null;
+    const { data: claimsData } = await supabase.auth.getClaims(token);
+    if (claimsData?.claims?.sub) {
+      user = {
+        id: claimsData.claims.sub,
+        app_metadata: claimsData.claims.app_metadata as Record<string, unknown> | undefined,
+        user_metadata: claimsData.claims.user_metadata as Record<string, unknown> | undefined,
+      };
+    } else {
+      const { data: tokenData } = await supabase.auth.getUser(token);
+      user = tokenData?.user || null;
+    }
   } else if (hasSbCookies) {
-    const { data: sessionData } = await supabase.auth.getSession();
-    user = sessionData?.session?.user || null;
-    if (!user) {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (claimsData?.claims?.sub) {
+      user = {
+        id: claimsData.claims.sub,
+        app_metadata: claimsData.claims.app_metadata as Record<string, unknown> | undefined,
+        user_metadata: claimsData.claims.user_metadata as Record<string, unknown> | undefined,
+      };
+    } else {
       const { data: cookieData } = await supabase.auth.getUser();
       user = cookieData?.user || null;
     }
@@ -135,8 +165,8 @@ export async function proxy(request: NextRequest) {
   const sessionStartStr = request.cookies.get(SESSION_START_COOKIE)?.value;
   const expired = user ? isSessionExpired(sessionStartStr) : false;
   const userRevokedAt =
-    (user?.user_metadata?.session_revoked_at as string | undefined) ||
-    (user?.app_metadata?.session_revoked_at as string | undefined);
+    (user?.app_metadata?.session_revoked_at as string | undefined) ||
+    (user?.user_metadata?.session_revoked_at as string | undefined);
   const revoked = user && userRevokedAt ? isSessionRevoked(sessionStartStr, userRevokedAt) : false;
 
   if (expired || revoked) {
@@ -219,6 +249,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|wasm|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wasm)$).*)',
+    '/((?!_next/static|_next/image|wasm|favicon.ico|robots.txt|sitemap.xml|version\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wasm)$).*)',
   ],
 };
