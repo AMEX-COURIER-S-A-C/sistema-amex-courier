@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { DniCloudService } from '@/features/dni-matrix/services/dniCloud.service';
 import { ActaCloudService } from '@/features/formato-entrega/services/actaCloud.service';
 import { InvoiceCloudService } from '@/features/invoices/services/invoiceCloud.service';
 import { ScannerQueueCloudService } from '@/features/scanner/services/scannerQueueCloud.service';
@@ -15,81 +14,12 @@ vi.mock('@/lib/supabase/client', () => {
   };
 });
 
-describe('Cloud-First Synchronization Services (Módulos 7, 10, 11 y 6.1)', () => {
+describe('Cloud-First Synchronization Services (Módulos 10, 11 y 6.1)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  describe('1. Módulo 7: DniCloudService (Matriz DNI Express)', () => {
-    it('retorna null si no se proporciona el correo del usuario al cargar', async () => {
-      const res = await DniCloudService.loadDraftFromCloud(undefined);
-      expect(res).toBeNull();
-    });
-
-    it('carga correctamente el borrador de la matriz DNI desde Supabase', async () => {
-      const mockSelect = vi.fn().mockReturnThis();
-      const mockEq = vi.fn().mockReturnThis();
-      const mockMaybeSingle = vi.fn().mockResolvedValue({
-        data: {
-          slots_data: [{ id: 1, label: 'JUAN PEREZ', dni: '12345678' }],
-          settings: { printSize: 'medium', soundEnabled: true },
-          total_slots: 50
-        },
-        error: null
-      });
-
-      (supabase.from as any).mockReturnValue({
-        select: mockSelect,
-        eq: mockEq,
-        maybeSingle: mockMaybeSingle
-      });
-
-      const draft = await DniCloudService.loadDraftFromCloud('operador@amex.com');
-      expect(draft).not.toBeNull();
-      expect(draft?.slots.length).toBe(1);
-      expect(draft?.slots[0].label).toBe('JUAN PEREZ');
-      expect(draft?.totalSlots).toBe(50);
-      expect(draft?.settings.printSize).toBe('standard');
-    });
-
-    it('guarda el borrador en Supabase con upsert y actualiza fecha', async () => {
-      const mockUpsert = vi.fn().mockResolvedValue({ error: null });
-      (supabase.from as any).mockReturnValue({
-        upsert: mockUpsert
-      });
-
-      const ok = await DniCloudService.saveDraftToCloud({
-        slots: [{ id: 1, label: 'ANA LOPEZ' }],
-        settings: { printSize: 'large', activeSlotId: 1 },
-        totalSlots: 100,
-        userEmail: 'operador@amex.com',
-        userId: 'user-uuid-1'
-      });
-
-      expect(ok).toBe(true);
-      expect(mockUpsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          usuario_email: 'operador@amex.com',
-          total_slots: 100
-        }),
-        { onConflict: 'usuario_email' }
-      );
-    });
-
-    it('elimina el borrador de la nube al limpiar el lote', async () => {
-      const mockDelete = vi.fn().mockReturnThis();
-      const mockEq = vi.fn().mockResolvedValue({ error: null });
-      (supabase.from as any).mockReturnValue({
-        delete: mockDelete,
-        eq: mockEq
-      });
-
-      const ok = await DniCloudService.clearDraftFromCloud('operador@amex.com');
-      expect(ok).toBe(true);
-    });
-  });
-
-  describe('2. Módulo 10: ActaCloudService (Formato de Entrega)', () => {
+  describe('1. Módulo 10: ActaCloudService (Formato de Entrega)', () => {
     it('retorna null si no hay email al cargar borrador', async () => {
       const res = await ActaCloudService.loadDraftFromCloud('');
       expect(res).toBeNull();

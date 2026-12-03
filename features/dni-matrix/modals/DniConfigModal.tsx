@@ -1,7 +1,7 @@
 import React from 'react';
-import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2 } from 'lucide-react';
+import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2, HardDrive, Download, Upload } from 'lucide-react';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
-import { dniDb } from '@/lib/dni-matrix/db';
+import { dniDb, DniLocalStorageStats } from '@/lib/dni-matrix/db';
 
 interface DniConfigModalProps {
   isOpen: boolean;
@@ -10,8 +10,17 @@ interface DniConfigModalProps {
   setTotalSlots: (val: number) => void;
   printSize: DniPrintSize;
   setPrintSize: (val: DniPrintSize) => void;
+  loadedCount: number;
+  onExportLocalBackup: () => void;
+  onImportLocalBackup: (file: File) => Promise<boolean>;
   onOpenDeleteConfirm: () => void;
   showToast: (text: string, type?: 'info' | 'success' | 'error') => void;
+}
+
+function formatMB(bytes: number | null): string | null {
+  if (bytes === null || !Number.isFinite(bytes)) return null;
+  const mb = bytes / (1024 * 1024);
+  return mb < 1 ? `${Math.max(0.1, mb).toFixed(1)} MB` : `${mb.toFixed(1)} MB`;
 }
 
 export function DniConfigModal({
@@ -21,10 +30,30 @@ export function DniConfigModal({
   setTotalSlots,
   printSize,
   setPrintSize,
+  loadedCount,
+  onExportLocalBackup,
+  onImportLocalBackup,
   onOpenDeleteConfirm,
   showToast
 }: DniConfigModalProps) {
+  const [storageStats, setStorageStats] = React.useState<DniLocalStorageStats | null>(null);
+  const [isImporting, setIsImporting] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    void dniDb.getStorageStats().then((stats) => {
+      if (active) setStorageStats(stats);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, loadedCount]);
+
   if (!isOpen) return null;
+
+  const usageLabel = formatMB(storageStats?.usageBytes ?? null);
 
   return (
     <div className="dni-modal-overlay">
@@ -186,6 +215,68 @@ export function DniConfigModal({
                   </div>
                 </div>
               </label>
+            </div>
+          </div>
+
+          <hr className="dni-modal-divider" />
+
+          {/* Almacenamiento local y respaldo portátil (.json) */}
+          <div className="dni-local-backup-card">
+            <div className="dni-local-backup-header">
+              <div className="dni-local-backup-title">
+                <HardDrive size={16} />
+                <span>Almacenamiento Local y Respaldo Portátil</span>
+              </div>
+              {usageLabel && (
+                <span className="dni-local-usage-pill" title="Espacio usado en el navegador de esta PC">
+                  {usageLabel} usados{storageStats?.persisted ? ' • Protegido' : ''}
+                </span>
+              )}
+            </div>
+            <p className="dni-local-backup-desc">
+              Tus DNIs se guardan automáticamente en esta PC (IndexedDB) sin subir borradores a la nube ({loadedCount}{' '}
+              {loadedCount === 1 ? 'expediente cargado' : 'expedientes cargados'}). Evita el modo incógnito para conservar tu avance.
+            </p>
+            <div className="dni-local-backup-actions">
+              <button
+                type="button"
+                className="btn btn-secondary dni-backup-btn"
+                onClick={onExportLocalBackup}
+                disabled={loadedCount === 0 || isImporting}
+                title="Descargar un archivo .json con todo el lote actual para respaldo o traslado a otra PC"
+              >
+                <Download size={14} />
+                <span>Exportar respaldo (.json)</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary dni-backup-btn"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isImporting}
+                title="Restaurar un archivo .json previamente exportado en este navegador"
+              >
+                <Upload size={14} />
+                <span>{isImporting ? 'Importando...' : 'Importar respaldo (.json)'}</span>
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setIsImporting(true);
+                  const ok = await onImportLocalBackup(file);
+                  setIsImporting(false);
+                  if (ok) {
+                    onClose();
+                  }
+                }}
+              />
             </div>
           </div>
 

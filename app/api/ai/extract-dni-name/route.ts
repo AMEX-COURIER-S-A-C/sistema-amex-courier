@@ -9,6 +9,7 @@ const ExtractDniSchema = z.object({
     .string()
     .min(1, 'Se requiere la imagen del anverso en formato base64.')
     .max(15_000_000, 'La imagen supera el límite permitido.'),
+  detail: z.enum(['auto', 'high']).optional(),
 });
 
 export const POST = withApi(
@@ -22,8 +23,8 @@ export const POST = withApi(
     bodySchema: ExtractDniSchema,
   },
   async ({ body, user }) => {
-    const { imageBase64 } = body;
-    const result = await extractDniNameFromImage(imageBase64);
+    const { imageBase64, detail } = body;
+    const result = await extractDniNameFromImage(imageBase64, { detail });
 
     // Registrar telemetría de costos en segundo plano
     if (result.usage) {
@@ -53,6 +54,8 @@ export const POST = withApi(
       hasNombre: Boolean(result.nombre_completo),
       hasDni: Boolean(result.dni),
       dniLength: result.dni ? result.dni.length : 0,
+      mrzVerified: Boolean(result.mrz_verified),
+      needsReview: Boolean(result.needs_review),
     });
 
     return NextResponse.json({
@@ -61,6 +64,9 @@ export const POST = withApi(
       dni: result.dni || '',
       nombres: result.nombres || '',
       apellidos: result.apellidos || '',
+      mrz_verified: Boolean(result.mrz_verified),
+      needs_review: Boolean(result.needs_review),
+      review_reason: result.review_reason || '',
     });
   }
 );

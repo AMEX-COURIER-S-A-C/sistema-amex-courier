@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_PREVIEW_ZOOM,
   findDuplicateDnis,
   matchesSlotSearch,
+  normalizePreviewZoomSetting,
   normalizePrintSizeSetting,
+  parseLocalBackup,
+  sanitizeLocalSlot,
+  serializeLocalBackup,
   validateDniNumber,
 } from '@/lib/dni-matrix/validators';
 import {
@@ -28,6 +33,19 @@ describe('DNI Matrix Validators, Search & Auto-Crop', () => {
     expect(normalizePrintSizeSetting('medium')).toBe('standard');
     expect(normalizePrintSizeSetting(null)).toBe('xlarge');
     expect(normalizePrintSizeSetting(undefined)).toBe('xlarge');
+  });
+
+  it('normalizes previewZoom to 100% default while migrating legacy auto-defaults once and keeping manual values', () => {
+    expect(DEFAULT_PREVIEW_ZOOM).toBe(1);
+    expect(normalizePreviewZoomSetting(null, false)).toBe(1);
+    expect(normalizePreviewZoomSetting(undefined, false)).toBe(1);
+    expect(normalizePreviewZoomSetting(1.78, false)).toBe(1);
+    expect(normalizePreviewZoomSetting(1.14, false)).toBe(1);
+    expect(normalizePreviewZoomSetting(1.2, false)).toBe(1);
+    expect(normalizePreviewZoomSetting(1.2, true)).toBe(1.2);
+    expect(normalizePreviewZoomSetting(1.45, false)).toBe(1.45);
+    expect(normalizePreviewZoomSetting(0.2, true)).toBe(0.6);
+    expect(normalizePreviewZoomSetting(4.0, true)).toBe(2.5);
   });
 
   it('detects duplicate DNIs within active totalSlots range', () => {
@@ -97,5 +115,80 @@ describe('DNI Matrix Validators, Search & Auto-Crop', () => {
     expect(clamped.width).toBe(1);
     expect(clamped.height).toBe(0.1);
     expect(clamped.y).toBeCloseTo(0.9, 4);
+  });
+
+  it('sanitizes local slots stripping corrupt [local_only] markers while preserving usable images', () => {
+    const cleaned = sanitizeLocalSlot({
+      id: 4,
+      label: 'ANA GOMEZ',
+      dni: '44556677',
+      anverso: 'data:image/jpeg;base64,VALIDDATA',
+      reverso: 'data:image/jpeg;base64,/9j/...[local_only]',
+      anversoKey: 'old/key',
+      reversoKey: 'stale/key',
+      anversoRotation: 90,
+      reversoRotation: 180,
+    });
+
+    expect(cleaned.anverso).toBe('data:image/jpeg;base64,VALIDDATA');
+    expect(cleaned.reverso).toBeNull();
+    expect(cleaned.reversoKey).toBeNull();
+    expect(cleaned.anversoRotation).toBe(90);
+    expect(cleaned.reversoRotation).toBe(0);
+  });
+
+  it('serializes and parses portable local JSON backups safely, rejecting unsafe image payloads', () => {
+    const raw = serializeLocalBackup({
+      totalSlots: 200,
+      printSize: 'large',
+      slots: {
+        1: {
+          id: 1,
+          label: 'JUAN PEREZ',
+          dni: '12345678',
+          anverso: 'data:image/jpeg;base64,AAAA',
+          reverso: 'data:image/png;base64,BBBB',
+          anversoRotation: 90,
+          reversoRotation: 0,
+        },
+        2: { id: 2 }, // vacío: no debe incluirse
+      },
+    });
+
+    const parsed = parseLocalBackup(raw);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.totalSlots).toBe(200);
+      expect(parsed.data.printSize).toBe('large');
+      expect(parsed.data.slots).toHaveLength(1);
+      expect(parsed.data.slots[0].id).toBe(1);
+      expect(parsed.data.slots[0].anverso).toBe('data:image/jpeg;base64,AAAA');
+      expect(parsed.data.slots[0].reverso).toBe('data:image/png;base64,BBBB');
+      expect(parsed.data.slots[0].anversoRotation).toBe(90);
+    }
+
+    // Rechaza JSON inválido y filtra esquemas peligrosos (svg/javascript)
+    expect(parseLocalBackup('{bad json').ok).toBe(false);
+    expect(parseLocalBackup(JSON.stringify({ version: 1, slots: 'nope' })).ok).toBe(false);
+
+    const malicious = JSON.stringify({
+      version: 1,
+      totalSlots: 100,
+      slots: [
+        {
+          id: 3,
+          label: 'TEST',
+          anverso: 'data:image/svg+xml;base64,PHNjcmlwdD4=',
+          reverso: 'javascript:alert(1)',
+        },
+      ],
+    });
+    const parsedMalicious = parseLocalBackup(malicious);
+    expect(parsedMalicious.ok).toBe(true);
+    if (parsedMalicious.ok) {
+      expect(parsedMalicious.data.slots).toHaveLength(1);
+      expect(parsedMalicious.data.slots[0].anverso).toBeNull();
+      expect(parsedMalicious.data.slots[0].reverso).toBeNull();
+    }
   });
 });

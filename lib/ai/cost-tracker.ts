@@ -36,8 +36,10 @@ export function estimateAiCost(model: string, promptTokens: number, completionTo
   return Number((promptCost + completionCost).toFixed(6));
 }
 
-// Control en memoria para no enviar spam de emails el mismo día
+// Control en memoria para no enviar spam de emails el mismo día ni escanear ai_usage_logs en cada llamada de un lote
 let lastAlertDate = '';
+let lastThresholdCheckAt = 0;
+const THRESHOLD_CHECK_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
 /**
  * Registra el uso de IA en Supabase y dispara alertas si supera el umbral diario configurado
@@ -64,10 +66,14 @@ export async function recordAiUsage(record: AiUsageRecord): Promise<void> {
     console.warn('[AiCostTracker] No se pudo guardar log en Supabase:', err);
   }
 
-  // Verificar consumo diario acumulado en segundo plano
-  checkDailyThreshold(costUsd, record).catch((err) => {
-    console.error('[AiCostTracker] Error al verificar umbral diario:', err);
-  });
+  // Verificar consumo diario acumulado con throttle de 5 min para no saturar DB en lotes
+  const now = Date.now();
+  if (now - lastThresholdCheckAt >= THRESHOLD_CHECK_TTL_MS) {
+    lastThresholdCheckAt = now;
+    checkDailyThreshold(costUsd, record).catch((err) => {
+      console.error('[AiCostTracker] Error al verificar umbral diario:', err);
+    });
+  }
 }
 
 async function checkDailyThreshold(latestCost: number, record: AiUsageRecord) {

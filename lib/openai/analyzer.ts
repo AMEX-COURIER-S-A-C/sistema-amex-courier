@@ -28,12 +28,41 @@ export const DNI_JSON_SCHEMA = {
   schema: {
     type: 'object',
     properties: {
-      dni: { type: 'string', description: 'Número del documento de 8 dígitos para DNI o CE' },
-      nombres: { type: 'string', description: 'Nombres de la persona en mayúsculas' },
-      apellidos: { type: 'string', description: 'Apellidos de la persona en mayúsculas' },
+      dni: { type: 'string', description: 'Número del documento de 8 dígitos para DNI o 9 dígitos para CE' },
+      mrz_line1: { type: 'string', description: 'Copia literal de la línea MRZ I<PER... si es visible, o cadena vacía' },
+      nombres: { type: 'string', description: 'Pre nombres de la persona en mayúsculas' },
+      apellidos: { type: 'string', description: 'Primer y segundo apellido de la persona en mayúsculas' },
       nombre_completo: { type: 'string', description: 'Nombres y apellidos completos en mayúsculas' }
     },
-    required: ['dni', 'nombres', 'apellidos', 'nombre_completo'],
+    required: ['dni', 'mrz_line1', 'nombres', 'apellidos', 'nombre_completo'],
+    additionalProperties: false
+  }
+} as const;
+
+export const DNI_BATCH_JSON_SCHEMA = {
+  name: 'dni_batch_extraction',
+  strict: true,
+  schema: {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            slot_id: { type: 'number', description: 'Número exacto del slot_id indicado antes de cada imagen' },
+            dni: { type: 'string', description: 'Número del documento de 8 dígitos para DNI o 9 dígitos para CE' },
+            mrz_line1: { type: 'string', description: 'Copia literal de la línea MRZ I<PER... si es visible, o cadena vacía' },
+            nombres: { type: 'string', description: 'Pre nombres de la persona en mayúsculas' },
+            apellidos: { type: 'string', description: 'Primer y segundo apellido de la persona en mayúsculas' },
+            nombre_completo: { type: 'string', description: 'Nombres y apellidos completos en mayúsculas' }
+          },
+          required: ['slot_id', 'dni', 'mrz_line1', 'nombres', 'apellidos', 'nombre_completo'],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ['items'],
     additionalProperties: false
   }
 } as const;
@@ -195,19 +224,36 @@ export interface UltrafastResponseResult {
   };
 }
 
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 408 || status === 429 || (status >= 500 && status <= 599);
+}
+
 /**
  * Ejecuta una llamada exclusiva usando la Responses API (/v1/responses) de OpenAI
  * con el modelo fijo `gpt-6.1-sol`, `service_tier: "ultrafast"`, `reasoning: { effort: "low" }`
  * y Structured Outputs (JSON Schema estricto). No realiza fallback a ningún otro modelo.
  */
 export async function callOpenAiResponsesUltrafast(params: {
-  prompt: string;
+  prompt?: string;
+  instructions?: string;
   text?: string;
   imageBase64?: string;
   imageMimeType?: string;
+  imageDetail?: 'auto' | 'high' | 'low';
+  images?: Array<{
+    label?: string;
+    imageBase64: string;
+    imageMimeType?: string;
+    detail?: 'auto' | 'high' | 'low';
+  }>;
   pdfBase64?: string;
   pdfFilename?: string;
   maxOutputTokens?: number;
+  timeoutMs?: number;
+  attemptTimeoutsMs?: number[];
+  /** Si el intento 1 supera este umbral sin responder, dispara un intento espejo en paralelo y aborta al perdedor */
+  hedgeAfterMs?: number;
+  store?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   jsonSchema?: { name: string; strict?: boolean; schema: Record<string, any> };
 }): Promise<UltrafastResponseResult> {
@@ -218,6 +264,14 @@ export async function callOpenAiResponsesUltrafast(params: {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const contentList: any[] = [];
+
+  // Colocar texto estático antes de imágenes dinámicas mejora el prompt prefix caching
+  if (params.prompt && params.prompt.trim()) {
+    contentList.push({
+      type: 'input_text',
+      text: params.prompt
+    });
+  }
 
   if (params.text && params.text.trim()) {
     contentList.push({
@@ -232,8 +286,26 @@ export async function callOpenAiResponsesUltrafast(params: {
     contentList.push({
       type: 'input_image',
       image_url: `data:${mimeType};base64,${parsed.base64}`,
-      detail: 'high'
+      detail: params.imageDetail || 'high'
     });
+  }
+
+  if (params.images && params.images.length > 0) {
+    for (const imgItem of params.images) {
+      if (imgItem.label) {
+        contentList.push({
+          type: 'input_text',
+          text: imgItem.label
+        });
+      }
+      const parsed = parseBase64Data(imgItem.imageBase64);
+      const mimeType = imgItem.imageMimeType || parsed.mimeType || 'image/jpeg';
+      contentList.push({
+        type: 'input_image',
+        image_url: `data:${mimeType};base64,${parsed.base64}`,
+        detail: imgItem.detail || params.imageDetail || 'high'
+      });
+    }
   }
 
   if (params.pdfBase64) {
@@ -245,16 +317,12 @@ export async function callOpenAiResponsesUltrafast(params: {
     });
   }
 
-  contentList.push({
-    type: 'input_text',
-    text: params.prompt
-  });
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payload: Record<string, any> = {
     model: OPENAI_SOL_ULTIMATE_MODEL,
     service_tier: OPENAI_ULTIMATE_SERVICE_TIER,
     reasoning: { effort: 'low' },
+    store: params.store ?? false,
     input: [
       {
         role: 'user',
@@ -262,6 +330,10 @@ export async function callOpenAiResponsesUltrafast(params: {
       }
     ]
   };
+
+  if (params.instructions && params.instructions.trim()) {
+    payload.instructions = params.instructions.trim();
+  }
 
   if (params.maxOutputTokens) {
     payload.max_output_tokens = params.maxOutputTokens;
@@ -278,9 +350,26 @@ export async function callOpenAiResponsesUltrafast(params: {
     };
   }
 
-  let lastError: Error | null = null;
+  const serializedBody = JSON.stringify(payload);
+  const fallbackTimeout = params.timeoutMs ?? 24_000;
+  const attemptTimeouts =
+    params.attemptTimeoutsMs && params.attemptTimeoutsMs.length > 0
+      ? params.attemptTimeoutsMs
+      : [fallbackTimeout, fallbackTimeout];
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  type RetryableError = Error & { retryable?: boolean };
+
+  const executeSingleAttempt = async (
+    currentTimeoutMs: number,
+    externalController?: AbortController
+  ): Promise<UltrafastResponseResult> => {
+    const controller = externalController ?? new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, currentTimeoutMs);
+
     try {
       const res = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
@@ -288,17 +377,29 @@ export async function callOpenAiResponsesUltrafast(params: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(payload)
+        body: serializedBody,
+        signal: controller.signal
       });
 
       if (!res.ok) {
         const errText = await res.text();
-        throw new Error(`[GPT-6.1 Sol Ultrafast HTTP ${res.status}]: ${errText.substring(0, 300)}`);
+        const httpErr: RetryableError = new Error(
+          `[GPT-6.1 Sol Ultrafast HTTP ${res.status}]: ${errText.substring(0, 300)}`
+        );
+        httpErr.retryable = isRetryableHttpStatus(res.status);
+        throw httpErr;
       }
 
       const json = await res.json();
-      let outputText = '';
+      if (json.status === 'incomplete' && json.incomplete_details?.reason === 'max_output_tokens') {
+        const truncErr: RetryableError = new Error(
+          'La respuesta de IA fue truncada por límite de tokens de salida.'
+        );
+        truncErr.retryable = false;
+        throw truncErr;
+      }
 
+      let outputText = '';
       for (const item of json.output || []) {
         if (item.type === 'message') {
           for (const c of item.content || []) {
@@ -323,8 +424,149 @@ export async function callOpenAiResponsesUltrafast(params: {
         }
       };
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err));
-      console.warn(`[GPT-6.1 Sol Ultrafast Intento ${attempt}/2]:`, lastError.message);
+      if (timedOut) {
+        const timeoutErr: RetryableError = new DOMException(
+          'The operation was aborted due to timeout',
+          'TimeoutError'
+        );
+        timeoutErr.retryable = true;
+        throw timeoutErr;
+      }
+      const normalized: RetryableError = err instanceof Error ? err : new Error(String(err));
+      if (normalized.retryable === undefined) {
+        const isCancelledByPeer =
+          Boolean(externalController?.signal.aborted) && normalized.name === 'AbortError';
+        normalized.retryable =
+          !isCancelledByPeer &&
+          (normalized.name === 'TimeoutError' ||
+            normalized.name === 'AbortError' ||
+            normalized.name === 'TypeError' ||
+            !normalized.message.includes('HTTP '));
+      }
+      throw normalized;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // Modo especulativo (Hedged Request): evita esperar 10-35s si el primer worker de OpenAI se atasca.
+  // Si el intento 1 responde rápido (< hedgeAfterMs), jamás dispara una segunda petición.
+  if (params.hedgeAfterMs && params.hedgeAfterMs > 0) {
+    const primaryTimeout = attemptTimeouts[0] ?? 15_000;
+    const secondaryTimeout = attemptTimeouts[1] ?? primaryTimeout;
+    const finalFallbackTimeout = attemptTimeouts[2] ?? 20_000;
+
+    const runHedgedWave = (): Promise<UltrafastResponseResult> =>
+      new Promise((resolve, reject) => {
+        const c1 = new AbortController();
+        const c2 = new AbortController();
+        let settled = false;
+        let hedgeLaunched = false;
+        let active = 1;
+        let lastErr: RetryableError | null = null;
+        let hedgeTimer: ReturnType<typeof setTimeout> | null = null;
+
+        const clearHedgeTimer = () => {
+          if (hedgeTimer) {
+            clearTimeout(hedgeTimer);
+            hedgeTimer = null;
+          }
+        };
+
+        const finishSuccess = (result: UltrafastResponseResult, loser: AbortController) => {
+          if (settled) return;
+          settled = true;
+          clearHedgeTimer();
+          loser.abort();
+          resolve(result);
+        };
+
+        const launchSecond = () => {
+          if (settled || hedgeLaunched) return;
+          hedgeLaunched = true;
+          active++;
+          executeSingleAttempt(secondaryTimeout, c2).then(
+            (res) => finishSuccess(res, c1),
+            (err: RetryableError) => handleAttemptError(err, false)
+          );
+        };
+
+        const handleAttemptError = (err: RetryableError, fromFirst: boolean) => {
+          if (settled) return;
+          active--;
+          lastErr = err;
+          console.warn(
+            `[GPT-6.1 Sol Ultrafast ${fromFirst ? 'Intento 1' : 'Intento 2 (Hedge)'}]:`,
+            err.message
+          );
+
+          if (!err.retryable) {
+            settled = true;
+            clearHedgeTimer();
+            c1.abort();
+            c2.abort();
+            reject(err);
+            return;
+          }
+
+          if (fromFirst && !hedgeLaunched) {
+            clearHedgeTimer();
+            launchSecond();
+            return;
+          }
+
+          if (active <= 0) {
+            settled = true;
+            clearHedgeTimer();
+            reject(lastErr);
+          }
+        };
+
+        hedgeTimer = setTimeout(() => {
+          if (!settled && !hedgeLaunched) {
+            console.info(
+              `[GPT-6.1 Sol Ultrafast Hedge]: Intento 1 superó ${params.hedgeAfterMs}ms, lanzando petición espejo...`
+            );
+            launchSecond();
+          }
+        }, params.hedgeAfterMs);
+
+        executeSingleAttempt(primaryTimeout, c1).then(
+          (res) => finishSuccess(res, c2),
+          (err: RetryableError) => handleAttemptError(err, true)
+        );
+      });
+
+    try {
+      return await runHedgedWave();
+    } catch (waveErr) {
+      const normalized = waveErr as RetryableError;
+      if (normalized?.retryable && attemptTimeouts.length >= 3) {
+        console.warn('[GPT-6.1 Sol Ultrafast Intento 3/3]: Reintento final de recuperación...');
+        return await executeSingleAttempt(finalFallbackTimeout);
+      }
+      throw waveErr;
+    }
+  }
+
+  const totalAttempts = attemptTimeouts.length;
+  let lastError: RetryableError | null = null;
+
+  for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+    const currentTimeoutMs = attemptTimeouts[attempt - 1];
+    try {
+      return await executeSingleAttempt(currentTimeoutMs);
+    } catch (err) {
+      lastError = (err instanceof Error ? err : new Error(String(err))) as RetryableError;
+      const isTimeout = lastError.name === 'TimeoutError' || lastError.name === 'AbortError';
+
+      console.warn(`[GPT-6.1 Sol Ultrafast Intento ${attempt}/${totalAttempts}]:`, lastError.message);
+
+      if (attempt < totalAttempts && lastError.retryable) {
+        await new Promise((r) => setTimeout(r, isTimeout ? 200 : 450));
+        continue;
+      }
+      break;
     }
   }
 
@@ -369,6 +611,23 @@ export interface ExtractedDniResult {
   dni?: string;
   nombres?: string;
   apellidos?: string;
+  mrz_verified?: boolean;
+  needs_review?: boolean;
+  review_reason?: string;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens?: number;
+    model: string;
+  };
+}
+
+export interface ExtractedDniBatchItem extends ExtractedDniResult {
+  slotId: number;
+}
+
+export interface ExtractedDniBatchResult {
+  items: ExtractedDniBatchItem[];
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -406,78 +665,267 @@ export function normalizeExtractedDocumentNumber(rawValue: unknown): string {
   return cleaned;
 }
 
-export async function extractDniNameFromImage(imageInput: string): Promise<ExtractedDniResult> {
-  const prompt = `Analiza con máxima precisión la imagen de este Documento de Identidad del Perú (DNI 1.0 clásico azul/amarillo, DNIe 2.0/3.0 electrónico blanco, o Carnet de Extranjería CE).
+/**
+ * Calcula el dígito verificador estándar ICAO 9303 (módulo 10 con pesos cíclicos 7, 3, 1).
+ * Usado en la zona MRZ (I<PER<8_DÍGITOS><CHECK>) de los DNI peruanos.
+ */
+export function computeIcaoCheckDigit(rawField: string): number {
+  const weights = [7, 3, 1];
+  const upper = rawField.toUpperCase();
+  let sum = 0;
 
-Tu objetivo es leer y extraer con la máxima fidelidad:
-1. El número del documento de identidad ("dni")
-2. Los nombres y apellidos de la persona ("nombres", "apellidos", "nombre_completo")
+  for (let i = 0; i < upper.length; i++) {
+    const ch = upper[i];
+    let val = 0;
+    if (ch >= '0' && ch <= '9') {
+      val = ch.charCodeAt(0) - 48;
+    } else if (ch >= 'A' && ch <= 'Z') {
+      val = ch.charCodeAt(0) - 55; // A=10 .. Z=35
+    } else if (ch === '<') {
+      val = 0;
+    }
+    sum += val * weights[i % 3];
+  }
 
-============================================================
-REGLAS CRÍTICAS PARA IDENTIFICAR EL NÚMERO DE DNI (8 DÍGITOS OBLIGATORIO):
-============================================================
-En el Perú existen 4 tipos de documentos. Aplica las siguientes reglas según el tipo de documento detectado:
-
-1. DNI ELECTRÓNICO (DNIe 2.0 y 3.0 - Tarjeta blanca/celeste con chip):
-   - El número de DNI se encuentra en la ESQUINA SUPERIOR DERECHA, rotulado con la etiqueta "CUI" (Código Único de Identificación).
-     Ejemplo: "CUI 76219579-3".
-     El número de DNI son ÚNICAMENTE los 8 dígitos antes del guión: "76219579". El último número tras el guión (ej: -3) es el dígito verificador y NO forma parte del DNI.
-   - También está impreso en vertical al lado izquierdo o sobre la fotografía en miniatura: "76219579".
-   - ⚠️ ¡ADVERTENCIA ESTRICTA Y PROHIBICIÓN!: En el centro de la tarjeta, debajo de los prenombres o al lado de "Sexo F/M", aparece un número de 6 DÍGITOS (ej: "873517"). ¡ESE NÚMERO DE 6 DÍGITOS NO ES EL DNI! Es un código de ubigeo o lote de emisión de la tarjeta. NUNCA extraigas un número de 6 dígitos. Un DNI peruano tiene SIEMPRE EXACTAMENTE 8 DÍGITOS.
-   - Tampoco confundas el "N° de Tarjeta" de 10 dígitos (ej: 0203284723) con el DNI.
-
-2. DNI CLÁSICO AZUL (DNI 1.0) o AMARILLO (MENORES):
-   - El número de 8 dígitos está en la esquina superior derecha en color negro o rojo (ej: "45879632" o "45879632-1"). Extrae los 8 dígitos principales antes del guión.
-
-4. ZONA DE LECTURA MECÁNICA MRZ (Líneas inferiores con signos <<< en DNI electrónico):
-   - La línea con "I<PER..." contiene el DNI de 8 dígitos tras PER (ej: "I<PER73674972<5..." -> DNI: "73674972").
-   - La línea inferior contiene "APELLIDOS<<NOMBRES<<" (ej: "CABALLERO<<ALEXANDER<ASMIR<<" -> Apellidos: CABALLERO, Nombres: ALEXANDER ASMIR).
-   - Siempre examina la zona MRZ para extraer o verificar el DNI y los nombres con máxima precisión.
-
-5. ORIENTACIÓN Y REFLEJOS:
-   - Lee el documento sin importar si está orientado horizontalmente o con inclinación.
-
-FORMATO DE SALIDA JSON ESTRICTO:
-{
-  "dni": "SOLO DIGITOS DEL DNI (8 dígitos para DNI peruano, ej: 73674972; 9 dígitos para CE)",
-  "nombres": "NOMBRES DE LA PERSONA",
-  "apellidos": "APELLIDOS DE LA PERSONA",
-  "nombre_completo": "[NOMBRES] [APELLIDOS] EN MAYÚSCULAS"
+  return sum % 10;
 }
 
-Reglas estrictas:
-1. El campo "dni" DEBE ser los 8 dígitos reales del DNI (ej: "73674972"). Si viste 6 dígitos como "873517", DESCÁRTALO y busca el CUI de 8 dígitos en la esquina superior derecha o en la línea MRZ "I<PER...".
-2. "nombre_completo": siempre primero nombres de pila y luego apellidos (ej: "ALEXANDER ASMIR CABALLERO CACERES").
-3. Todo el texto de nombres debe estar 100% en MAYÚSCULAS y limpio de símbolos extraños o puntuaciones innecesarias.
-4. Si la imagen no es un documento o resulta totalmente ilegible, devuelve en formato JSON: {"dni": "", "nombre_completo": ""}.`;
+export interface MrzReconciliationResult {
+  dni: string;
+  mrzVerified: boolean;
+  needsReview: boolean;
+  reviewReason?: string;
+}
 
+/**
+ * Concilia el DNI leído en campos visuales con la línea MRZ (`I<PER08797206<5...`).
+ * - Si el MRZ contiene 8 dígitos y su dígito verificador ICAO 9303 es matemáticamente válido,
+ *   prioriza y auto-corrige el DNI (rescatando errores por reflejo en la esquina superior).
+ * - Si el MRZ está presente pero su dígito verificador no coincide, marca `needsReview = true`
+ *   para disparar el reintento automático en alta nitidez o revisión visual.
+ */
+export function verifyAndReconcileDniWithMrz(
+  rawDni: unknown,
+  rawMrzLine1: unknown
+): MrzReconciliationResult {
+  const visualDni = normalizeExtractedDocumentNumber(rawDni);
+  const compactMrz = String(rawMrzLine1 ?? '')
+    .toUpperCase()
+    .replace(/\s+/g, '');
+
+  const mrzMatch = compactMrz.match(/I<?PER(\d{8})<?(\d)/);
+  if (mrzMatch) {
+    const mrzDni = mrzMatch[1];
+    const expectedCheck = Number(mrzMatch[2]);
+    const computedCheck = computeIcaoCheckDigit(mrzDni);
+
+    if (computedCheck === expectedCheck) {
+      return {
+        dni: mrzDni,
+        mrzVerified: true,
+        needsReview: false,
+      };
+    }
+
+    return {
+      dni: visualDni || mrzDni,
+      mrzVerified: false,
+      needsReview: true,
+      reviewReason: 'El dígito verificador MRZ no coincide; verifica el número de DNI.',
+    };
+  }
+
+  // Sin MRZ visible (ej. Carnet de Extranjería o foto recortada)
+  if (/^\d{8}$/.test(visualDni) || /^\d{9}$/.test(visualDni)) {
+    return {
+      dni: visualDni,
+      mrzVerified: false,
+      needsReview: false,
+    };
+  }
+
+  return {
+    dni: visualDni,
+    mrzVerified: false,
+    needsReview: true,
+    reviewReason: visualDni
+      ? `Documento con longitud inusual (${visualDni.length} caracteres).`
+      : 'No se pudo leer un número de DNI (8 dígitos) o CE (9 dígitos) válido.',
+  };
+}
+
+function buildNormalizedPersonFields(raw: {
+  dni?: unknown;
+  mrz_line1?: unknown;
+  nombres?: unknown;
+  apellidos?: unknown;
+  nombre_completo?: unknown;
+}): Pick<
+  ExtractedDniResult,
+  'dni' | 'nombres' | 'apellidos' | 'nombre_completo' | 'mrz_verified' | 'needs_review' | 'review_reason'
+> {
+  const nombres = String(raw.nombres || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const apellidos = String(raw.apellidos || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const rawFull = String(raw.nombre_completo || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const nombreCompleto = rawFull || [nombres, apellidos].filter(Boolean).join(' ').trim();
+
+  const reconciled = verifyAndReconcileDniWithMrz(raw.dni, raw.mrz_line1);
+  const isPeruvianDni8 = /^\d{8}$/.test(reconciled.dni);
+  const fullNameTokens = nombreCompleto ? nombreCompleto.split(/\s+/).filter(Boolean) : [];
+  const surnameTokens = apellidos ? apellidos.split(/\s+/).filter(Boolean) : [];
+  const possibleMissingSecondSurname =
+    isPeruvianDni8 &&
+    Boolean(nombreCompleto) &&
+    (fullNameTokens.length < 3 || (surnameTokens.length > 0 && surnameTokens.length < 2));
+
+  const needsReview = reconciled.needsReview || !nombreCompleto || possibleMissingSecondSurname;
+  const reviewReason =
+    reconciled.reviewReason ||
+    (!nombreCompleto
+      ? 'No se pudieron leer los nombres completos.'
+      : possibleMissingSecondSurname
+      ? 'Posible segundo apellido faltante; verifica o reintenta en alta nitidez.'
+      : undefined);
+
+  return {
+    dni: reconciled.dni,
+    nombres,
+    apellidos,
+    nombre_completo: nombreCompleto,
+    mrz_verified: reconciled.mrzVerified,
+    needs_review: needsReview,
+    review_reason: reviewReason,
+  };
+}
+
+const DNI_SINGLE_INSTRUCTIONS = `Extrae datos del anverso de un documento de identidad del Perú (DNI azul/amarillo 1.0, DNIe 2.0/3.0 o Carnet de Extranjería CE), sin importar inclinación o reflejos.
+Reglas estrictas:
+- dni: 8 dígitos (esquina superior derecha antes del guion verificador en "DNI/CUI", o tras "I<PER" en MRZ) o 9 dígitos si es CE. NUNCA uses el código ubigeo de 6 dígitos (junto a Sexo/Nacimiento) ni el N° de tarjeta de 10 dígitos.
+- mrz_line1: copia literal de la línea inferior que empieza con "I<PER..." si es visible (incluyendo el dígito verificador), o "" si no existe.
+- nombres: Pre Nombres en MAYÚSCULAS.
+- apellidos: Primer Apellido + Segundo Apellido en MAYÚSCULAS leídos de los campos superiores (NO solo del MRZ, ya que el MRZ suele omitir el segundo apellido). Si un apellido es borroso/ilegible, NO lo inventes; devuelve solo lo legible.
+- nombre_completo: "[NOMBRES] [APELLIDOS]" en MAYÚSCULAS sin símbolos extraños.
+Si la imagen no es un documento o es totalmente ilegible, devuelve cadenas vacías.`;
+
+const DNI_BATCH_INSTRUCTIONS = `Extrae datos de CADA anverso de documento peruano (DNI 1.0, DNIe 2.0/3.0 o CE) enviado en orden, devolviendo exactamente un objeto por cada slot_id indicado.
+Reglas estrictas por imagen:
+- slot_id: número exacto del encabezado previo a cada imagen.
+- dni: 8 dígitos (esquina superior derecha antes del guion en "DNI/CUI", o tras "I<PER" en MRZ) o 9 dígitos si es CE. NUNCA uses el código ubigeo de 6 dígitos ni el N° de tarjeta de 10 dígitos.
+- mrz_line1: copia literal de la línea "I<PER..." si es visible (con dígito verificador), o "".
+- nombres: Pre Nombres en MAYÚSCULAS.
+- apellidos: Primer Apellido + Segundo Apellido en MAYÚSCULAS desde los campos superiores. Si algo está borroso/ilegible, NO lo inventes.
+- nombre_completo: "[NOMBRES] [APELLIDOS]" en MAYÚSCULAS sin símbolos extraños.`;
+
+export async function extractDniNameFromImage(
+  imageInput: string,
+  options?: { detail?: 'auto' | 'high' }
+): Promise<ExtractedDniResult> {
   const ultrafastResult = await callOpenAiResponsesUltrafast({
-    prompt,
+    instructions: DNI_SINGLE_INSTRUCTIONS,
     imageBase64: imageInput,
-    maxOutputTokens: 200,
+    imageDetail: options?.detail || 'high',
+    maxOutputTokens: 450,
+    hedgeAfterMs: 4_500,
+    attemptTimeoutsMs: [15_000, 15_000],
+    store: false,
     jsonSchema: DNI_JSON_SCHEMA
   });
 
   try {
     const parsed = parseAiJsonResponse(ultrafastResult.text);
-    const nombreCompleto = (parsed.nombre_completo || '').trim().toUpperCase();
-    const rawDni = normalizeExtractedDocumentNumber(parsed.dni);
+    const normalized = buildNormalizedPersonFields(parsed);
 
     return {
-      nombre_completo: nombreCompleto,
-      dni: rawDni,
-      nombres: (parsed.nombres || '').trim().toUpperCase(),
-      apellidos: (parsed.apellidos || '').trim().toUpperCase(),
+      ...normalized,
       usage: {
         prompt_tokens: ultrafastResult.usage.prompt_tokens || 300,
-        completion_tokens: ultrafastResult.usage.completion_tokens || 60,
-        total_tokens: ultrafastResult.usage.total_tokens || 360,
+        completion_tokens: ultrafastResult.usage.completion_tokens || 80,
+        total_tokens: ultrafastResult.usage.total_tokens || 380,
         model: OPENAI_SOL_ULTIMATE_MODEL
       }
     };
   } catch (err) {
     console.error('Error al parsear respuesta JSON de IA para DNI:', ultrafastResult.text, err);
     throw new Error('No se pudo procesar la respuesta de la Inteligencia Artificial.');
+  }
+}
+
+/**
+ * Extrae múltiples DNIs (1 a 6 imágenes) en una sola llamada multi-imagen a GPT-6.1 Sol Ultrafast,
+ * reduciendo ~82 % los tokens de entrada y evitando throttling de concurrencia.
+ */
+export async function extractDniBatchFromImages(
+  items: Array<{ slotId: number; imageBase64: string }>,
+  options?: { detail?: 'auto' | 'high' }
+): Promise<ExtractedDniBatchResult> {
+  if (items.length === 0) {
+    return { items: [] };
+  }
+
+  const detail = options?.detail || 'high';
+  const ultrafastResult = await callOpenAiResponsesUltrafast({
+    instructions: DNI_BATCH_INSTRUCTIONS,
+    images: items.map((it) => ({
+      label: `EXPEDIENTE slot_id=${it.slotId}:`,
+      imageBase64: it.imageBase64,
+      detail,
+    })),
+    maxOutputTokens: Math.min(2400, Math.max(450, 360 * items.length)),
+    hedgeAfterMs: 6_500,
+    attemptTimeoutsMs: [16_000, 16_000, 22_000],
+    store: false,
+    jsonSchema: DNI_BATCH_JSON_SCHEMA,
+  });
+
+  try {
+    const parsed = parseAiJsonResponse(ultrafastResult.text);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rawItems: any[] = Array.isArray(parsed?.items) ? parsed.items : [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const bySlotId = new Map<number, any>();
+    for (const raw of rawItems) {
+      const id = Number(raw?.slot_id);
+      if (Number.isInteger(id)) {
+        bySlotId.set(id, raw);
+      }
+    }
+
+    const mapped: ExtractedDniBatchItem[] = items.map((reqItem, index) => {
+      const matched =
+        bySlotId.get(reqItem.slotId) ??
+        (rawItems.length === items.length ? rawItems[index] : null);
+
+      if (!matched) {
+        return {
+          slotId: reqItem.slotId,
+          dni: '',
+          nombres: '',
+          apellidos: '',
+          nombre_completo: '',
+          mrz_verified: false,
+          needs_review: true,
+          review_reason: 'La IA no devolvió resultado para este cupo.',
+        };
+      }
+
+      return {
+        slotId: reqItem.slotId,
+        ...buildNormalizedPersonFields(matched),
+      };
+    });
+
+    return {
+      items: mapped,
+      usage: {
+        prompt_tokens: ultrafastResult.usage.prompt_tokens || 0,
+        completion_tokens: ultrafastResult.usage.completion_tokens || 0,
+        total_tokens: ultrafastResult.usage.total_tokens || 0,
+        model: OPENAI_SOL_ULTIMATE_MODEL,
+      },
+    };
+  } catch (err) {
+    console.error('Error al parsear respuesta JSON de IA para lote DNI:', ultrafastResult.text, err);
+    throw new Error('No se pudo procesar la respuesta por lote de la Inteligencia Artificial.');
   }
 }
 

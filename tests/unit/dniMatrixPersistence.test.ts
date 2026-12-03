@@ -1,80 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import type { DniSlotData } from '@/lib/dni-matrix/db';
 import {
-  mergeLocalAndCloudSlots,
-  sanitizeCloudSlot,
-} from '@/features/dni-matrix/services/dniCloud.service';
+  parseLocalBackup,
+  sanitizeLocalSlot,
+  serializeLocalBackup,
+} from '@/lib/dni-matrix/validators';
 
-describe('DNI Matrix Persistence & Cloud Draft Merge (R2 + IndexedDB)', () => {
-  it('nunca debe eliminar cupos locales cuando el borrador en la nube tiene menos cupos', () => {
-    const localMap: Record<number, DniSlotData> = {
-      1: {
+describe('DNI Matrix Local-Only Persistence & Portable Backup (IndexedDB)', () => {
+  it('conserva todos los cupos locales válidos y sanea marcadores legacy [local_only]', () => {
+    const rawSlots: DniSlotData[] = [
+      {
         id: 1,
         label: 'JUAN PEREZ',
         dni: '12345678',
         anverso: 'data:image/jpeg;base64,local1',
         reverso: 'data:image/jpeg;base64,rev1',
+        anversoRotation: 90,
+        reversoRotation: 180,
         updatedAt: 1000,
-      },
-      2: {
-        id: 2,
-        label: 'MARIA LOPEZ',
-        dni: '87654321',
-        anverso: 'data:image/jpeg;base64,local2',
-        reverso: 'data:image/jpeg;base64,rev2',
-        updatedAt: 1000,
-      },
-      5: {
-        id: 5,
-        label: 'ANGELO TEST',
-        dni: '99887766',
-        anverso: 'data:image/jpeg;base64,local5',
-        reverso: 'data:image/jpeg;base64,rev5',
-        updatedAt: 2000,
-      },
-    };
-
-    const cloudSlots: DniSlotData[] = [
-      {
-        id: 1,
-        label: 'JUAN PEREZ',
-        dni: '12345678',
-        anverso: '/api/storage/file?key=FOLDER%20AMEX/dni-matrix-borradores/abc/slot-001-anverso.jpg',
-        reverso: '/api/storage/file?key=FOLDER%20AMEX/dni-matrix-borradores/abc/slot-001-reverso.jpg',
-        anversoKey: 'FOLDER AMEX/dni-matrix-borradores/abc/slot-001-anverso.jpg',
-        reversoKey: 'FOLDER AMEX/dni-matrix-borradores/abc/slot-001-reverso.jpg',
-        updatedAt: 900,
-      },
-    ];
-
-    const mergedMap = mergeLocalAndCloudSlots(localMap, cloudSlots);
-
-    expect(Object.keys(mergedMap).length).toBe(3);
-    expect(mergedMap[5].label).toBe('ANGELO TEST');
-    expect(mergedMap[1].anverso).toBe('data:image/jpeg;base64,local1');
-    expect(mergedMap[1].anversoKey).toBe('FOLDER AMEX/dni-matrix-borradores/abc/slot-001-anverso.jpg');
-  });
-
-  it('integra cupos R2 remotos de otro dispositivo y sanea marcadores legacy [local_only]', () => {
-    const localMap: Record<number, DniSlotData> = {
-      1: {
-        id: 1,
-        label: 'LOCAL 1',
-        dni: '11111111',
-        anverso: 'data:image/jpeg;base64,img1',
-        reverso: 'data:image/jpeg;base64,rev1',
-      },
-    };
-
-    const cloudSlots: DniSlotData[] = [
-      {
-        id: 2,
-        label: 'REMOTO R2',
-        dni: '22222222',
-        anverso: '/api/storage/file?key=FOLDER%20AMEX/dni-matrix-borradores/u1/slot-002-anverso.jpg',
-        reverso: '/api/storage/file?key=FOLDER%20AMEX/dni-matrix-borradores/u1/slot-002-reverso.jpg',
-        anversoKey: 'FOLDER AMEX/dni-matrix-borradores/u1/slot-002-anverso.jpg',
-        reversoKey: 'FOLDER AMEX/dni-matrix-borradores/u1/slot-002-reverso.jpg',
       },
       {
         id: 3,
@@ -82,30 +25,102 @@ describe('DNI Matrix Persistence & Cloud Draft Merge (R2 + IndexedDB)', () => {
         dni: '33333333',
         anverso: 'data:image/jpeg;base64,/9j/4AA...[local_only]',
         reverso: 'data:image/jpeg;base64,/9j/4AA...[local_only]',
+        anversoKey: 'FOLDER AMEX/stale.jpg',
+        reversoKey: 'FOLDER AMEX/stale2.jpg',
+        anversoRotation: 270,
+        reversoRotation: 90,
       },
     ];
 
-    const mergedMap = mergeLocalAndCloudSlots(localMap, cloudSlots);
+    const sanitized = rawSlots.map(sanitizeLocalSlot);
 
-    expect(mergedMap[2].anverso).toContain('/api/storage/file?key=');
-    expect(mergedMap[2].anversoKey).toBe('FOLDER AMEX/dni-matrix-borradores/u1/slot-002-anverso.jpg');
-    expect(mergedMap[3].anverso).toBeNull();
-    expect(mergedMap[3].reverso).toBeNull();
-    expect(mergedMap[3].label).toBe('LEGACY TRUNCADO');
+    expect(sanitized[0].anverso).toBe('data:image/jpeg;base64,local1');
+    expect(sanitized[0].reverso).toBe('data:image/jpeg;base64,rev1');
+    expect(sanitized[0].anversoRotation).toBe(90);
+    expect(sanitized[0].reversoRotation).toBe(180);
+
+    expect(sanitized[1].anverso).toBeNull();
+    expect(sanitized[1].reverso).toBeNull();
+    expect(sanitized[1].anversoKey).toBeNull();
+    expect(sanitized[1].reversoKey).toBeNull();
+    expect(sanitized[1].anversoRotation).toBe(0);
+    expect(sanitized[1].reversoRotation).toBe(0);
+    expect(sanitized[1].label).toBe('LEGACY TRUNCADO');
   });
 
-  it('sanitizeCloudSlot limpia llaves R2 cuando la imagen ya no es válida', () => {
-    const cleaned = sanitizeCloudSlot({
-      id: 9,
-      anverso: 'corrupt...[local_only]',
-      anversoKey: 'FOLDER AMEX/stale.jpg',
-      reverso: '/api/storage/file?key=FOLDER%20AMEX/ok.jpg',
-      reversoKey: 'FOLDER AMEX/ok.jpg',
+  it('exporta e importa respaldos locales .json preservando orden, rotaciones y ajustando totalSlots al máximo cupo', () => {
+    const localMap: Record<number, DniSlotData> = {
+      12: {
+        id: 12,
+        label: 'MARIA LOPEZ',
+        dni: '87654321',
+        anverso: 'data:image/jpeg;base64,img12',
+        reverso: 'data:image/webp;base64,rev12',
+        anversoRotation: 270,
+        reversoRotation: 0,
+        updatedAt: 2000,
+      },
+      2: {
+        id: 2,
+        label: 'ANGELO TEST',
+        dni: '99887766',
+        anverso: 'data:image/png;base64,img2',
+        reverso: null,
+        anversoRotation: 0,
+        reversoRotation: 0,
+        updatedAt: 1500,
+      },
+      55: {
+        id: 55,
+        label: '',
+        dni: '',
+        anverso: null,
+        reverso: null,
+      },
+    };
+
+    const json = serializeLocalBackup({
+      slots: localMap,
+      totalSlots: 100,
+      printSize: 'xlarge',
     });
 
-    expect(cleaned.anverso).toBeNull();
-    expect(cleaned.anversoKey).toBeNull();
-    expect(cleaned.reverso).toBe('/api/storage/file?key=FOLDER%20AMEX/ok.jpg');
-    expect(cleaned.reversoKey).toBe('FOLDER AMEX/ok.jpg');
+    const restored = parseLocalBackup(json);
+    expect(restored.ok).toBe(true);
+    if (restored.ok) {
+      expect(restored.data.totalSlots).toBe(100);
+      expect(restored.data.printSize).toBe('xlarge');
+      expect(restored.data.slots.map((s) => s.id)).toEqual([2, 12]);
+      expect(restored.data.slots[1].anversoRotation).toBe(270);
+      expect(restored.data.slots[1].anversoKey).toBeNull();
+      expect(restored.data.slots[1].reversoKey).toBeNull();
+    }
+  });
+
+  it('expande automáticamente totalSlots cuando un respaldo importado contiene cupos por encima de 100', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      totalSlots: 50,
+      printSize: 'medium',
+      slots: [
+        {
+          id: 145,
+          label: 'cliente fuera de 100',
+          dni: '1234-5678',
+          anverso: 'data:image/jpeg;base64,AAAA',
+          anversoRotation: -90,
+        },
+      ],
+    });
+
+    const restored = parseLocalBackup(raw);
+    expect(restored.ok).toBe(true);
+    if (restored.ok) {
+      expect(restored.data.totalSlots).toBe(200);
+      expect(restored.data.printSize).toBe('standard');
+      expect(restored.data.slots[0].label).toBe('CLIENTE FUERA DE 100');
+      expect(restored.data.slots[0].dni).toBe('12345678');
+      expect(restored.data.slots[0].anversoRotation).toBe(270);
+    }
   });
 });

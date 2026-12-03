@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RotateCcw, Sparkles, X, XCircle } from 'lucide-react';
 import { DniSlotData, BatchAiProgress } from '../types';
 import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
 import {
@@ -17,6 +17,8 @@ interface DniSlotEditorProps {
   isBatchRunning: boolean;
   batchProgress: BatchAiProgress;
   pendingBatchCount: number;
+  failedBatchSlotIds: number[];
+  reviewBatchSlotIds: number[];
   duplicateIndex: DuplicateDniIndex;
   padNum: (num: number) => string;
   updateSlotText: (slot: DniSlotData) => void;
@@ -24,6 +26,8 @@ interface DniSlotEditorProps {
   jumpToNextIncompleteSlot: () => void;
   handleExtractNameWithAi: () => Promise<void>;
   startBatchExtract: () => Promise<void>;
+  retryFailedExtract: () => Promise<void>;
+  dismissBatchIssues: () => void;
   cancelBatchExtract: () => void;
   setActiveSlotId: (idOrFn: number | ((prev: number) => number)) => void;
   playSound: (type: 'complete' | 'paste' | 'click' | 'error') => void;
@@ -38,6 +42,8 @@ export function DniSlotEditor({
   isBatchRunning,
   batchProgress,
   pendingBatchCount,
+  failedBatchSlotIds = [],
+  reviewBatchSlotIds = [],
   duplicateIndex,
   padNum,
   updateSlotText,
@@ -45,6 +51,8 @@ export function DniSlotEditor({
   jumpToNextIncompleteSlot,
   handleExtractNameWithAi,
   startBatchExtract,
+  retryFailedExtract,
+  dismissBatchIssues,
   cancelBatchExtract,
   setActiveSlotId,
   playSound,
@@ -210,7 +218,7 @@ export function DniSlotEditor({
         )}
       </button>
 
-      {/* Extracción Masiva en Lote (AMEXito Batch Queue) */}
+      {/* Extracción Masiva en Lote (Paquetes multi-imagen + Fallback alta nitidez) */}
       {isBatchRunning ? (
         <div className="dni-batch-ai-card">
           <div className="dni-batch-ai-header">
@@ -220,6 +228,9 @@ export function DniSlotEditor({
                 Extrayendo lote: {batchProgress.completed}/{batchProgress.total}
               </span>
               <span className="dni-batch-ok-pill">{batchProgress.succeeded} OK</span>
+              {batchProgress.failed > 0 && (
+                <span className="dni-batch-fail-pill">{batchProgress.failed} fall.</span>
+              )}
             </div>
             <button
               type="button"
@@ -236,18 +247,94 @@ export function DniSlotEditor({
           </div>
         </div>
       ) : (
-        pendingBatchCount > 0 && (
-          <button
-            type="button"
-            className="btn-ai-batch"
-            onClick={startBatchExtract}
-            disabled={isExtractingName}
-            title="Procesa automáticamente en cola (3 a la vez) todos los cupos con anverso al que le falte Nombre o DNI"
-          >
-            <Sparkles size={14} />
-            <span>Extraer todos los pendientes ({pendingBatchCount})</span>
-          </button>
-        )
+        <>
+          {pendingBatchCount > 0 && (
+            <button
+              type="button"
+              className="btn-ai-batch"
+              onClick={startBatchExtract}
+              disabled={isExtractingName}
+              title="Procesa en paquetes balanceados (hasta 4 DNIs por llamada, 3 en paralelo) con verificación MRZ y reintento automático en alta nitidez"
+            >
+              <Sparkles size={14} />
+              <span>Extraer todos los pendientes ({pendingBatchCount})</span>
+            </button>
+          )}
+
+          {(failedBatchSlotIds.length > 0 || reviewBatchSlotIds.length > 0) && (
+            <div className="dni-batch-issues-card">
+              <div className="dni-batch-issues-header">
+                <div className="dni-batch-issues-title">
+                  <AlertTriangle size={13} />
+                  <span>
+                    {[
+                      failedBatchSlotIds.length > 0
+                        ? `${failedBatchSlotIds.length} fallido${failedBatchSlotIds.length === 1 ? '' : 's'}`
+                        : '',
+                      reviewBatchSlotIds.length > 0
+                        ? `${reviewBatchSlotIds.length} por revisar`
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </span>
+                </div>
+                <div className="dni-batch-issues-actions">
+                  <button
+                    type="button"
+                    className="dni-batch-retry-btn"
+                    onClick={retryFailedExtract}
+                    disabled={isExtractingName}
+                    title="Reintentar únicamente estos expedientes en máxima nitidez"
+                  >
+                    <RotateCcw size={12} />
+                    <span>
+                      Reintentar ({failedBatchSlotIds.length + reviewBatchSlotIds.length})
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="dni-batch-dismiss-btn"
+                    onClick={dismissBatchIssues}
+                    title="Ocultar aviso"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              </div>
+              <div className="dni-batch-issue-chips">
+                {failedBatchSlotIds.map((id) => (
+                  <button
+                    key={`fail-${id}`}
+                    type="button"
+                    className="dni-issue-chip chip-failed"
+                    onClick={() => {
+                      playSound('click');
+                      setActiveSlotId(id);
+                    }}
+                    title={`Ir al expediente fallido #${padNum(id)}`}
+                  >
+                    #{padNum(id)}
+                  </button>
+                ))}
+                {reviewBatchSlotIds.map((id) => (
+                  <button
+                    key={`rev-${id}`}
+                    type="button"
+                    className="dni-issue-chip chip-review"
+                    onClick={() => {
+                      playSound('click');
+                      setActiveSlotId(id);
+                    }}
+                    title={`Ir al expediente #${padNum(id)} para verificación visual rápida`}
+                  >
+                    #{padNum(id)} ⚠
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Barra de Navegación del Expediente Activo */}

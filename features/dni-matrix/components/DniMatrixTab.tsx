@@ -29,12 +29,12 @@ export default function DniMatrixTab({
   // 1. Hook de Estado del Lote, Matriz, Arrastre/Pegado e IA (con R2 + Cloud Sync)
   const state = useDniMatrixState(currentUser);
 
-  // 2. Hook de Extracción Masiva con AMEXito IA (Cola controlada x3)
+  // 2. Hook de Extracción Masiva con AMEXito IA (Paquetes multi-imagen + Fallback alta nitidez)
   const batchAi = useDniBatchAi({
     totalSlots: state.totalSlots,
     slotsData: state.slotsData,
     slotsDataRef: state.slotsDataRef,
-    updateSlot: state.updateSlot,
+    updateSlotsBatch: state.updateSlotsBatch,
     showToast: state.showToast,
     playSound: state.playSound,
   });
@@ -99,6 +99,8 @@ export default function DniMatrixTab({
             isBatchRunning={batchAi.isBatchRunning}
             batchProgress={batchAi.batchProgress}
             pendingBatchCount={batchAi.pendingCount}
+            failedBatchSlotIds={batchAi.failedSlotIds}
+            reviewBatchSlotIds={batchAi.reviewSlotIds}
             duplicateIndex={state.duplicateIndex}
             padNum={state.padNum}
             updateSlotText={state.updateSlotText}
@@ -106,12 +108,14 @@ export default function DniMatrixTab({
             jumpToNextIncompleteSlot={state.jumpToNextIncompleteSlot}
             handleExtractNameWithAi={state.handleExtractNameWithAi}
             startBatchExtract={batchAi.startBatchExtract}
+            retryFailedExtract={batchAi.retryFailedExtract}
+            dismissBatchIssues={batchAi.dismissBatchIssues}
             cancelBatchExtract={batchAi.cancelBatchExtract}
             setActiveSlotId={state.setActiveSlotId}
             playSound={state.playSound}
           />
 
-          {/* Barra de Acciones, Estado de Nube y Herramientas Globales */}
+          {/* Barra de Acciones, Estado Local y Herramientas Globales */}
           <DniToolbar
             soundEnabled={state.soundEnabled}
             setSoundEnabled={state.setSoundEnabled}
@@ -125,8 +129,7 @@ export default function DniMatrixTab({
             toggleExportMenu={exportOps.toggleExportMenu}
             setShowExportMenu={exportOps.setShowExportMenu}
             stats={state.stats}
-            cloudSyncStatus={state.cloudSyncStatus}
-            onRetryCloudSync={state.retryCloudSync}
+            localSaveStatus={state.localSaveStatus}
             handleExportFolder={exportOps.handleExportFolder}
             handleExportMaster={exportOps.handleExportMaster}
             handleExportZip={exportOps.handleExportZip}
@@ -171,6 +174,9 @@ export default function DniMatrixTab({
         setTotalSlots={state.setTotalSlots}
         printSize={state.printSize}
         setPrintSize={state.setPrintSize}
+        loadedCount={state.stats.ready + state.stats.partial}
+        onExportLocalBackup={state.exportLocalBackup}
+        onImportLocalBackup={state.importLocalBackup}
         onOpenDeleteConfirm={() => state.setShowDeleteConfirmModal(true)}
         showToast={state.showToast}
       />
@@ -252,7 +258,8 @@ export default function DniMatrixTab({
         totalSlots={state.totalSlots}
         padNum={state.padNum}
         onCleared={() => {
-          state.clearCloudDraft();
+          state.clearLocalDraft();
+          batchAi.dismissBatchIssues();
           state.setSlotsData({});
           state.setActiveSlotId(1);
           state.setSearchQuery('');

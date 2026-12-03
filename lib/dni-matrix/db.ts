@@ -18,6 +18,12 @@ export interface DniSlotData {
   updatedAt?: number;
 }
 
+export interface DniLocalStorageStats {
+  usageBytes: number | null;
+  quotaBytes: number | null;
+  persisted: boolean;
+}
+
 const DB_NAME = 'DniMatrixExpressDB';
 const DB_VERSION = 1;
 const STORE_SLOTS = 'slots';
@@ -25,12 +31,37 @@ const STORE_SETTINGS = 'settings';
 
 class DniMatrixDB {
   private dbInstance: IDBDatabase | null = null;
+  private persistenceRequested = false;
+
+  async requestPersistentStorage(): Promise<boolean> {
+    if (typeof navigator === 'undefined' || !navigator.storage) {
+      return false;
+    }
+    try {
+      const alreadyPersisted =
+        typeof navigator.storage.persisted === 'function'
+          ? await navigator.storage.persisted()
+          : false;
+      if (alreadyPersisted) return true;
+      if (typeof navigator.storage.persist === 'function') {
+        return await navigator.storage.persist();
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
 
   async open(): Promise<IDBDatabase> {
     if (typeof window === 'undefined') {
       throw new Error('IndexedDB is only available in the browser.');
     }
     if (this.dbInstance) return this.dbInstance;
+
+    if (!this.persistenceRequested) {
+      this.persistenceRequested = true;
+      void this.requestPersistentStorage();
+    }
 
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -61,12 +92,86 @@ class DniMatrixDB {
         const tx = db.transaction(STORE_SLOTS, 'readwrite');
         const store = tx.objectStore(STORE_SLOTS);
         const req = store.put({ ...slot, updatedAt: Date.now() });
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => reject(req.error);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error || req.error);
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
       });
     } catch (e) {
       console.error('Error saving slot to IndexedDB:', e);
       return false;
+    }
+  }
+
+  /**
+   * Guarda múltiples cupos dentro de una sola transacción IndexedDB (mucho más rápido
+   * que ejecutar N transacciones individuales).
+   */
+  async saveSlotsBatch(slots: DniSlotData[]): Promise<boolean> {
+    if (slots.length === 0) return true;
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SLOTS, 'readwrite');
+        const store = tx.objectStore(STORE_SLOTS);
+        const now = Date.now();
+        for (const slot of slots) {
+          store.put({ ...slot, updatedAt: slot.updatedAt || now });
+        }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB batch transaction aborted'));
+      });
+    } catch (e) {
+      console.error('Error saving slots batch to IndexedDB:', e);
+      return false;
+    }
+  }
+
+  /**
+   * Reemplaza atómicamente todos los cupos del lote dentro de una única transacción.
+   * Si ocurre un error a mitad del proceso, IndexedDB revierte automáticamente sin perder datos.
+   */
+  async replaceAllSlots(slots: DniSlotData[]): Promise<boolean> {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SLOTS, 'readwrite');
+        const store = tx.objectStore(STORE_SLOTS);
+        store.clear();
+        const now = Date.now();
+        for (const slot of slots) {
+          store.put({ ...slot, updatedAt: slot.updatedAt || now });
+        }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB replace transaction aborted'));
+      });
+    } catch (e) {
+      console.error('Error replacing slots in IndexedDB:', e);
+      return false;
+    }
+  }
+
+  async getStorageStats(): Promise<DniLocalStorageStats> {
+    if (typeof navigator === 'undefined' || !navigator.storage) {
+      return { usageBytes: null, quotaBytes: null, persisted: false };
+    }
+    try {
+      const [estimate, persisted] = await Promise.all([
+        typeof navigator.storage.estimate === 'function'
+          ? navigator.storage.estimate()
+          : Promise.resolve(null),
+        typeof navigator.storage.persisted === 'function'
+          ? navigator.storage.persisted()
+          : Promise.resolve(false),
+      ]);
+      return {
+        usageBytes: typeof estimate?.usage === 'number' ? estimate.usage : null,
+        quotaBytes: typeof estimate?.quota === 'number' ? estimate.quota : null,
+        persisted: Boolean(persisted),
+      };
+    } catch {
+      return { usageBytes: null, quotaBytes: null, persisted: false };
     }
   }
 
@@ -150,7 +255,7 @@ class DniMatrixDB {
         };
         req.onerror = () => resolve(defaultValue);
       });
-    } catch (e) {
+    } catch {
       return defaultValue;
     }
   }

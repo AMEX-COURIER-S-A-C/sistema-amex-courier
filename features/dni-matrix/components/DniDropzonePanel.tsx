@@ -1,6 +1,11 @@
 import React from 'react';
 import { DniSlotData, ZoomImageState } from '../types';
 import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import {
+  DEFAULT_PREVIEW_ZOOM,
+  MAX_PREVIEW_ZOOM,
+  MIN_PREVIEW_ZOOM,
+} from '@/lib/dni-matrix/validators';
 
 interface DniDropzonePanelProps {
   activeSlot: DniSlotData;
@@ -46,9 +51,38 @@ export function DniDropzonePanel({
   extractBase64FromDataTransfer,
   processImagePayload
 }: DniDropzonePanelProps) {
-  const [activeRotateSide, setActiveRotateSide] = React.useState<'anverso' | 'reverso' | null>(null);
+  const [rotateState, setRotateState] = React.useState<{
+    slotId: number;
+    side: 'anverso' | 'reverso';
+  } | null>(null);
   const [showAlignmentGuide, setShowAlignmentGuide] = React.useState<boolean>(true);
   const [isDraggingSlider, setIsDraggingSlider] = React.useState<boolean>(false);
+
+  const anversoSrc = isUsableSlotImage(activeSlot.anverso) ? activeSlot.anverso : null;
+  const reversoSrc = isUsableSlotImage(activeSlot.reverso) ? activeSlot.reverso : null;
+
+  const effectiveRotateSide: 'anverso' | 'reverso' | null =
+    rotateState && rotateState.slotId === activeSlotId
+      ? rotateState.side === 'anverso' && anversoSrc
+        ? 'anverso'
+        : rotateState.side === 'reverso' && reversoSrc
+        ? 'reverso'
+        : null
+      : null;
+
+  const closeRotatePanel = () => setRotateState(null);
+  const toggleRotatePanel = (side: 'anverso' | 'reverso') => {
+    setRotateState((prev) =>
+      prev && prev.slotId === activeSlotId && prev.side === side
+        ? null
+        : { slotId: activeSlotId, side }
+    );
+  };
+
+  const isAnversoRotating = effectiveRotateSide === 'anverso';
+  const isReversoRotating = effectiveRotateSide === 'reverso';
+  const isAnversoCollapsed = effectiveRotateSide === 'reverso';
+  const isReversoCollapsed = effectiveRotateSide === 'anverso';
 
   const handleSetRotation = (side: 'anverso' | 'reverso', targetDeg: number) => {
     const normalized = ((targetDeg % 360) + 360) % 360;
@@ -105,7 +139,7 @@ export function DniDropzonePanel({
               type="button"
               className="rotate-tool-close"
               title="Cerrar panel de rotación"
-              onClick={() => setActiveRotateSide(null)}
+              onClick={closeRotatePanel}
             >
               &times;
             </button>
@@ -204,7 +238,9 @@ export function DniDropzonePanel({
     <section className="active-panel">
       <div className="sheet-simulation-wrapper">
         <div
-          className="sheet-surface layout-vertical"
+          className={`sheet-surface layout-vertical ${
+            effectiveRotateSide ? `has-rotate-focus rotate-focus-${effectiveRotateSide}` : ''
+          }`}
           onDragOver={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -224,9 +260,16 @@ export function DniDropzonePanel({
           <div
             className={`dni-dropzone ${activeSlot.anverso ? 'has-image' : ''} ${
               focusedSide === 'anverso' ? 'active-target' : ''
-            } ${dragHoverSide === 'anverso' ? 'drag-active' : ''}`}
+            } ${dragHoverSide === 'anverso' ? 'drag-active' : ''} ${
+              isAnversoRotating ? 'is-rotating-focus' : ''
+            } ${isAnversoCollapsed ? 'is-collapsed-by-rotate' : ''}`}
             tabIndex={0}
-            onClick={() => setFocusedSide('anverso')}
+            onClick={() => {
+              setFocusedSide('anverso');
+              if (isAnversoCollapsed) {
+                closeRotatePanel();
+              }
+            }}
             onDragOver={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -257,9 +300,12 @@ export function DniDropzonePanel({
               <div className="dropzone-title">
                 <span className="side-badge front">1</span>
                 <strong>ANVERSO (FRENTE)</strong>
+                {isAnversoCollapsed && (
+                  <span className="collapsed-restore-pill">Clic para mostrar</span>
+                )}
               </div>
               <div className="dropzone-actions">
-                {isUsableSlotImage(activeSlot.anverso) && (
+                {anversoSrc && (
                   <>
                     <button
                       type="button"
@@ -267,8 +313,9 @@ export function DniDropzonePanel({
                       title="Ver en grande / Pantalla Completa"
                       onClick={(e) => {
                         e.stopPropagation();
+                        e.currentTarget.blur();
                         setZoomImage({
-                          url: activeSlot.anverso!,
+                          url: anversoSrc,
                           title: `Anverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
                           rotation: activeSlot.anversoRotation || 0,
                           side: 'anverso'
@@ -293,14 +340,18 @@ export function DniDropzonePanel({
                         type="button"
                         className="zoom-btn"
                         title="Reducir tamaño imagen"
-                        onClick={() => setPreviewZoom((z) => Math.max(0.6, Number((z - 0.05).toFixed(2))))}
+                        onClick={() =>
+                          setPreviewZoom((z) =>
+                            Math.max(MIN_PREVIEW_ZOOM, Number((z - 0.05).toFixed(2)))
+                          )
+                        }
                       >
                         −
                       </button>
                       <span
                         className="zoom-value"
-                        title="Clic para reiniciar tamaño (120%)"
-                        onClick={() => setPreviewZoom(1.2)}
+                        title="Clic para reiniciar tamaño (100%)"
+                        onClick={() => setPreviewZoom(DEFAULT_PREVIEW_ZOOM)}
                       >
                         {Math.round(previewZoom * 100)}%
                       </span>
@@ -308,7 +359,11 @@ export function DniDropzonePanel({
                         type="button"
                         className="zoom-btn"
                         title="Agrandar imagen para ocupar más fondo"
-                        onClick={() => setPreviewZoom((z) => Math.min(2.5, Number((z + 0.05).toFixed(2))))}
+                        onClick={() =>
+                          setPreviewZoom((z) =>
+                            Math.min(MAX_PREVIEW_ZOOM, Number((z + 0.05).toFixed(2)))
+                          )
+                        }
                       >
                         +
                       </button>
@@ -339,11 +394,12 @@ export function DniDropzonePanel({
                 </button>
                 <button
                   type="button"
-                  className={`action-btn btn-rotate-360 ${activeRotateSide === 'anverso' ? 'active' : ''} ${(activeSlot.anversoRotation || 0) !== 0 ? 'rotated' : ''}`}
+                  className={`action-btn btn-rotate-360 ${isAnversoRotating ? 'active' : ''} ${(activeSlot.anversoRotation || 0) !== 0 ? 'rotated' : ''}`}
                   title="Rotar 360° a gusto (ajuste fino de inclinación y volteo)"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveRotateSide((prev) => (prev === 'anverso' ? null : 'anverso'));
+                    if (!anversoSrc) return;
+                    toggleRotatePanel('anverso');
                   }}
                 >
                   <span className="btn-label-360">360°</span>
@@ -357,6 +413,7 @@ export function DniDropzonePanel({
                   title="Eliminar anverso"
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (isAnversoRotating) closeRotatePanel();
                     clearSide('anverso');
                   }}
                 >
@@ -366,34 +423,29 @@ export function DniDropzonePanel({
             </div>
 
             {/* PANEL DE ROTACIÓN Y NIVELACIÓN 360° */}
-            {activeRotateSide === 'anverso' && isUsableSlotImage(activeSlot.anverso) && renderRotate360Panel('anverso')}
+            {isAnversoRotating && renderRotate360Panel('anverso')}
 
-            {isUsableSlotImage(activeSlot.anverso) ? (
+            {anversoSrc ? (
               <div
                 className="dropzone-preview"
-                title="Haz clic para ampliar en grande o usa Ctrl+Rueda para zoom"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setZoomImage({
-                    url: activeSlot.anverso!,
-                    title: `Anverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
-                    rotation: activeSlot.anversoRotation || 0,
-                    side: 'anverso'
-                  });
-                }}
+                title="Haz clic para seleccionar el Anverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa 🔍 para ver en grande."
                 onWheel={(e) => {
                   if (e.ctrlKey || e.altKey) {
                     e.preventDefault();
                     if (e.deltaY < 0) {
-                      setPreviewZoom((z) => Math.min(2.2, Number((z + 0.05).toFixed(2))));
+                      setPreviewZoom((z) =>
+                        Math.min(MAX_PREVIEW_ZOOM, Number((z + 0.05).toFixed(2)))
+                      );
                     } else {
-                      setPreviewZoom((z) => Math.max(0.8, Number((z - 0.05).toFixed(2))));
+                      setPreviewZoom((z) =>
+                        Math.max(MIN_PREVIEW_ZOOM, Number((z - 0.05).toFixed(2)))
+                      );
                     }
                   }
                 }}
               >
                 {/* Guías de alineación horizontal */}
-                {activeRotateSide === 'anverso' && showAlignmentGuide && (
+                {isAnversoRotating && showAlignmentGuide && (
                   <div className="alignment-guide-overlay">
                     <div className="guide-line guide-horizontal-center"></div>
                     <div className="guide-line guide-horizontal-top"></div>
@@ -405,7 +457,7 @@ export function DniDropzonePanel({
 
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={activeSlot.anverso}
+                  src={anversoSrc}
                   alt="Anverso"
                   className={isDraggingSlider ? 'slider-dragging' : ''}
                   style={{
@@ -416,7 +468,7 @@ export function DniDropzonePanel({
             ) : (
               <div className="dropzone-placeholder">
                 <div className="placeholder-icon">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                     <path d="M16 16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1" />
                     <rect x="8" y="3" width="12" height="14" rx="2" />
                     <path d="M12 8v4" />
@@ -444,7 +496,7 @@ export function DniDropzonePanel({
               onClick={swapSides}
               title="Intercambiar Anverso y Reverso si se pegaron invertidos"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4" />
               </svg>
               <span>Intercambiar Caras</span>
@@ -456,9 +508,16 @@ export function DniDropzonePanel({
           <div
             className={`dni-dropzone ${activeSlot.reverso ? 'has-image' : ''} ${
               focusedSide === 'reverso' ? 'active-target' : ''
-            } ${dragHoverSide === 'reverso' ? 'drag-active' : ''}`}
+            } ${dragHoverSide === 'reverso' ? 'drag-active' : ''} ${
+              isReversoRotating ? 'is-rotating-focus' : ''
+            } ${isReversoCollapsed ? 'is-collapsed-by-rotate' : ''}`}
             tabIndex={0}
-            onClick={() => setFocusedSide('reverso')}
+            onClick={() => {
+              setFocusedSide('reverso');
+              if (isReversoCollapsed) {
+                closeRotatePanel();
+              }
+            }}
             onDragOver={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -489,9 +548,12 @@ export function DniDropzonePanel({
               <div className="dropzone-title">
                 <span className="side-badge back">2</span>
                 <strong>REVERSO (POSTERIOR)</strong>
+                {isReversoCollapsed && (
+                  <span className="collapsed-restore-pill">Clic para mostrar</span>
+                )}
               </div>
               <div className="dropzone-actions">
-                {isUsableSlotImage(activeSlot.reverso) && (
+                {reversoSrc && (
                   <>
                     <button
                       type="button"
@@ -499,8 +561,9 @@ export function DniDropzonePanel({
                       title="Ver en grande / Pantalla Completa"
                       onClick={(e) => {
                         e.stopPropagation();
+                        e.currentTarget.blur();
                         setZoomImage({
-                          url: activeSlot.reverso!,
+                          url: reversoSrc,
                           title: `Reverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
                           rotation: activeSlot.reversoRotation || 0,
                           side: 'reverso'
@@ -525,14 +588,18 @@ export function DniDropzonePanel({
                         type="button"
                         className="zoom-btn"
                         title="Reducir tamaño imagen"
-                        onClick={() => setPreviewZoom((z) => Math.max(0.6, Number((z - 0.05).toFixed(2))))}
+                        onClick={() =>
+                          setPreviewZoom((z) =>
+                            Math.max(MIN_PREVIEW_ZOOM, Number((z - 0.05).toFixed(2)))
+                          )
+                        }
                       >
                         −
                       </button>
                       <span
                         className="zoom-value"
-                        title="Clic para reiniciar tamaño (120%)"
-                        onClick={() => setPreviewZoom(1.2)}
+                        title="Clic para reiniciar tamaño (100%)"
+                        onClick={() => setPreviewZoom(DEFAULT_PREVIEW_ZOOM)}
                       >
                         {Math.round(previewZoom * 100)}%
                       </span>
@@ -540,7 +607,11 @@ export function DniDropzonePanel({
                         type="button"
                         className="zoom-btn"
                         title="Agrandar imagen para ocupar más fondo"
-                        onClick={() => setPreviewZoom((z) => Math.min(2.5, Number((z + 0.05).toFixed(2))))}
+                        onClick={() =>
+                          setPreviewZoom((z) =>
+                            Math.min(MAX_PREVIEW_ZOOM, Number((z + 0.05).toFixed(2)))
+                          )
+                        }
                       >
                         +
                       </button>
@@ -571,11 +642,12 @@ export function DniDropzonePanel({
                 </button>
                 <button
                   type="button"
-                  className={`action-btn btn-rotate-360 ${activeRotateSide === 'reverso' ? 'active' : ''} ${(activeSlot.reversoRotation || 0) !== 0 ? 'rotated' : ''}`}
+                  className={`action-btn btn-rotate-360 ${isReversoRotating ? 'active' : ''} ${(activeSlot.reversoRotation || 0) !== 0 ? 'rotated' : ''}`}
                   title="Rotar 360° a gusto (ajuste fino de inclinación y volteo)"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveRotateSide((prev) => (prev === 'reverso' ? null : 'reverso'));
+                    if (!reversoSrc) return;
+                    toggleRotatePanel('reverso');
                   }}
                 >
                   <span className="btn-label-360">360°</span>
@@ -589,6 +661,7 @@ export function DniDropzonePanel({
                   title="Eliminar reverso"
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (isReversoRotating) closeRotatePanel();
                     clearSide('reverso');
                   }}
                 >
@@ -598,34 +671,29 @@ export function DniDropzonePanel({
             </div>
 
             {/* PANEL DE ROTACIÓN Y NIVELACIÓN 360° */}
-            {activeRotateSide === 'reverso' && isUsableSlotImage(activeSlot.reverso) && renderRotate360Panel('reverso')}
+            {isReversoRotating && renderRotate360Panel('reverso')}
 
-            {isUsableSlotImage(activeSlot.reverso) ? (
+            {reversoSrc ? (
               <div
                 className="dropzone-preview"
-                title="Haz clic para ampliar en grande o usa Ctrl+Rueda para zoom"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setZoomImage({
-                    url: activeSlot.reverso!,
-                    title: `Reverso • Cupo #${padNum(activeSlotId)}${activeSlot.label ? ` (${activeSlot.label})` : ''}`,
-                    rotation: activeSlot.reversoRotation || 0,
-                    side: 'reverso'
-                  });
-                }}
+                title="Haz clic para seleccionar el Reverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa 🔍 para ver en grande."
                 onWheel={(e) => {
                   if (e.ctrlKey || e.altKey) {
                     e.preventDefault();
                     if (e.deltaY < 0) {
-                      setPreviewZoom((z) => Math.min(2.2, Number((z + 0.05).toFixed(2))));
+                      setPreviewZoom((z) =>
+                        Math.min(MAX_PREVIEW_ZOOM, Number((z + 0.05).toFixed(2)))
+                      );
                     } else {
-                      setPreviewZoom((z) => Math.max(0.8, Number((z - 0.05).toFixed(2))));
+                      setPreviewZoom((z) =>
+                        Math.max(MIN_PREVIEW_ZOOM, Number((z - 0.05).toFixed(2)))
+                      );
                     }
                   }
                 }}
               >
                 {/* Guías de alineación horizontal */}
-                {activeRotateSide === 'reverso' && showAlignmentGuide && (
+                {isReversoRotating && showAlignmentGuide && (
                   <div className="alignment-guide-overlay">
                     <div className="guide-line guide-horizontal-center"></div>
                     <div className="guide-line guide-horizontal-top"></div>
@@ -637,7 +705,7 @@ export function DniDropzonePanel({
 
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={activeSlot.reverso}
+                  src={reversoSrc}
                   alt="Reverso"
                   className={isDraggingSlider ? 'slider-dragging' : ''}
                   style={{
@@ -648,7 +716,7 @@ export function DniDropzonePanel({
             ) : (
               <div className="dropzone-placeholder">
                 <div className="placeholder-icon">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                     <path d="M16 16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1" />
                     <rect x="8" y="3" width="12" height="14" rx="2" />
                     <path d="M12 8v4" />

@@ -1,11 +1,18 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { saveAs } from 'file-saver';
 import { dniDb, DniSlotData } from '@/lib/dni-matrix/db';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
-import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import { getLimaDateString, isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
 import {
+  DEFAULT_PREVIEW_ZOOM,
+  PREVIEW_ZOOM_MIGRATION_KEY,
   findDuplicateDnis,
   matchesSlotSearch,
+  normalizePreviewZoomSetting,
   normalizePrintSizeSetting,
+  parseLocalBackup,
+  sanitizeLocalSlot,
+  serializeLocalBackup,
 } from '@/lib/dni-matrix/validators';
 import {
   ToastMessage,
@@ -13,10 +20,10 @@ import {
   ZoomImageState,
   CropTargetState,
   DniStats,
-  CloudSyncStatus,
+  LocalSaveStatus,
 } from '../types';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
-import { DniCloudService, mergeLocalAndCloudSlots } from '../services/dniCloud.service';
+import { extractSingleDniWithSmartRetry } from './useDniBatchAi';
 
 function fetchBlobUrlAsBase64(url: string): Promise<string> {
   return fetch(url)
@@ -61,20 +68,16 @@ function convertImageUrlToBase64(url: string): Promise<string> {
 }
 
 export function useDniMatrixState(
-  currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null
+  _currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null
 ) {
-  const userEmail = currentUser?.email;
-  const userId = currentUser?.id;
+  void _currentUser;
 
   const [totalSlots, setTotalSlots] = useState<number>(100);
   const [printSize, setPrintSize] = useState<DniPrintSize>('xlarge');
   const [activeSlotId, setActiveSlotIdState] = useState<number>(1);
   const [focusedSide, setFocusedSide] = useState<'anverso' | 'reverso' | null>(null);
-  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('synced');
+  const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>('saved');
 
-  const isHydratedRef = useRef<boolean>(false);
-  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipNextAutosaveRef = useRef<boolean>(false);
   const textSaveTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
   const pendingTextSlotsRef = useRef<Map<number, DniSlotData>>(new Map());
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -94,10 +97,16 @@ export function useDniMatrixState(
   const flushPendingTextSaves = useCallback(() => {
     textSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
     textSaveTimersRef.current.clear();
-    pendingTextSlotsRef.current.forEach((slot) => {
-      dniDb.saveSlot(slot).catch(() => {});
-    });
+
+    const pendingList = Array.from(pendingTextSlotsRef.current.values());
     pendingTextSlotsRef.current.clear();
+
+    if (pendingList.length === 0) return;
+
+    setLocalSaveStatus('saving');
+    void dniDb.saveSlotsBatch(pendingList).then((ok) => {
+      setLocalSaveStatus(ok ? 'saved' : 'error');
+    });
   }, []);
 
   const setActiveSlotId = useCallback(
@@ -127,13 +136,14 @@ export function useDniMatrixState(
 
   const [zoomImage, setZoomImage] = useState<ZoomImageState | null>(null);
   const [cropTarget, setCropTarget] = useState<CropTargetState | null>(null);
-  const [previewZoom, setPreviewZoomState] = useState<number>(1.2);
+  const [previewZoom, setPreviewZoomState] = useState<number>(DEFAULT_PREVIEW_ZOOM);
   const [dragHoverSide, setDragHoverSide] = useState<'anverso' | 'reverso' | 'surface' | null>(null);
 
   const setPreviewZoom = useCallback((zoomOrFn: number | ((prev: number) => number)) => {
     setPreviewZoomState((prev) => {
       const nextZoom = typeof zoomOrFn === 'function' ? zoomOrFn(prev) : zoomOrFn;
       dniDb.saveSetting('previewZoom', nextZoom).catch(() => {});
+      dniDb.saveSetting(PREVIEW_ZOOM_MIGRATION_KEY, true).catch(() => {});
       return nextZoom;
     });
   }, []);
@@ -218,190 +228,180 @@ export function useDniMatrixState(
     [soundEnabled]
   );
 
-  // Carga inicial (Prioridad: IndexedDB local primero -> Sincronización y Merge con Supabase + R2)
+  // Carga inicial 100 % local en paralelo desde IndexedDB (sin latencia ni llamadas a la nube)
   useEffect(() => {
     let isMounted = true;
     async function initData() {
-      const savedSlots = await dniDb.loadAllSlots();
-      const localMap: Record<number, DniSlotData> = {};
-      savedSlots.forEach((s) => {
-        localMap[s.id] = s;
-      });
+      try {
+        const [
+          savedSlots,
+          savedTotal,
+          savedSound,
+          savedPrintSize,
+          savedZoom,
+          hasMigratedZoom,
+          savedActiveSlot,
+        ] = await Promise.all([
+          dniDb.loadAllSlots(),
+          dniDb.getSetting<number>('totalSlots', 100),
+          dniDb.getSetting<boolean>('soundEnabled', true),
+          dniDb.getSetting<string | null>('dniPrintSize', null),
+          dniDb.getSetting<number | null>('previewZoom', null),
+          dniDb.getSetting<boolean>(PREVIEW_ZOOM_MIGRATION_KEY, false),
+          dniDb.getSetting<number>('activeSlotId', 1),
+        ]);
 
-      if (isMounted && Object.keys(localMap).length > 0) {
-        setSlotsData(localMap);
-      }
+        if (!isMounted) return;
 
-      const savedTotal = await dniDb.getSetting<number>('totalSlots', 100);
-      if (isMounted) setTotalSlots(savedTotal);
+        const localMap: Record<number, DniSlotData> = {};
+        for (const rawSlot of savedSlots) {
+          const clean = sanitizeLocalSlot(rawSlot);
+          if (clean.anverso || clean.reverso || clean.label || clean.dni) {
+            localMap[clean.id] = clean;
+          }
+        }
 
-      const savedSound = await dniDb.getSetting<boolean>('soundEnabled', true);
-      if (isMounted) setSoundEnabled(savedSound);
+        if (Object.keys(localMap).length > 0) {
+          setSlotsData(localMap);
+        }
 
-      // Respeta 'large', 'xlarge' y 'standard' (sin sobrescribir 'large' a 'xlarge')
-      const savedPrintSize = await dniDb.getSetting<string | null>('dniPrintSize', null);
-      const effectivePrintSize = normalizePrintSizeSetting(savedPrintSize);
-      if (isMounted) {
+        const effectiveTotal = savedTotal || 100;
+        setTotalSlots(effectiveTotal);
+        setSoundEnabled(savedSound);
+
+        const effectivePrintSize = normalizePrintSizeSetting(savedPrintSize);
         setPrintSize(effectivePrintSize);
         if (savedPrintSize !== effectivePrintSize) {
           dniDb.saveSetting('dniPrintSize', effectivePrintSize).catch(() => {});
         }
-      }
 
-      const savedZoom = await dniDb.getSetting<number>('previewZoom', 1.2);
-      if (isMounted) {
-        if (savedZoom && savedZoom !== 1.78 && savedZoom !== 1.14) {
-          setPreviewZoomState(savedZoom);
-        } else {
-          setPreviewZoomState(1.2);
-          dniDb.saveSetting('previewZoom', 1.2).catch(() => {});
+        const effectiveZoom = normalizePreviewZoomSetting(savedZoom, hasMigratedZoom);
+        setPreviewZoomState(effectiveZoom);
+        if (savedZoom !== effectiveZoom) {
+          dniDb.saveSetting('previewZoom', effectiveZoom).catch(() => {});
         }
-      }
-
-      const savedActiveSlot = await dniDb.getSetting<number>('activeSlotId', 1);
-      if (isMounted && savedActiveSlot && savedActiveSlot >= 1 && savedActiveSlot <= (savedTotal || 100)) {
-        setActiveSlotIdState(savedActiveSlot);
-      }
-
-      if (userEmail) {
-        setCloudSyncStatus('saving');
-        try {
-          const cloudDraft = await DniCloudService.loadDraftFromCloud(userEmail);
-          if (isMounted && cloudDraft && Array.isArray(cloudDraft.slots) && cloudDraft.slots.length > 0) {
-            const mergedMap = mergeLocalAndCloudSlots(localMap, cloudDraft.slots);
-            Object.values(mergedMap).forEach((slot) => {
-              dniDb.saveSlot(slot).catch(() => {});
-            });
-            skipNextAutosaveRef.current = true;
-            setSlotsData(mergedMap);
-
-            if (cloudDraft.totalSlots && cloudDraft.totalSlots > savedTotal) {
-              setTotalSlots(cloudDraft.totalSlots);
-              dniDb.saveSetting('totalSlots', cloudDraft.totalSlots).catch(() => {});
-            }
-          }
-        } catch (err) {
-          console.warn('[DNI Matrix] Error sincronizando con borrador remoto en initData:', err);
-          if (isMounted) setCloudSyncStatus('error');
+        if (!hasMigratedZoom) {
+          dniDb.saveSetting(PREVIEW_ZOOM_MIGRATION_KEY, true).catch(() => {});
         }
-      }
 
-      if (isMounted) {
-        setCloudSyncStatus((prev) => (prev === 'error' ? 'error' : 'synced'));
-        isHydratedRef.current = true;
+        if (savedActiveSlot && savedActiveSlot >= 1 && savedActiveSlot <= effectiveTotal) {
+          setActiveSlotIdState(savedActiveSlot);
+        }
+
+        setLocalSaveStatus('saved');
+      } catch (err) {
+        console.error('[DNI Matrix] Error cargando almacenamiento local:', err);
+        if (isMounted) setLocalSaveStatus('error');
       }
     }
-    initData();
+    void initData();
     return () => {
       isMounted = false;
     };
-  }, [userEmail]);
+  }, []);
 
-  // Helper reutilizable para ejecutar guardado en nube (R2 + Supabase)
-  const performCloudSave = useCallback(
-    async (
-      snapshotSlots: Record<number, DniSlotData>,
-      snapshotTotal: number,
-      snapshotPrintSize: DniPrintSize,
-      snapshotSound: boolean,
-      snapshotActiveSlot: number
-    ) => {
-      if (!userEmail) return;
-
-      setCloudSyncStatus('saving');
-      const slotsList = Object.values(snapshotSlots).filter(
-        (s) => s && (isUsableSlotImage(s.anverso) || isUsableSlotImage(s.reverso) || s.label || s.dni)
-      );
-
-      const { ok, uploadedMedia } = await DniCloudService.saveDraftToCloud({
-        slots: slotsList,
-        settings: {
-          printSize: snapshotPrintSize,
-          soundEnabled: snapshotSound,
-          activeSlotId: snapshotActiveSlot,
-        },
-        totalSlots: snapshotTotal,
-        userEmail,
-        userId,
-      });
-
-      // Cachear las claves R2 recién subidas en estado e IndexedDB sin re-disparar otro autosave
-      if (uploadedMedia.length > 0) {
-        skipNextAutosaveRef.current = true;
-        setSlotsData((prev) => {
-          const next = { ...prev };
-          for (const item of uploadedMedia) {
-            const existing = next[item.slotId];
-            if (!existing) continue;
-            const patched: DniSlotData =
-              item.side === 'anverso'
-                ? { ...existing, anversoKey: item.key }
-                : { ...existing, reversoKey: item.key };
-            next[item.slotId] = patched;
-            dniDb.saveSlot(patched).catch(() => {});
-          }
-          return next;
-        });
-      }
-
-      setCloudSyncStatus(ok ? 'synced' : 'error');
-    },
-    [userEmail, userId]
-  );
-
-  const retryCloudSync = useCallback(async () => {
-    if (!userEmail) return;
-    flushPendingTextSaves();
-    await performCloudSave(
-      slotsDataRef.current,
-      totalSlots,
-      printSize,
-      soundEnabled,
-      activeSlotRef.current
-    );
-  }, [userEmail, flushPendingTextSaves, performCloudSave, totalSlots, printSize, soundEnabled]);
-
-  // Sincronización continua en la nube (Debounce 1500ms al detectar cambios)
-  useEffect(() => {
-    if (!isHydratedRef.current || !userEmail) return;
-
-    if (skipNextAutosaveRef.current) {
-      skipNextAutosaveRef.current = false;
-      return;
-    }
-
-    setCloudSyncStatus('saving');
-    if (autosaveTimerRef.current) {
-      clearTimeout(autosaveTimerRef.current);
-    }
-
-    autosaveTimerRef.current = setTimeout(() => {
-      void performCloudSave(slotsData, totalSlots, printSize, soundEnabled, activeSlotId);
-    }, 1500);
-
-    return () => {
-      if (autosaveTimerRef.current) {
-        clearTimeout(autosaveTimerRef.current);
-      }
-    };
-  }, [slotsData, totalSlots, printSize, soundEnabled, activeSlotId, userEmail, performCloudSave]);
-
-  const clearCloudDraft = useCallback(async () => {
-    // Cancelar autosaves pendientes y evitar que el reseteo de slotsData vuelva a insertar fila vacía
-    if (autosaveTimerRef.current) {
-      clearTimeout(autosaveTimerRef.current);
-      autosaveTimerRef.current = null;
-    }
+  const clearLocalDraft = useCallback(() => {
     textSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
     textSaveTimersRef.current.clear();
     pendingTextSlotsRef.current.clear();
-    skipNextAutosaveRef.current = true;
+    setLocalSaveStatus('saved');
+  }, []);
 
-    if (!userEmail) return;
-    setCloudSyncStatus('saving');
-    const ok = await DniCloudService.clearDraftFromCloud(userEmail);
-    setCloudSyncStatus(ok ? 'synced' : 'error');
-  }, [userEmail]);
+  const exportLocalBackup = useCallback(() => {
+    flushPendingTextSaves();
+    const activeCount = Object.values(slotsDataRef.current).filter(
+      (s) => s && (isUsableSlotImage(s.anverso) || isUsableSlotImage(s.reverso) || s.label?.trim() || s.dni?.trim())
+    ).length;
+
+    if (activeCount === 0) {
+      playSound('error');
+      showToast('No hay expedientes cargados en este lote para respaldar.', 'error');
+      return;
+    }
+
+    try {
+      const jsonString = serializeLocalBackup({
+        slots: slotsDataRef.current,
+        totalSlots,
+        printSize,
+      });
+      const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+      const filename = `Respaldo_Matriz_DNI_${getLimaDateString()}.json`;
+      saveAs(blob, filename);
+      playSound('complete');
+      showToast(`Respaldo local exportado (${activeCount} expedientes): ${filename}`, 'success');
+    } catch (err) {
+      console.error('[DNI Matrix] Error exportando respaldo local:', err);
+      playSound('error');
+      showToast('No se pudo generar el archivo de respaldo local.', 'error');
+    }
+  }, [flushPendingTextSaves, playSound, printSize, showToast, totalSlots]);
+
+  const importLocalBackup = useCallback(
+    async (file: File): Promise<boolean> => {
+      const MAX_BACKUP_BYTES = 150 * 1024 * 1024;
+      if (file.size > MAX_BACKUP_BYTES) {
+        playSound('error');
+        showToast('El archivo de respaldo supera el límite permitido (150 MB).', 'error');
+        return false;
+      }
+
+      try {
+        setLocalSaveStatus('saving');
+        const rawText = await file.text();
+        const parsed = parseLocalBackup(rawText);
+        if (!parsed.ok) {
+          setLocalSaveStatus('saved');
+          playSound('error');
+          showToast(parsed.error, 'error');
+          return false;
+        }
+
+        clearLocalDraft();
+        const savedOk = await dniDb.replaceAllSlots(parsed.data.slots);
+        if (!savedOk) {
+          setLocalSaveStatus('error');
+          playSound('error');
+          showToast('No se pudo guardar el respaldo en el navegador (IndexedDB).', 'error');
+          return false;
+        }
+
+        await Promise.all([
+          dniDb.saveSetting('totalSlots', parsed.data.totalSlots),
+          dniDb.saveSetting('dniPrintSize', parsed.data.printSize),
+          dniDb.saveSetting('activeSlotId', 1),
+        ]);
+
+        const restoredMap: Record<number, DniSlotData> = {};
+        for (const slot of parsed.data.slots) {
+          restoredMap[slot.id] = slot;
+        }
+
+        setSlotsData(restoredMap);
+        setTotalSlots(parsed.data.totalSlots);
+        setPrintSize(parsed.data.printSize);
+        setActiveSlotIdState(1);
+        setFocusedSide(null);
+        setSearchQuery('');
+        setCurrentFilter('all');
+        setLocalSaveStatus('saved');
+
+        playSound('complete');
+        showToast(
+          `Respaldo restaurado en esta PC (${parsed.data.slots.length} expedientes cargados).`,
+          'success'
+        );
+        return true;
+      } catch (err) {
+        console.error('[DNI Matrix] Error importando respaldo local:', err);
+        setLocalSaveStatus('error');
+        playSound('error');
+        showToast('Ocurrió un error al leer el archivo de respaldo.', 'error');
+        return false;
+      }
+    },
+    [clearLocalDraft, playSound, showToast]
+  );
 
   const padNum = (num: number): string => String(num).padStart(3, '0');
 
@@ -419,17 +419,50 @@ export function useDniMatrixState(
       textSaveTimersRef.current.delete(slot.id);
       pendingTextSlotsRef.current.delete(slot.id);
     }
-    await dniDb.saveSlot(withTimestamp);
+    setLocalSaveStatus('saving');
+    const ok = await dniDb.saveSlot(withTimestamp);
+    setLocalSaveStatus(ok ? 'saved' : 'error');
+  }, []);
+
+  /**
+   * Actualiza múltiples cupos en un solo render de React y una sola transacción IndexedDB.
+   */
+  const updateSlotsBatch = useCallback(async (slots: DniSlotData[]) => {
+    if (slots.length === 0) return;
+    const now = Date.now();
+    const stamped = slots.map((slot) => ({ ...slot, updatedAt: now }));
+
+    setSlotsData((prev) => {
+      const next = { ...prev };
+      for (const s of stamped) {
+        next[s.id] = s;
+      }
+      return next;
+    });
+
+    for (const s of stamped) {
+      const pendingTimer = textSaveTimersRef.current.get(s.id);
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        textSaveTimersRef.current.delete(s.id);
+        pendingTextSlotsRef.current.delete(s.id);
+      }
+    }
+
+    setLocalSaveStatus('saving');
+    const ok = await dniDb.saveSlotsBatch(stamped);
+    setLocalSaveStatus(ok ? 'saved' : 'error');
   }, []);
 
   /**
    * Actualización optimizada para inputs de texto (`label`, `dni`):
-   * refresca React inmediatamente y agrupa escrituras pesadas a IndexedDB cada 300ms.
+   * refresca React inmediatamente y agrupa escrituras a IndexedDB cada 300ms.
    */
   const updateSlotText = useCallback((slot: DniSlotData) => {
     const withTimestamp: DniSlotData = { ...slot, updatedAt: Date.now() };
     setSlotsData((prev) => ({ ...prev, [slot.id]: withTimestamp }));
     pendingTextSlotsRef.current.set(slot.id, withTimestamp);
+    setLocalSaveStatus('saving');
 
     const existingTimer = textSaveTimersRef.current.get(slot.id);
     if (existingTimer) clearTimeout(existingTimer);
@@ -439,7 +472,13 @@ export function useDniMatrixState(
       textSaveTimersRef.current.delete(slot.id);
       pendingTextSlotsRef.current.delete(slot.id);
       if (latest) {
-        dniDb.saveSlot(latest).catch(() => {});
+        void dniDb.saveSlot(latest).then((ok) => {
+          if (pendingTextSlotsRef.current.size === 0) {
+            setLocalSaveStatus(ok ? 'saved' : 'error');
+          }
+        });
+      } else if (pendingTextSlotsRef.current.size === 0) {
+        setLocalSaveStatus('saved');
       }
     }, 300);
 
@@ -504,58 +543,42 @@ export function useDniMatrixState(
       (window as any).__AMEX_AI_EXTRACTION_ACTIVE__ = true;
     }
 
-    const abortController = new AbortController();
-    const timeoutId = setTimeout(() => {
-      abortController.abort();
-    }, 25000);
-
     try {
       setIsExtractingName(true);
       playSound('click');
       showToast('🤖 AMEXito está leyendo el DNI...', 'info');
 
-      const optimizedImage = await compressImageForAi(slot.anverso, 1024, 0.8, slot.anversoRotation || 0);
-
-      const res = await fetch('/api/ai/extract-dni-name', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: optimizedImage }),
-        signal: abortController.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (res.status === 401) {
-        showToast('⚠️ Sesión ocupada. Por favor reintenta la extracción.', 'error');
-        return;
-      }
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok || !data.success || (!data.nombre_completo && !data.dni)) {
-        throw new Error(data.error || 'AMEXito no detectó nombres ni DNI legibles en la imagen.');
-      }
-
-      const extractedName = (data.nombre_completo || '').toUpperCase().trim();
-      const extractedDni = (data.dni || '').trim();
+      const result = await extractSingleDniWithSmartRetry(
+        slot.anverso,
+        slot.anversoRotation || 0
+      );
 
       const latestSlot = getSlot(slot.id);
       const updatedSlot: DniSlotData = { ...latestSlot };
-      if (extractedName) updatedSlot.label = extractedName;
-      if (extractedDni) updatedSlot.dni = extractedDni;
+      if (result.nombre_completo) updatedSlot.label = result.nombre_completo;
+      if (result.dni) updatedSlot.dni = result.dni;
 
       await updateSlot(updatedSlot);
       playSound('complete');
 
       const toastDetails: string[] = [];
-      if (extractedName) toastDetails.push(extractedName);
-      if (extractedDni) toastDetails.push(`DNI: ${extractedDni}`);
+      if (result.nombre_completo) toastDetails.push(result.nombre_completo);
+      if (result.dni) {
+        toastDetails.push(`DNI: ${result.dni}${result.mrz_verified ? ' ✓ MRZ' : ''}`);
+      }
 
-      showToast(`🤖 AMEXito extrajo: ${toastDetails.join(' • ')}`, 'success');
+      if (result.needs_review) {
+        showToast(
+          `🤖 Extraído: ${toastDetails.join(' • ')} — ⚠ Verifica visualmente el documento.`,
+          'info'
+        );
+      } else {
+        showToast(`🤖 AMEXito extrajo: ${toastDetails.join(' • ')}`, 'success');
+      }
     } catch (err: unknown) {
-      clearTimeout(timeoutId);
-      const isAbort = err instanceof Error && err.name === 'AbortError';
-      const msg = isAbort
+      const isTimeoutOrAbort =
+        err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      const msg = isTimeoutOrAbort
         ? 'AMEXito tardó más de lo esperado. Por favor reintenta o ingresa el nombre manualmente.'
         : err instanceof Error
         ? err.message
@@ -563,7 +586,6 @@ export function useDniMatrixState(
       playSound('error');
       showToast(`❌ ${msg}`, 'error');
     } finally {
-      clearTimeout(timeoutId);
       if (typeof window !== 'undefined') {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__AMEX_AI_EXTRACTION_ACTIVE__ = false;
@@ -611,13 +633,8 @@ export function useDniMatrixState(
 
       const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
       const r2KeyField = side === 'anverso' ? 'anversoKey' : 'reversoKey';
-      const oldKey = slot[r2KeyField];
 
       await updateSlot({ ...slot, [side]: null, [r2KeyField]: null, [rotKey]: 0 });
-
-      if (oldKey) {
-        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
-      }
 
       showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} eliminado`);
     },
@@ -645,18 +662,13 @@ export function useDniMatrixState(
       const slot = getSlot(activeSlotRef.current);
       const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
       const r2KeyField = side === 'anverso' ? 'anversoKey' : 'reversoKey';
-      const oldKey = slot[r2KeyField];
 
       await updateSlot({
         ...slot,
         [side]: croppedDataUrl,
-        [r2KeyField]: null, // Fuerza subida del recorte actualizado a R2
+        [r2KeyField]: null,
         [rotKey]: 0, // La rotación ya fue horneada en el recorte
       });
-
-      if (oldKey) {
-        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
-      }
 
       playSound('complete');
       showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} recortado y encuadrado con éxito`, 'success');
@@ -680,10 +692,15 @@ export function useDniMatrixState(
         }
       }
 
+      // Compresión local inteligente (>600 KB binarios -> max 1400px JPEG 0.86)
+      // Mantiene alta nitidez para Word/PDF A4 y AMEXito IA reduciendo ~45% RAM e IndexedDB
       let finalBase64 = base64Data;
       try {
-        if (base64Data && base64Data.length > 1_200_000) {
-          finalBase64 = await compressImageForAi(base64Data, 1600, 0.9, 0);
+        if (base64Data && base64Data.length > 800_000) {
+          const compressed = await compressImageForAi(base64Data, 1400, 0.86, 0);
+          if (compressed && compressed.length < base64Data.length) {
+            finalBase64 = compressed;
+          }
         }
       } catch {
         finalBase64 = base64Data;
@@ -691,20 +708,15 @@ export function useDniMatrixState(
 
       const rotKey = sideToAssign === 'anverso' ? 'anversoRotation' : 'reversoRotation';
       const r2KeyField = sideToAssign === 'anverso' ? 'anversoKey' : 'reversoKey';
-      const oldKey = currentSlot[r2KeyField];
 
       const updatedSlot: DniSlotData = {
         ...currentSlot,
         [sideToAssign]: finalBase64,
-        [r2KeyField]: null, // Nueva imagen: disparar subida limpia a R2
+        [r2KeyField]: null,
         [rotKey]: 0,
       };
 
       await updateSlot(updatedSlot);
-
-      if (oldKey) {
-        DniCloudService.deleteSlotImageFromR2(oldKey).catch(() => {});
-      }
 
       const sideName = sideToAssign === 'anverso' ? 'Anverso' : 'Reverso';
       showToast(`${sideName} cargado en Expediente #${padNum(currentId)}`, 'success');
@@ -1024,6 +1036,7 @@ export function useDniMatrixState(
     padNum,
     getSlot,
     updateSlot,
+    updateSlotsBatch,
     updateSlotText,
     flushPendingTextSaves,
     getSlotStatus,
@@ -1038,8 +1051,9 @@ export function useDniMatrixState(
     extractBase64FromDataTransfer,
     playSound,
     showToast,
-    cloudSyncStatus,
-    retryCloudSync,
-    clearCloudDraft,
+    localSaveStatus,
+    clearLocalDraft,
+    exportLocalBackup,
+    importLocalBackup,
   };
 }

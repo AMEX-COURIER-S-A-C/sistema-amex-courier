@@ -1,6 +1,6 @@
 import React from 'react';
-import { RefreshCw, Cloud, CloudOff, Loader2 } from 'lucide-react';
-import { CloudSyncStatus, DniStats } from '../types';
+import { RefreshCw, HardDrive, AlertCircle, Loader2 } from 'lucide-react';
+import { LocalSaveStatus, DniStats } from '../types';
 
 interface DniToolbarProps {
   soundEnabled: boolean;
@@ -15,8 +15,7 @@ interface DniToolbarProps {
   toggleExportMenu: () => void;
   setShowExportMenu: (val: boolean) => void;
   stats: DniStats;
-  cloudSyncStatus: CloudSyncStatus;
-  onRetryCloudSync: () => void;
+  localSaveStatus: LocalSaveStatus;
   handleExportFolder: () => void;
   handleExportMaster: () => void;
   handleExportZip: () => void;
@@ -44,8 +43,7 @@ export function DniToolbar({
   toggleExportMenu,
   setShowExportMenu,
   stats,
-  cloudSyncStatus,
-  onRetryCloudSync,
+  localSaveStatus,
   handleExportFolder,
   handleExportMaster,
   handleExportZip,
@@ -376,34 +374,32 @@ export function DniToolbar({
         <span>Ajustes</span>
       </button>
 
-      {/* INDICADOR DE SINCRONIZACIÓN EN NUBE (R2 + SUPABASE) */}
-      <button
-        type="button"
-        onClick={cloudSyncStatus === 'error' ? onRetryCloudSync : undefined}
-        className={`cloud-sync-pill status-${cloudSyncStatus}`}
+      {/* INDICADOR DE GUARDADO 100 % LOCAL EN ESTA PC (INDEXEDDB) */}
+      <div
+        className={`local-save-pill status-${localSaveStatus}`}
         title={
-          cloudSyncStatus === 'synced'
-            ? 'Borrador e imágenes sincronizadas en Cloudflare R2 y Supabase'
-            : cloudSyncStatus === 'saving'
-            ? 'Guardando cambios e imágenes en la nube...'
-            : 'Error al sincronizar en la nube. Haz clic para reintentar.'
+          localSaveStatus === 'saved'
+            ? 'Guardado automáticamente en esta PC (IndexedDB). Sin consumo de nube.'
+            : localSaveStatus === 'saving'
+            ? 'Guardando cambios localmente en este navegador...'
+            : 'Error al guardar localmente en el navegador. Verifica espacio libre o evita modo incógnito.'
         }
       >
-        {cloudSyncStatus === 'saving' ? (
+        {localSaveStatus === 'saving' ? (
           <Loader2 size={13} className="animate-spin" />
-        ) : cloudSyncStatus === 'error' ? (
-          <CloudOff size={13} />
+        ) : localSaveStatus === 'error' ? (
+          <AlertCircle size={13} />
         ) : (
-          <Cloud size={13} />
+          <HardDrive size={13} />
         )}
         <span>
-          {cloudSyncStatus === 'saving'
+          {localSaveStatus === 'saving'
             ? 'Guardando...'
-            : cloudSyncStatus === 'error'
-            ? 'Reintentar'
-            : 'Nube OK'}
+            : localSaveStatus === 'error'
+            ? 'Error local'
+            : 'Local OK'}
         </span>
-      </button>
+      </div>
 
       {/* BOTÓN SINCRONIZAR INDEPENDIENTE */}
       {onGlobalRefresh && (
