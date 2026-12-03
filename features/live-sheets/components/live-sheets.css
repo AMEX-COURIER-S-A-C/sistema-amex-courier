@@ -6,7 +6,8 @@
 .gsheet-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh - var(--sap-header-height, 40px));
+  height: calc(100dvh - var(--sap-header-height, 40px));
   min-height: 620px;
   width: 100%;
   background-color: #ffffff;

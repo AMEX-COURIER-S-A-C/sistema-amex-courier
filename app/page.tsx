@@ -477,13 +477,12 @@ export default function DashboardPage() {
 
       <HeaderBar
         currentUser={currentUser}
+        activeTab={activeTab}
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onLogout={handleLogout}
-        isDesktopPinned={isDesktopSidebarPinned}
-        onToggleDesktopPin={handleToggleDesktopPin}
-        onDesktopMouseEnter={handleDesktopSidebarEnter}
-        onDesktopMouseLeave={handleDesktopSidebarLeave}
+        onNavigateHome={() => setActiveTab((getFirstAvailableTab(currentUser) || 'dashboard') as DashboardTabId)}
+        onNavigateToConfig={() => setActiveTab('configuracion')}
       />
 
       {/* Pestaña visual discreta en PC (solo activa al pasar el cursor por ella o hacer clic) */}
@@ -509,7 +508,8 @@ export default function DashboardPage() {
           onSelectTab={handleSelectTabFromSidebar}
           onCloseSidebar={() => setIsSidebarCollapsed(true)}
           currentUser={currentUser}
-          onLogout={handleLogout}
+          isDesktopPinned={isDesktopSidebarPinned}
+          onToggleDesktopPin={handleToggleDesktopPin}
           onDesktopMouseEnter={handleDesktopSidebarEnter}
           onDesktopMouseLeave={handleDesktopSidebarLeave}
         />
@@ -565,6 +565,16 @@ export default function DashboardPage() {
       </div>
 
 
+
+      {/* Velo borroso cristal esmerilado sobre el lado derecho cuando el sidebar flota en PC */}
+      <div
+        className="desktop-sidebar-backdrop"
+        aria-hidden="true"
+        onClick={() => {
+          clearSidebarHoverTimers();
+          setIsDesktopSidebarPeeking(false);
+        }}
+      />
 
       {/* Backdrop para cerrar el menú lateral en móviles */}
       {!isSidebarCollapsed && (

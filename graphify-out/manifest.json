@@ -100,18 +100,18 @@
     "semantic_hash": ""
   },
   "app/page.tsx": {
-    "mtime": 1796272246.886596,
-    "ast_hash": "af40cda1714330e6c2c3c224e29e6822",
+    "mtime": 1796308980.0029702,
+    "ast_hash": "60a284ca643e0d8c2e311b8299671801",
     "semantic_hash": ""
   },
   "components/HeaderBar.tsx": {
-    "mtime": 1796264824.611185,
-    "ast_hash": "897bf9e267c77c35d19ce38f0d61bb9c",
+    "mtime": 1796308977.0531287,
+    "ast_hash": "6007db3b580ae8894c8124b40a20540c",
     "semantic_hash": ""
   },
   "components/Sidebar.tsx": {
-    "mtime": 1796272248.7899256,
-    "ast_hash": "597730e06477a37b6f9a7d2d9961d143",
+    "mtime": 1796308177.2964456,
+    "ast_hash": "32e0c24f20558ddb8a01ac53750ff1cd",
     "semantic_hash": ""
   },
   "components/modals/NewClientModal.tsx": {
@@ -711,17 +711,17 @@
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryTab.tsx": {
-    "mtime": 1796272528.1784518,
+    "mtime": 1796304539.411537,
     "ast_hash": "a37ad7f00605558319665f837e072c7c",
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryTable.tsx": {
-    "mtime": 1796272392.421512,
+    "mtime": 1796304539.413535,
     "ast_hash": "885c782bd33bb1e3b8c65a5724b064d7",
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryToolbar.tsx": {
-    "mtime": 1796264824.6262743,
+    "mtime": 1796304539.4160457,
     "ast_hash": "d84dee3ab1ed0f811f8c73d40e3ac381",
     "semantic_hash": ""
   },
@@ -776,7 +776,7 @@
     "semantic_hash": ""
   },
   "features/inventory/services/inventory.service.ts": {
-    "mtime": 1796264824.6502428,
+    "mtime": 1796304539.4177592,
     "ast_hash": "4fb195c90ae68c65d7ef656b320bbd37",
     "semantic_hash": ""
   },
@@ -1071,8 +1071,8 @@
     "semantic_hash": "251bbc2cbda7fdcf91cfa9cb3e42f173"
   },
   "next-env.d.ts": {
-    "mtime": 1796272605.7225528,
-    "ast_hash": "c7b887684e81cfa5830eeeb7286485f6",
+    "mtime": 1796304572.9865189,
+    "ast_hash": "0e4a65e8b2b9aa3ed0f8957b9406bd41",
     "semantic_hash": ""
   },
   "next.config.ts": {
@@ -1147,7 +1147,7 @@
     "semantic_hash": "ab575e944f15d39a5486cf9fca385c5e"
   },
   "types/index.ts": {
-    "mtime": 1796264824.694754,
+    "mtime": 1796304539.4817417,
     "ast_hash": "bc2e8247b14304f9e12cde004820de5b",
     "semantic_hash": ""
   },
@@ -1767,8 +1767,8 @@
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryHeader.tsx": {
-    "mtime": 1792360174.4480958,
-    "ast_hash": "9bbaf8ffec0d03b83e342f726a6f2f03",
+    "mtime": 1796306032.3662214,
+    "ast_hash": "dce806257eed9728ac4902005aa35b4e",
     "semantic_hash": ""
   },
   "features/inventory/components/InventorySelectionBar.tsx": {
@@ -2679,6 +2679,21 @@
   "app/api/ai/extract-dni-batch/route.ts": {
     "mtime": 1796270115.0048125,
     "ast_hash": "1c9b938694087616d887cca4a83df253",
+    "semantic_hash": ""
+  },
+  "features/inventory/utils/physicalInventoryPdf.ts": {
+    "mtime": 1796306741.6548054,
+    "ast_hash": "ad7830f1240a6880f7384d31930cdbf7",
+    "semantic_hash": ""
+  },
+  "tests/unit/physicalInventoryPdf.test.ts": {
+    "mtime": 1796306766.7470315,
+    "ast_hash": "fb4bc63847f6076caeca58d02a47c686",
+    "semantic_hash": ""
+  },
+  "features/inventory/components/PhysicalInventoryPdfButton.tsx": {
+    "mtime": 1796306025.761793,
+    "ast_hash": "4198c62cde6e6d4641c1497456a7896c",
     "semantic_hash": ""
   }
 }

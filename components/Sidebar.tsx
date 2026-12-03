@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { hasModuleAccess, SYSTEM_MODULES, type UserAccessContext } from '@/lib/navigation/registry';
-import { confirmDialog } from '@/lib/dialog';
 
 interface SidebarProps {
   activeTab: string;
@@ -10,7 +9,8 @@ interface SidebarProps {
   onSelectTab: (tab: string) => void;
   onCloseSidebar?: () => void;
   currentUser?: (UserAccessContext & { nombre?: string; email?: string }) | null;
-  onLogout?: () => void;
+  isDesktopPinned?: boolean;
+  onToggleDesktopPin?: () => void;
   onDesktopMouseEnter?: () => void;
   onDesktopMouseLeave?: () => void;
 }
@@ -21,7 +21,8 @@ export default function Sidebar({
   onSelectTab,
   onCloseSidebar,
   currentUser,
-  onLogout,
+  isDesktopPinned = false,
+  onToggleDesktopPin,
   onDesktopMouseEnter,
   onDesktopMouseLeave
 }: SidebarProps) {
@@ -46,19 +47,6 @@ export default function Sidebar({
       setIsCobrosOpen(false);
     }
   }, [isCobrosActive]);
-
-  const handleLogoutClick = async () => {
-    const confirmed = await confirmDialog({
-      title: 'Cerrar sesión',
-      message: '¿Estás seguro de que deseas cerrar tu sesión en el sistema?',
-      confirmText: 'Cerrar sesión',
-      cancelText: 'Permanecer',
-      variant: 'danger'
-    });
-    if (confirmed) {
-      onLogout?.();
-    }
-  };
 
   const navItem = (tab: string, icon: string, label: string) => {
     const isActive = activeTab === tab || (tab === 'directorio-clientes' && activeTab === 'clientes-360');
@@ -191,7 +179,9 @@ export default function Sidebar({
           style={{
             display: 'flex',
             alignItems: 'center',
-            padding: '10px 12px',
+            justifyContent: 'space-between',
+            gap: '8px',
+            padding: '8px 10px 8px 12px',
             background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(30, 64, 175, 0.28) 100%)',
             border: '1.5px solid rgba(59, 130, 246, 0.5)',
             borderRadius: '8px',
@@ -207,6 +197,26 @@ export default function Sidebar({
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <i className="fa-solid fa-boxes-stacked" style={{ color: '#38bdf8' }}></i> Módulos del Sistema
           </span>
+          {onToggleDesktopPin && (
+            <button
+              type="button"
+              className={`desktop-sidebar-pin-btn ${isDesktopPinned ? 'pinned' : ''}`}
+              onClick={onToggleDesktopPin}
+              title={
+                isDesktopPinned
+                  ? 'Auto-ocultar barra lateral (Ctrl+B)'
+                  : 'Fijar barra lateral abierta (Ctrl+B)'
+              }
+              aria-label={
+                isDesktopPinned
+                  ? 'Auto-ocultar barra lateral'
+                  : 'Fijar barra lateral abierta'
+              }
+              aria-pressed={isDesktopPinned}
+            >
+              <i className="fa-solid fa-thumbtack" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* SUBMÓDULOS EN ORDEN OPERATIVO FILTRADOS POR PERMISOS */}
@@ -364,144 +374,6 @@ export default function Sidebar({
             </div>
           )}
         </div>
-      </div>
-
-      {/* PIE FIJO DEL SIDEBAR: USUARIO ACTIVO Y ÚNICO BOTÓN DE CIERRE DE SESIÓN */}
-      <div
-        style={{
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-          background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(15, 23, 42, 1) 100%)',
-          padding: '10px 12px calc(14px + env(safe-area-inset-bottom, 0px)) 12px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          flexShrink: 0,
-          boxShadow: '0 -4px 14px rgba(0, 0, 0, 0.35)',
-          zIndex: 10
-        }}
-      >
-        {/* Identidad del Operador */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '2px 4px' }}>
-          <div
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              border: '1.5px solid #38bdf8',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              fontSize: '14px',
-              fontWeight: 900,
-              flexShrink: 0,
-              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.35)'
-            }}
-          >
-            {(currentUser?.nombre || 'AMEX')[0]?.toUpperCase()}
-          </div>
-          <div style={{ overflow: 'hidden', flex: 1 }}>
-            <div
-              style={{
-                fontSize: '12.5px',
-                fontWeight: 800,
-                color: '#f8fafc',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
-              }}
-              title={currentUser?.nombre || 'Administrador AMEX'}
-            >
-              {currentUser?.nombre || 'Administrador AMEX'}
-            </div>
-            <div style={{ fontSize: '10.5px', color: '#38bdf8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }}></span>
-              {currentUser?.rol || 'Operador Logístico'}
-            </div>
-          </div>
-        </div>
-
-        {/* Acceso Directo al Portal de Clientes */}
-        <a
-          href="https://clientes.sistemaamexcourier.online"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            padding: '9px 12px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 800,
-            cursor: 'pointer',
-            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(6, 95, 70, 0.3) 100%)',
-            border: '1.5px solid rgba(16, 185, 129, 0.45)',
-            color: '#6ee7b7',
-            textDecoration: 'none',
-            marginBottom: '8px',
-            transition: 'all 0.18s ease',
-            boxShadow: '0 2px 6px rgba(16, 185, 129, 0.15)'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
-            e.currentTarget.style.color = '#ffffff';
-            e.currentTarget.style.borderColor = '#10b981';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.4)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(6, 95, 70, 0.3) 100%)';
-            e.currentTarget.style.color = '#6ee7b7';
-            e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.45)';
-            e.currentTarget.style.boxShadow = '0 2px 6px rgba(16, 185, 129, 0.15)';
-          }}
-          title="Abrir Portal Oficial de Clientes en nueva pestaña"
-        >
-          <i className="fa-solid fa-arrow-up-right-from-square" style={{ fontSize: '11px' }}></i>
-          <span>Portal de Clientes ↗</span>
-        </a>
-
-        {/* Único Botón de Cerrar Sesión */}
-        <button
-          onClick={handleLogoutClick}
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            padding: '10px 14px',
-            borderRadius: '8px',
-            fontSize: '12.5px',
-            fontWeight: 800,
-            cursor: 'pointer',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1.5px solid rgba(239, 68, 68, 0.4)',
-            color: '#fca5a5',
-            transition: 'all 0.18s ease',
-            boxShadow: '0 2px 6px rgba(239, 68, 68, 0.12)'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = '#dc2626';
-            e.currentTarget.style.color = '#ffffff';
-            e.currentTarget.style.borderColor = '#b91c1c';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(220, 38, 38, 0.35)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)';
-            e.currentTarget.style.color = '#fca5a5';
-            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)';
-            e.currentTarget.style.boxShadow = '0 2px 6px rgba(239, 68, 68, 0.12)';
-          }}
-          aria-label="Cerrar sesión del sistema"
-          title="Cerrar sesión y volver a la pantalla de login"
-        >
-          <i className="fa-solid fa-right-from-bracket" style={{ fontSize: '13px' }}></i>
-          <span>Cerrar Sesión</span>
-        </button>
       </div>
     </nav>
   );

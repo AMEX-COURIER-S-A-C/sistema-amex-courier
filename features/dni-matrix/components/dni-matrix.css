@@ -454,8 +454,8 @@ kbd {
   position: sticky;
   top: 8px;
   align-self: start;
-  height: calc(100vh - 16px);
-  height: calc(100dvh - 16px);
+  height: calc(100vh - var(--sap-header-height, 40px) - 16px);
+  height: calc(100dvh - var(--sap-header-height, 40px) - 16px);
   max-height: 980px;
   min-height: 440px;
   min-width: 0;

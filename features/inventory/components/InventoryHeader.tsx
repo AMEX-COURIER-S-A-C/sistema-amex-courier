@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Warehouse, Plus, RefreshCw, Check, PackagePlus } from 'lucide-react';
+import { Warehouse, RefreshCw, Check, PackagePlus } from 'lucide-react';
 import { Paquete } from '@/types';
 import ExcelExportDropdown from './ExcelExportDropdown';
 import TibOperationsDropdown from './TibOperationsDropdown';
 import ClipboardCopyDropdown from './ClipboardCopyDropdown';
 import InventoryStatsCards from './InventoryStatsCards';
-import { alertDialog } from '@/lib/dialog';
+import PhysicalInventoryPdfButton from './PhysicalInventoryPdfButton';
 import { soundEffects } from '@/lib/audio/soundEffects';
 
 export interface InventoryHeaderProps {
@@ -134,6 +134,9 @@ export default function InventoryHeader({
             filteredPaquetes={filteredPaquetes}
             selectedIds={selectedIds}
           />
+
+          {/* Botón dividido: PDF Inventario Físico (1 clic todo el almacén + menú por zona) */}
+          <PhysicalInventoryPdfButton paquetes={paquetes} />
 
           {/* Dropdown de Opciones de Copiado al Portapapeles (Imagen, Texto, 2 Columnas, etc.) */}
           <ClipboardCopyDropdown
