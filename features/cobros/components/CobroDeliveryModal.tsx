@@ -15,7 +15,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { ClienteCobroLote, TipoRetirante } from '../types';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 
 interface CobroDeliveryModalProps {
@@ -59,11 +58,10 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
   const [placaVehiculo, setPlacaVehiculo] = useState('');
   const [observaciones, setObservaciones] = useState('');
 
-  // Bloqueo de scroll de fondo y activación de aislamiento para modales
+  // Bloqueo de scroll de fondo para modales
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    smoothScrollManager.pushModalLock();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -75,7 +73,6 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      smoothScrollManager.popModalLock();
     };
   }, [onClose]);
 
@@ -176,7 +173,6 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
   return (
     <div
       className="modal-backdrop"
-      data-lenis-prevent=""
       onWheel={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
@@ -193,7 +189,6 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
       }}
     >
       <div
-        data-lenis-prevent=""
         onWheel={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
@@ -270,7 +265,6 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
         {/* MODAL BODY */}
         <form
           onSubmit={handleSubmit}
-          data-lenis-prevent=""
           onWheel={(e) => e.stopPropagation()}
           style={{
             flex: 1,

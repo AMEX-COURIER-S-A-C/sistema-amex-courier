@@ -179,7 +179,7 @@ export default function KardexView({
         <TableSkeleton rows={6} columns={6} />
       ) : (
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
-          <div className="inv-table-scroll-container overflow-x-auto" data-lenis-prevent="" data-lenis-prevent-horizontal="">
+          <div className="inv-table-scroll-container overflow-x-auto">
             <table style={{ width: '100%', minWidth: '850px', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>

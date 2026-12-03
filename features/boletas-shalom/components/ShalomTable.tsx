@@ -84,7 +84,7 @@ export const ShalomTable: React.FC<ShalomTableProps> = ({
           </p>
         </div>
       ) : (
-        <div className="shalom-table-wrap" data-lenis-prevent-horizontal>
+        <div className="shalom-table-wrap">
           <table className="shalom-table">
             <thead>
               <tr>

@@ -23,7 +23,6 @@ import {
 import { ClienteCobroLote, ItemCobroWR, CotizacionKambista, MetodoPagoCobro, VoucherCobroItem } from '../types';
 import { KambistaService } from '../services/kambista.service';
 import { CobrosService } from '../services/cobros.service';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import { alertDialog } from '@/lib/dialog';
 
 interface CobroPaymentModalProps {
@@ -77,11 +76,10 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Bloqueo de scroll de fondo y activación de aislamiento para modales
+  // Bloqueo de scroll de fondo para modales
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    smoothScrollManager.pushModalLock();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -93,7 +91,6 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      smoothScrollManager.popModalLock();
     };
   }, [onClose]);
 
@@ -332,7 +329,6 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
   return (
     <div
       className="modal-backdrop"
-      data-lenis-prevent=""
       onWheel={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
@@ -349,7 +345,6 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
       }}
     >
       <div
-        data-lenis-prevent=""
         onWheel={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
@@ -437,7 +432,6 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
         {/* MODAL BODY */}
         <form
           onSubmit={handleSubmit}
-          data-lenis-prevent=""
           onWheel={(e) => e.stopPropagation()}
           style={{
             flex: 1,

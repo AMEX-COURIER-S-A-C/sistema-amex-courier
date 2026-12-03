@@ -146,7 +146,7 @@ export function InvoiceControlPanel({
     if (!panel || !body) return;
 
     const handleWheel = (e: WheelEvent) => {
-      // 1. Aislar estrictamente el evento para que jamás alcance a la ventana principal o al gestor Lenis
+      // 1. Aislar estrictamente el evento para que jamás alcance a la ventana principal
       e.stopPropagation();
 
       const target = e.target as HTMLElement | null;
@@ -189,7 +189,6 @@ export function InvoiceControlPanel({
     <>
     <aside
       ref={panelRef}
-      data-lenis-prevent=""
       className="invoice-control-panel no-print"
       aria-label="Panel de Configuración de Factura"
     >
@@ -272,7 +271,6 @@ export function InvoiceControlPanel({
       {/* Cuerpo del Formulario con Scroll */}
       <div
         ref={bodyRef}
-        data-lenis-prevent=""
         className="invoice-panel-body"
       >
         {/* SECCIÓN 1: INVOICE NUMBER */}
@@ -551,7 +549,7 @@ export function InvoiceControlPanel({
               <div className="col-span-1 text-center"></div>
             </div>
 
-            <div className="divide-y divide-slate-800 max-h-72 overflow-y-auto" data-lenis-prevent="" style={{ overscrollBehavior: 'contain' }}>
+            <div className="divide-y divide-slate-800 max-h-72 overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
               {(data.items || []).map((item, index) => (
                 <div key={item.id || index} className="grid grid-cols-12 gap-1 px-2 py-1.5 items-center hover:bg-slate-800/40">
                   {/* Item Name */}
@@ -718,7 +716,6 @@ export function InvoiceControlPanel({
       {/* MODAL PORTALIZADO: PEGADO RÁPIDO DE ÍTEMS DESDE EXCEL */}
       {portalTarget && isPasteModalOpen && createPortal(
         <div
-          data-lenis-prevent=""
           role="dialog"
           aria-modal="true"
           aria-label="Pegado Rápido de Ítems desde Excel"
@@ -792,7 +789,6 @@ export function InvoiceControlPanel({
       {/* MODAL PORTALIZADO: HISTORIAL DE INVOICES */}
       {portalTarget && isHistorialOpen && createPortal(
         <div
-          data-lenis-prevent=""
           role="dialog"
           aria-modal="true"
           aria-label="Historial de Invoices Guardados"
@@ -851,7 +847,6 @@ export function InvoiceControlPanel({
             )}
 
             <div
-              data-lenis-prevent=""
               className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 space-y-2"
             >
               {filteredHistorial.map(({ item, originalIndex }) => {

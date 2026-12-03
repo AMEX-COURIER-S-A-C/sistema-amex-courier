@@ -29,7 +29,6 @@ import {
 import { Paquete } from '@/types';
 import { resolveDisplayTicketUrl, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
 import { isErpAppShellActive, restoreIosShellViewport } from '@/lib/ui/iosViewportGuard';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import '../styles/inventory.css';
 
 export interface TibImageModalProps {
@@ -102,7 +101,6 @@ export default function TibImageModal({
         document.body.style.overflow = prevOverflow;
       }
       restoreIosShellViewport();
-      smoothScrollManager.resizeAll();
     };
   }, [isOpen]);
 
@@ -273,7 +271,6 @@ export default function TibImageModal({
   const modalContent = (
     <div
       className="tib-modal-backdrop"
-      data-lenis-prevent=""
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -282,7 +279,6 @@ export default function TibImageModal({
     >
       <div
         className="tib-modal-dialog"
-        data-lenis-prevent=""
         onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER COMPACTO */}
@@ -384,11 +380,11 @@ export default function TibImageModal({
         </div>
 
         {/* CONTENIDO PRINCIPAL: DOS COLUMNAS (DESKTOP) / APILADO Y ORDENADO (MÓVIL) */}
-        <div className={`tib-modal-body tab-${mobileTab}`} data-lenis-prevent="">
+        <div className={`tib-modal-body tab-${mobileTab}`}>
           {/* =========================================================================
               COLUMNA IZQUIERDA: FICHA TÉCNICA Y DATOS LOGÍSTICOS
              ========================================================================= */}
-          <div className="tib-modal-details-col" data-lenis-prevent="">
+          <div className="tib-modal-details-col">
             {/* 1. Cliente / Consignatario */}
             <div
               style={{
@@ -703,7 +699,7 @@ export default function TibImageModal({
           {/* =========================================================================
               COLUMNA DERECHA: SOLO LA IMAGEN CON HERRAMIENTAS FLOTANTES
              ========================================================================= */}
-          <div className="tib-modal-image-col" data-lenis-prevent="">
+          <div className="tib-modal-image-col">
             {loading && !imageUrl ? (
               <div
                 style={{

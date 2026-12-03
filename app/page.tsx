@@ -16,7 +16,6 @@ import { useDashboardSession } from '@/features/dashboard/hooks/useDashboardSess
 import DashboardTabContent from '@/features/dashboard/components/DashboardTabContent';
 import { EMPTY_CLIENT_FORM, EMPTY_PKG_FORM } from '@/features/dashboard/data/default-forms';
 import { hasModuleAccess, getFirstAvailableTab } from '@/lib/navigation/registry';
-import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { getLoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { HalloweenBackdrop } from '@/components/themes/HalloweenBackdrop';
 
@@ -185,22 +184,14 @@ export default function DashboardPage() {
     }
   }, [currentUser, isLoadingSession, isLoggingOut, activeTab, setActiveTab]);
 
-  const smoothScroll = useSmoothScroll();
+  const mainContentRef = useRef<HTMLElement | null>(null);
 
-  // Reset de scroll y recalcular dimensiones de Lenis al cambiar de pestaña
+  // Reset de scroll nativo al cambiar de pestaña
   useEffect(() => {
-    const mainLenis = smoothScroll.getMain();
-    if (mainLenis) {
-      mainLenis.scrollTo(0, { immediate: true });
-      mainLenis.resize();
-
-      // Segundo pase para asegurar dimensiones exactas tras el montaje asíncrono de cada módulo
-      const timer = setTimeout(() => {
-        mainLenis.resize();
-      }, 200);
-      return () => clearTimeout(timer);
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [activeTab, smoothScroll]);
+  }, [activeTab]);
 
   const {
     clientes,
@@ -216,24 +207,15 @@ export default function DashboardPage() {
     isGlobalRefreshing
   } = useDashboardData(currentUser);
 
-  // Sincronizar dimensiones de Lenis al finalizar la carga de datos iniciales o cambios de paquetes
-  useEffect(() => {
-    const mainLenis = smoothScroll.getMain();
-    if (mainLenis) {
-      mainLenis.resize();
-    }
-  }, [paquetes.length, isLoadingInitialData, smoothScroll]);
-
-  // Recalcular dimensiones (Lenis + UniverJS/tablas) al fijar o desfijar la barra lateral en PC
+  // Recalcular dimensiones (UniverJS/tablas) al fijar o desfijar la barra lateral en PC
   useEffect(() => {
     const timer = setTimeout(() => {
-      smoothScroll.resizeAll();
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('resize'));
       }
     }, 240);
     return () => clearTimeout(timer);
-  }, [isDesktopSidebarPinned, smoothScroll]);
+  }, [isDesktopSidebarPinned]);
   const [selectedPdfUrl, setSelectedPdfUrl] = useState<string | null>(null);
   const [selectedThermalPkg, setSelectedThermalPkg] = useState<Paquete | null>(null);
   const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
@@ -533,8 +515,7 @@ export default function DashboardPage() {
         />
 
         <main
-          data-lenis-scroll={activeTab !== 'live-sheets' ? '' : undefined}
-          data-lenis-prevent={activeTab === 'live-sheets' ? '' : undefined}
+          ref={mainContentRef}
           className={`main-content tab-${activeTab} ${['dni-matrix', 'rotulos-a4', 'boletas-shalom', 'invoices-usa', 'invoices'].includes(activeTab) ? 'dark-tab-mode' : ''} ${activeTab === 'live-sheets' ? 'live-sheets-mode' : ''} ${activeTab === 'dni-matrix' ? 'dni-matrix-mode' : ''} ${activeTab === 'rotulos-a4' ? 'rotulos-mode' : ''} ${activeTab === 'boletas-shalom' ? 'boletas-shalom-mode' : ''} ${activeTab === 'fico-cobros' || activeTab.startsWith('cobros-') ? 'cobros-mode' : ''}`}>
           {!isTabAllowed ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '32px' }}>

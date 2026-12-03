@@ -70,7 +70,7 @@ export default function ActaControlPanel({
     if (!panel || !body) return;
 
     const handleWheel = (e: WheelEvent) => {
-      // 1. Aislar estrictamente el evento para que jamás alcance a la ventana principal o al gestor Lenis
+      // 1. Aislar estrictamente el evento para que jamás alcance a la ventana principal
       e.stopPropagation();
 
       const target = e.target as HTMLElement | null;
@@ -134,7 +134,6 @@ export default function ActaControlPanel({
   return (
     <div
       ref={panelRef}
-      data-lenis-prevent=""
       className="acta-control-panel no-print"
       aria-label="Panel de Edición de Formato de Entrega"
     >
@@ -200,7 +199,6 @@ export default function ActaControlPanel({
 
       <div
         ref={bodyRef}
-        data-lenis-prevent=""
         className="acta-panel-body"
       >
         {/* BLOQUE 1: DATOS DEL ENCABEZADO */}
@@ -283,7 +281,7 @@ export default function ActaControlPanel({
 
             {/* Sugerencias de clientes desplegables */}
             {showClientSuggestions && filteredClientes.length > 0 && (
-              <div className="acta-autocomplete-menu" data-lenis-prevent="">
+              <div className="acta-autocomplete-menu">
                 <div className="acta-autocomplete-header">
                   <span>Clientes coincidentes ({filteredClientes.length})</span>
                   <button type="button" onClick={() => setShowClientSuggestions(false)}>✕</button>
@@ -387,7 +385,7 @@ export default function ActaControlPanel({
           </div>
 
           {/* Lista de Códigos agregados con chips */}
-          <div className="acta-chips-container mt-3" data-lenis-prevent="">
+          <div className="acta-chips-container mt-3">
             {formData.paquetes.map((code, idx) => (
               <span key={`${code}-${idx}`} className="acta-pkg-chip">
                 <code>{code}</code>
@@ -500,7 +498,6 @@ export default function ActaControlPanel({
         <div className="acta-modal-backdrop" onClick={() => onOpenHistorial(false)}>
           <div
             className="acta-modal-content"
-            data-lenis-prevent=""
             onClick={e => e.stopPropagation()}
           >
             <div className="acta-modal-header">
@@ -518,7 +515,6 @@ export default function ActaControlPanel({
 
             <div
               className="acta-modal-body"
-              data-lenis-prevent=""
             >
               {historial.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>

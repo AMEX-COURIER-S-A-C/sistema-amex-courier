@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { SYSTEM_MODULES, ModulePermissionActions } from '@/lib/navigation/registry';
-import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { confirmDialog } from '@/lib/dialog';
 
 /* ──── Types ──── */
@@ -355,7 +354,7 @@ function StatCard({
   );
 }
 
-/* ──── Modal estándar del sistema con Scroll Seguro y Aislamiento Lenis ──── */
+/* ──── Modal estándar del sistema con Scroll Seguro ──── */
 function CleanModal({
   title,
   subtitle,
@@ -374,7 +373,6 @@ function CleanModal({
   return (
     <div
       className="modal-backdrop"
-      data-lenis-prevent=""
       onWheel={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
@@ -391,7 +389,6 @@ function CleanModal({
       onClick={onClose}
     >
       <div
-        data-lenis-prevent=""
         onWheel={(e) => e.stopPropagation()}
         style={{
           background: '#ffffff',
@@ -456,7 +453,6 @@ function CleanModal({
 
         {/* CUERPO DEL MODAL CON SCROLL NATIVO Y FLUIDO */}
         <div
-          data-lenis-prevent=""
           onWheel={(e) => e.stopPropagation()}
           style={{
             padding: '24px',
@@ -532,25 +528,6 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
     permisos: {} as Record<string, boolean>,
   });
   const [savingR, setSavingR] = useState(false);
-  const smoothScroll = useSmoothScroll();
-
-  // Asegurar que el scroller principal de la vista esté activo y con dimensiones actualizadas
-  useEffect(() => {
-    smoothScroll.syncModalLockState();
-    const mainLenis = smoothScroll.getMain();
-    if (mainLenis) {
-      mainLenis.resize();
-    }
-  }, [smoothScroll, view, users.length, roles.length]);
-
-  // Al abrir/cerrar modales, sincronizar el bloqueo de fondo
-  useEffect(() => {
-    smoothScroll.syncModalLockState();
-    const mainLenis = smoothScroll.getMain();
-    if (mainLenis) {
-      mainLenis.resize();
-    }
-  }, [showUM, showRM, smoothScroll]);
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -149,8 +149,6 @@ export default function InventoryTable({
 
       <div
         className="inv-table-scroll-container overflow-x-auto"
-        data-lenis-prevent=""
-        data-lenis-prevent-horizontal=""
       >
         <table className="w-full min-w-[960px] border-collapse text-xs text-left">
           <thead className="sticky top-0 bg-slate-50 z-10 shadow-xs">

@@ -10,7 +10,6 @@ import {
   X
 } from 'lucide-react';
 import { DialogItem, DialogVariant } from '@/lib/dialog';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 
 interface GlobalDialogModalProps {
   dialog: DialogItem | null;
@@ -108,7 +107,6 @@ export default function GlobalDialogModal({ dialog }: GlobalDialogModalProps) {
   useEffect(() => {
     if (!dialog) return;
 
-    smoothScrollManager.pushModalLock();
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -137,7 +135,6 @@ export default function GlobalDialogModal({ dialog }: GlobalDialogModalProps) {
       clearTimeout(timer);
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = originalOverflow;
-      smoothScrollManager.popModalLock();
     };
   }, [dialog, handleCancel]);
 

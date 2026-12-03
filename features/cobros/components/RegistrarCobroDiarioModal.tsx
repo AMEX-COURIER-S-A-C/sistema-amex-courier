@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import { CotizacionKambista, Cliente } from '../types';
 import { parseExcelCobroBlock, parsePesoTotal } from '../utils/excelCobroParser';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import { alertDialog } from '@/lib/dialog';
 
 interface WrItemDraft {
@@ -92,11 +91,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
   // Mensaje de éxito tras pegar desde Excel
   const [pasteSuccessMessage, setPasteSuccessMessage] = useState<string | null>(null);
 
-  // Bloqueo de scroll de fondo y activación de aislamiento para modales
+  // Bloqueo de scroll de fondo para modales
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    smoothScrollManager.pushModalLock();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -108,7 +106,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      smoothScrollManager.popModalLock();
     };
   }, [onClose]);
 
@@ -417,7 +414,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
   return (
     <div
       className="modal-backdrop"
-      data-lenis-prevent=""
       onWheel={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
@@ -434,7 +430,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
       }}
     >
       <div
-        data-lenis-prevent=""
         onWheel={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
@@ -527,7 +522,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
         {/* MODAL BODY (SPLIT VIEW: IZQUIERDA PEGADO/EDICIÓN - DERECHA PREVIEW PROVISIONAL) */}
         <div
-          data-lenis-prevent=""
           onWheel={(e) => e.stopPropagation()}
           style={{
             flex: 1,
@@ -545,7 +539,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
           {/* COLUMNA IZQUIERDA: ZONA DE PEGADO Y FORMULARIO DE EDICIÓN      */}
           {/* ============================================================== */}
           <div
-            data-lenis-prevent=""
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -639,7 +632,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                     Sugerencias del Directorio:
                   </span>
                   <div
-                    data-lenis-prevent=""
                     onWheel={(e) => e.stopPropagation()}
                     style={{
                       display: 'grid',
@@ -881,7 +873,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
               {/* TABLA DE WRs */}
               <div
-                data-lenis-prevent=""
                 onWheel={(e) => e.stopPropagation()}
                 style={{
                   border: '1px solid #e2e8f0',
@@ -1048,7 +1039,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
           {/* COLUMNA DERECHA: PREVIEW EN VIVO DE LIQUIDACIÓN PROVISIONAL    */}
           {/* ============================================================== */}
           <div
-            data-lenis-prevent=""
             style={{
               backgroundColor: '#ffffff',
               borderRadius: '14px',
@@ -1094,7 +1084,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
             {/* CONTENIDO PREVIEW */}
             <div
-              data-lenis-prevent=""
               onWheel={(e) => e.stopPropagation()}
               style={{
                 padding: '18px',
@@ -1211,7 +1200,6 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                   Desglose de Paquetes en este Cobro:
                 </span>
                 <div
-                  data-lenis-prevent=""
                   onWheel={(e) => e.stopPropagation()}
                   style={{
                     maxHeight: '190px',

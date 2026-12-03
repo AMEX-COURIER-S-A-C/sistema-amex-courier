@@ -31,13 +31,11 @@ export const VoucherViewerModal: React.FC<VoucherViewerModalProps> = ({
   return (
     <div
       className="modal-backdrop"
-      data-lenis-prevent=""
       onWheel={(e) => e.stopPropagation()}
       onClick={onClose}
     >
       <div
         className="modal-dialog"
-        data-lenis-prevent=""
         onWheel={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         style={{

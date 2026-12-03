@@ -20,7 +20,6 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { ResumenCliente360 } from '../types';
-import { smoothScrollManager } from '@/lib/smooth-scroll/manager';
 import type { Cliente } from '@/types';
 
 interface DirectorioClienteModalProps {
@@ -75,7 +74,6 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    smoothScrollManager.pushModalLock();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -87,7 +85,6 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      smoothScrollManager.popModalLock();
     };
   }, [onClose]);
 
@@ -427,7 +424,6 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
             flexDirection: 'column',
             gap: '20px'
           }}
-          data-lenis-prevent=""
           onWheel={(e) => e.stopPropagation()}
         >
           {/* TAB 1: FICHA Y DATOS OFICIALES */}

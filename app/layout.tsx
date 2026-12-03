@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import SmoothScrollProvider from "@/components/providers/SmoothScrollProvider";
 import DialogProvider from "@/components/providers/DialogProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
 
@@ -30,13 +29,11 @@ export default function RootLayout({
   return (
     <html lang="es" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-sans">
-        <SmoothScrollProvider>
-          <DialogProvider>
-            <ToastProvider>
-              {children}
-            </ToastProvider>
-          </DialogProvider>
-        </SmoothScrollProvider>
+        <DialogProvider>
+          <ToastProvider>
+            {children}
+          </ToastProvider>
+        </DialogProvider>
       </body>
     </html>
   );

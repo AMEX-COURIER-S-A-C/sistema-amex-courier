@@ -185,7 +185,6 @@ export default function Sidebar({
 
       {/* ÁREA SCROLLABLE: TÍTULO Y MÓDULOS DEL SISTEMA */}
       <div
-        data-lenis-scroll=""
         style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '4px' }}
       >
         <div
