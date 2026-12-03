@@ -11,6 +11,8 @@ interface SidebarProps {
   onCloseSidebar?: () => void;
   currentUser?: (UserAccessContext & { nombre?: string; email?: string }) | null;
   onLogout?: () => void;
+  onDesktopMouseEnter?: () => void;
+  onDesktopMouseLeave?: () => void;
 }
 
 export default function Sidebar({
@@ -19,7 +21,9 @@ export default function Sidebar({
   onSelectTab,
   onCloseSidebar,
   currentUser,
-  onLogout
+  onLogout,
+  onDesktopMouseEnter,
+  onDesktopMouseLeave
 }: SidebarProps) {
   const isScannerActive = activeTab === 'mobile-scanner' || activeTab.startsWith('scanner-');
   const [isScannerOpen, setIsScannerOpen] = React.useState(isScannerActive);
@@ -140,7 +144,13 @@ export default function Sidebar({
   );
 
   return (
-    <nav className={`sap-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menú principal de Operaciones y Almacenes" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <nav
+      className={`sap-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}
+      aria-label="Menú principal de Operaciones y Almacenes"
+      style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}
+      onMouseEnter={onDesktopMouseEnter}
+      onMouseLeave={onDesktopMouseLeave}
+    >
       {/* Encabezado Móvil con Botón Cerrar (Oculto en PC vía CSS) */}
       <div className="sidebar-mobile-header">
         <span style={{ fontSize: '13px', fontWeight: 900, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>

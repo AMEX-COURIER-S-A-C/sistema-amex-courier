@@ -7,16 +7,29 @@ interface HeaderBarProps {
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onLogout?: () => void;
+  isDesktopPinned?: boolean;
+  onToggleDesktopPin?: () => void;
+  onDesktopMouseEnter?: () => void;
+  onDesktopMouseLeave?: () => void;
 }
 
 export default function HeaderBar({
   isSidebarCollapsed,
   onToggleSidebar,
+  isDesktopPinned = false,
+  onToggleDesktopPin,
+  onDesktopMouseEnter,
+  onDesktopMouseLeave,
 }: HeaderBarProps) {
   return (
-    <header className="sap-header header-bar-container">
+    <header
+      className="sap-header header-bar-container"
+      onMouseEnter={onDesktopMouseEnter}
+      onMouseLeave={onDesktopMouseLeave}
+    >
       <div className="sap-brand header-bar-brand">
         <button
+          type="button"
           className="header-sidebar-toggle"
           onClick={onToggleSidebar}
           style={{
@@ -47,6 +60,27 @@ export default function HeaderBar({
             Sistema Amex Courier
           </span>
         </div>
+
+        {onToggleDesktopPin && (
+          <button
+            type="button"
+            className={`desktop-sidebar-pin-btn ${isDesktopPinned ? 'pinned' : ''}`}
+            onClick={onToggleDesktopPin}
+            title={
+              isDesktopPinned
+                ? 'Auto-ocultar barra lateral (Ctrl+B)'
+                : 'Fijar barra lateral abierta (Ctrl+B)'
+            }
+            aria-label={
+              isDesktopPinned
+                ? 'Auto-ocultar barra lateral'
+                : 'Fijar barra lateral abierta'
+            }
+            aria-pressed={isDesktopPinned}
+          >
+            <i className="fa-solid fa-thumbtack" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </header>
   );

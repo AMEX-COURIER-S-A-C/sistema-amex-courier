@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Paquete
 } from '@/types';
@@ -33,6 +33,131 @@ export default function DashboardPage() {
     setActiveTab,
     setIsSidebarCollapsed
   } = useDashboardNavigation();
+
+  // Modo escritorio (PC >= 769px): oculto por defecto al cargar, se abre flotando solo al pasar por la pestaña visual o fijar con Pin / Ctrl+B
+  const [isDesktopSidebarPinned, setIsDesktopSidebarPinned] = useState(false);
+  const [isDesktopSidebarPeeking, setIsDesktopSidebarPeeking] = useState(false);
+  const openHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearSidebarHoverTimers = useCallback(() => {
+    if (openHoverTimerRef.current) {
+      clearTimeout(openHoverTimerRef.current);
+      openHoverTimerRef.current = null;
+    }
+    if (closeHoverTimerRef.current) {
+      clearTimeout(closeHoverTimerRef.current);
+      closeHoverTimerRef.current = null;
+    }
+  }, []);
+
+  const hasBlockingModalOpen = useCallback(() => {
+    if (typeof document === 'undefined') return false;
+    return (
+      document.querySelector(
+        '.modal-backdrop, .modal-overlay, .tib-modal-backdrop, .acta-modal-backdrop, [role="dialog"]'
+      ) !== null
+    );
+  }, []);
+
+  const handleDesktopEdgeTabEnter = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    if (isDesktopSidebarPinned || hasBlockingModalOpen()) return;
+    if (closeHoverTimerRef.current) {
+      clearTimeout(closeHoverTimerRef.current);
+      closeHoverTimerRef.current = null;
+    }
+    if (!isDesktopSidebarPeeking && !openHoverTimerRef.current) {
+      openHoverTimerRef.current = setTimeout(() => {
+        openHoverTimerRef.current = null;
+        if (!hasBlockingModalOpen()) {
+          setIsDesktopSidebarPeeking(true);
+        }
+      }, 80);
+    }
+  }, [isDesktopSidebarPinned, isDesktopSidebarPeeking, hasBlockingModalOpen]);
+
+  const handleDesktopEdgeTabLeave = useCallback(() => {
+    if (openHoverTimerRef.current) {
+      clearTimeout(openHoverTimerRef.current);
+      openHoverTimerRef.current = null;
+    }
+  }, []);
+
+  const handleDesktopEdgeTabClick = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    clearSidebarHoverTimers();
+    if (isDesktopSidebarPinned) return;
+    if (hasBlockingModalOpen()) return;
+    setIsDesktopSidebarPeeking((prev) => !prev);
+  }, [clearSidebarHoverTimers, isDesktopSidebarPinned, hasBlockingModalOpen]);
+
+  const handleDesktopSidebarEnter = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    if (closeHoverTimerRef.current) {
+      clearTimeout(closeHoverTimerRef.current);
+      closeHoverTimerRef.current = null;
+    }
+  }, []);
+
+  const handleDesktopSidebarLeave = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    if (isDesktopSidebarPinned) return;
+    if (openHoverTimerRef.current) {
+      clearTimeout(openHoverTimerRef.current);
+      openHoverTimerRef.current = null;
+    }
+    closeHoverTimerRef.current = setTimeout(() => {
+      closeHoverTimerRef.current = null;
+      setIsDesktopSidebarPeeking(false);
+    }, 240);
+  }, [isDesktopSidebarPinned]);
+
+  const handleToggleDesktopPin = useCallback(() => {
+    clearSidebarHoverTimers();
+    setIsDesktopSidebarPinned((prev) => {
+      const next = !prev;
+      setIsDesktopSidebarPeeking(false);
+      return next;
+    });
+  }, [clearSidebarHoverTimers]);
+
+  const handleSelectTabFromSidebar = useCallback((tab: string) => {
+    setActiveTab(tab);
+    if (!isDesktopSidebarPinned) {
+      clearSidebarHoverTimers();
+      setIsDesktopSidebarPeeking(false);
+    }
+  }, [setActiveTab, isDesktopSidebarPinned, clearSidebarHoverTimers]);
+
+  useEffect(() => {
+    return () => clearSidebarHoverTimers();
+  }, [clearSidebarHoverTimers]);
+
+  // Atajo global Ctrl+B / Cmd+B en escritorio para fijar o auto-ocultar la barra lateral
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (window.innerWidth <= 768) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== 'b') return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isEditable =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable) ||
+        Boolean(target?.closest?.('.univer-container, [data-univer], canvas'));
+      if (isEditable) return;
+
+      e.preventDefault();
+      handleToggleDesktopPin();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleToggleDesktopPin]);
 
   const [targetCliente360, setTargetCliente360] = useState<string | undefined>(undefined);
   const [targetClienteCobros, setTargetClienteCobros] = useState<string | undefined>(undefined);
@@ -98,6 +223,17 @@ export default function DashboardPage() {
       mainLenis.resize();
     }
   }, [paquetes.length, isLoadingInitialData, smoothScroll]);
+
+  // Recalcular dimensiones (Lenis + UniverJS/tablas) al fijar o desfijar la barra lateral en PC
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      smoothScroll.resizeAll();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [isDesktopSidebarPinned, smoothScroll]);
   const [selectedPdfUrl, setSelectedPdfUrl] = useState<string | null>(null);
   const [selectedThermalPkg, setSelectedThermalPkg] = useState<Paquete | null>(null);
   const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
@@ -240,7 +376,10 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="app-layout-shell" style={{ animation: 'amexShellFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+    <div
+      className={`app-layout-shell ${isDesktopSidebarPinned ? 'desktop-sidebar-pinned' : ''} ${isDesktopSidebarPeeking ? 'desktop-sidebar-peeking' : ''}`}
+      style={{ animation: 'amexShellFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1)' }}
+    >
       <style>{`
         @keyframes amexShellFadeIn {
           from { opacity: 0; }
@@ -359,16 +498,38 @@ export default function DashboardPage() {
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onLogout={handleLogout}
+        isDesktopPinned={isDesktopSidebarPinned}
+        onToggleDesktopPin={handleToggleDesktopPin}
+        onDesktopMouseEnter={handleDesktopSidebarEnter}
+        onDesktopMouseLeave={handleDesktopSidebarLeave}
       />
+
+      {/* Pestaña visual discreta en PC (solo activa al pasar el cursor por ella o hacer clic) */}
+      {!isDesktopSidebarPinned && !isDesktopSidebarPeeking && (
+        <button
+          type="button"
+          className="desktop-sidebar-edge-tab"
+          onMouseEnter={handleDesktopEdgeTabEnter}
+          onMouseLeave={handleDesktopEdgeTabLeave}
+          onClick={handleDesktopEdgeTabClick}
+          title="Abrir menú de módulos (Ctrl+B para fijar)"
+          aria-label="Abrir menú de módulos"
+        >
+          <span className="desktop-sidebar-edge-tab__grip" aria-hidden="true" />
+          <i className="fa-solid fa-chevron-right desktop-sidebar-edge-tab__icon" aria-hidden="true" />
+        </button>
+      )}
 
       <div className="app-container">
         <Sidebar
           activeTab={activeTab}
           isSidebarCollapsed={isSidebarCollapsed}
-          onSelectTab={setActiveTab}
+          onSelectTab={handleSelectTabFromSidebar}
           onCloseSidebar={() => setIsSidebarCollapsed(true)}
           currentUser={currentUser}
           onLogout={handleLogout}
+          onDesktopMouseEnter={handleDesktopSidebarEnter}
+          onDesktopMouseLeave={handleDesktopSidebarLeave}
         />
 
         <main
