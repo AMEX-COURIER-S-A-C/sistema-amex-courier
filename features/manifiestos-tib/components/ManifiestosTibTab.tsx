@@ -105,7 +105,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
     const timer1 = setTimeout(() => {
       setProcessingStage(2);
       setProcessingPercent(45);
-      setProcessingStep('Paso 2/3: Pasada 1 — Extracción inicial estructurada con GPT-6.1 Sol...');
+      setProcessingStep('Paso 2/3: Pasada 1 — Extracción inicial estructurada con GPT-6.1 Terra...');
     }, 4500);
 
     const timer2 = setTimeout(() => {

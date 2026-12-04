@@ -102,8 +102,11 @@ describe('AI Cost Tracker', () => {
     expect(cost).toBe(0.045);
   });
 
-  it('calculates accurate token costs for gpt-6.1-sol and gpt-6_1-sol', () => {
+  it('calculates accurate token costs for gpt-6.1-sol, gpt-6.1-terra, and gpt-6-luna', () => {
     expect(estimateAiCost('gpt-6.1-sol', 10_000, 2_000)).toBe(0.045);
     expect(estimateAiCost('gpt-6_1-sol', 10_000, 2_000)).toBe(0.045);
+    expect(estimateAiCost('gpt-6.1-terra', 10_000, 2_000)).toBe(0.027);
+    expect(estimateAiCost('gpt-6_1-terra', 10_000, 2_000)).toBe(0.027);
+    expect(estimateAiCost('gpt-6-luna', 10_000, 2_000)).toBe(0.036);
   });
 });

@@ -5,18 +5,25 @@ function getOpenAiKey(): string {
 }
 
 /**
- * Modelo único y exclusivo para todo el sistema: GPT-6.1 Sol en modo Ultrafast.
- * Se fuerza en código para garantizar que ningún módulo ni fallback utilice otro modelo.
+ * Configuración central de modelos OpenAI del sistema:
+ * - Todo el sistema (DNI Matrix, Facturas, Boletas Shalom, Manifiestos TIB): `gpt-6.1-terra`
+ * - Exclusivo para el Módulo de Rótulos: `gpt-6-luna`
+ * Ambos operan en OpenAI Responses API con `service_tier: "auto"` y `reasoning: { effort: "low" }`.
  */
-export const OPENAI_SOL_ULTIMATE_MODEL = 'gpt-6.1-sol' as const;
-export const OPENAI_ULTIMATE_SERVICE_TIER = 'ultrafast' as const;
+export const OPENAI_TERRA_DEFAULT_MODEL = 'gpt-6.1-terra' as const;
+export const OPENAI_ROTULO_LUNA_MODEL = 'gpt-6-luna' as const;
+export const OPENAI_DEFAULT_SERVICE_TIER = 'auto' as const;
 
-export const DEFAULT_OPENAI_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
-export const FAST_TEXT_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
-export const MANIFEST_AI_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
-export const SHALOM_AI_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
-export const ROTULO_AI_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
-export const DNI_AI_MODEL = OPENAI_SOL_ULTIMATE_MODEL;
+// Alias de retrocompatibilidad para consumidores y pruebas existentes
+export const OPENAI_SOL_ULTIMATE_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
+export const OPENAI_ULTIMATE_SERVICE_TIER = OPENAI_DEFAULT_SERVICE_TIER;
+
+export const DEFAULT_OPENAI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
+export const FAST_TEXT_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
+export const MANIFEST_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
+export const SHALOM_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
+export const ROTULO_AI_MODEL = OPENAI_ROTULO_LUNA_MODEL;
+export const DNI_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 
 /**
  * Esquemas JSON estrictos (Structured Outputs)
@@ -172,7 +179,7 @@ export function getOpenAiClient(): OpenAI {
 }
 
 /**
- * Opciones dinámicas para el modelo OpenAI configurado (GPT-6.1 Sol).
+ * Opciones dinámicas para el modelo OpenAI configurado (GPT-6.1 Terra / GPT-6 Luna).
  */
 export function getOpenAiModelOptions(maxTokens = 500, _modelOverride?: string) {
   return {
@@ -229,11 +236,13 @@ function isRetryableHttpStatus(status: number): boolean {
 }
 
 /**
- * Ejecuta una llamada exclusiva usando la Responses API (/v1/responses) de OpenAI
- * con el modelo fijo `gpt-6.1-sol`, `service_tier: "ultrafast"`, `reasoning: { effort: "low" }`
- * y Structured Outputs (JSON Schema estricto). No realiza fallback a ningún otro modelo.
+ * Ejecuta una llamada usando la Responses API (/v1/responses) de OpenAI
+ * con modelo `gpt-6.1-terra` por defecto (o `gpt-6-luna` cuando el módulo de Rótulos lo indique),
+ * `service_tier: "auto"`, `reasoning: { effort: "low" }` y Structured Outputs (JSON Schema estricto).
  */
 export async function callOpenAiResponsesUltrafast(params: {
+  model?: string;
+  serviceTier?: 'auto' | 'default' | 'flex' | 'priority' | 'ultrafast';
   prompt?: string;
   instructions?: string;
   text?: string;
@@ -317,10 +326,13 @@ export async function callOpenAiResponsesUltrafast(params: {
     });
   }
 
+  const resolvedModel = params.model || OPENAI_TERRA_DEFAULT_MODEL;
+  const resolvedServiceTier = params.serviceTier || OPENAI_DEFAULT_SERVICE_TIER;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payload: Record<string, any> = {
-    model: OPENAI_SOL_ULTIMATE_MODEL,
-    service_tier: OPENAI_ULTIMATE_SERVICE_TIER,
+    model: resolvedModel,
+    service_tier: resolvedServiceTier,
     reasoning: { effort: 'low' },
     store: params.store ?? false,
     input: [
@@ -384,7 +396,7 @@ export async function callOpenAiResponsesUltrafast(params: {
       if (!res.ok) {
         const errText = await res.text();
         const httpErr: RetryableError = new Error(
-          `[GPT-6.1 Sol Ultrafast HTTP ${res.status}]: ${errText.substring(0, 300)}`
+          `[OpenAI ${resolvedModel} HTTP ${res.status}]: ${errText.substring(0, 300)}`
         );
         httpErr.retryable = isRetryableHttpStatus(res.status);
         throw httpErr;
@@ -419,8 +431,8 @@ export async function callOpenAiResponsesUltrafast(params: {
           prompt_tokens: Number(usage.input_tokens || 0),
           completion_tokens: Number(usage.output_tokens || 0),
           total_tokens: Number(usage.total_tokens || 0),
-          model: OPENAI_SOL_ULTIMATE_MODEL,
-          service_tier: json.service_tier || OPENAI_ULTIMATE_SERVICE_TIER
+          model: resolvedModel,
+          service_tier: json.service_tier || resolvedServiceTier
         }
       };
     } catch (err) {
@@ -496,7 +508,7 @@ export async function callOpenAiResponsesUltrafast(params: {
           active--;
           lastErr = err;
           console.warn(
-            `[GPT-6.1 Sol Ultrafast ${fromFirst ? 'Intento 1' : 'Intento 2 (Hedge)'}]:`,
+            `[OpenAI ${resolvedModel} ${fromFirst ? 'Intento 1' : 'Intento 2 (Hedge)'}]:`,
             err.message
           );
 
@@ -525,7 +537,7 @@ export async function callOpenAiResponsesUltrafast(params: {
         hedgeTimer = setTimeout(() => {
           if (!settled && !hedgeLaunched) {
             console.info(
-              `[GPT-6.1 Sol Ultrafast Hedge]: Intento 1 superó ${params.hedgeAfterMs}ms, lanzando petición espejo...`
+              `[OpenAI ${resolvedModel} Hedge]: Intento 1 superó ${params.hedgeAfterMs}ms, lanzando petición espejo...`
             );
             launchSecond();
           }
@@ -542,7 +554,7 @@ export async function callOpenAiResponsesUltrafast(params: {
     } catch (waveErr) {
       const normalized = waveErr as RetryableError;
       if (normalized?.retryable && attemptTimeouts.length >= 3) {
-        console.warn('[GPT-6.1 Sol Ultrafast Intento 3/3]: Reintento final de recuperación...');
+        console.warn(`[OpenAI ${resolvedModel} Intento 3/3]: Reintento final de recuperación...`);
         return await executeSingleAttempt(finalFallbackTimeout);
       }
       throw waveErr;
@@ -560,7 +572,7 @@ export async function callOpenAiResponsesUltrafast(params: {
       lastError = (err instanceof Error ? err : new Error(String(err))) as RetryableError;
       const isTimeout = lastError.name === 'TimeoutError' || lastError.name === 'AbortError';
 
-      console.warn(`[GPT-6.1 Sol Ultrafast Intento ${attempt}/${totalAttempts}]:`, lastError.message);
+      console.warn(`[OpenAI ${resolvedModel} Intento ${attempt}/${totalAttempts}]:`, lastError.message);
 
       if (attempt < totalAttempts && lastError.retryable) {
         await new Promise((r) => setTimeout(r, isTimeout ? 200 : 450));
@@ -570,11 +582,11 @@ export async function callOpenAiResponsesUltrafast(params: {
     }
   }
 
-  throw lastError || new Error('Error al invocar GPT-6.1 Sol Ultrafast en OpenAI Responses API.');
+  throw lastError || new Error(`Error al invocar ${resolvedModel} en OpenAI Responses API.`);
 }
 
 /**
- * Analiza facturas de compra/invoices para el módulo de inventario usando exclusivamente GPT-6.1 Sol Ultrafast
+ * Analiza facturas de compra/invoices para el módulo de inventario usando exclusivamente GPT-6.1 Terra
  */
 export async function analyzeInvoiceDocument(fileBase64: string, mimeType: string) {
   const prompt = `Analiza esta factura de compra/invoice de paquete importado. 
@@ -841,7 +853,7 @@ export async function extractDniNameFromImage(
         prompt_tokens: ultrafastResult.usage.prompt_tokens || 300,
         completion_tokens: ultrafastResult.usage.completion_tokens || 80,
         total_tokens: ultrafastResult.usage.total_tokens || 380,
-        model: OPENAI_SOL_ULTIMATE_MODEL
+        model: DNI_AI_MODEL
       }
     };
   } catch (err) {
@@ -851,7 +863,7 @@ export async function extractDniNameFromImage(
 }
 
 /**
- * Extrae múltiples DNIs (1 a 6 imágenes) en una sola llamada multi-imagen a GPT-6.1 Sol Ultrafast,
+ * Extrae múltiples DNIs (1 a 6 imágenes) en una sola llamada multi-imagen a GPT-6.1 Terra,
  * reduciendo ~82 % los tokens de entrada y evitando throttling de concurrencia.
  */
 export async function extractDniBatchFromImages(
@@ -920,7 +932,7 @@ export async function extractDniBatchFromImages(
         prompt_tokens: ultrafastResult.usage.prompt_tokens || 0,
         completion_tokens: ultrafastResult.usage.completion_tokens || 0,
         total_tokens: ultrafastResult.usage.total_tokens || 0,
-        model: OPENAI_SOL_ULTIMATE_MODEL,
+        model: DNI_AI_MODEL,
       },
     };
   } catch (err) {
@@ -940,10 +952,16 @@ export interface ExtractedRotuloData {
   destino?: string;
   remitente?: string;
   items?: ExtractedRotuloData[];
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+    model: string;
+  };
 }
 
 /**
- * AMEXito IA (GPT-6.1 Sol Ultrafast): Interpreta capturas de pantalla de WhatsApp o textos no estructurados
+ * AMEXito IA (GPT-6 Luna exclusivo para Rótulos): Interpreta capturas de pantalla de WhatsApp o textos no estructurados
  * y extrae todos los campos requeridos para el rótulo de agencias (individual o lista múltiple)
  */
 export async function parseRotuloWithAi(input: {
@@ -982,6 +1000,7 @@ Reglas estrictas:
   const maxTokens = isTextOnly ? 400 : 600;
 
   const ultrafastResult = await callOpenAiResponsesUltrafast({
+    model: ROTULO_AI_MODEL,
     prompt,
     text: input.text,
     imageBase64: input.imageBase64,
@@ -1028,7 +1047,13 @@ Reglas estrictas:
 
     return {
       ...firstItem,
-      items: items.length > 0 ? items : [firstItem]
+      items: items.length > 0 ? items : [firstItem],
+      usage: {
+        prompt_tokens: ultrafastResult.usage.prompt_tokens || 0,
+        completion_tokens: ultrafastResult.usage.completion_tokens || 0,
+        total_tokens: ultrafastResult.usage.total_tokens || 0,
+        model: ROTULO_AI_MODEL
+      }
     };
   } catch (err) {
     console.error('Error al parsear respuesta JSON de IA para rótulo:', ultrafastResult.text, err);
@@ -1071,12 +1096,12 @@ export interface ShalomBoletaExtractedData {
 
 /**
  * Analiza un documento PDF o imagen de ticket / boleta de SHALOM
- * Utiliza exclusivamente AMEXito IA con GPT-6.1 Sol Ultrafast y Structured Outputs (JSON Schema estricto)
+ * Utiliza exclusivamente AMEXito IA con GPT-6.1 Terra y Structured Outputs (JSON Schema estricto)
  */
 export async function analyzeShalomBoletaPdf(pdfBase64: string): Promise<ShalomBoletaExtractedData> {
   const { mimeType, base64 } = parseBase64Data(pdfBase64);
 
-  const prompt = `Eres AMEXito IA con GPT-6.1 Sol Ultrafast, el sistema de visión e inteligencia artificial de AMEX Courier SAC especializado en comprobantes de Shalom en Perú.
+  const prompt = `Eres AMEXito IA con GPT-6.1 Terra, el sistema de visión e inteligencia artificial de AMEX Courier SAC especializado en comprobantes de Shalom en Perú.
 Analiza con máxima precisión este TICKET O BOLETA DE SHALOM y extrae ÚNICAMENTE los datos operativos esenciales:
 
 CAMPOS A EXTRAER:

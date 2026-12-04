@@ -85,13 +85,13 @@ describe('DNI Matrix AI Document Normalization, MRZ ICAO 9303 & Batch Extraction
     expect(incomplete.needsReview).toBe(true);
   });
 
-  it('extracts a multi-image batch in a single GPT-6.1 Sol Ultrafast request with slot_id mapping and MRZ verification', async () => {
+  it('extracts a multi-image batch in a single GPT-6.1 Terra request with slot_id mapping and MRZ verification', async () => {
     const fetchSpy = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         status: 'completed',
-        model: 'gpt-6.1-sol',
-        service_tier: 'ultrafast',
+        model: 'gpt-6.1-terra',
+        service_tier: 'auto',
         usage: { input_tokens: 820, output_tokens: 340, total_tokens: 1160 },
         output: [
           {
@@ -134,8 +134,8 @@ describe('DNI Matrix AI Document Normalization, MRZ ICAO 9303 & Batch Extraction
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
-    expect(body.model).toBe('gpt-6.1-sol');
-    expect(body.service_tier).toBe('ultrafast');
+    expect(body.model).toBe('gpt-6.1-terra');
+    expect(body.service_tier).toBe('auto');
     expect(body.reasoning).toEqual({ effort: 'low' });
     expect(body.store).toBe(false);
     expect(typeof body.instructions).toBe('string');
@@ -163,8 +163,8 @@ describe('DNI Matrix AI Document Normalization, MRZ ICAO 9303 & Batch Extraction
       ok: true,
       json: async () => ({
         status: 'completed',
-        model: 'gpt-6.1-sol',
-        service_tier: 'ultrafast',
+        model: 'gpt-6.1-terra',
+        service_tier: 'auto',
         usage: { input_tokens: 500, output_tokens: 180, total_tokens: 680 },
         output: [
           {
@@ -218,8 +218,8 @@ describe('DNI Matrix AI Document Normalization, MRZ ICAO 9303 & Batch Extraction
         ok: true,
         json: async () => ({
           status: 'completed',
-          model: 'gpt-6.1-sol',
-          service_tier: 'ultrafast',
+          model: 'gpt-6.1-terra',
+          service_tier: 'auto',
           usage: { input_tokens: 400, output_tokens: 120, total_tokens: 520 },
           output: [
             {
@@ -318,8 +318,8 @@ describe('DNI Matrix AI Document Normalization, MRZ ICAO 9303 & Batch Extraction
         ok: true,
         json: async () => ({
           status: 'completed',
-          model: 'gpt-6.1-sol',
-          service_tier: 'ultrafast',
+          model: 'gpt-6.1-terra',
+          service_tier: 'auto',
           usage: { input_tokens: 100, output_tokens: 30, total_tokens: 130 },
           output: [
             {

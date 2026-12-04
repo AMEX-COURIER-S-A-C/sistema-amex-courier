@@ -24,16 +24,17 @@ export const POST = withApi(
     bodySchema: ParseRotuloSchema,
   },
   async ({ body, user }) => {
-    const data = await parseRotuloWithAi({
+    const { usage, ...data } = await parseRotuloWithAi({
       text: body.text,
       imageBase64: body.imageBase64,
     });
 
     recordAiUsage({
       feature: 'rotulo-parsing',
-      model: ROTULO_AI_MODEL,
-      promptTokens: 400,
-      completionTokens: 200,
+      model: usage?.model || ROTULO_AI_MODEL,
+      promptTokens: usage?.prompt_tokens || 400,
+      completionTokens: usage?.completion_tokens || 200,
+      totalTokens: usage?.total_tokens,
       usuarioId: user?.id,
       usuarioEmail: user?.email,
     }).catch((e) => console.warn('[AI Usage Logging Warning]:', e));
