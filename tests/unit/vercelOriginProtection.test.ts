@@ -23,7 +23,7 @@ vi.mock('@/lib/auth/guards', () => ({
 
 import { GET as getStorageFile } from '@/app/api/storage/file/route';
 import { proxy, config as proxyConfig } from '@/proxy';
-import { formatReleaseStamp } from '@/components/providers/VersionGuard';
+import { buildCacheBustedReloadUrl, formatReleaseStamp } from '@/components/providers/VersionGuard';
 
 describe('Vercel Fast Origin Transfer protection', () => {
   beforeEach(() => {
@@ -111,5 +111,18 @@ describe('Vercel Fast Origin Transfer protection', () => {
 
     expect(formatReleaseStamp(null, 'dpl_8kwx2jL2MRUkdd')).toBe('#8kwx2jL');
     expect(formatReleaseStamp(null, 'dev')).toBe('');
+  });
+
+  it('builds a clean cache-busted reload URL removing previewUpdate and preserving existing params', () => {
+    const nextUrl = buildCacheBustedReloadUrl(
+      'https://www.sistemaamexcourier.online/manifiestos-tib?tab=historial&previewUpdate=1#top',
+      'dpl_4GhnC1rYgGTfg41'
+    );
+    const parsed = new URL(nextUrl);
+    expect(parsed.pathname).toBe('/manifiestos-tib');
+    expect(parsed.searchParams.get('tab')).toBe('historial');
+    expect(parsed.searchParams.has('previewUpdate')).toBe(false);
+    expect(parsed.searchParams.get('_amex_v')).toMatch(/^4GhnC1rYgGTf-/);
+    expect(parsed.hash).toBe('#top');
   });
 });

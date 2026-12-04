@@ -10,6 +10,7 @@ const MIN_CHECK_GAP_MS = 60 * 1000; // Throttle mínimo entre checks al enfocar
 const IDLE_AUTO_RELOAD_MS = 10 * 60 * 1000; // Recarga silenciosa al volver tras >10 min inactivo
 const SNOOZE_DURATION_MS = 15 * 60 * 1000; // "Más tarde" contrae a chip discreto por 15 min
 const RELOAD_GUARD_KEY = 'amex_last_reloaded_build_id';
+const CACHE_BUST_PARAM = '_amex_v';
 const BROADCAST_CHANNEL_NAME = 'amex_version_guard_v1';
 
 type VersionBroadcastMessage =
@@ -64,17 +65,46 @@ function isBusyOperationActive(): boolean {
   return Boolean(win.__AMEX_AI_EXTRACTION_ACTIVE__ || win.__AMEX_EXPORT_ACTIVE__);
 }
 
+/**
+ * Construye una URL con cache-buster limpio (eliminando `previewUpdate`) para garantizar
+ * que el navegador solicite el HTML/JS más reciente al servidor al hacer clic en Actualizar.
+ */
+export function buildCacheBustedReloadUrl(currentHref: string, targetBuildId?: string | null): string {
+  const url = new URL(currentHref);
+  url.searchParams.delete('previewUpdate');
+  const token = (targetBuildId || '').replace(/^dpl_/i, '').slice(0, 12) || String(Date.now());
+  url.searchParams.set(CACHE_BUST_PARAM, `${token}-${Date.now().toString(36)}`);
+  return url.toString();
+}
+
+function performHardReload(targetBuildId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (targetBuildId) {
+      window.sessionStorage.setItem(RELOAD_GUARD_KEY, targetBuildId);
+    }
+  } catch {
+    // Continuar si sessionStorage no está disponible
+  }
+
+  try {
+    const nextUrl = buildCacheBustedReloadUrl(window.location.href, targetBuildId);
+    window.location.replace(nextUrl);
+  } catch {
+    window.location.reload();
+  }
+}
+
 function triggerSafeReload(targetBuildId: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
     if (window.sessionStorage.getItem(RELOAD_GUARD_KEY) === targetBuildId) {
       return false;
     }
-    window.sessionStorage.setItem(RELOAD_GUARD_KEY, targetBuildId);
   } catch {
     // Continuar si sessionStorage no está disponible
   }
-  window.location.reload();
+  performHardReload(targetBuildId);
   return true;
 }
 
@@ -82,7 +112,6 @@ export default function VersionGuard() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
-  const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [remoteBuildId, setRemoteBuildId] = useState<string | null>(null);
   const [remoteBuiltAt, setRemoteBuiltAt] = useState<string | null>(null);
 
@@ -130,34 +159,27 @@ export default function VersionGuard() {
   const handleReloadNow = useCallback(() => {
     if (isReloading) return;
     setIsReloading(true);
-
-    if (isPreviewMode) {
-      window.setTimeout(() => {
-        setIsReloading(false);
-        setUpdateAvailable(false);
-        setIsPreviewMode(false);
-        setIsMinimized(false);
-      }, 900);
-      return;
-    }
-
-    if (remoteBuildId) {
-      const reloaded = triggerSafeReload(remoteBuildId);
-      if (!reloaded) {
-        window.location.reload();
-      }
-    } else {
-      window.location.reload();
-    }
-  }, [isPreviewMode, isReloading, remoteBuildId]);
+    // Un clic manual SIEMPRE fuerza recarga real con cache-buster (nunca se bloquea ni se ignora)
+    performHardReload(remoteBuildId);
+  }, [isReloading, remoteBuildId]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    // 0. Limpiar silenciosamente el parámetro temporal `_amex_v` de la barra de direcciones tras recargar
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.has(CACHE_BUST_PARAM)) {
+        currentUrl.searchParams.delete(CACHE_BUST_PARAM);
+        window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
+    } catch {
+      // Ignorar si history.replaceState no aplica
+    }
+
     // 1. Modo vista previa (?previewUpdate=1 o window.__AMEX_PREVIEW_UPDATE__())
     const openPreview = () => {
       clearSnoozeTimer();
-      setIsPreviewMode(true);
       setIsMinimized(false);
       setIsReloading(false);
       setRemoteBuildId('dpl_preview_amex');
