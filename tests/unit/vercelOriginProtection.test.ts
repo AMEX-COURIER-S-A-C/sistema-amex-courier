@@ -23,6 +23,7 @@ vi.mock('@/lib/auth/guards', () => ({
 
 import { GET as getStorageFile } from '@/app/api/storage/file/route';
 import { proxy, config as proxyConfig } from '@/proxy';
+import { formatReleaseStamp } from '@/components/providers/VersionGuard';
 
 describe('Vercel Fast Origin Transfer protection', () => {
   beforeEach(() => {
@@ -101,5 +102,14 @@ describe('Vercel Fast Origin Transfer protection', () => {
 
     expect(res.status).toBe(404);
     expect(getSignedUrlMock).not.toHaveBeenCalled();
+  });
+
+  it('formats VersionGuard release stamp cleanly from builtAt timestamp or fallback buildId', () => {
+    const withTimestamp = formatReleaseStamp('2026-12-04T22:20:00.000Z', 'dpl_8kwx2jL2MRUkdd');
+    expect(withTimestamp).toContain('·');
+    expect(withTimestamp.length).toBeGreaterThanOrEqual(8);
+
+    expect(formatReleaseStamp(null, 'dpl_8kwx2jL2MRUkdd')).toBe('#8kwx2jL');
+    expect(formatReleaseStamp(null, 'dev')).toBe('');
   });
 });

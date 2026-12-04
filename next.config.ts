@@ -14,11 +14,20 @@ const BUILD_ID = resolveBuildId();
 
 try {
   const versionFilePath = path.join(process.cwd(), "public", "version.json");
-  const nextPayload = JSON.stringify({ buildId: BUILD_ID });
-  const currentPayload = fs.existsSync(versionFilePath)
-    ? fs.readFileSync(versionFilePath, "utf8").trim()
-    : "";
-  if (currentPayload !== nextPayload) {
+  let existingBuildId = "";
+  if (fs.existsSync(versionFilePath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(versionFilePath, "utf8")) as { buildId?: string };
+      existingBuildId = parsed?.buildId || "";
+    } catch {
+      existingBuildId = "";
+    }
+  }
+  if (existingBuildId !== BUILD_ID) {
+    const nextPayload = JSON.stringify({
+      buildId: BUILD_ID,
+      builtAt: new Date().toISOString(),
+    });
     fs.writeFileSync(versionFilePath, `${nextPayload}\n`, "utf8");
   }
 } catch {
