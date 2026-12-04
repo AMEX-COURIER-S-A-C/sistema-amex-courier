@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { groupManifestDetailRows, reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
 
 describe('Módulo 17: Manifiestos TIB — Workflow & Historial', () => {
   it('calcula correctamente la reconciliación y cuadre matemático de un manifiesto', () => {
@@ -115,6 +116,71 @@ describe('Módulo 17: Manifiestos TIB — Workflow & Historial', () => {
     // Verificar que empiece con el encabezado %PDF
     const header = buffer.subarray(0, 5).toString('ascii');
     expect(header.startsWith('%PDF')).toBe(true);
+  });
+
+  it('valida cuadre perfecto en manifiestos sin columna GUIA (solo WRs, ej. 284 paquetes entregados)', () => {
+    const encabezado = {
+      fecha_vuelo: 'V02/12',
+      cliente: 'AMEX',
+      modalidad: 'OFICINA',
+      guias_declaradas: 0,
+      paquetes_declarados: 284,
+    };
+
+    const filas = Array.from({ length: 284 }, (_, idx) => ({
+      guia: '',
+      wrs: [`WR00050${String(1000 + idx).slice(-4)}`],
+      observacion: '',
+      pagina: Math.floor(idx / 30) + 1,
+    }));
+
+    const cuadre = reconcileManifestCuadre(encabezado, filas);
+    expect(cuadre.sin_guias).toBe(true);
+    expect(cuadre.cuadre_perfecto).toBe(true);
+    expect(cuadre.status_code).toBe('CUADRE_PERFECTO');
+    expect(cuadre.totales.guias_declaradas).toBe(0);
+    expect(cuadre.totales.guias_extraidas).toBe(0);
+    expect(cuadre.totales.diferencia_guias).toBe(0);
+    expect(cuadre.totales.paquetes_declarados).toBe(284);
+    expect(cuadre.totales.paquetes_extraidos).toBe(284);
+    expect(cuadre.totales.diferencia_paquetes).toBe(0);
+  });
+
+  it('detecta descuadre de paquetes en manifiestos sin columna GUIA y valida manifiestos estándar con GUIA', () => {
+    const wrOnlyMismatch = reconcileManifestCuadre(
+      { guias_declaradas: 0, paquetes_declarados: 284 },
+      [{ guia: '', wrs: ['WR000508862'], observacion: '' }]
+    );
+    expect(wrOnlyMismatch.sin_guias).toBe(true);
+    expect(wrOnlyMismatch.cuadre_perfecto).toBe(false);
+    expect(wrOnlyMismatch.totales.diferencia_paquetes).toBe(-283);
+
+    const standardOk = reconcileManifestCuadre(
+      { guias_declaradas: 2, paquetes_declarados: 3 },
+      [
+        { guia: 'AMX000009060', wrs: ['WR000469622', 'WR000465623'], observacion: '' },
+        { guia: 'AMX000009061', wrs: ['WR000454540'], observacion: '' },
+      ]
+    );
+    expect(standardOk.sin_guias).toBe(false);
+    expect(standardOk.cuadre_perfecto).toBe(true);
+    expect(standardOk.totales.guias_extraidas).toBe(2);
+    expect(standardOk.totales.paquetes_extraidos).toBe(3);
+  });
+
+  it('agrupa detalles de manifiesto solo-WRs por fila_index sin colapsarlos y descarta filas vacías SIN_WR', () => {
+    const grouped = groupManifestDetailRows([
+      { numero_guia_amx: '', numero_wr: 'WR000508862', observacion: '', fila_index: 1 },
+      { numero_guia_amx: '', numero_wr: 'WR000509040', observacion: '', fila_index: 2 },
+      { numero_guia_amx: '', numero_wr: 'SIN_WR', observacion: '', fila_index: 3 },
+      { numero_guia_amx: '', numero_wr: 'SIN_WR', observacion: '', fila_index: 4 },
+    ]);
+
+    expect(grouped.sinGuias).toBe(true);
+    expect(grouped.filas).toHaveLength(2);
+    expect(grouped.totalWrs).toBe(2);
+    expect(grouped.filas[0]).toEqual({ guia: '', wrs: ['WR000508862'], observacion: '', fila_index: 1 });
+    expect(grouped.filas[1]).toEqual({ guia: '', wrs: ['WR000509040'], observacion: '', fila_index: 2 });
   });
 });
 

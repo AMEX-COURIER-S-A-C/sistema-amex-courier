@@ -3,6 +3,14 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser, getUserDisplayName } from '@/lib/auth/guards';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
 
+interface GuardarManifestDetalleInsert {
+  manifiesto_id: string;
+  numero_guia_amx: string;
+  numero_wr: string;
+  observacion: string;
+  fila_index: number;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await authorizeUser();
@@ -29,12 +37,15 @@ export async function POST(req: NextRequest) {
         modalidad: encabezado.modalidad || 'OFICINA',
         guias_declaradas: Number(encabezado.guias_declaradas || 0),
         paquetes_declarados: Number(encabezado.paquetes_declarados || 0),
-        guias_extraidas: Number(cuadre?.totales?.guias_extraidas || filas.length),
+        guias_extraidas:
+          typeof cuadre?.totales?.guias_extraidas === 'number'
+            ? cuadre.totales.guias_extraidas
+            : filas.length,
         paquetes_extraidos: Number(cuadre?.totales?.paquetes_extraidos || 0),
         es_cuadre_perfecto: Boolean(cuadre?.cuadre_perfecto),
         archivo_nombre: archivoNombre || 'manifiesto.pdf',
         archivo_url: archivoUrl || null,
-        creado_por: userNombre
+        creado_por: userNombre,
       })
       .select()
       .single();
@@ -44,13 +55,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Error al guardar manifiesto: ${manErr?.message}` }, { status: 500 });
     }
 
-    // 2. Preparar filas de detalle
-    const detallesInserts: any[] = [];
+    // 2. Preparar filas de detalle (descartando renglones completamente vacíos al final de hoja)
+    const detallesInserts: GuardarManifestDetalleInsert[] = [];
+    let nextFilaIndex = 0;
 
-    filas.forEach((f, idx) => {
+    filas.forEach((f: { guia?: unknown; observacion?: unknown; wrs?: unknown }) => {
       const guia = String(f.guia || '').trim();
       const obs = String(f.observacion || '').trim();
-      const wrs = Array.isArray(f.wrs) ? f.wrs : [];
+      const wrs = Array.isArray(f.wrs)
+        ? f.wrs.map((w: unknown) => normalizeTibWr(w)).filter((w: string) => Boolean(w))
+        : [];
+
+      // Nunca guardar filas totalmente en blanco como SIN_WR
+      if (!guia && wrs.length === 0 && !obs) {
+        return;
+      }
+
+      nextFilaIndex++;
 
       if (wrs.length === 0) {
         detallesInserts.push({
@@ -58,17 +79,16 @@ export async function POST(req: NextRequest) {
           numero_guia_amx: guia,
           numero_wr: 'SIN_WR',
           observacion: obs,
-          fila_index: idx + 1
+          fila_index: nextFilaIndex,
         });
       } else {
-        wrs.forEach((wrItem: string) => {
-          const wrClean = normalizeTibWr(wrItem);
+        wrs.forEach((wrClean: string) => {
           detallesInserts.push({
             manifiesto_id: manifiesto.id,
             numero_guia_amx: guia,
-            numero_wr: wrClean || 'SIN_WR',
+            numero_wr: wrClean,
             observacion: obs,
-            fila_index: idx + 1
+            fila_index: nextFilaIndex,
           });
         });
       }
@@ -85,9 +105,8 @@ export async function POST(req: NextRequest) {
       success: true,
       manifiestoId: manifiesto.id,
       totalDetalles: detallesInserts.length,
-      mensaje: `Manifiesto guardado con éxito. Se registraron ${detallesInserts.length} items de entrega.`
+      mensaje: `Manifiesto guardado con éxito. Se registraron ${detallesInserts.length} items de entrega.`,
     });
-
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error al guardar el manifiesto en base de datos';
     return NextResponse.json({ error: message }, { status: 500 });

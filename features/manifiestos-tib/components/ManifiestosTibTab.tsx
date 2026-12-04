@@ -37,6 +37,7 @@ interface ReconciliationData {
   cuadre_perfecto: boolean;
   status_code: string;
   mensaje: string;
+  sin_guias?: boolean;
   totales: {
     guias_declaradas: number;
     guias_extraidas: number;
@@ -687,17 +688,30 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>
                 Guías AMX
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
-                <span style={{ fontSize: '22px', fontWeight: 900, color: '#2563eb' }}>
-                  {cuadre.totales.guias_extraidas}
-                </span>
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
-                  de {cuadre.totales.guias_declaradas || cuadre.totales.guias_extraidas} declaradas
-                </span>
-              </div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_guias === 0 ? '#15803d' : '#dc2626' }}>
-                {cuadre.totales.diferencia_guias === 0 ? '✓ 100% Guías cuadradas' : `Diferencia: ${cuadre.totales.diferencia_guias}`}
-              </div>
+              {cuadre.sin_guias || (cuadre.totales.guias_declaradas === 0 && cuadre.totales.guias_extraidas === 0) ? (
+                <>
+                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#475569', margin: '8px 0 4px 0' }}>
+                    Solo WRs
+                  </div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#15803d' }}>
+                    ✓ Manifiesto sin columna Guía
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
+                    <span style={{ fontSize: '22px', fontWeight: 900, color: '#2563eb' }}>
+                      {cuadre.totales.guias_extraidas}
+                    </span>
+                    <span style={{ fontSize: '13px', color: '#64748b' }}>
+                      de {cuadre.totales.guias_declaradas || cuadre.totales.guias_extraidas} declaradas
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_guias === 0 ? '#15803d' : '#dc2626' }}>
+                    {cuadre.totales.diferencia_guias === 0 ? '✓ 100% Guías cuadradas' : `Diferencia: ${cuadre.totales.diferencia_guias}`}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Tarjeta 3: Paquetes WR Totales */}

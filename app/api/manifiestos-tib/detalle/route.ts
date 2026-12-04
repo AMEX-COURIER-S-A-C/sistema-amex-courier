@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser } from '@/lib/auth/guards';
+import { groupManifestDetailRows } from '@/lib/manifiestos-tib/reconcile';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,41 +45,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: detErr.message }, { status: 500 });
     }
 
-    // 3. Agrupar por guía AMX para reproducir la vista original del documento
-    const agrupadoMap = new Map<string, {
-      guia: string;
-      wrs: string[];
-      observacion: string;
-      fila_index: number;
-    }>();
-
-    (rawDetalles || []).forEach((row) => {
-      const guia = row.numero_guia_amx;
-      if (!agrupadoMap.has(guia)) {
-        agrupadoMap.set(guia, {
-          guia,
-          wrs: row.numero_wr && row.numero_wr !== 'SIN_WR' ? [row.numero_wr] : [],
-          observacion: row.observacion || '',
-          fila_index: row.fila_index,
-        });
-      } else {
-        const existing = agrupadoMap.get(guia)!;
-        if (row.numero_wr && row.numero_wr !== 'SIN_WR' && !existing.wrs.includes(row.numero_wr)) {
-          existing.wrs.push(row.numero_wr);
-        }
-        if (!existing.observacion && row.observacion) {
-          existing.observacion = row.observacion;
-        }
-      }
-    });
-
-    const filas = Array.from(agrupadoMap.values()).sort((a, b) => a.fila_index - b.fila_index);
+    // 3. Agrupar por guía AMX (o por fila_index si el manifiesto es solo-WRs sin columna guía)
+    const { filas, totalWrs, sinGuias } = groupManifestDetailRows(rawDetalles || []);
 
     return NextResponse.json({
       success: true,
       manifiesto,
       filas,
-      totalDetalles: (rawDetalles || []).length,
+      totalDetalles: totalWrs,
+      totalWrs,
+      sinGuias,
       rawDetalles: rawDetalles || [],
     });
   } catch (err: unknown) {

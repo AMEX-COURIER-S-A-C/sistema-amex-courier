@@ -5,59 +5,124 @@ import sharp from 'sharp';
 import { uploadFileToR2 } from '@/lib/r2/client';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
 
 export const maxDuration = 120; // 2 minutos para procesamiento de documentos multipágina
 
+const VPS_HEALTH_TIMEOUT_MS = 2_500; // Fail-fast si el VPS está caído o inalcanzable
+const VPS_MAX_TIMEOUT_MS = 45_000; // Nunca consumir los 120s completos esperando al VPS
+const OPENAI_PAGE_CONCURRENCY = 5; // Procesar hasta 5 páginas en paralelo en el plan B
+
+interface ExtractedManifestRow {
+  guia: string;
+  wrs: string[];
+  observacion: string;
+  pagina: number;
+}
+
 /**
- * Corrige inclinación (deskew) en páginas escaneadas mediante perfil de proyección horizontal.
- * Garantiza que las filas de la tabla queden perfectamente horizontales para evitar
- * desfases o desalineaciones entre la columna GUIA y la columna WR.
+ * Extrae los streams JPEG incrustados de un PDF escaneado multipágina.
+ */
+function extractJpegsFromPdfBuffer(fileBuffer: Buffer): Buffer[] {
+  const extractedJpegs: Buffer[] = [];
+  let pos = 0;
+  while (pos < fileBuffer.length) {
+    const start = fileBuffer.indexOf(Buffer.from([0xff, 0xd8, 0xff]), pos);
+    if (start === -1) break;
+    const end = fileBuffer.indexOf(Buffer.from([0xff, 0xd9]), start + 3);
+    if (end === -1) break;
+    const jpegBuf = fileBuffer.subarray(start, end + 2);
+    if (jpegBuf.length > 15_000) {
+      extractedJpegs.push(jpegBuf);
+    }
+    pos = end + 2;
+  }
+  return extractedJpegs;
+}
+
+/**
+ * Calcula la varianza del perfil de proyección horizontal para una imagen rotada a un ángulo dado.
+ */
+async function measureProjectionVariance(
+  rawGray: Buffer,
+  width: number,
+  height: number,
+  angle: number
+): Promise<number> {
+  const rot = await sharp(rawGray, { raw: { width, height, channels: 1 } })
+    .rotate(angle, { background: '#ffffff' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const rotData = rot.data;
+  const rW = rot.info.width;
+  const rH = rot.info.height;
+
+  const startY = Math.floor(rH * 0.15);
+  const endY = Math.floor(rH * 0.85);
+  const startX = Math.floor(rW * 0.1);
+  const endX = Math.floor(rW * 0.9);
+  const rowCount = Math.max(1, endY - startY);
+
+  let mean = 0;
+  const sums = new Float64Array(rowCount);
+  for (let i = 0; i < rowCount; i++) {
+    const rowOffset = (startY + i) * rW;
+    let sum = 0;
+    for (let x = startX; x < endX; x++) {
+      sum += rotData[rowOffset + x];
+    }
+    sums[i] = sum;
+    mean += sum;
+  }
+  mean /= rowCount;
+
+  let variance = 0;
+  for (let i = 0; i < rowCount; i++) {
+    const diff = sums[i] - mean;
+    variance += diff * diff;
+  }
+  return variance;
+}
+
+/**
+ * Corrige inclinación (deskew) usando búsqueda gruesa-fina (coarse-to-fine) en 400px:
+ * reduce de 21 rotaciones en 600px a 11 rotaciones en 400px (~4x más rápido con igual precisión de 0.5°).
  */
 async function detectAndDeskew(buffer: Buffer): Promise<Buffer> {
   try {
     const small = await sharp(buffer)
-      .resize({ width: 600 })
+      .resize({ width: 400 })
       .grayscale()
       .raw()
       .toBuffer({ resolveWithObject: true });
 
     const { data, info } = small;
     const { width, height } = info;
+
+    // 1. Pasada gruesa (7 ángulos: -4.5° a +4.5° paso 1.5°)
+    const coarseAngles = [-4.5, -3.0, -1.5, 0, 1.5, 3.0, 4.5];
     let bestAngle = 0;
     let maxVariance = -1;
 
-    for (let a = -5.0; a <= 5.0; a += 0.5) {
-      const rot = await sharp(data, { raw: { width, height, channels: 1 } })
-        .rotate(a, { background: '#ffffff' })
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-
-      const rotData = rot.data;
-      const rW = rot.info.width;
-      const rH = rot.info.height;
-
-      const startY = Math.floor(rH * 0.15);
-      const endY = Math.floor(rH * 0.85);
-      let mean = 0;
-      const sums: number[] = [];
-      for (let y = startY; y < endY; y++) {
-        let sum = 0;
-        for (let x = Math.floor(rW * 0.1); x < Math.floor(rW * 0.9); x++) {
-          sum += rotData[y * rW + x];
-        }
-        sums.push(sum);
-        mean += sum;
-      }
-      mean /= sums.length;
-      let variance = 0;
-      for (const s of sums) {
-        variance += (s - mean) * (s - mean);
-      }
-
+    for (const a of coarseAngles) {
+      const variance = await measureProjectionVariance(data, width, height, a);
       if (variance > maxVariance) {
         maxVariance = variance;
         bestAngle = a;
+      }
+    }
+
+    // 2. Pasada fina alrededor del mejor ángulo (±1.0° y ±0.5°, 4 rotaciones adicionales)
+    const fineOffsets = [-1.0, -0.5, 0.5, 1.0];
+    const coarseBest = bestAngle;
+    for (const offset of fineOffsets) {
+      const candidate = Math.round((coarseBest + offset) * 10) / 10;
+      if (candidate < -5.0 || candidate > 5.0) continue;
+      const variance = await measureProjectionVariance(data, width, height, candidate);
+      if (variance > maxVariance) {
+        maxVariance = variance;
+        bestAngle = candidate;
       }
     }
 
@@ -71,6 +136,44 @@ async function detectAndDeskew(buffer: Buffer): Promise<Buffer> {
     console.warn('[Deskew]: Error al corregir inclinación, continuando con imagen original:', err);
   }
   return buffer;
+}
+
+/**
+ * Comprueba en ≤2.5s si el motor del VPS responde (evita quemar 90s si el VPS está caído o bloqueado).
+ */
+async function isVpsEngineReachable(engineUrl: string): Promise<boolean> {
+  try {
+    await fetch(`${engineUrl}/health`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(VPS_HEALTH_TIMEOUT_MS),
+    });
+    // Cualquier respuesta HTTP (200/404) confirma conectividad de red al puerto del motor
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ejecuta tareas asíncronas con concurrencia acotada preservando el orden exacto de resultados.
+ */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  });
+
+  await Promise.all(runners);
+  return results;
 }
 
 export async function POST(req: NextRequest) {
@@ -89,123 +192,81 @@ export async function POST(req: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const fileBuffer = Buffer.from(arrayBuffer);
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
-    // Subida paralela a Cloudflare R2 para visualización y descarga
-    let archivoUrl: string | null = null;
-    try {
-      const { year, month, day } = getDateSegments();
-      const cleanBase = sanitizeFileName(file.name.replace(/\.[^/.]+$/, '')) || 'MANIFIESTO';
-      const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
-      const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}.${ext}`;
-      const r2Res = await uploadFileToR2(fileBuffer, subPath, file.type || 'application/pdf');
-      archivoUrl = r2Res.url;
-    } catch (r2Err) {
-      console.warn('[R2 Upload Warning in procesar]:', r2Err);
-    }
+    // Subida a Cloudflare R2 en paralelo al procesamiento OCR/IA para no añadir latencia
+    const r2UploadPromise: Promise<string | null> = (async () => {
+      try {
+        const { year, month, day } = getDateSegments();
+        const cleanBase = sanitizeFileName(file.name.replace(/\.[^/.]+$/, '')) || 'MANIFIESTO';
+        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
+        const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}.${ext}`;
+        const r2Res = await uploadFileToR2(fileBuffer, subPath, file.type || 'application/pdf');
+        return r2Res.url;
+      } catch (r2Err) {
+        console.warn('[R2 Upload Warning in procesar]:', r2Err);
+        return null;
+      }
+    })();
 
-    // 1. Intentar procesar en el motor forense de alta resolución del VPS (Hostinger)
+    // Estimar cantidad de páginas del PDF para ajustar timeout del VPS y reutilizar en contingencia
+    const extractedPdfJpegs = isPdf ? extractJpegsFromPdfBuffer(fileBuffer) : [];
+    const estimatedPages = Math.max(1, isPdf ? extractedPdfJpegs.length || 1 : 1);
+
+    // 1. Intentar procesar en el motor forense de alta resolución del VPS (con fail-fast y timeout acotado)
     const vpsHost = process.env.VPS_HOST || '2.25.89.222';
     const engineUrl = process.env.MANIFEST_ENGINE_URL || `http://${vpsHost}:8000`;
 
-    try {
-      const pythonFormData = new FormData();
-      const blob = new Blob([fileBuffer], { type: file.type || 'application/pdf' });
-      pythonFormData.append('file', blob, file.name);
+    const vpsReachable = await isVpsEngineReachable(engineUrl);
+    if (vpsReachable) {
+      try {
+        const pythonFormData = new FormData();
+        const blob = new Blob([fileBuffer], { type: file.type || 'application/pdf' });
+        pythonFormData.append('file', blob, file.name);
 
-      // Conexión al motor HD de doble pasada y consenso con GPT-6.1 Sol en VPS
-      const pyRes = await fetch(`${engineUrl}/process-manifest-hd`, {
-        method: 'POST',
-        body: pythonFormData,
-        signal: AbortSignal.timeout(90_000),
-      });
+        // Timeout adaptativo acotado (máx. 45s) para garantizar margen holgado al plan B dentro de maxDuration=120s
+        const vpsTimeoutMs = Math.min(VPS_MAX_TIMEOUT_MS, 15_000 + estimatedPages * 3_000);
 
-      if (pyRes.ok) {
-        const pyData = await pyRes.json();
-        const encabezado = pyData.encabezado || {};
-        const filas = pyData.filas || [];
-
-        // Reconciliación Matemática de Cuadre
-        const guiasDeclaradas = Number(encabezado.guias_declaradas || 0);
-        const paquetesDeclarados = Number(encabezado.paquetes_declarados || 0);
-        const totalGuiasExtraidas = filas.length;
-        let totalWrsExtraidos = 0;
-        const guiasMultiPaquete: any[] = [];
-        const guiasSinPaquete: any[] = [];
-
-        for (const f of filas) {
-          const wrs = f.wrs || [];
-          totalWrsExtraidos += wrs.length;
-          if (wrs.length > 1) {
-            guiasMultiPaquete.push({ guia: f.guia, cantidad: wrs.length, wrs });
-          } else if (wrs.length === 0) {
-            guiasSinPaquete.push({ guia: f.guia, observacion: f.observacion });
-          }
-        }
-
-        const difGuias = totalGuiasExtraidas - guiasDeclaradas;
-        const difPaquetes = totalWrsExtraidos - paquetesDeclarados;
-        const cuadrePerfecto = guiasDeclaradas > 0 && difGuias === 0 && difPaquetes === 0;
-
-        return NextResponse.json({
-          success: true,
-          archivo: file.name,
-          archivo_url: archivoUrl,
-          motor: 'vps_dualpass_consensus_gpt61_sol',
-          total_paginas: pyData.total_paginas || 1,
-          encabezado,
-          cuadre: {
-            cuadre_perfecto: cuadrePerfecto,
-            status_code: cuadrePerfecto ? 'CUADRE_PERFECTO' : 'DESCUADRE',
-            mensaje: cuadrePerfecto
-              ? `✓ Cuadre Perfecto: 100% de coincidencia (${totalGuiasExtraidas} Guías / ${totalWrsExtraidos} Paquetes) con Consenso Doble Pasada.`
-              : `⚠️ Descuadre detectado: Guías (${totalGuiasExtraidas}/${guiasDeclaradas}) • Paquetes (${totalWrsExtraidos}/${paquetesDeclarados})`,
-            totales: {
-              guias_declaradas: guiasDeclaradas,
-              guias_extraidas: totalGuiasExtraidas,
-              diferencia_guias: difGuias,
-              paquetes_declarados: paquetesDeclarados,
-              paquetes_extraidos: totalWrsExtraidos,
-              diferencia_paquetes: difPaquetes,
-            },
-            auditoria: {
-              total_guias_con_multiples_paquetes: guiasMultiPaquete.length,
-              guias_multi_paquete: guiasMultiPaquete,
-              total_guias_sin_paquete: guiasSinPaquete.length,
-              guias_sin_paquete: guiasSinPaquete,
-            },
-          },
-          filas,
+        const pyRes = await fetch(`${engineUrl}/process-manifest-hd`, {
+          method: 'POST',
+          body: pythonFormData,
+          signal: AbortSignal.timeout(vpsTimeoutMs),
         });
+
+        if (pyRes.ok) {
+          const pyData = await pyRes.json();
+          const encabezado = pyData.encabezado || {};
+          const filas = Array.isArray(pyData.filas) ? pyData.filas : [];
+          const archivoUrl = await r2UploadPromise;
+          const cuadre = reconcileManifestCuadre(encabezado, filas, {
+            engineSuffix: 'con Consenso Doble Pasada',
+          });
+
+          return NextResponse.json({
+            success: true,
+            archivo: file.name,
+            archivo_url: archivoUrl,
+            motor: 'vps_dualpass_consensus_gpt61_sol',
+            total_paginas: pyData.total_paginas || estimatedPages,
+            encabezado,
+            cuadre,
+            filas,
+          });
+        }
+      } catch (pyErr) {
+        console.warn('[VPS Manifest Engine Warning]: Falló motor VPS, conmutando a motor paralelo Vercel/OpenAI:', pyErr);
       }
-    } catch (pyErr) {
-      console.warn('[VPS Manifest Engine Warning]: Falló motor VPS, conmutando a motor de contingencia Vercel:', pyErr);
+    } else {
+      console.warn(`[VPS Manifest Engine Warning]: Motor VPS (${engineUrl}) no respondió al health-check en ${VPS_HEALTH_TIMEOUT_MS}ms; usando motor paralelo directo.`);
     }
 
-    // 2. Motor de Contingencia Inteligente (Soporta PDF multipágina e imágenes)
+    // 2. Motor de Contingencia Inteligente Paralelo (Soporta PDF multipágina e imágenes)
     if (process.env.OPENAI_API_KEY) {
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-
-      // Extraer imágenes de cada página si es PDF, o usar la imagen directa
       let pageImages: Array<{ buffer: Buffer; mime: string }> = [];
 
       if (isPdf) {
-        // En PDFs escaneados de bodegas y courier, cada página es un stream JPEG
-        const extractedJpegs: Buffer[] = [];
-        let pos = 0;
-        while (pos < fileBuffer.length) {
-          const start = fileBuffer.indexOf(Buffer.from([0xff, 0xd8, 0xff]), pos);
-          if (start === -1) break;
-          const end = fileBuffer.indexOf(Buffer.from([0xff, 0xd9]), start + 3);
-          if (end === -1) break;
-          const jpegBuf = fileBuffer.subarray(start, end + 2);
-          if (jpegBuf.length > 15000) {
-            extractedJpegs.push(jpegBuf);
-          }
-          pos = end + 2;
-        }
-
-        if (extractedJpegs.length > 0) {
-          pageImages = extractedJpegs.map((buf) => ({ buffer: buf, mime: 'image/jpeg' }));
+        if (extractedPdfJpegs.length > 0) {
+          pageImages = extractedPdfJpegs.map((buf) => ({ buffer: buf, mime: 'image/jpeg' }));
         } else {
           return NextResponse.json(
             {
@@ -220,7 +281,13 @@ export async function POST(req: NextRequest) {
         pageImages = [{ buffer: fileBuffer, mime }];
       }
 
-      let encabezadoExtraid: any = {
+      let encabezadoExtraid: {
+        fecha_vuelo: string;
+        cliente: string;
+        modalidad: string;
+        guias_declaradas: number;
+        paquetes_declarados: number;
+      } = {
         fecha_vuelo: '',
         cliente: 'AMEX',
         modalidad: 'OFICINA',
@@ -228,194 +295,174 @@ export async function POST(req: NextRequest) {
         paquetes_declarados: 0,
       };
 
-      const todasLasFilas: any[] = [];
+      // Procesar páginas en paralelo (concurrencia 5) manteniendo el orden exacto de páginas y filas
+      const pageOutputs = await mapWithConcurrency(
+        pageImages,
+        OPENAI_PAGE_CONCURRENCY,
+        async (pageItem, pIdx) => {
+          const pageNum = pIdx + 1;
+          const isFirstPage = pIdx === 0;
 
-      // Procesar cada página para evitar truncamiento de tokens y asegurar 100% de filas
-      for (let pIdx = 0; pIdx < pageImages.length; pIdx++) {
-        const pageNum = pIdx + 1;
-        const pageItem = pageImages[pIdx];
+          // Corregir inclinación óptica (deskew coarse-to-fine) para alinear la cuadrícula
+          const processedBuffer = await detectAndDeskew(pageItem.buffer);
+          const pageBase64 = processedBuffer.toString('base64');
 
-        // Corregir inclinación óptica (deskew) para que las líneas de la cuadrícula queden 100% horizontales
-        const processedBuffer = await detectAndDeskew(pageItem.buffer);
-        const pageBase64 = processedBuffer.toString('base64');
-        const isFirstPage = pIdx === 0;
-
-        const pagePrompt = isFirstPage
-          ? `Esta es la Página 1 de un manifiesto físico diario de entrega de TIB Courier a AMEX.
+          const pagePrompt = isFirstPage
+            ? `Esta es la Página 1 de un manifiesto físico diario de entrega de TIB Courier a AMEX.
 La tabla contiene 3 columnas principales: "GUIA", "OBSERVACION" y "WR".
 
 Debes extraer con total precisión:
 1. "encabezado":
-   - "fecha_vuelo": Texto en 'FECHA DE VUELO' (ej: "4-10").
+   - "fecha_vuelo": Texto en 'FECHA DE VUELO' (ej: "4-10" o "V02/12").
    - "cliente": Nombre del cliente (ej: "AMEX").
-   - "modalidad": Uno de ['OFICINA', 'DOMICILIO', 'PROVINCIA']. Observa con sumo cuidado los tres recuadros a la derecha de DOMICILIO, OFICINA y PROVINCIA: identifica cuál de los 3 recuadros tiene marcada la 'X', cruz o aspa. Si la 'X' está en el recuadro de OFICINA, la modalidad es "OFICINA". Si está en DOMICILIO, es "DOMICILIO". Si está en PROVINCIA, es "PROVINCIA".
-   - "guias_declaradas": El número en '# GUIAS' (ej: 159).
-   - "paquetes_declarados": El número en '# PAQUETES EMBARCADOS' (ej: 196).
-2. "filas": Todas las filas de la tabla presentes en esta página 1:
+   - "modalidad": Uno de ['OFICINA', 'DOMICILIO', 'PROVINCIA']. Observa con sumo cuidado los recuadros a la derecha de DOMICILIO, OFICINA y PROVINCIA: identifica cuál tiene marcada la 'X', cruz o aspa. Si solo aparece OFICINA marcada con 'X', usa "OFICINA".
+   - "guias_declaradas": El número en '# GUIAS' (ej: 159). Si la casilla '# GUIAS' está vacía o en blanco, devuelve 0.
+   - "paquetes_declarados": El número en '# PAQUETES EMBARCADOS' o '# PAQUETES ENTREGADOS' (ej: 196 o 284).
+2. "filas": Todas las filas con datos presentes en esta página 1:
    INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
    - FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). NUNCA omitas el tercer cero aunque la tinta del margen izquierdo esté desgastada o cortada. Si ves "WR00482...", el código real impreso es "WR000482...".
-   - ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 1 vs 4, 1 vs 7): En esta tipografía de agujas, NUNCA confundas: 
+   - ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7): En esta tipografía de agujas, NUNCA confundas:
      * "0" con "8": "WR000482002" termina en "2002" (NO "2802"); "WR000481988" termina en "988" (NO "908").
+     * "3" con "8": verifica si el lado izquierdo está cerrado ("8") o abierto ("3"); ej: "WR000509886" tiene "886" (NO "386"), "WR000509838" termina en "838" (NO "338").
      * "1" con "4": "WR000480131" tiene "131" (NO "431"); "WR000481904" termina en "904" (NO "901").
      * "1" con "7": "WR000480177" tiene "177" (NO "777"); "WR000481101" tiene "101" (NO "701").
-   - FORMATO DE GUÍA AMX: Siempre inicia con "AMX" seguido de dígitos correlativos (ej: "AMX000010658").
-   - ALINEACIÓN POR LÍNEA HORIZONTAL: Cada fila está estrictamente delimitada por las líneas horizontales negras continuas de la tabla. Sigue la cuadrícula fila por fila de arriba a abajo. Cada código AMX de la columna izquierda se corresponde ÚNICA Y EXCLUSIVAMENTE con el código WR que está dentro de sus MISMAS líneas divisorias horizontales.
-   - FILAS CON MÚLTIPLES PAQUETES: Si una fila tiene 2 o más códigos WR dentro de la misma celda (por ejemplo separados por '/' o '-', o en varios renglones dentro de la misma casilla), agrúpalos TODOS en el arreglo "wrs" de ESA misma guía. NUNCA desplaces códigos WR a las filas contiguas.
-   - NUNCA DESPLACES FILAS: Si una celda WR estuviese vacía, asigna "wrs": []. NUNCA le asignes a una fila el WR de otra fila.
-   - No omitas ninguna fila visible.`
-          : `Esta es la Página ${pageNum} del manifiesto físico de entrega de TIB Courier a AMEX.
+   - FORMATO DE GUÍA AMX: Cuando la columna GUIA tenga valor, inicia con "AMX" seguido de dígitos correlativos (ej: "AMX000010658"). Si la columna GUIA está en blanco (manifiesto solo con WRs), deja "guia": "" y extrae normalmente el código WR de esa fila.
+   - ALINEACIÓN POR LÍNEA HORIZONTAL: Cada fila está estrictamente delimitada por las líneas horizontales negras continuas de la tabla. Sigue la cuadrícula fila por fila de arriba a abajo.
+   - FILAS CON MÚLTIPLES PAQUETES: Si una fila tiene 2 o más códigos WR dentro de la misma celda, agrúpalos TODOS en el arreglo "wrs" de esa misma fila.
+   - NUNCA DESPLACES FILAS: Si una celda WR estuviese vacía (y la fila tiene guía), asigna "wrs": []. Ignora filas completamente vacías al final de la hoja.
+   - No omitas ninguna fila visible con datos.`
+            : `Esta es la Página ${pageNum} del manifiesto físico de entrega de TIB Courier a AMEX.
 La tabla contiene 3 columnas: "GUIA", "OBSERVACION" y "WR".
 
 INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
-- FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). Si la tinta del borde izquierdo está tenue o cortada y ves "WR00...", debes saber que siempre son 3 ceros: "WR000...".
-- ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 1 vs 4, 1 vs 7): En esta tipografía física de agujas, mucho cuidado con no confundir:
+- FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). Si la tinta del borde izquierdo está tenue o cortada y ves "WR00...", siempre son 3 ceros: "WR000...".
+- ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7): Mucho cuidado con no confundir:
   * "0" con "8" (ej: "WR000482002" termina en "2002", NO "2802"; "WR000481988" termina en "988", NO "908").
+  * "3" con "8" (verifica si el lado izquierdo del trazo está cerrado en "8" o abierto en "3"; ej: "WR000509886" tiene "886", NO "386"; "WR000509838" tiene "838", NO "338").
   * "1" con "4" (ej: "WR000480131" tiene "131", NO "431"; "WR000481904" termina en "904", NO "901").
   * "1" con "7" (ej: "WR000480177" tiene "177", NO "777"; "WR000481101" tiene "101", NO "701").
-- ALINEACIÓN POR LÍNEA HORIZONTAL: Cada fila está estrictamente delimitada por las líneas horizontales negras continuas de la tabla. Sigue la cuadrícula fila por fila de arriba a abajo. Cada código AMX de la columna izquierda se corresponde ÚNICA Y EXCLUSIVAMENTE con el código WR que está dentro de sus MISMAS líneas divisorias horizontales.
-- FILAS CON MÚLTIPLES PAQUETES: Si una fila tiene 2 o más códigos WR dentro de la misma celda (por ejemplo separados por '/' o '-', o en varios renglones dentro de la misma casilla), agrúpalos TODOS en el arreglo "wrs" de ESA misma guía. NUNCA desplaces códigos WR hacia arriba o hacia abajo.
-- NUNCA DESPLACES FILAS: Si una celda WR estuviese en blanco, asigna "wrs": []. NUNCA le asignes a una fila el WR de otra fila.
-- REVISA TODAS LAS FILAS DE ARRIBA A ABAJO: No omitas ninguna fila visible en la tabla.`;
+- COLUMNA GUIA: Si está vacía (manifiesto solo con WRs), deja "guia": "" y extrae normalmente el código WR de cada fila.
+- ALINEACIÓN POR LÍNEA HORIZONTAL: Sigue la cuadrícula fila por fila de arriba a abajo sin desplazar filas.
+- FILAS CON MÚLTIPLES PAQUETES: Si una celda contiene 2 o más códigos WR, agrúpalos TODOS en "wrs" de esa misma fila.
+- IGNORA FILAS TOTALMENTE VACÍAS: No incluyas renglones en blanco al pie de la última hoja.
+- REVISA TODAS LAS FILAS DE ARRIBA A ABAJO: No omitas ninguna fila visible con datos.`;
 
-        const schema = isFirstPage
-          ? {
-              type: 'object',
-              properties: {
-                encabezado: {
-                  type: 'object',
-                  properties: {
-                    fecha_vuelo: { type: 'string' },
-                    cliente: { type: 'string' },
-                    modalidad: { type: 'string', enum: ['OFICINA', 'DOMICILIO', 'PROVINCIA'] },
-                    guias_declaradas: { type: 'number' },
-                    paquetes_declarados: { type: 'number' },
-                  },
-                  required: ['fecha_vuelo', 'cliente', 'modalidad', 'guias_declaradas', 'paquetes_declarados'],
-                  additionalProperties: false,
-                },
-                filas: {
-                  type: 'array',
-                  items: {
+          const schema = isFirstPage
+            ? {
+                type: 'object',
+                properties: {
+                  encabezado: {
                     type: 'object',
                     properties: {
-                      guia: { type: 'string' },
-                      wrs: { type: 'array', items: { type: 'string' } },
-                      observacion: { type: 'string' },
+                      fecha_vuelo: { type: 'string' },
+                      cliente: { type: 'string' },
+                      modalidad: { type: 'string', enum: ['OFICINA', 'DOMICILIO', 'PROVINCIA'] },
+                      guias_declaradas: { type: 'number' },
+                      paquetes_declarados: { type: 'number' },
                     },
-                    required: ['guia', 'wrs', 'observacion'],
+                    required: ['fecha_vuelo', 'cliente', 'modalidad', 'guias_declaradas', 'paquetes_declarados'],
                     additionalProperties: false,
                   },
-                },
-              },
-              required: ['encabezado', 'filas'],
-              additionalProperties: false,
-            }
-          : {
-              type: 'object',
-              properties: {
-                filas: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      guia: { type: 'string' },
-                      wrs: { type: 'array', items: { type: 'string' } },
-                      observacion: { type: 'string' },
+                  filas: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        guia: { type: 'string' },
+                        wrs: { type: 'array', items: { type: 'string' } },
+                        observacion: { type: 'string' },
+                      },
+                      required: ['guia', 'wrs', 'observacion'],
+                      additionalProperties: false,
                     },
-                    required: ['guia', 'wrs', 'observacion'],
-                    additionalProperties: false,
                   },
                 },
-              },
-              required: ['filas'],
-              additionalProperties: false,
-            };
+                required: ['encabezado', 'filas'],
+                additionalProperties: false,
+              }
+            : {
+                type: 'object',
+                properties: {
+                  filas: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        guia: { type: 'string' },
+                        wrs: { type: 'array', items: { type: 'string' } },
+                        observacion: { type: 'string' },
+                      },
+                      required: ['guia', 'wrs', 'observacion'],
+                      additionalProperties: false,
+                    },
+                  },
+                },
+                required: ['filas'],
+                additionalProperties: false,
+              };
 
-        const pageResponse = await callOpenAiResponsesUltrafast({
-          prompt: pagePrompt,
-          imageBase64: pageBase64,
-          imageMimeType: pageItem.mime,
-          jsonSchema: {
-            name: `page_${pageNum}_extraction`,
-            strict: true,
-            schema: schema as any,
-          },
-        });
+          const pageResponse = await callOpenAiResponsesUltrafast({
+            prompt: pagePrompt,
+            imageBase64: pageBase64,
+            imageMimeType: pageItem.mime,
+            timeoutMs: 35_000,
+            attemptTimeoutsMs: [22_000, 35_000],
+            jsonSchema: {
+              name: `page_${pageNum}_extraction`,
+              strict: true,
+              schema: schema as Record<string, unknown>,
+            },
+          });
 
-        const parsedContent = JSON.parse(pageResponse.text || '{}');
-        if (isFirstPage && parsedContent.encabezado) {
-          encabezadoExtraid = parsedContent.encabezado;
-        }
+          const parsedContent = JSON.parse(pageResponse.text || '{}') as {
+            encabezado?: typeof encabezadoExtraid;
+            filas?: Array<{ guia?: unknown; wrs?: unknown; observacion?: unknown }>;
+          };
 
-        const pageRows = (parsedContent.filas || []).map((r: any) => {
-          const rawWrs = Array.isArray(r.wrs) ? r.wrs : [];
-          const normalizedWrs = rawWrs
-            .map((w: unknown) => normalizeTibWr(w))
-            .filter((w: string) => Boolean(w));
+          const pageRows: ExtractedManifestRow[] = (parsedContent.filas || [])
+            .map((r) => {
+              const rawWrs = Array.isArray(r.wrs) ? r.wrs : [];
+              const normalizedWrs = rawWrs
+                .map((w: unknown) => normalizeTibWr(w))
+                .filter((w: string) => Boolean(w));
+
+              return {
+                guia: String(r.guia || '').trim().toUpperCase(),
+                wrs: normalizedWrs,
+                observacion: String(r.observacion || '').trim(),
+                pagina: pageNum,
+              };
+            })
+            // Descartar renglones completamente vacíos al final de la última página
+            .filter((row) => Boolean(row.guia || row.wrs.length > 0 || row.observacion));
 
           return {
-            guia: String(r.guia || '').trim().toUpperCase(),
-            wrs: normalizedWrs,
-            observacion: String(r.observacion || '').trim(),
-            pagina: pageNum,
+            encabezado: isFirstPage ? parsedContent.encabezado : undefined,
+            rows: pageRows,
           };
-        });
-        todasLasFilas.push(...pageRows);
-      }
-
-      // La extracción física del PDF debe ser 100% fiel al documento escaneado sin sobreescrituras arbitrarias.
-
-      // Reconciliación Matemática de Cuadre
-      const guiasDeclaradas = Number(encabezadoExtraid.guias_declaradas || 0);
-      const paquetesDeclarados = Number(encabezadoExtraid.paquetes_declarados || 0);
-
-      const totalGuiasExtraidas = todasLasFilas.length;
-      let totalWrsExtraidos = 0;
-      const guiasMultiPaquete: any[] = [];
-      const guiasSinPaquete: any[] = [];
-
-      for (const f of todasLasFilas) {
-        const wrs = f.wrs || [];
-        totalWrsExtraidos += wrs.length;
-        if (wrs.length > 1) {
-          guiasMultiPaquete.push({ guia: f.guia, cantidad: wrs.length, wrs });
-        } else if (wrs.length === 0) {
-          guiasSinPaquete.push({ guia: f.guia, observacion: f.observacion });
         }
+      );
+
+      if (pageOutputs[0]?.encabezado) {
+        encabezadoExtraid = pageOutputs[0].encabezado;
       }
 
-      const difGuias = totalGuiasExtraidas - guiasDeclaradas;
-      const difPaquetes = totalWrsExtraidos - paquetesDeclarados;
-      const cuadrePerfecto = guiasDeclaradas > 0 && difGuias === 0 && difPaquetes === 0;
+      const todasLasFilas: ExtractedManifestRow[] = [];
+      for (const pageOut of pageOutputs) {
+        todasLasFilas.push(...pageOut.rows);
+      }
+
+      const archivoUrl = await r2UploadPromise;
+      const cuadre = reconcileManifestCuadre(encabezadoExtraid, todasLasFilas);
 
       return NextResponse.json({
         success: true,
         archivo: file.name,
         archivo_url: archivoUrl,
-        motor: 'openai_vision_multipage',
+        motor: 'openai_vision_multipage_parallel',
         total_paginas: pageImages.length,
         encabezado: encabezadoExtraid,
-        cuadre: {
-          cuadre_perfecto: cuadrePerfecto,
-          status_code: cuadrePerfecto ? 'CUADRE_PERFECTO' : 'DESCUADRE',
-          mensaje: cuadrePerfecto
-            ? `✓ Cuadre Perfecto: 100% de coincidencia (${totalGuiasExtraidas} Guías / ${totalWrsExtraidos} Paquetes).`
-            : `⚠️ Descuadre detectado: Guías (${totalGuiasExtraidas}/${guiasDeclaradas}) • Paquetes (${totalWrsExtraidos}/${paquetesDeclarados})`,
-          totales: {
-            guias_declaradas: guiasDeclaradas,
-            guias_extraidas: totalGuiasExtraidas,
-            diferencia_guias: difGuias,
-            paquetes_declarados: paquetesDeclarados,
-            paquetes_extraidos: totalWrsExtraidos,
-            diferencia_paquetes: difPaquetes,
-          },
-          auditoria: {
-            total_guias_con_multiples_paquetes: guiasMultiPaquete.length,
-            guias_multi_paquete: guiasMultiPaquete,
-            total_guias_sin_paquete: guiasSinPaquete.length,
-            guias_sin_paquete: guiasSinPaquete,
-          },
-        },
+        cuadre,
         filas: todasLasFilas,
       });
     }

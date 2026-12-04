@@ -73,6 +73,7 @@ export default function ManifiestosTibHistorial({
     manifiesto: SavedManifest;
     filas: ManifestDetailRow[];
     totalDetalles: number;
+    sinGuias?: boolean;
   } | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [detailSearchTerm, setDetailSearchTerm] = useState('');
@@ -243,6 +244,7 @@ export default function ManifiestosTibHistorial({
           manifiesto: data.manifiesto,
           filas: data.filas || [],
           totalDetalles: data.totalDetalles || 0,
+          sinGuias: Boolean(data.sinGuias),
         });
       } else {
         await alertDialog({
@@ -1186,12 +1188,20 @@ export default function ManifiestosTibHistorial({
                   >
                     <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                       <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Guías AMX</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#0284c7', margin: '4px 0' }}>
-                        {manifestDetail.filas.length}{' '}
-                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-                          / {manifestDetail.manifiesto.guias_declaradas}
-                        </span>
-                      </div>
+                      {manifestDetail.sinGuias ||
+                      (manifestDetail.manifiesto.guias_declaradas === 0 &&
+                        manifestDetail.filas.every((f) => !f.guia)) ? (
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#475569', margin: '6px 0' }}>
+                          Solo WRs
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '20px', fontWeight: 900, color: '#0284c7', margin: '4px 0' }}>
+                          {manifestDetail.filas.length}{' '}
+                          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                            / {manifestDetail.manifiesto.guias_declaradas}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
@@ -1342,29 +1352,33 @@ export default function ManifiestosTibHistorial({
                               </td>
 
                               <td style={{ padding: '8px 14px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
-                                    {row.guia}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(row.guia)}
-                                    title="Copiar guía"
-                                    style={{
-                                      border: 'none',
-                                      background: 'transparent',
-                                      cursor: 'pointer',
-                                      color: '#94a3b8',
-                                      padding: '2px',
-                                    }}
-                                  >
-                                    {copiedCode === row.guia ? (
-                                      <Check className="w-3 h-3 text-emerald-600" />
-                                    ) : (
-                                      <Copy className="w-3 h-3 hover:text-slate-600" />
-                                    )}
-                                  </button>
-                                </div>
+                                {row.guia ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
+                                      {row.guia}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyToClipboard(row.guia)}
+                                      title="Copiar guía"
+                                      style={{
+                                        border: 'none',
+                                        background: 'transparent',
+                                        cursor: 'pointer',
+                                        color: '#94a3b8',
+                                        padding: '2px',
+                                      }}
+                                    >
+                                      {copiedCode === row.guia ? (
+                                        <Check className="w-3 h-3 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="w-3 h-3 hover:text-slate-600" />
+                                      )}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>—</span>
+                                )}
                               </td>
 
                               <td style={{ padding: '8px 14px', textAlign: 'center' }}>
@@ -1496,7 +1510,18 @@ export default function ManifiestosTibHistorial({
               }}
             >
               <div style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                Total auditado en BD: <strong>{manifestDetail?.filas.length}</strong> guías / <strong>{manifestDetail?.totalDetalles}</strong> paquetes WR
+                Total auditado en BD:{' '}
+                {manifestDetail?.sinGuias ? (
+                  <>
+                    <strong>{manifestDetail.filas.length}</strong> filas (Solo WRs) /{' '}
+                    <strong>{manifestDetail.totalDetalles}</strong> paquetes WR
+                  </>
+                ) : (
+                  <>
+                    <strong>{manifestDetail?.filas.length}</strong> guías /{' '}
+                    <strong>{manifestDetail?.totalDetalles}</strong> paquetes WR
+                  </>
+                )}
               </div>
               <button
                 type="button"
