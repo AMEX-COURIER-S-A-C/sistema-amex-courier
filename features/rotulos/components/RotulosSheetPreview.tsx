@@ -152,7 +152,10 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
               <span className={`strip-agency-badge ${agencyClass}`} title={`Agencia: ${agencyDisplayName}`}>
                 {agencyDisplayName}
               </span>
-              <div className="strip-destination-box">
+              <div
+                className="strip-destination-box"
+                title={slot.destino?.trim() ? slot.destino.trim().toUpperCase() : undefined}
+              >
                 <span className="strip-destination-label">DESTINO:</span>
                 <span className="strip-destination-value">
                   {slot.destino?.trim() ? slot.destino.trim().toUpperCase() : 'DESTINO NO ESPECIFICADO'}
