@@ -72,7 +72,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
           className="btn-rotulo-sheet-step"
           onClick={() => handleSelectSheet(currentSheet - 1)}
           disabled={currentSheet <= 1}
-          title={currentSheet > 1 ? `Ir a Hoja ${currentSheet - 1}` : 'Ya estás en la primera hoja'}
+          title={currentSheet > 1 ? `Ir a Hoja ${currentSheet - 1} (PageUp / Alt + ←)` : 'Ya estás en la primera hoja'}
           aria-label="Hoja anterior"
         >
           <i className="fa-solid fa-chevron-left"></i>
@@ -109,7 +109,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
           className="btn-rotulo-sheet-step"
           onClick={() => handleSelectSheet(currentSheet + 1)}
           disabled={currentSheet >= totalSheets}
-          title={currentSheet < totalSheets ? `Ir a Hoja ${currentSheet + 1}` : 'Ya estás en la última hoja'}
+          title={currentSheet < totalSheets ? `Ir a Hoja ${currentSheet + 1} (PageDown / Alt + →)` : 'Ya estás en la última hoja'}
           aria-label="Hoja siguiente"
         >
           <i className="fa-solid fa-chevron-right"></i>
@@ -118,7 +118,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
 
       {/* Menú Desplegable Vertical */}
       {isOpen && (
-        <div className="rotulo-sheet-dropdown-menu">
+        <div className="rotulo-sheet-dropdown-menu" data-rotulos-keyboard-lock="true">
           <div className="sheet-dropdown-menu-header">
             <span>GESTIÓN DE HOJAS A4</span>
             <span className={`sheet-dropdown-header-count ${isAtSheetLimit ? 'at-limit' : ''}`}>

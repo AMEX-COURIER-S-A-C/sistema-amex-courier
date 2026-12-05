@@ -8,6 +8,7 @@ import {
   MAX_SHEETS,
   MAX_ROTULO_SLOTS
 } from '@/features/rotulos/types';
+import { resolveRotulosKeyboardNavigation } from '@/features/rotulos/utils/keyboardNav';
 import type { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 
 describe('Módulo 8: Rótulos A4 — Utilidades y Persistencia', () => {
@@ -16,6 +17,128 @@ describe('Módulo 8: Rótulos A4 — Utilidades y Persistencia', () => {
       expect(SLOTS_PER_SHEET).toBe(5);
       expect(MAX_SHEETS).toBe(10);
       expect(MAX_ROTULO_SLOTS).toBe(50);
+    });
+  });
+
+  describe('Navegación por teclado (resolveRotulosKeyboardNavigation)', () => {
+    const twoSheetSlots = Array.from({ length: 10 }, (_, idx) => ({ id: idx + 1 }));
+
+    it('debe bajar y subir entre espacios con ArrowDown y ArrowUp', () => {
+      const down = resolveRotulosKeyboardNavigation({
+        key: 'ArrowDown',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 1,
+        currentSheet: 1
+      });
+      expect(down).toEqual({ handled: true, moved: true, nextSlotId: 2, nextSheet: 1 });
+
+      const up = resolveRotulosKeyboardNavigation({
+        key: 'ArrowUp',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 3,
+        currentSheet: 1
+      });
+      expect(up).toEqual({ handled: true, moved: true, nextSlotId: 2, nextSheet: 1 });
+    });
+
+    it('debe cruzar automáticamente entre hojas existentes al pasar de #5 a #1 y viceversa', () => {
+      const toSheet2 = resolveRotulosKeyboardNavigation({
+        key: 'ArrowDown',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 5,
+        currentSheet: 1
+      });
+      expect(toSheet2).toEqual({ handled: true, moved: true, nextSlotId: 6, nextSheet: 2 });
+
+      const backToSheet1 = resolveRotulosKeyboardNavigation({
+        key: 'ArrowUp',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 6,
+        currentSheet: 2
+      });
+      expect(backToSheet1).toEqual({ handled: true, moved: true, nextSlotId: 5, nextSheet: 1 });
+    });
+
+    it('debe detenerse en los extremos sin crear hojas nuevas', () => {
+      const atStart = resolveRotulosKeyboardNavigation({
+        key: 'ArrowUp',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 1,
+        currentSheet: 1
+      });
+      expect(atStart).toEqual({ handled: true, moved: false, nextSlotId: 1, nextSheet: 1 });
+
+      const atEnd = resolveRotulosKeyboardNavigation({
+        key: 'ArrowDown',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 10,
+        currentSheet: 2
+      });
+      expect(atEnd).toEqual({ handled: true, moved: false, nextSlotId: 10, nextSheet: 2 });
+    });
+
+    it('debe cambiar de hoja con PageDown/PageUp y Alt + ArrowRight/ArrowLeft', () => {
+      const nextByPageDown = resolveRotulosKeyboardNavigation({
+        key: 'PageDown',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 2,
+        currentSheet: 1
+      });
+      expect(nextByPageDown).toEqual({ handled: true, moved: true, nextSlotId: 6, nextSheet: 2 });
+
+      const prevByAltLeft = resolveRotulosKeyboardNavigation({
+        key: 'ArrowLeft',
+        altKey: true,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 8,
+        currentSheet: 2
+      });
+      expect(prevByAltLeft).toEqual({ handled: true, moved: true, nextSlotId: 1, nextSheet: 1 });
+    });
+
+    it('debe ignorar combinaciones con Ctrl, Meta o Shift', () => {
+      const ignored = resolveRotulosKeyboardNavigation({
+        key: 'ArrowDown',
+        altKey: false,
+        ctrlKey: true,
+        metaKey: false,
+        shiftKey: false,
+        slots: twoSheetSlots,
+        activeSlotId: 1,
+        currentSheet: 1
+      });
+      expect(ignored.handled).toBe(false);
     });
   });
 

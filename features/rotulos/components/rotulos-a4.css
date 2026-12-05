@@ -4476,6 +4476,33 @@
   line-height: 1;
 }
 
+.slot-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px 2px 7px;
+  margin-left: 2px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  cursor: help;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.slot-kbd-hint:hover {
+  color: #38bdf8;
+}
+
+@media (max-width: 768px) {
+  .slot-kbd-hint {
+    display: none;
+  }
+}
+
 /* Acciones Rápidas del Editor */
 .slot-top-actions {
   display: inline-flex;

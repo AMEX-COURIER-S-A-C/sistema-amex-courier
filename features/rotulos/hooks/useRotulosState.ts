@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type CloudSyncStatus, type RotuloHistorialItem } from '../types';
+import { isKeyboardNavigationLocked, resolveRotulosKeyboardNavigation } from '../utils/keyboardNav';
 import { RotulosService } from '../services/rotulos.service';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { confirmDialog } from '@/lib/dialog';
@@ -518,6 +519,64 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     }
     playSound('click');
   };
+
+  // Navegación por teclado: ↑ / ↓ entre espacios (cruzando hojas existentes) y PageUp/PageDown o Alt + ←/→ entre hojas
+  useEffect(() => {
+    const handleKeyboardNavigation = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'ArrowUp' &&
+        e.key !== 'ArrowDown' &&
+        e.key !== 'PageUp' &&
+        e.key !== 'PageDown' &&
+        !(e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
+      ) {
+        return;
+      }
+
+      if (
+        isKeyboardNavigationLocked(e.target, {
+          isHistoryModalOpen,
+          isAgencyDropdownOpen,
+          isMasterActionsOpen
+        })
+      ) {
+        return;
+      }
+
+      const result = resolveRotulosKeyboardNavigation({
+        key: e.key,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        slots,
+        activeSlotId,
+        currentSheet
+      });
+
+      if (!result.handled) return;
+
+      e.preventDefault();
+      if (result.moved) {
+        setActiveSlotId(result.nextSlotId);
+        if (result.nextSheet !== currentSheet) {
+          setCurrentSheet(result.nextSheet);
+        }
+        playSound('click');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyboardNavigation);
+    return () => window.removeEventListener('keydown', handleKeyboardNavigation);
+  }, [
+    slots,
+    activeSlotId,
+    currentSheet,
+    isHistoryModalOpen,
+    isAgencyDropdownOpen,
+    isMasterActionsOpen,
+    playSound
+  ]);
 
   const handleAddNewSheet = () => {
     if (totalSheets >= MAX_SHEETS) {
@@ -1039,8 +1098,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       e.key === 'ArrowRight' ||
       e.key === 'ArrowUp' ||
       e.key === 'ArrowDown' ||
+      e.key === 'PageUp' ||
+      e.key === 'PageDown' ||
       e.key === 'Home' ||
       e.key === 'End' ||
+      e.altKey ||
       e.ctrlKey ||
       e.metaKey
     ) {

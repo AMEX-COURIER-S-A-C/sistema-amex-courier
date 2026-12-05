@@ -122,8 +122,17 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
         setIsClientSuggestionsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsClientSuggestionsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   // Coincidencias en Directorio de Clientes
@@ -229,6 +238,13 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               </button>
             );
           })}
+          <span
+            className="slot-kbd-hint"
+            title="Atajos de teclado: ↑ / ↓ para cambiar de espacio • PageUp / PageDown o Alt + ← / → para cambiar de hoja"
+            aria-hidden="true"
+          >
+            ↑↓
+          </span>
         </div>
 
         <div className="slot-top-actions">
@@ -365,6 +381,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
           {/* Menú de sugerencias del directorio de clientes */}
           {isClientSuggestionsOpen && clientMatches.length > 0 && (
             <div
+              data-rotulos-keyboard-lock="true"
               style={{
                 position: 'absolute',
                 top: '100%',
