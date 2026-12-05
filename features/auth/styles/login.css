@@ -1,0 +1,689 @@
+/* ============================================================================
+ * AMEX COURIER — ESTILOS DE INICIO DE SESIÓN (TARJETA COMPACTA INVERNAL)
+ * Sin backdrop-filter sobre el canvas para garantizar 60/120 FPS en todo equipo.
+ * ============================================================================ */
+
+@keyframes amexLoginCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes amexCardShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  40% {
+    transform: translate3d(5px, 0, 0);
+  }
+  60% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  80% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+@keyframes amexAlertIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.amex-login-viewport {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 18px 42px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.amex-login-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 432px;
+  border-radius: 20px;
+  padding: 30px 30px 24px;
+  background: var(--login-card-bg);
+  border: var(--login-card-border);
+  box-shadow: var(--login-card-shadow);
+  color: #f8fafc;
+  animation: amexLoginCardEnter 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  --rim-x: 50%;
+  --rim-y: 0%;
+  --rim-opacity: 0;
+}
+
+.amex-login-card.is-shaking {
+  animation: amexCardShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Borde perimetral especular de 1px reactivo al cursor (estilo Linear / Vercel, sin blur) */
+.amex-login-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(
+    260px circle at var(--rim-x) var(--rim-y),
+    rgba(186, 230, 253, 0.72) 0%,
+    rgba(245, 183, 49, 0.36) 35%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+  opacity: var(--rim-opacity);
+  transition: opacity 0.25s ease;
+}
+
+.amex-login-card-rim {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: var(--login-card-top-highlight);
+  pointer-events: none;
+}
+
+/* Marca superior */
+.amex-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.amex-login-season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.amex-login-logo-frame {
+  width: 100%;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.34);
+}
+
+.amex-login-logo-img {
+  width: 100%;
+  max-width: 215px;
+  max-height: 46px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* Cabecera del formulario */
+.amex-login-heading {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.amex-login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 6px;
+}
+
+.amex-login-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.amex-login-subtitle {
+  font-size: 12.75px;
+  color: #94a3b8;
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
+/* Alertas */
+.amex-login-alert {
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  animation: amexAlertIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.amex-login-alert i {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.amex-login-alert--error {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  color: #fca5a5;
+}
+
+.amex-login-alert--success {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #86efac;
+}
+
+.amex-login-alert--info {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #86efac;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.amex-login-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.amex-login-alert-body {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+/* Formulario e Inputs */
+.amex-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.amex-field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.amex-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.amex-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.amex-field-label-row .amex-field-label {
+  margin-bottom: 0;
+}
+
+.amex-forgot-btn {
+  background: none;
+  border: none;
+  color: var(--login-accent-link);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.16s ease;
+}
+
+.amex-forgot-btn:hover:not(:disabled) {
+  color: var(--login-accent-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.amex-forgot-btn:focus-visible {
+  outline: 2px solid var(--login-input-focus-border);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.amex-forgot-btn:disabled {
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.amex-input-wrap {
+  position: relative;
+}
+
+.amex-input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 13.5px;
+  pointer-events: none;
+  transition: color 0.16s ease;
+}
+
+.amex-input-wrap:focus-within .amex-input-icon {
+  color: var(--login-input-focus-border);
+}
+
+.amex-input-field {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px 11px 40px;
+  border-radius: 11px;
+  background: var(--login-input-bg);
+  border: 1px solid var(--login-input-border);
+  color: #f8fafc;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.amex-input-field::placeholder {
+  color: #64748b;
+}
+
+.amex-input-field--with-toggle {
+  padding-right: 44px;
+}
+
+.amex-input-field:focus {
+  border-color: var(--login-input-focus-border);
+  box-shadow: var(--login-input-focus-shadow);
+  background: rgba(4, 8, 17, 0.96);
+}
+
+.amex-eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.amex-eye-btn:hover {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.amex-eye-btn.is-visible {
+  color: var(--login-accent-link);
+}
+
+.amex-eye-btn:focus-visible {
+  outline: 2px solid var(--login-input-focus-border);
+  outline-offset: 1px;
+}
+
+/* Medidor de fortaleza (solo modo recuperación) */
+.amex-strength-meter {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.amex-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+
+.amex-strength-bar {
+  height: 4px;
+  border-radius: 999px;
+  transition: background-color 0.18s ease;
+}
+
+.amex-strength-label {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amex-capslock-badge {
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  color: #fcd34d;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.amex-field-hint-error {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+/* Recordar correo (solo email, nunca contraseña) */
+.amex-remember-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+  margin-top: -4px;
+  width: fit-content;
+}
+
+.amex-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.amex-checkbox-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(5, 9, 18, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  color: transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  flex-shrink: 0;
+}
+
+.amex-checkbox:checked + .amex-checkbox-box {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--login-input-focus-border);
+  color: #e0f2fe;
+}
+
+.amex-checkbox:focus-visible + .amex-checkbox-box {
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+  border-color: var(--login-input-focus-border);
+}
+
+.amex-remember-text {
+  font-size: 12px;
+  color: #94a3b8;
+  transition: color 0.16s ease;
+}
+
+.amex-remember-row:hover .amex-remember-text {
+  color: #cbd5e1;
+}
+
+/* Botón Principal */
+.amex-submit-btn {
+  position: relative;
+  overflow: hidden;
+  margin-top: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 11px;
+  background: var(--login-btn-bg);
+  color: var(--login-btn-color);
+  border: var(--login-btn-border);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: var(--login-btn-shadow);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  touch-action: manipulation;
+}
+
+.amex-submit-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(245, 183, 49, 0.22) 54%,
+    transparent 76%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.amex-submit-btn:hover:not(:disabled)::after {
+  transform: translateX(125%);
+}
+
+.amex-submit-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--login-btn-hover-shadow);
+  filter: brightness(1.06);
+}
+
+.amex-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.amex-submit-btn:focus-visible {
+  outline: 2px solid #f5b731;
+  outline-offset: 2px;
+}
+
+.amex-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Pie legal */
+.amex-login-footer {
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-size: 11px;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+.amex-login-footer-dot {
+  color: rgba(245, 183, 49, 0.55);
+}
+
+/* Píldora flotante estilo Antigravity ("Ocultar nieve ×") */
+.amex-snow-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(186, 230, 253, 0.18);
+  color: #cbd5e1;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  touch-action: manipulation;
+}
+
+.amex-snow-toggle:hover {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: rgba(125, 211, 252, 0.36);
+  color: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.amex-snow-toggle:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.amex-snow-toggle-x {
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.78;
+}
+
+/* Responsive móvil y pantallas bajas */
+@media (max-width: 520px) {
+  .amex-login-viewport {
+    padding: 64px 14px 68px;
+  }
+
+  .amex-login-card {
+    padding: 24px 20px 20px;
+    border-radius: 18px;
+  }
+
+  .amex-login-logo-frame {
+    padding: 13px 16px;
+  }
+
+  .amex-login-logo-img {
+    max-width: 185px;
+    max-height: 40px;
+  }
+
+  .amex-login-title {
+    font-size: 20px;
+  }
+
+  .amex-input-field {
+    font-size: 15px;
+  }
+
+  .amex-snow-toggle {
+    right: 12px;
+    top: 12px;
+    bottom: auto;
+    padding: 6px 11px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-height: 660px) {
+  .amex-login-viewport {
+    align-items: flex-start;
+    padding-top: 28px;
+    padding-bottom: 32px;
+  }
+
+  .amex-login-card {
+    padding: 22px 24px 18px;
+  }
+
+  .amex-login-brand {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .amex-login-heading {
+    margin-bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amex-login-card,
+  .amex-login-card.is-shaking,
+  .amex-login-alert {
+    animation: none;
+  }
+
+  .amex-login-card::before,
+  .amex-submit-btn::after {
+    display: none;
+  }
+
+  .amex-submit-btn,
+  .amex-snow-toggle {
+    transition: none;
+  }
+}
