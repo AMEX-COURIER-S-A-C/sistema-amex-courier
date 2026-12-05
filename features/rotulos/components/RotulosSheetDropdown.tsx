@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { MAX_SHEETS, type RotuloSlotData } from '../types';
+import { MAX_ROTULO_SLOTS, MAX_SHEETS, SLOTS_PER_SHEET, type RotuloSlotData } from '../types';
 
 interface RotulosSheetDropdownProps {
   currentSheet: number;
@@ -22,6 +22,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const activeItemRef = useRef<HTMLButtonElement>(null);
 
   // Cerrar al hacer clic fuera o presionar Escape
   useEffect(() => {
@@ -45,20 +46,45 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
     };
   }, []);
 
-  // Calcular conteo de llenado de la hoja actual
-  const currentSheetSlots = slots.slice((currentSheet - 1) * 5, currentSheet * 5);
+  // Mantener visible la hoja activa al abrir el menú (útil con hasta 10 hojas)
+  useEffect(() => {
+    if (isOpen && activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen, currentSheet]);
+
+  // Calcular conteo de llenado de la hoja actual y total del lote
+  const currentSheetSlots = slots.slice((currentSheet - 1) * SLOTS_PER_SHEET, currentSheet * SLOTS_PER_SHEET);
   const currentFilledCount = currentSheetSlots.filter(
     (s) => Boolean(s.nombre?.trim() || s.destino?.trim())
   ).length;
+  const totalFilledCount = slots.filter(
+    (s) => Boolean(s.nombre?.trim() || s.destino?.trim())
+  ).length;
+  const isAtSheetLimit = totalSheets >= MAX_SHEETS;
 
   return (
     <div className="rotulo-header-sheet-group" ref={dropdownRef}>
+      {/* Navegación rápida Anterior / Siguiente cuando hay múltiples hojas */}
+      {totalSheets > 1 && (
+        <button
+          type="button"
+          className="btn-rotulo-sheet-step"
+          onClick={() => handleSelectSheet(currentSheet - 1)}
+          disabled={currentSheet <= 1}
+          title={currentSheet > 1 ? `Ir a Hoja ${currentSheet - 1}` : 'Ya estás en la primera hoja'}
+          aria-label="Hoja anterior"
+        >
+          <i className="fa-solid fa-chevron-left"></i>
+        </button>
+      )}
+
       {/* Botón Principal Desplegable de Hojas */}
       <button
         type="button"
         className={`btn-rotulo-sheet-dropdown ${isOpen ? 'active' : ''}`}
         onClick={() => setIsOpen((prev) => !prev)}
-        title={`Hoja actual #${currentSheet} de ${totalSheets} — Clic para cambiar de hoja`}
+        title={`Hoja actual #${currentSheet} de ${totalSheets} (${totalFilledCount}/${slots.length} rótulos llenados) — Clic para gestionar hojas`}
         aria-expanded={isOpen}
       >
         <i className="fa-solid fa-layer-group sheet-dropdown-icon"></i>
@@ -68,29 +94,49 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
         </span>
         <span
           className={`sheet-dropdown-badge ${
-            currentFilledCount === 5 ? 'full' : currentFilledCount > 0 ? 'partial' : 'empty'
+            currentFilledCount === SLOTS_PER_SHEET ? 'full' : currentFilledCount > 0 ? 'partial' : 'empty'
           }`}
-          title={`${currentFilledCount} de 5 rótulos llenados en esta hoja`}
+          title={`${currentFilledCount} de ${SLOTS_PER_SHEET} rótulos llenados en esta hoja`}
         >
-          {currentFilledCount}/5
+          {currentFilledCount}/{SLOTS_PER_SHEET}
         </span>
         <i className={`fa-solid fa-chevron-down sheet-dropdown-chevron ${isOpen ? 'open' : ''}`}></i>
       </button>
+
+      {totalSheets > 1 && (
+        <button
+          type="button"
+          className="btn-rotulo-sheet-step"
+          onClick={() => handleSelectSheet(currentSheet + 1)}
+          disabled={currentSheet >= totalSheets}
+          title={currentSheet < totalSheets ? `Ir a Hoja ${currentSheet + 1}` : 'Ya estás en la última hoja'}
+          aria-label="Hoja siguiente"
+        >
+          <i className="fa-solid fa-chevron-right"></i>
+        </button>
+      )}
 
       {/* Menú Desplegable Vertical */}
       {isOpen && (
         <div className="rotulo-sheet-dropdown-menu">
           <div className="sheet-dropdown-menu-header">
             <span>GESTIÓN DE HOJAS A4</span>
-            <span className="sheet-dropdown-header-count">
+            <span className={`sheet-dropdown-header-count ${isAtSheetLimit ? 'at-limit' : ''}`}>
               {totalSheets} de {MAX_SHEETS}
             </span>
+          </div>
+
+          <div className="sheet-dropdown-summary-bar">
+            <span>Lote activo</span>
+            <strong>
+              {totalFilledCount} / {slots.length} rótulos
+            </strong>
           </div>
 
           <div className="sheet-dropdown-items-list">
             {Array.from({ length: totalSheets }, (_, i) => {
               const sheetNum = i + 1;
-              const sheetSlots = slots.slice(i * 5, (i + 1) * 5);
+              const sheetSlots = slots.slice(i * SLOTS_PER_SHEET, (i + 1) * SLOTS_PER_SHEET);
               const filled = sheetSlots.filter(
                 (s) => Boolean(s.nombre?.trim() || s.destino?.trim())
               ).length;
@@ -99,6 +145,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
               return (
                 <button
                   key={sheetNum}
+                  ref={isCurrent ? activeItemRef : undefined}
                   type="button"
                   className={`sheet-dropdown-item ${isCurrent ? 'selected' : ''}`}
                   onClick={() => {
@@ -120,10 +167,10 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
                   <div className="sheet-dropdown-item-meta">
                     <span
                       className={`sheet-dropdown-pill ${
-                        filled === 5 ? 'full' : filled > 0 ? 'partial' : 'empty'
+                        filled === SLOTS_PER_SHEET ? 'full' : filled > 0 ? 'partial' : 'empty'
                       }`}
                     >
-                      {filled}/5
+                      {filled}/{SLOTS_PER_SHEET}
                     </span>
                     {isCurrent && <i className="fa-solid fa-check checkmark-icon"></i>}
                   </div>
@@ -135,16 +182,21 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
           <div className="sheet-dropdown-menu-divider"></div>
 
           <div className="sheet-dropdown-menu-actions">
-            {totalSheets < MAX_SHEETS && (
+            {totalSheets < MAX_SHEETS ? (
               <button
                 type="button"
                 className="sheet-dropdown-action-btn add-btn"
                 onClick={handleAddNewSheet}
-                title="Añadir una nueva hoja A4 vacía"
+                title={`Añadir una nueva hoja A4 vacía (máx. ${MAX_SHEETS} hojas / ${MAX_ROTULO_SLOTS} rótulos)`}
               >
                 <i className="fa-solid fa-plus"></i>
-                <span>Nueva Hoja (+5 rótulos)</span>
+                <span>Nueva Hoja (+{SLOTS_PER_SHEET} rótulos)</span>
               </button>
+            ) : (
+              <div className="sheet-dropdown-limit-note">
+                <i className="fa-solid fa-circle-check"></i>
+                <span>Límite máximo ({MAX_SHEETS} hojas • {MAX_ROTULO_SLOTS} rótulos)</span>
+              </div>
             )}
 
             {totalSheets > 1 && (

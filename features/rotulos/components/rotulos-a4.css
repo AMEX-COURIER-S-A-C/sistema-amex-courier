@@ -3458,8 +3458,36 @@
 .rotulo-header-sheet-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   position: relative;
+}
+
+.btn-rotulo-sheet-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 0.72rem;
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  user-select: none;
+}
+
+.btn-rotulo-sheet-step:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-rotulo-sheet-step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* Botón Desplegable de Hojas */
@@ -3616,11 +3644,33 @@
   font-size: 0.70rem;
 }
 
+.sheet-dropdown-header-count.at-limit {
+  color: #34d399;
+}
+
+.sheet-dropdown-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.sheet-dropdown-summary-bar strong {
+  color: #e2e8f0;
+  font-weight: 800;
+}
+
 .sheet-dropdown-items-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 240px;
+  max-height: min(320px, 48dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -3769,6 +3819,19 @@
   background: rgba(239, 68, 68, 0.25);
   border-color: #ef4444;
   color: #ffffff;
+}
+
+.sheet-dropdown-limit-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.28);
 }
 
 /* ==========================================================================

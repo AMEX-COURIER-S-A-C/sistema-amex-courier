@@ -2,7 +2,9 @@ import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 
 export type { RotuloSlotData };
 
-export const MAX_SHEETS = 5;
+export const SLOTS_PER_SHEET = 5;
+export const MAX_SHEETS = 10;
+export const MAX_ROTULO_SLOTS = MAX_SHEETS * SLOTS_PER_SHEET;
 
 export interface AgencyOption {
   id: string;

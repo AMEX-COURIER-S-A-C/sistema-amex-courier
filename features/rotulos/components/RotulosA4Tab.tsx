@@ -9,7 +9,9 @@ import { RotulosSheetDropdown } from './RotulosSheetDropdown';
 import { RotulosHistoryModal } from './RotulosHistoryModal';
 import {
   generarTextoBulto,
+  SLOTS_PER_SHEET,
   MAX_SHEETS,
+  MAX_ROTULO_SLOTS,
   AVAILABLE_AGENCIES,
   type AgencyOption,
   type RotuloSlotData
@@ -17,7 +19,7 @@ import {
 import type { Cliente } from '@/types';
 
 // Re-exportar tipos y utilidades para compatibilidad retroactiva
-export { generarTextoBulto, MAX_SHEETS, AVAILABLE_AGENCIES };
+export { generarTextoBulto, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, AVAILABLE_AGENCIES };
 export type { AgencyOption, RotuloSlotData };
 
 interface RotulosA4TabProps {

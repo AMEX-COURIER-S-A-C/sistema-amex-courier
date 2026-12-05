@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { generarTextoBulto } from '../types';
+import { MAX_ROTULO_SLOTS, MAX_SHEETS, generarTextoBulto } from '../types';
 import { RotulosToolbar } from './RotulosToolbar';
 import { Cliente } from '@/types';
 
@@ -534,7 +534,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                 onChange={(e) => handleTotalRotulosChange(e.target.value)}
                 onBlur={handleTotalRotulosBlur}
                 onPaste={handleNumericPaste}
-                title="Cantidad de rótulos (solo números)"
+                title={`Cantidad de rótulos (1 a ${MAX_ROTULO_SLOTS} rótulos • máx. ${MAX_SHEETS} hojas A4)`}
               />
             </div>
 

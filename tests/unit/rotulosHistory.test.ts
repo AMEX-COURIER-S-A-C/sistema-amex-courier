@@ -1,9 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { RotulosService } from '@/features/rotulos/services/rotulos.service';
-import { generarTextoBulto, getAgencyClass, DEFAULT_REMITENTE } from '@/features/rotulos/types';
+import {
+  generarTextoBulto,
+  getAgencyClass,
+  DEFAULT_REMITENTE,
+  SLOTS_PER_SHEET,
+  MAX_SHEETS,
+  MAX_ROTULO_SLOTS
+} from '@/features/rotulos/types';
 import type { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 
 describe('Módulo 8: Rótulos A4 — Utilidades y Persistencia', () => {
+  describe('Límites de hojas A4', () => {
+    it('debe soportar hasta 10 hojas A4 (50 rótulos en bloques de 5)', () => {
+      expect(SLOTS_PER_SHEET).toBe(5);
+      expect(MAX_SHEETS).toBe(10);
+      expect(MAX_ROTULO_SLOTS).toBe(50);
+    });
+  });
+
   describe('generarTextoBulto', () => {
     it('debe generar texto de bulto individual correctamente', () => {
       expect(generarTextoBulto(1, 1, '1')).toBe('RÓTULO 1 DE 1 • TOTAL: 1 CAJA');

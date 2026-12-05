@@ -1,5 +1,5 @@
 import { RotuloSlotData, generateRotulosA4Pdf } from '@/lib/rotulos/rotulos-pdf';
-import { DEFAULT_SLOTS, DEFAULT_REMITENTE, MAX_SHEETS, generarTextoBulto, type RotuloHistorialItem } from '../types';
+import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type RotuloHistorialItem } from '../types';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
 import { supabase } from '@/lib/supabase/client';
 
@@ -26,9 +26,9 @@ export const RotulosService = {
 
       if (!saved) return null;
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length >= 5 && parsed.length % 5 === 0) {
-        // Limitar estrictamente al máximo de MAX_SHEETS (5 hojas = 25 rótulos)
-        return parsed.slice(0, MAX_SHEETS * 5).map((s: RotuloSlotData) => {
+      if (Array.isArray(parsed) && parsed.length >= SLOTS_PER_SHEET && parsed.length % SLOTS_PER_SHEET === 0) {
+        // Limitar estrictamente al máximo de MAX_SHEETS (10 hojas = 50 rótulos)
+        return parsed.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => {
           const isSlotEmpty = !s.nombre?.trim() && !s.dni?.trim() && !s.celular?.trim() && !s.destino?.trim();
           const cleanAgencia = isSlotEmpty && s.agencia === 'SHALOM' ? '' : s.agencia;
           const isIndep = (!s.totalRotulos || s.totalRotulos <= 1) && !s.groupId;
@@ -99,14 +99,14 @@ export const RotulosService = {
         return null;
       }
 
-      const slots = data.slots_data.map((s: RotuloSlotData) => ({
+      const slots = data.slots_data.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => ({
         ...s,
         remitente: DEFAULT_REMITENTE
       }));
 
       return {
         slots,
-        totalHojas: data.total_hojas || Math.max(1, Math.ceil(slots.length / 5))
+        totalHojas: Math.min(MAX_SHEETS, data.total_hojas || Math.max(1, Math.ceil(slots.length / SLOTS_PER_SHEET)))
       };
     } catch (err) {
       console.warn('[RotulosService] Error al cargar borrador de la nube:', err);

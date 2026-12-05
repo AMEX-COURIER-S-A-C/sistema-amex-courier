@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { DEFAULT_SLOTS, DEFAULT_REMITENTE, MAX_SHEETS, generarTextoBulto, type CloudSyncStatus, type RotuloHistorialItem } from '../types';
+import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type CloudSyncStatus, type RotuloHistorialItem } from '../types';
 import { RotulosService } from '../services/rotulos.service';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { confirmDialog } from '@/lib/dialog';
@@ -395,7 +395,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     const beforeActive = freeSlotIndices.filter((idx) => idx < activeIdx);
     freeSlotIndices = [...afterActive, ...beforeActive];
 
-    while (freeSlotIndices.length < neededCopies && workingSlots.length < MAX_SHEETS * 5) {
+    while (freeSlotIndices.length < neededCopies && workingSlots.length < MAX_ROTULO_SLOTS) {
       const startId = workingSlots.length + 1;
       const addedSlots: RotuloSlotData[] = Array.from({ length: 5 }, (_, idx) => {
         const id = startId + idx;
@@ -479,10 +479,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
 
     const targetCount = parseInt(cleanVal, 10);
     if (targetCount < 1) return;
-    if (targetCount > 25) {
-      showToast('⚠️ El sistema soporta un máximo de 25 rótulos (5 hojas A4).');
+    if (targetCount > MAX_ROTULO_SLOTS) {
+      showToast(`⚠️ El sistema soporta un máximo de ${MAX_ROTULO_SLOTS} rótulos (${MAX_SHEETS} hojas A4).`);
+      setTotalRotulos(String(MAX_ROTULO_SLOTS));
     }
-    applyTotalRotulosDuplication(Math.min(25, targetCount));
+    applyTotalRotulosDuplication(Math.min(MAX_ROTULO_SLOTS, targetCount));
   };
 
   const handleTotalRotulosBlur = () => {
@@ -521,7 +522,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   const handleAddNewSheet = () => {
     if (totalSheets >= MAX_SHEETS) {
       playSound('error');
-      showToast(`⚠️ Has alcanzado el límite máximo de ${MAX_SHEETS} hojas (25 rótulos).`);
+      showToast(`⚠️ Has alcanzado el límite máximo de ${MAX_SHEETS} hojas (${MAX_ROTULO_SLOTS} rótulos).`);
       return;
     }
     pushHistory(slots);
@@ -740,7 +741,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     if (targetIndex === -1) {
       if (totalSheets >= MAX_SHEETS) {
         playSound('error');
-        showToast(`⚠️ Límite de ${MAX_SHEETS} hojas (25 rótulos) alcanzado. No hay más espacios disponibles.`);
+        showToast(`⚠️ Límite de ${MAX_SHEETS} hojas (${MAX_ROTULO_SLOTS} rótulos) alcanzado. No hay más espacios disponibles.`);
         return;
       }
       const startId = workingSlots.length + 1;
@@ -949,9 +950,9 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           );
           if (nextFreeIdx !== -1) {
             slotIdx = nextFreeIdx;
-          } else if (workingSlots.length < MAX_SHEETS * 5) {
+          } else if (workingSlots.length < MAX_ROTULO_SLOTS) {
             const startId = workingSlots.length + 1;
-            const addedSlots: RotuloSlotData[] = Array.from({ length: 5 }, (_, idx) => ({
+            const addedSlots: RotuloSlotData[] = Array.from({ length: SLOTS_PER_SHEET }, (_, idx) => ({
               id: startId + idx,
               nombre: '',
               dni: '',
