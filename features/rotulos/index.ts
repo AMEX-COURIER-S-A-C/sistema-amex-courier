@@ -1,5 +1,6 @@
 export * from './types';
 export * from './services/rotulos.service';
+export * from './services/portalBridge.service';
 export * from './hooks/useRotulosState';
 export * from './components/AmexitoAiRotulosPanel';
 export * from './components/RotulosToolbar';
@@ -7,4 +8,5 @@ export * from './components/RotulosSlotEditor';
 export * from './components/RotulosSheetPreview';
 export * from './components/RotulosSheetDropdown';
 export * from './components/RotulosHistoryModal';
+export * from './components/RotulosPortalBridgeModal';
 export { default as RotulosA4Tab } from './components/RotulosA4Tab';

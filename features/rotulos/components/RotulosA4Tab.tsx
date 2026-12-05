@@ -7,6 +7,7 @@ import { RotulosSlotEditor } from './RotulosSlotEditor';
 import { RotulosSheetPreview } from './RotulosSheetPreview';
 import { RotulosSheetDropdown } from './RotulosSheetDropdown';
 import { RotulosHistoryModal } from './RotulosHistoryModal';
+import { RotulosPortalBridgeModal } from './RotulosPortalBridgeModal';
 import {
   generarTextoBulto,
   SLOTS_PER_SHEET,
@@ -106,6 +107,25 @@ export default function RotulosA4Tab({ clientes = [], currentUser }: RotulosA4Ta
               </>
             )}
           </div>
+
+          {/* Botón Puente Portal: Avisos En Preparación */}
+          <button
+            type="button"
+            className="btn-rotulo-portal-trigger"
+            onClick={() => state.setIsPortalBridgeModalOpen(true)}
+            title="Importar avisos En Preparación enviados desde el Portal de Clientes"
+          >
+            <i className="fa-solid fa-cloud-arrow-down"></i>
+            <span>Avisos del Portal</span>
+            {state.portalPendingCount > 0 && (
+              <span
+                className="portal-trigger-badge"
+                title={`${state.portalPendingCount} avisos En Preparación sin importar`}
+              >
+                {state.portalPendingCount}
+              </span>
+            )}
+          </button>
 
           {/* Botón Destacado: Historial de Rótulos */}
           <button
@@ -207,6 +227,14 @@ export default function RotulosA4Tab({ clientes = [], currentUser }: RotulosA4Ta
         onClose={() => state.setIsHistoryModalOpen(false)}
         onLoadIntoEditor={state.handleLoadFromHistory}
         currentUser={currentUser}
+      />
+
+      {/* Modal Puente Portal AMEX */}
+      <RotulosPortalBridgeModal
+        isOpen={state.isPortalBridgeModalOpen}
+        onClose={() => state.setIsPortalBridgeModalOpen(false)}
+        activeSlotId={state.activeSlotId}
+        onImportItems={state.handleImportFromPortal}
       />
     </div>
   );

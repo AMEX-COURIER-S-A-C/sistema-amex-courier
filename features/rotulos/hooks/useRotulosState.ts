@@ -5,6 +5,7 @@ import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type CloudSyncStatus, type RotuloHistorialItem } from '../types';
 import { isKeyboardNavigationLocked, resolveRotulosKeyboardNavigation } from '../utils/keyboardNav';
 import { RotulosService } from '../services/rotulos.service';
+import { PortalBridgeService, type PortalBridgeRotuloItem } from '../services/portalBridge.service';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { confirmDialog } from '@/lib/dialog';
 
@@ -22,6 +23,10 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   // Historial de impresiones y conteo de hoy
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(false);
   const [todayPrintedCount, setTodayPrintedCount] = useState<number>(0);
+
+  // Puente Portal de Clientes (Avisos En Preparación)
+  const [isPortalBridgeModalOpen, setIsPortalBridgeModalOpen] = useState<boolean>(false);
+  const [portalPendingCount, setPortalPendingCount] = useState<number>(0);
 
   // Historial para Deshacer (Undo / Ctrl + Z)
   const [history, setHistory] = useState<RotuloSlotData[][]>([]);
@@ -170,11 +175,25 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     }
   }, []);
 
+  // Consultar conteo de avisos En Preparación pendientes de importar del Portal
+  const fetchPortalPendingCount = useCallback(async () => {
+    try {
+      const res = await PortalBridgeService.fetchPendingFromPortal({
+        onlyUnimported: true,
+        limit: 100,
+      });
+      setPortalPendingCount(res.total);
+    } catch {
+      // Ignorar error no crítico si el puente aún no está configurado
+    }
+  }, []);
+
   // Cargar slots guardados (Prioridad: Supabase Nube -> Fallback: localStorage)
   useEffect(() => {
     let isMounted = true;
     async function loadInitialData() {
       fetchTodayCount();
+      fetchPortalPendingCount();
 
       if (currentUser?.email) {
         setCloudSyncStatus('saving');
@@ -204,7 +223,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.email, fetchTodayCount]);
+  }, [currentUser?.email, fetchTodayCount, fetchPortalPendingCount]);
 
   // Sincronizar controles numéricos SOLO cuando cambia el slot activo (elimina bucle y pisado al escribir)
   useEffect(() => {
@@ -935,6 +954,149 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     setIsHistoryModalOpen(false);
   }, [activeSlotId, playSound, showToast, updateActiveSlot]);
 
+  // Importar uno o varios avisos validados (EN_PREPARACION) desde Portal de Clientes AMEX
+  const handleImportFromPortal = useCallback(
+    async (items: PortalBridgeRotuloItem[], mode: 'active_slot' | 'free_slots') => {
+      if (!Array.isArray(items) || items.length === 0) return;
+
+      pushHistory(slots);
+      let workingSlots = [...slots];
+      const importedIds: string[] = [];
+      let firstPlacedSlotId: number | null = null;
+
+      if (mode === 'active_slot') {
+        const item = items[0];
+        const idx = workingSlots.findIndex((s) => s.id === activeSlotId);
+        if (idx !== -1) {
+          const s = item.slotData;
+          const cjsNum = s.totalCajas ? String(s.totalCajas).replace(/[^0-9]/g, '') || '1' : '1';
+          workingSlots[idx] = {
+            ...workingSlots[idx],
+            groupId: undefined,
+            nombre: s.nombre || '',
+            dni: s.dni || '',
+            celular: s.celular || '',
+            agencia: s.agencia || 'SHALOM',
+            agenciaOtra: s.agenciaOtra || undefined,
+            destino: s.destino || '',
+            remitente: DEFAULT_REMITENTE,
+            siglas: s.siglas || '',
+            totalCajas: cjsNum,
+            totalRotulos: 1,
+            numeroRotulo: 1,
+            observacion: generarTextoBulto(1, 1, cjsNum),
+          };
+          setTotalCajas(cjsNum);
+          setTotalRotulos('1');
+          importedIds.push(item.solicitudId);
+          firstPlacedSlotId = activeSlotId;
+        }
+      } else {
+        for (const item of items) {
+          let slotIdx = workingSlots.findIndex(
+            (s) =>
+              !s.nombre?.trim() &&
+              !s.dni?.trim() &&
+              !s.celular?.trim() &&
+              !s.destino?.trim()
+          );
+
+          if (slotIdx === -1) {
+            if (workingSlots.length >= MAX_ROTULO_SLOTS) {
+              break;
+            }
+            const nextStartId = workingSlots.length + 1;
+            const addedSlots: RotuloSlotData[] = Array.from(
+              { length: SLOTS_PER_SHEET },
+              (_, i) => ({
+                id: nextStartId + i,
+                nombre: '',
+                dni: '',
+                celular: '',
+                agencia: '',
+                destino: '',
+                remitente: DEFAULT_REMITENTE,
+                observacion: '',
+                totalRotulos: 1,
+                totalCajas: '1',
+                numeroRotulo: 1,
+                siglas: '',
+              })
+            );
+            slotIdx = workingSlots.length;
+            workingSlots = [...workingSlots, ...addedSlots];
+          }
+
+          if (slotIdx !== -1) {
+            const target = workingSlots[slotIdx];
+            const s = item.slotData;
+            const cjsNum = s.totalCajas ? String(s.totalCajas).replace(/[^0-9]/g, '') || '1' : '1';
+            workingSlots[slotIdx] = {
+              ...target,
+              groupId: undefined,
+              nombre: s.nombre || '',
+              dni: s.dni || '',
+              celular: s.celular || '',
+              agencia: s.agencia || 'SHALOM',
+              agenciaOtra: s.agenciaOtra || undefined,
+              destino: s.destino || '',
+              remitente: DEFAULT_REMITENTE,
+              siglas: s.siglas || '',
+              totalCajas: cjsNum,
+              totalRotulos: 1,
+              numeroRotulo: 1,
+              observacion: generarTextoBulto(1, 1, cjsNum),
+            };
+            if (firstPlacedSlotId === null) {
+              firstPlacedSlotId = target.id;
+            }
+            if (target.id === activeSlotId) {
+              setTotalCajas(cjsNum);
+              setTotalRotulos('1');
+            }
+            importedIds.push(item.solicitudId);
+          }
+        }
+      }
+
+      if (importedIds.length === 0) {
+        playSound('error');
+        showToast('⚠️ Se alcanzó el límite máximo de 50 rótulos (10 hojas). Libera un espacio antes de importar.');
+        return;
+      }
+
+      saveSlots(workingSlots, false);
+      playSound('complete');
+
+      if (firstPlacedSlotId !== null) {
+        setActiveSlotId(firstPlacedSlotId);
+        setCurrentSheet(Math.max(1, Math.ceil(firstPlacedSlotId / SLOTS_PER_SHEET)));
+      }
+
+      try {
+        await PortalBridgeService.markImportedInPortal({ solicitudIds: importedIds });
+      } catch (err) {
+        console.warn('[useRotulosState] No se pudo marcar importación en Portal:', err);
+      }
+
+      fetchPortalPendingCount();
+      setIsPortalBridgeModalOpen(false);
+
+      if (importedIds.length < items.length) {
+        showToast(
+          `📥 Se importaron ${importedIds.length} de ${items.length} avisos (límite 50 espacios alcanzado).`
+        );
+      } else if (importedIds.length === 1) {
+        showToast(
+          `📥 Aviso ${items[0].codigoSolicitud} (${items[0].slotData.nombre}) importado del Portal.`
+        );
+      } else {
+        showToast(`📥 ¡${importedIds.length} avisos del Portal cargados a tus hojas A4!`);
+      }
+    },
+    [activeSlotId, fetchPortalPendingCount, playSound, pushHistory, saveSlots, showToast, slots]
+  );
+
   const handlePasteCapture = (e: React.ClipboardEvent<HTMLTextAreaElement | HTMLDivElement>) => {
     setIsAiCardExpanded(true);
     const items = e.clipboardData?.items;
@@ -1148,6 +1310,12 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     todayPrintedCount,
     fetchTodayCount,
     handleLoadFromHistory,
+    // Puente Portal
+    isPortalBridgeModalOpen,
+    setIsPortalBridgeModalOpen,
+    portalPendingCount,
+    fetchPortalPendingCount,
+    handleImportFromPortal,
     // AI
     slotsAiData,
     aiInputText,
