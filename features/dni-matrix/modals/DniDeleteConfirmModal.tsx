@@ -1,5 +1,5 @@
-import React from 'react';
-import { Trash2, AlertTriangle } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Trash2, AlertTriangle, X } from 'lucide-react';
 import { dniDb } from '@/lib/dni-matrix/db';
 
 interface DniDeleteConfirmModalProps {
@@ -19,99 +19,98 @@ export function DniDeleteConfirmModal({
   onCleared,
   showToast
 }: DniDeleteConfirmModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="dni-modal-overlay" style={{ zIndex: 1200 }}>
+    <div
+      className="amex-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dni-delete-title"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className="dni-modal-card dni-modal-sm"
-        style={{
-          border: '1px solid rgba(239, 68, 68, 0.45)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(239, 68, 68, 0.22)'
-        }}
+        className="amex-dialog-card amex-dialog-card--danger"
+        onClick={e => e.stopPropagation()}
       >
-        <div className="dni-modal-body" style={{ padding: '28px 24px', textAlign: 'center' }}>
-          <div
-            style={{
-              width: '62px',
-              height: '62px',
-              borderRadius: '50%',
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '2px solid rgba(239, 68, 68, 0.4)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px auto',
-              color: '#ef4444',
-              boxShadow: '0 0 20px rgba(239, 68, 68, 0.25)'
-            }}
-          >
-            <Trash2 size={28} />
+        <div className="amex-dialog-rim" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="amex-dialog-close"
+          aria-label="Cerrar diálogo"
+        >
+          <X size={16} strokeWidth={2.2} />
+        </button>
+
+        <div className="amex-dialog-body">
+          <div className="amex-dialog-icon amex-dialog-icon--danger" aria-hidden="true">
+            <Trash2 size={24} strokeWidth={2.1} />
           </div>
 
-          <h3 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#f8fafc', marginBottom: '8px', letterSpacing: '-0.2px' }}>
+          <h3 id="dni-delete-title" className="amex-dialog-title">
             ¿Borrar todos los datos del lote?
           </h3>
 
-          <p style={{ fontSize: '0.86rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '16px' }}>
-            Esta acción eliminará de forma <strong>permanente e irreversible</strong> todos los expedientes (#001 a #{padNum(totalSlots)}), nombres cargados, y fotos de anverso y reverso guardadas en este navegador.
+          <p className="amex-dialog-message">
+            Esta acción eliminará de forma <strong style={{ color: '#f8fafc' }}>permanente e irreversible</strong>{' '}
+            todos los expedientes (#001 a #{padNum(totalSlots)}), nombres cargados y fotos de anverso y reverso guardadas en este navegador.
           </p>
 
           <div
             style={{
-              background: 'rgba(239, 68, 68, 0.08)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
+              marginTop: '16px',
+              width: '100%',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(248, 113, 113, 0.28)',
               borderRadius: '10px',
-              padding: '10px 14px',
-              fontSize: '0.8rem',
+              padding: '10px 12px',
+              fontSize: '12px',
               color: '#fca5a5',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              marginBottom: '22px',
-              textAlign: 'left'
+              textAlign: 'left',
+              lineHeight: 1.45
             }}
           >
-            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} />
             <span>Esta acción no se puede deshacer. Se reiniciará la matriz en blanco con el cupo #001.</span>
           </div>
+        </div>
 
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-secondary"
-              style={{ flex: 1, padding: '10px 16px', fontWeight: 600 }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await dniDb.clearAllSlots();
-                onCleared();
-                showToast('Todos los datos del lote han sido eliminados correctamente', 'success');
-              }}
-              style={{
-                flex: 1.3,
-                padding: '10px 16px',
-                fontWeight: 700,
-                background: '#ef4444',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 14px rgba(239, 68, 68, 0.4)',
-                cursor: 'pointer'
-              }}
-            >
-              <Trash2 size={16} />
-              Sí, Borrar Todo
-            </button>
-          </div>
+        <div className="amex-dialog-footer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="amex-dialog-btn amex-dialog-btn--cancel"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await dniDb.clearAllSlots();
+              onCleared();
+              showToast('Todos los datos del lote han sido eliminados correctamente', 'success');
+            }}
+            className="amex-dialog-btn amex-dialog-btn--danger"
+          >
+            <Trash2 size={15} />
+            <span>Sí, borrar todo</span>
+          </button>
         </div>
       </div>
     </div>

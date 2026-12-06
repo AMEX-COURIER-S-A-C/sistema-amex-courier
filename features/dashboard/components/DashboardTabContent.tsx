@@ -1,6 +1,6 @@
 'use client';
 
-import type { Dispatch, SetStateAction } from 'react';
+import { memo, type Dispatch, type SetStateAction } from 'react';
 import type {
   Cliente,
   CobroVoucher,
@@ -60,7 +60,7 @@ interface DashboardTabContentProps {
   onUpdateLogs: Dispatch<SetStateAction<ScannedLog[]>>;
 }
 
-export default function DashboardTabContent({
+function DashboardTabContent({
   activeTab,
   isLoadingInitialData,
   isGlobalRefreshing,
@@ -234,3 +234,5 @@ export default function DashboardTabContent({
     </>
   );
 }
+
+export default memo(DashboardTabContent);

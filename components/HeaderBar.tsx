@@ -53,7 +53,7 @@ function resolveActiveModuleInfo(activeTab?: string): { label: string; icon: str
   return null;
 }
 
-export default function HeaderBar({
+function HeaderBar({
   currentUser,
   activeTab,
   isSidebarCollapsed,
@@ -286,3 +286,5 @@ export default function HeaderBar({
     </header>
   );
 }
+
+export default React.memo(HeaderBar);

@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { UserPlus, X, User, Phone, MapPin, Check, CreditCard, Mail } from 'lucide-react';
+import { UserPlus, User, Phone, MapPin, Check, CreditCard, Mail } from 'lucide-react';
+import Modal from '@/components/ui/Modal';
 
 export interface NewClientFormData {
   nombre: string;
@@ -22,168 +23,181 @@ interface NewClientModalProps {
   onClose: () => void;
 }
 
+const DEPARTAMENTOS = [
+  'LIMA',
+  'CALLAO',
+  'AREQUIPA',
+  'LA LIBERTAD',
+  'PIURA',
+  'CUSCO',
+  'LAMBAYEQUE',
+  'JUNIN',
+  'HUANUCO',
+  'SAN MARTIN'
+];
+
+const LABEL_STYLE: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '5px',
+  fontSize: '11.5px',
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.03em',
+  color: '#334155',
+  marginBottom: '6px'
+};
+
+const INPUT_STYLE: React.CSSProperties = {
+  width: '100%',
+  padding: '10px 12px',
+  background: '#f8fafc',
+  border: '1px solid #cbd5e1',
+  borderRadius: '10px',
+  fontSize: '13px',
+  fontWeight: 600,
+  color: '#0f172a',
+  outline: 'none'
+};
+
 export default function NewClientModal({ form, onChange, onSave, onClose }: NewClientModalProps) {
   const set = (key: keyof NewClientFormData, value: string) => onChange({ ...form, [key]: value });
 
-  const DEPARTAMENTOS = ['LIMA', 'CALLAO', 'AREQUIPA', 'LA LIBERTAD', 'PIURA', 'CUSCO', 'LAMBAYEQUE', 'JUNIN', 'HUANUCO', 'SAN MARTIN'];
-
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)' }}>
-      <div style={{ background: '#ffffff', borderRadius: '16px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)', border: '1px solid #cbd5e1', width: '100%', maxWidth: '580px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {/* Header */}
-        <div style={{ padding: '14px 20px', background: '#0f172a', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #334155', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(37,99,235,0.2)', border: '1px solid rgba(96,165,250,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#93c5fd' }}>
-              <UserPlus style={{ width: '20px', height: '20px' }} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '15px', fontWeight: 900, margin: 0 }}>Registrar Cliente en Directorio</h2>
-              <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '2px 0 0 0' }}>Registra datos oficiales para asignación en cobros, paquetes y rótulos</p>
-            </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Registrar Cliente en Directorio"
+      subtitle="Registra datos oficiales para asignación en cobros y paquetes"
+      icon={<UserPlus size={19} />}
+      maxWidth="lg"
+      tone="light"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="amex-modal-btn-secondary">
+            Cancelar
+          </button>
+          <button type="submit" form="amex-new-client-form" className="amex-modal-btn-primary">
+            <Check size={15} strokeWidth={2.6} />
+            <span>Registrar Cliente</span>
+          </button>
+        </>
+      }
+    >
+      <form
+        id="amex-new-client-form"
+        onSubmit={onSave}
+        style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+          <div>
+            <label style={LABEL_STYLE}>
+              <User size={13} color="#2563eb" />
+              Nombre(s) / Razón Social *
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={form.nombre}
+              onChange={e => set('nombre', e.target.value)}
+              placeholder="Ej: María"
+              style={INPUT_STYLE}
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ color: '#94a3b8', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
-          >
-            <X style={{ width: '20px', height: '20px' }} />
-          </button>
+          <div>
+            <label style={LABEL_STYLE}>
+              <User size={13} color="#64748b" />
+              Apellido(s)
+            </label>
+            <input
+              type="text"
+              value={form.apellido}
+              onChange={e => set('apellido', e.target.value)}
+              placeholder="Ej: Torres Pérez"
+              style={INPUT_STYLE}
+            />
+          </div>
         </div>
 
-        {/* Body */}
-        <form onSubmit={onSave} style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  <User style={{ width: '14px', height: '14px', color: '#2563eb' }} />
-                  Nombre(s) / Razón Social *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={form.nombre}
-                  onChange={e => set('nombre', e.target.value)}
-                  placeholder="Ej: María"
-                  style={{ width: '100%', padding: '9px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', fontWeight: 700, color: '#0f172a', outline: 'none' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  <User style={{ width: '14px', height: '14px', color: '#64748b' }} />
-                  Apellido(s)
-                </label>
-                <input
-                  type="text"
-                  value={form.apellido}
-                  onChange={e => set('apellido', e.target.value)}
-                  placeholder="Ej: Torres Pérez"
-                  style={{ width: '100%', padding: '9px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', fontWeight: 700, color: '#0f172a', outline: 'none' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  <CreditCard style={{ width: '14px', height: '14px', color: '#64748b' }} />
-                  DNI / RUC Fiscal *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.documentoIdentidad}
-                  onChange={e => set('documentoIdentidad', e.target.value)}
-                  placeholder="DNI de 8 dígitos o RUC"
-                  style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px', fontFamily: 'monospace', fontWeight: 800, outline: 'none' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  <Phone style={{ width: '14px', height: '14px', color: '#64748b' }} />
-                  Teléfono / WhatsApp *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={form.telefono}
-                  onChange={e => set('telefono', e.target.value)}
-                  placeholder="Ej: +51 987 654 321"
-                  style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px', fontFamily: 'monospace', outline: 'none' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  Región / Departamento
-                </label>
-                <select
-                  value={form.departamento}
-                  onChange={e => set('departamento', e.target.value)}
-                  style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px', fontWeight: 700, outline: 'none' }}
-                >
-                  {DEPARTAMENTOS.map(dep => (
-                    <option key={dep} value={dep}>{dep}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                  <Mail style={{ width: '14px', height: '14px', color: '#64748b' }} />
-                  Email (Opcional)
-                </label>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={e => set('email', e.target.value)}
-                  placeholder="ejemplo@correo.com"
-                  style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px', outline: 'none' }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', color: '#334155', marginBottom: '4px' }}>
-                <MapPin style={{ width: '14px', height: '14px', color: '#64748b' }} />
-                Dirección de Entrega en Perú (Opcional)
-              </label>
-              <input
-                type="text"
-                value={form.direccionEntrega}
-                onChange={e => set('direccionEntrega', e.target.value)}
-                placeholder="Av. Principal 123, Dpto 401, Miraflores"
-                style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px', outline: 'none' }}
-              />
-            </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+          <div>
+            <label style={LABEL_STYLE}>
+              <CreditCard size={13} color="#64748b" />
+              DNI / RUC Fiscal *
+            </label>
+            <input
+              type="text"
+              required
+              value={form.documentoIdentidad}
+              onChange={e => set('documentoIdentidad', e.target.value)}
+              placeholder="DNI de 8 dígitos o RUC"
+              style={{ ...INPUT_STYLE, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}
+            />
           </div>
 
-          {/* Footer */}
-          <div style={{ padding: '12px 20px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{ padding: '8px 14px', fontSize: '12px', fontWeight: 700, color: '#64748b', background: 'transparent', border: 'none', cursor: 'pointer' }}
-            >
-              Cancelar
-            </button>
-
-            <button
-              type="submit"
-              style={{ padding: '9px 18px', fontSize: '12px', fontWeight: 900, color: '#ffffff', background: '#2563eb', border: 'none', borderRadius: '10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', boxShadow: '0 2px 6px rgba(37,99,235,0.25)' }}
-            >
-              <Check style={{ width: '15px', height: '15px', strokeWidth: 3 }} />
-              <span>Registrar Cliente</span>
-            </button>
+          <div>
+            <label style={LABEL_STYLE}>
+              <Phone size={13} color="#64748b" />
+              Teléfono / WhatsApp *
+            </label>
+            <input
+              type="tel"
+              required
+              value={form.telefono}
+              onChange={e => set('telefono', e.target.value)}
+              placeholder="Ej: +51 987 654 321"
+              style={{ ...INPUT_STYLE, fontFamily: "'JetBrains Mono', monospace" }}
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+          <div>
+            <label style={LABEL_STYLE}>Región / Departamento</label>
+            <select
+              value={form.departamento}
+              onChange={e => set('departamento', e.target.value)}
+              style={INPUT_STYLE}
+            >
+              {DEPARTAMENTOS.map(dep => (
+                <option key={dep} value={dep}>
+                  {dep}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={LABEL_STYLE}>
+              <Mail size={13} color="#64748b" />
+              Email (Opcional)
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={e => set('email', e.target.value)}
+              placeholder="ejemplo@correo.com"
+              style={INPUT_STYLE}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label style={LABEL_STYLE}>
+            <MapPin size={13} color="#64748b" />
+            Dirección de Entrega en Perú (Opcional)
+          </label>
+          <input
+            type="text"
+            value={form.direccionEntrega}
+            onChange={e => set('direccionEntrega', e.target.value)}
+            placeholder="Av. Principal 123, Dpto 401, Miraflores"
+            style={INPUT_STYLE}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 }

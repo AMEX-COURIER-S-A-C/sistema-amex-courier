@@ -15,7 +15,7 @@ interface SidebarProps {
   onDesktopMouseLeave?: () => void;
 }
 
-export default function Sidebar({
+function Sidebar({
   activeTab,
   isSidebarCollapsed,
   onSelectTab,
@@ -70,7 +70,7 @@ export default function Sidebar({
           alignItems: 'center',
           gap: '10px',
           cursor: 'pointer',
-          transition: 'all 0.15s ease',
+          transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
           background: isActive ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.25) 0%, rgba(37, 99, 235, 0.1) 100%)' : 'transparent',
           borderLeft: isActive ? '3.5px solid #38bdf8' : '3.5px solid transparent',
           color: isActive ? '#ffffff' : '#cbd5e1'
@@ -106,7 +106,7 @@ export default function Sidebar({
           alignItems: 'center',
           gap: '8px',
           cursor: 'pointer',
-          transition: 'all 0.15s ease',
+          transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
           background: isSubActive ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
           borderLeft: isSubActive ? `3px solid ${accentColor}` : '3px solid transparent',
           color: isSubActive ? '#ffffff' : '#94a3b8'
@@ -249,7 +249,7 @@ export default function Sidebar({
                   alignItems: 'center',
                   gap: '10px',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
+                  transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
                   background: isCobrosActive ? 'linear-gradient(90deg, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0.1) 100%)' : 'transparent',
                   borderLeft: isCobrosActive ? '3.5px solid #10b981' : '3.5px solid transparent',
                   color: isCobrosActive ? '#ffffff' : '#cbd5e1'
@@ -310,7 +310,7 @@ export default function Sidebar({
                   alignItems: 'center',
                   gap: '10px',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
+                  transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
                   background: isScannerActive ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.25) 0%, rgba(37, 99, 235, 0.1) 100%)' : 'transparent',
                   borderLeft: isScannerActive ? '3.5px solid #38bdf8' : '3.5px solid transparent',
                   color: isScannerActive ? '#ffffff' : '#cbd5e1'
@@ -378,3 +378,5 @@ export default function Sidebar({
     </nav>
   );
 }
+
+export default React.memo(Sidebar);

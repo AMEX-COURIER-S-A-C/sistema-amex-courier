@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   confirmDialog,
@@ -120,5 +122,22 @@ describe('Global Dialog System', () => {
 
     const result = await promise;
     expect(result).toBeNull();
+  });
+
+  it('protege el reset global en @layer base y blinda el sistema de overlays sin blur pesado ni clases rotas', () => {
+    const root = process.cwd();
+    const globalsCss = readFileSync(resolve(root, 'app/globals.css'), 'utf8');
+    const dialogSrc = readFileSync(resolve(root, 'components/ui/dialog/GlobalDialogModal.tsx'), 'utf8');
+    const modalSrc = readFileSync(resolve(root, 'components/ui/Modal.tsx'), 'utf8');
+    const toastSrc = readFileSync(resolve(root, 'components/ui/toast/ToastContainer.tsx'), 'utf8');
+    const overlaysCss = readFileSync(resolve(root, 'components/ui/overlays.css'), 'utf8');
+
+    expect(globalsCss).toMatch(/@layer\s+base\s*\{\s*\*\s*\{[\s\S]*?padding:\s*0;/);
+    expect(dialogSrc).toContain('amex-dialog-card');
+    expect(dialogSrc).not.toContain('animate-in');
+    expect(modalSrc).toContain('amex-modal-card');
+    expect(modalSrc).not.toContain('animate-in');
+    expect(toastSrc).toContain('amex-toast-progress');
+    expect(overlaysCss).not.toMatch(/backdrop-filter:/i);
   });
 });

@@ -1,0 +1,783 @@
+/* ============================================================================
+ * AMEX COURIER — SISTEMA UNIFICADO DE POPUPS, DIÁLOGOS, MODALES Y TOASTS
+ * Diseño ejecutivo de alto contraste, animaciones 100% GPU (sin blur pesado)
+ * ============================================================================ */
+
+@keyframes amexOverlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes amexOverlayPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes amexToastEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes amexToastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ============================================================================
+ * 1. DIÁLOGO GLOBAL EJECUTIVO (confirmDialog / alertDialog / promptDialog)
+ * ============================================================================ */
+.amex-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.74);
+  animation: amexOverlayFadeIn 0.14s ease-out forwards;
+}
+
+.amex-dialog-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  background: linear-gradient(168deg, #111a2e 0%, #0b1222 60%, #080d19 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 28px 68px -16px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: amexOverlayPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.amex-dialog-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  pointer-events: none;
+}
+
+.amex-dialog-card--danger .amex-dialog-rim {
+  background: linear-gradient(90deg, transparent 5%, #ef4444 50%, transparent 95%);
+}
+.amex-dialog-card--warning .amex-dialog-rim {
+  background: linear-gradient(90deg, transparent 5%, #f59e0b 50%, transparent 95%);
+}
+.amex-dialog-card--success .amex-dialog-rim {
+  background: linear-gradient(90deg, transparent 5%, #10b981 50%, transparent 95%);
+}
+.amex-dialog-card--info .amex-dialog-rim,
+.amex-dialog-card--default .amex-dialog-rim {
+  background: linear-gradient(90deg, transparent 5%, #38bdf8 45%, #f5b731 65%, transparent 95%);
+}
+
+.amex-dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.amex-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #f8fafc;
+}
+
+.amex-dialog-close:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.amex-dialog-body {
+  padding: 28px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.amex-dialog-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+}
+
+.amex-dialog-icon--danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #f87171;
+  box-shadow: 0 8px 24px -6px rgba(239, 68, 68, 0.32);
+}
+
+.amex-dialog-icon--warning {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.34);
+  color: #fbbf24;
+  box-shadow: 0 8px 24px -6px rgba(245, 158, 11, 0.3);
+}
+
+.amex-dialog-icon--success {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #34d399;
+  box-shadow: 0 8px 24px -6px rgba(16, 185, 129, 0.3);
+}
+
+.amex-dialog-icon--info,
+.amex-dialog-icon--default {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(125, 211, 252, 0.3);
+  color: #38bdf8;
+  box-shadow: 0 8px 24px -6px rgba(56, 189, 248, 0.28);
+}
+
+.amex-dialog-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  line-height: 1.3;
+  padding: 0 18px;
+}
+
+.amex-dialog-message {
+  margin: 0;
+  font-size: 13.5px;
+  color: #cbd5e1;
+  line-height: 1.55;
+  max-width: 360px;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.amex-dialog-input {
+  margin-top: 18px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(5, 9, 18, 0.86);
+  color: #f8fafc;
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.amex-dialog-input::placeholder {
+  color: #64748b;
+}
+
+.amex-dialog-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.amex-dialog-footer {
+  padding: 16px 24px 20px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(5, 9, 18, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.amex-dialog-btn {
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.amex-dialog-btn:active {
+  transform: translateY(0);
+}
+
+.amex-dialog-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.amex-dialog-btn--cancel {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+.amex-dialog-btn--cancel:hover {
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #ffffff;
+}
+
+.amex-dialog-btn--danger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  border: 1px solid rgba(252, 165, 165, 0.32);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.58);
+}
+
+.amex-dialog-btn--danger:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -6px rgba(239, 68, 68, 0.68);
+}
+
+.amex-dialog-btn--warning {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  color: #0b1120;
+  box-shadow: 0 8px 20px -6px rgba(217, 119, 6, 0.52);
+}
+
+.amex-dialog-btn--warning:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -6px rgba(245, 158, 11, 0.62);
+}
+
+.amex-dialog-btn--success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: 1px solid rgba(110, 231, 183, 0.32);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(5, 150, 105, 0.55);
+}
+
+.amex-dialog-btn--success:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.amex-dialog-btn--info,
+.amex-dialog-btn--default {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border: 1px solid rgba(186, 230, 253, 0.32);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.55);
+}
+
+.amex-dialog-btn--info:hover,
+.amex-dialog-btn--default:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 480px) {
+  .amex-dialog-body {
+    padding: 24px 20px 20px;
+  }
+
+  .amex-dialog-footer {
+    padding: 14px 18px 18px;
+    flex-direction: column-reverse;
+  }
+
+  .amex-dialog-btn {
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+ * 2. MODAL BASE COMPARTIDO (components/ui/Modal.tsx y modales de formulario)
+ * ============================================================================ */
+.amex-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 6, 23, 0.72);
+  animation: amexOverlayFadeIn 0.14s ease-out forwards;
+}
+
+.amex-modal-card {
+  width: 100%;
+  max-height: 90dvh;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: amexOverlayPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.amex-modal-card--light {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  box-shadow: 0 28px 64px -16px rgba(2, 6, 23, 0.58);
+}
+
+.amex-modal-card--dark {
+  background: linear-gradient(168deg, #111a2e 0%, #0b1222 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 28px 68px -16px rgba(0, 0, 0, 0.85);
+}
+
+.amex-modal-size-sm { max-width: 400px; }
+.amex-modal-size-md { max-width: 480px; }
+.amex-modal-size-lg { max-width: 560px; }
+.amex-modal-size-xl { max-width: 640px; }
+.amex-modal-size-2xl { max-width: 740px; }
+.amex-modal-size-3xl { max-width: 840px; }
+.amex-modal-size-4xl { max-width: 960px; }
+.amex-modal-size-full { max-width: 95vw; }
+
+.amex-modal-header {
+  padding: 16px 22px;
+  background: linear-gradient(135deg, #0b1222 0%, #111c33 100%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.amex-modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.amex-modal-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  color: #7dd3fc;
+}
+
+.amex-modal-icon-badge--emerald {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.34);
+  color: #6ee7b7;
+}
+
+.amex-modal-icon-badge--amber {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.34);
+  color: #fcd34d;
+}
+
+.amex-modal-icon-badge--danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fca5a5;
+}
+
+.amex-modal-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.amex-modal-subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.amex-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.amex-modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(148, 163, 184, 0.34);
+  color: #ffffff;
+}
+
+.amex-modal-close:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.amex-modal-close--floating {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+}
+
+.amex-modal-card--light .amex-modal-close--floating {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.amex-modal-card--light .amex-modal-close--floating:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.amex-modal-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  font-size: 13.5px;
+}
+
+.amex-modal-footer {
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.amex-modal-card--light .amex-modal-footer {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.amex-modal-card--dark .amex-modal-footer {
+  background: rgba(5, 9, 18, 0.5);
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.amex-modal-btn-secondary {
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.amex-modal-card--light .amex-modal-btn-secondary {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.amex-modal-card--light .amex-modal-btn-secondary:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.amex-modal-card--dark .amex-modal-btn-secondary {
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+}
+
+.amex-modal-card--dark .amex-modal-btn-secondary:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.92);
+  color: #ffffff;
+}
+
+.amex-modal-btn-primary {
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45);
+  transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.amex-modal-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.amex-modal-btn-success {
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 231, 183, 0.35);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.45);
+  transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.amex-modal-btn-success:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.amex-modal-btn-danger {
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(252, 165, 165, 0.35);
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.5);
+  transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.amex-modal-btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.amex-modal-btn-primary:disabled,
+.amex-modal-btn-success:disabled,
+.amex-modal-btn-danger:disabled,
+.amex-modal-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.amex-modal-btn-primary:focus-visible,
+.amex-modal-btn-success:focus-visible,
+.amex-modal-btn-danger:focus-visible,
+.amex-modal-btn-secondary:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+ * 3. TOASTS GLOBALES (ToastContainer.tsx) — GPU-ONLY + BARRA DE PROGRESO
+ * ============================================================================ */
+.amex-toast-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 410px;
+  width: calc(100% - 36px);
+  pointer-events: none;
+}
+
+.amex-toast-card {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px 15px 16px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 27, 0.98) 100%);
+  border: 1px solid var(--toast-border, rgba(148, 163, 184, 0.25));
+  box-shadow:
+    0 18px 36px -10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  animation: amexToastEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.amex-toast-accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3.5px;
+  background: var(--toast-accent, #38bdf8);
+}
+
+.amex-toast-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--toast-icon-bg, rgba(56, 189, 248, 0.14));
+  color: var(--toast-icon-color, #38bdf8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amex-toast-content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.amex-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.amex-toast-desc {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.amex-toast-action {
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--toast-icon-color, #38bdf8);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.amex-toast-action:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.amex-toast-close {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.amex-toast-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+.amex-toast-progress {
+  position: absolute;
+  left: 3.5px;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--toast-accent, #38bdf8);
+  opacity: 0.72;
+  transform-origin: left center;
+  animation: amexToastProgress linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amex-dialog-backdrop,
+  .amex-dialog-card,
+  .amex-modal-backdrop,
+  .amex-modal-card,
+  .amex-toast-card,
+  .amex-toast-progress {
+    animation: none !important;
+  }
+}

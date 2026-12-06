@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "@/components/ui/overlays.css";
 import DialogProvider from "@/components/providers/DialogProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
 import VersionGuard from "@/components/providers/VersionGuard";

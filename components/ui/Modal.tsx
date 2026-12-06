@@ -8,6 +8,9 @@ export interface ModalProps {
   onClose: () => void;
   title?: React.ReactNode;
   subtitle?: string;
+  icon?: React.ReactNode;
+  iconTone?: 'info' | 'emerald' | 'amber' | 'danger';
+  tone?: 'light' | 'dark';
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | 'full';
@@ -16,22 +19,14 @@ export interface ModalProps {
   preventBackdropClose?: boolean;
 }
 
-const MAX_WIDTH_MAP: Record<NonNullable<ModalProps['maxWidth']>, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-xl',
-  '2xl': 'max-w-2xl',
-  '3xl': 'max-w-3xl',
-  '4xl': 'max-w-4xl',
-  full: 'max-w-[95vw]'
-};
-
 export default function Modal({
   isOpen,
   onClose,
   title,
   subtitle,
+  icon,
+  iconTone = 'info',
+  tone = 'light',
   children,
   footer,
   maxWidth = 'lg',
@@ -63,9 +58,18 @@ export default function Modal({
 
   if (!isOpen) return null;
 
+  const iconToneClass =
+    iconTone === 'emerald'
+      ? 'amex-modal-icon-badge--emerald'
+      : iconTone === 'amber'
+        ? 'amex-modal-icon-badge--amber'
+        : iconTone === 'danger'
+          ? 'amex-modal-icon-badge--danger'
+          : '';
+
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="amex-modal-backdrop"
       onClick={e => {
         if (e.target === e.currentTarget && !preventBackdropClose) {
           onClose();
@@ -75,50 +79,57 @@ export default function Modal({
       aria-modal="true"
     >
       <div
-        className={`w-full ${MAX_WIDTH_MAP[maxWidth] || 'max-w-lg'} bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] overflow-hidden transform animate-in zoom-in-95 duration-150 ${className}`}
+        className={`amex-modal-card amex-modal-card--${tone} amex-modal-size-${maxWidth} ${className}`.trim()}
+        style={{ position: 'relative' }}
+        onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        {(title || showCloseButton) && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            <div>
-              {typeof title === 'string' ? (
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                  {title}
-                </h3>
-              ) : (
-                title
+        {title ? (
+          <div className="amex-modal-header">
+            <div className="amex-modal-header-left">
+              {icon && (
+                <div className={`amex-modal-icon-badge ${iconToneClass}`.trim()} aria-hidden="true">
+                  {icon}
+                </div>
               )}
-              {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {subtitle}
-                </p>
-              )}
+              <div style={{ minWidth: 0 }}>
+                {typeof title === 'string' ? (
+                  <h3 className="amex-modal-title">{title}</h3>
+                ) : (
+                  title
+                )}
+                {subtitle && <p className="amex-modal-subtitle">{subtitle}</p>}
+              </div>
             </div>
 
             {showCloseButton && (
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="amex-modal-close"
                 aria-label="Cerrar modal"
+                title="Cerrar (Esc)"
               >
-                <X className="w-5 h-5" />
+                <X size={18} strokeWidth={2.2} />
               </button>
             )}
           </div>
+        ) : (
+          showCloseButton && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="amex-modal-close amex-modal-close--floating"
+              aria-label="Cerrar modal"
+              title="Cerrar (Esc)"
+            >
+              <X size={18} strokeWidth={2.2} />
+            </button>
+          )
         )}
 
-        {/* Body */}
-        <div className="px-6 py-4 overflow-y-auto flex-1 text-slate-800 dark:text-slate-200 text-sm">
-          {children}
-        </div>
+        <div className="amex-modal-body">{children}</div>
 
-        {/* Footer */}
-        {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            {footer}
-          </div>
-        )}
+        {footer && <div className="amex-modal-footer">{footer}</div>}
       </div>
     </div>
   );

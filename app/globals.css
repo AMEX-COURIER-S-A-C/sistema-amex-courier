@@ -38,11 +38,13 @@
   }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: 'Inter', system-ui, sans-serif;
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
 }
 
 html:has(.app-layout-shell) {
@@ -724,23 +726,25 @@ input[type="number"],
     left: 0 !important;
     bottom: 0 !important;
     z-index: 800 !important;
-    transform: translateX(-105%) !important;
+    transform: translate3d(-105%, 0, 0) !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, visibility 0.18s ease !important;
+    box-shadow: 16px 12px 42px rgba(2, 6, 23, 0.48) !important;
+    contain: layout style paint;
+    will-change: transform, opacity;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease, visibility 0.15s ease !important;
   }
 
   .app-layout-shell:not(.desktop-sidebar-pinned).desktop-sidebar-peeking .sap-sidebar,
   .app-layout-shell:not(.desktop-sidebar-pinned).desktop-sidebar-peeking .sap-sidebar.collapsed {
-    transform: translateX(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
-    box-shadow: 16px 12px 42px rgba(2, 6, 23, 0.48) !important;
   }
 
-  /* Velo oscuro sobre el contenido derecho mientras el sidebar flota (el blur real corre en .main-content) */
+  /* Velo oscuro GPU-only sobre el contenido derecho mientras el sidebar flota (cero filter: blur sobre .main-content) */
   .desktop-sidebar-backdrop {
     display: block;
     position: fixed;
@@ -749,11 +753,12 @@ input[type="number"],
     right: 0;
     bottom: 0;
     z-index: 790;
-    background: rgba(15, 23, 42, 0.25);
+    background: rgba(2, 6, 23, 0.42);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.22s ease, visibility 0.22s ease;
+    will-change: opacity;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
   }
 
   .app-layout-shell:not(.desktop-sidebar-pinned).desktop-sidebar-peeking .desktop-sidebar-backdrop {
@@ -763,7 +768,6 @@ input[type="number"],
   }
 
   .app-layout-shell:not(.desktop-sidebar-pinned).desktop-sidebar-peeking .main-content {
-    filter: blur(4px);
     user-select: none;
   }
 
@@ -786,7 +790,7 @@ input[type="number"],
     align-items: center;
     justify-content: center;
     font-size: 12px;
-    transition: all 0.16s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   }
 
   .desktop-sidebar-pin-btn i {
@@ -811,20 +815,20 @@ input[type="number"],
     transform: rotate(0deg);
   }
 
-  /* Pestaña visual discreta pegada al borde izquierdo (solo esta pestaña dispara el hover/clic) */
+  /* Pestaña visual discreta pegada al borde izquierdo (GPU-only, sin backdrop-filter ni reflow de width) */
   .desktop-sidebar-edge-tab {
     position: fixed;
-    left: 0;
+    left: -4px;
     top: 50%;
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
     z-index: 750;
-    width: 20px;
+    width: 24px;
     height: 78px;
-    padding: 0;
+    padding: 0 0 0 4px;
     border: 1px solid rgba(56, 189, 248, 0.35);
     border-left: none;
     border-radius: 0 12px 12px 0;
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.94) 100%);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.98) 100%);
     color: #93c5fd;
     box-shadow: 4px 0 16px rgba(15, 23, 42, 0.28);
     cursor: pointer;
@@ -833,14 +837,19 @@ input[type="number"],
     align-items: center;
     justify-content: center;
     gap: 4px;
-    transition: width 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    will-change: transform, opacity;
+    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.14s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .desktop-sidebar-edge-tab.is-peeking {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-100%, -50%, 0);
   }
 
   .desktop-sidebar-edge-tab:hover,
   .desktop-sidebar-edge-tab:focus-visible {
-    width: 26px;
+    transform: translate3d(4px, -50%, 0);
     background: linear-gradient(180deg, #1d4ed8 0%, #0f172a 100%);
     border-color: rgba(56, 189, 248, 0.8);
     color: #ffffff;
@@ -853,7 +862,7 @@ input[type="number"],
     height: 16px;
     border-radius: 999px;
     background: rgba(148, 163, 184, 0.45);
-    transition: background 0.18s ease;
+    transition: background-color 0.16s ease;
   }
 
   .desktop-sidebar-edge-tab:hover .desktop-sidebar-edge-tab__grip {
@@ -862,11 +871,11 @@ input[type="number"],
 
   .desktop-sidebar-edge-tab__icon {
     font-size: 10px;
-    transition: transform 0.18s ease;
+    transition: transform 0.16s ease;
   }
 
   .desktop-sidebar-edge-tab:hover .desktop-sidebar-edge-tab__icon {
-    transform: translateX(1px);
+    transform: translate3d(1px, 0, 0);
   }
 
   .main-content {
@@ -879,7 +888,6 @@ input[type="number"],
     max-width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
-    transition: filter 0.22s ease;
   }
 }
 
