@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { RotuloSlotData, formatCelularDisplay } from '@/lib/rotulos/rotulos-pdf';
-import { MAX_SHEETS, getAgencyClass, generarTextoBulto, parseCajasCount } from '../types';
+import { MAX_SHEETS, getAgencyClass, generarTextoBulto, getDestinoSizeTier, parseCajasCount } from '../types';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { supabase } from '@/lib/supabase/client';
 
@@ -180,7 +180,7 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                 {agencyDisplayName}
               </span>
               <div
-                className="strip-destination-box"
+                className={`strip-destination-box tier-${getDestinoSizeTier(slot.destino)}`}
                 title={slot.destino?.trim() ? slot.destino.trim().toUpperCase() : undefined}
               >
                 <span className="strip-destination-label">DESTINO:</span>

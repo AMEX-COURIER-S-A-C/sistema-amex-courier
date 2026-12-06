@@ -2,7 +2,14 @@
 
 import React from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { MAX_ROTULO_SLOTS, MAX_SHEETS, generarTextoBulto, hasSlotData, parseCajasCount } from '../types';
+import {
+  MAX_DESTINO_LENGTH,
+  MAX_ROTULO_SLOTS,
+  MAX_SHEETS,
+  generarTextoBulto,
+  hasSlotData,
+  parseCajasCount
+} from '../types';
 import { RotulosToolbar } from './RotulosToolbar';
 
 interface RotulosSlotEditorProps {
@@ -340,16 +347,16 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                 style={{
                   fontSize: '0.70rem',
                   fontWeight: 700,
-                  color: (activeSlot.destino?.length || 0) >= 105 ? '#f87171' : '#94a3b8'
+                  color: (activeSlot.destino?.length || 0) >= MAX_DESTINO_LENGTH - 10 ? '#f87171' : '#94a3b8'
                 }}
               >
-                {activeSlot.destino?.length || 0}/110
+                {activeSlot.destino?.length || 0}/{MAX_DESTINO_LENGTH}
               </span>
             </div>
             <input
               type="text"
               className="rotulo-input"
-              maxLength={110}
+              maxLength={MAX_DESTINO_LENGTH}
               placeholder="Agencia o ciudad de destino..."
               value={activeSlot.destino}
               onChange={(e) => updateActiveSlot({ destino: e.target.value.toUpperCase() })}

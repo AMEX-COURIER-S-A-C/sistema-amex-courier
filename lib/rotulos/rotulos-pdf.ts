@@ -338,69 +338,68 @@ export async function generateRotulosA4Pdf(
         doc.setTextColor(255, 255, 255);
         doc.text(agencyName, marginX + badgeWidth / 2, yStart + 48.2, { align: 'center' });
 
-        // Texto del Destino / Agencia de Entrega (adaptado para hasta 110 caracteres)
+        // Texto del Destino / Agencia de Entrega (tipografía adaptativa 13 pt -> 8.5 pt, hasta 3 líneas para 220 caracteres)
         const destStartX = marginX + badgeWidth + 4;
         const maxDestWidth = pageWidth - marginX - destStartX;
         const destinoRaw = slot.destino?.trim() ? sanitizePdfText(slot.destino.trim()).toUpperCase() : 'DESTINO NO ESPECIFICADO';
         const fullDestText = `DESTINO: ${destinoRaw}`;
 
-      doc.setFont('helvetica', 'bold');
-      let destFontSize = 12.5;
-      doc.setFontSize(destFontSize);
-      doc.setTextColor(0, 0, 0); // Negro puro 100%
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 0, 0); // Negro puro 100%
 
-      // Si entra en 1 sola línea ajustando levemente (textos cortos a medianos):
-      if (doc.getTextWidth(fullDestText) <= maxDestWidth) {
-        doc.text(fullDestText, destStartX, yStart + 48.2);
-      } else {
-        // Para destinos largos de hasta 80 caracteres, aprovechar al 100% la primera línea
-        destFontSize = 9.5;
-        doc.setFontSize(destFontSize);
-        let line1 = '';
-        let line2 = '';
+        let chosenFontSize = 13.0;
+        let chosenLines: string[] = [];
 
-        const lines = doc.splitTextToSize(fullDestText, maxDestWidth);
-        if (lines.length === 2 && doc.getTextWidth(lines[0]) >= maxDestWidth * 0.65) {
-          line1 = lines[0];
-          line2 = lines[1];
+        // Tramo 1: 1 línea grande (13 pt)
+        doc.setFontSize(13.0);
+        if (doc.getTextWidth(fullDestText) <= maxDestWidth) {
+          chosenFontSize = 13.0;
+          chosenLines = [fullDestText];
         } else {
-          let idx1 = 0;
-          while (idx1 < fullDestText.length && doc.getTextWidth(fullDestText.slice(0, idx1 + 1)) <= maxDestWidth) {
-            idx1++;
-          }
-          line1 = fullDestText.slice(0, idx1);
-          const rest = fullDestText.slice(idx1).trimStart();
-
-          let idx2 = 0;
-          while (idx2 < rest.length && doc.getTextWidth(rest.slice(0, idx2 + 1)) <= maxDestWidth) {
-            idx2++;
-          }
-          line2 = rest.slice(0, idx2);
-
-          if (idx2 < rest.length) {
-            destFontSize = 8.5;
-            doc.setFontSize(destFontSize);
-            let s1 = 0;
-            while (s1 < fullDestText.length && doc.getTextWidth(fullDestText.slice(0, s1 + 1)) <= maxDestWidth) {
-              s1++;
+          // Tramo 2: 2 líneas (11.5 pt -> 10.0 pt)
+          for (const sz of [11.5, 11.0, 10.5, 10.0]) {
+            doc.setFontSize(sz);
+            const candidate = doc.splitTextToSize(fullDestText, maxDestWidth) as string[];
+            if (candidate.length <= 2) {
+              chosenFontSize = sz;
+              chosenLines = candidate;
+              break;
             }
-            line1 = fullDestText.slice(0, s1);
-            const sRest = fullDestText.slice(s1).trimStart();
-            let s2 = 0;
-            while (s2 < sRest.length && doc.getTextWidth(sRest.slice(0, s2 + 1)) <= maxDestWidth) {
-              s2++;
+          }
+
+          // Tramo 3: 3 líneas (9.8 pt -> 7.5 pt) para destinos largos/XL hasta 220 chars con referencias completas
+          if (chosenLines.length === 0) {
+            for (const sz of [9.8, 9.4, 9.0, 8.5, 8.0, 7.5]) {
+              doc.setFontSize(sz);
+              const candidate = doc.splitTextToSize(fullDestText, maxDestWidth) as string[];
+              if (candidate.length <= 3) {
+                chosenFontSize = sz;
+                chosenLines = candidate;
+                break;
+              }
             }
-            line2 = sRest.slice(0, s2);
+          }
+
+          // Fallback extremo (texto sin espacios > 220 chars)
+          if (chosenLines.length === 0) {
+            chosenFontSize = 7.5;
+            doc.setFontSize(chosenFontSize);
+            chosenLines = (doc.splitTextToSize(fullDestText, maxDestWidth) as string[]).slice(0, 3);
           }
         }
 
-        if (!line2) {
-          doc.text(line1, destStartX, yStart + 48.2);
+        doc.setFontSize(chosenFontSize);
+        if (chosenLines.length === 1) {
+          doc.text(chosenLines[0], destStartX, yStart + 48.2);
+        } else if (chosenLines.length === 2) {
+          doc.text(chosenLines[0], destStartX, yStart + 45.2);
+          doc.text(chosenLines[1], destStartX, yStart + 50.2);
         } else {
-          doc.text(line1, destStartX, yStart + 45.5);
-          doc.text(line2, destStartX, yStart + 50.5);
+          const lineStep = chosenFontSize >= 9.4 ? 4.0 : 3.7;
+          doc.text(chosenLines[0], destStartX, yStart + 42.6);
+          doc.text(chosenLines[1], destStartX, yStart + 42.6 + lineStep);
+          doc.text(chosenLines[2], destStartX, yStart + 42.6 + lineStep * 2);
         }
-      }
 
     } else {
       // Franja vacía: marca de agua tenue

@@ -5,6 +5,17 @@ export type { RotuloSlotData };
 export const SLOTS_PER_SHEET = 5;
 export const MAX_SHEETS = 10;
 export const MAX_ROTULO_SLOTS = MAX_SHEETS * SLOTS_PER_SHEET;
+export const MAX_DESTINO_LENGTH = 220;
+
+export type DestinoSizeTier = 'short' | 'medium' | 'long' | 'xl';
+
+export function getDestinoSizeTier(destino?: string | null): DestinoSizeTier {
+  const len = String(destino || '').trim().length;
+  if (len <= 55) return 'short';
+  if (len <= 115) return 'medium';
+  if (len <= 165) return 'long';
+  return 'xl';
+}
 
 export interface AgencyOption {
   id: string;

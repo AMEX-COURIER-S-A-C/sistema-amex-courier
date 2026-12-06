@@ -8,6 +8,7 @@ import { formatCelularDisplay } from '@/lib/rotulos/rotulos-pdf';
 import {
   DEFAULT_SLOTS,
   generarTextoBulto,
+  getDestinoSizeTier,
   validateSlotsForPrint,
 } from '@/features/rotulos/types';
 
@@ -24,7 +25,7 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
       departamento: 'CUSCO',
       provincia: 'CUSCO',
       distrito: 'SAN SEBASTIAN',
-      direccion_agencia: 'AV. EVITAMIENTO S/N',
+      direccion_agencia: 'AV. EVITAMIENTO S/N, REFERENCIA: FRENTE AL GRIFO PRINCIPAL',
       destinatario_nombre: 'MARIA TORRES QUISPE',
       destinatario_dni: '74829104',
       destinatario_celular: '987654321',
@@ -40,7 +41,10 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
     expect(mapped.slotData.agencia).toBe('SHALOM');
     expect(mapped.slotData.modalidad).toBe('AEREO');
     expect(mapped.slotData.destino).not.toContain('[AÉREO]');
-    expect(mapped.slotData.destino).toContain('CUSCO CO VIA EVITAMIENTO');
+    expect(mapped.slotData.destino).toContain('REFERENCIA: FRENTE AL GRIFO PRINCIPAL');
+    expect(mapped.slotData.destino).toBe(
+      'CUSCO / CUSCO / SAN SEBASTIAN - CUSCO CO VIA EVITAMIENTO (AV. EVITAMIENTO S/N, REFERENCIA: FRENTE AL GRIFO PRINCIPAL)'
+    );
     expect(mapped.slotData.totalCajas).toBe('3');
     expect(mapped.slotData.siglas).toBe('YA-12');
     expect(mapped.slotData.totalRotulos).toBe(1);
@@ -74,7 +78,7 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
     };
 
     expect(formatPortalDestinoForModulo8(cruzRow)).toBe(
-      'Arequipa - Yanahuara - TERMINAL TERRESTRE AREQUIPA'
+      'Arequipa / Arequipa / Yanahuara - TERMINAL TERRESTRE AREQUIPA'
     );
     const cruzMapped = mapPortalRowToBridgeItem(cruzRow);
     expect(cruzMapped.slotData.agencia).toBe('CRUZ DEL SUR');
@@ -84,8 +88,28 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
     expect(otraMapped.slotData.agenciaOtra).toBe('MOVIL BUS CARGO');
     expect(otraMapped.slotData.modalidad).toBe('AEREO');
     expect(otraMapped.slotData.destino).toBe(
-      'Arequipa - Yanahuara - TERMINAL TERRESTRE AREQUIPA'
+      'Arequipa / Arequipa / Yanahuara - TERMINAL TERRESTRE AREQUIPA'
     );
+
+    const shalomLongRef = formatPortalDestinoForModulo8({
+      agencia_carrier: 'SHALOM',
+      shalom_agencia_nombre: 'AV. 13 DE ENERO',
+      modalidad_envio: 'TERRESTRE',
+      departamento: 'LIMA',
+      provincia: 'LIMA',
+      distrito: 'SAN JUAN DE LURIGANCHO',
+      direccion_agencia:
+        'AV. 13 DE ENERO N°2057, URB. SAN HILARIÓN, REFERENCIA: CERCA A LA ESTACIÓN LOS POSTES DEL TREN ELÉCTRICO',
+    });
+    expect(shalomLongRef).toBe(
+      'LIMA / LIMA / SAN JUAN DE LURIGANCHO - AV. 13 DE ENERO (AV. 13 DE ENERO N°2057, URB. SAN HILARIÓN, REFERENCIA: CERCA A LA ESTACIÓN LOS POSTES DEL TREN ELÉCTRICO)'
+    );
+    expect(shalomLongRef.length).toBeLessThanOrEqual(220);
+
+    expect(getDestinoSizeTier('LIMA / LIMA / MIRAFLORES - LARCOMAR')).toBe('short');
+    expect(getDestinoSizeTier('A'.repeat(90))).toBe('medium');
+    expect(getDestinoSizeTier('A'.repeat(150))).toBe('long');
+    expect(getDestinoSizeTier('A'.repeat(208))).toBe('xl');
   });
 
   it('formatea celular peruano en bloques de 3 dígitos para impresión/PDF sin alterar otros formatos', () => {
