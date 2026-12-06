@@ -14,7 +14,7 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
       cliente_nombre: 'YANIRA AMEX',
       agencia_carrier: 'SHALOM',
       shalom_agencia_nombre: 'CUSCO CO VIA EVITAMIENTO',
-      shalom_modalidad: 'AEREO',
+      modalidad_envio: 'AEREO',
       departamento: 'CUSCO',
       provincia: 'CUSCO',
       distrito: 'SAN SEBASTIAN',
@@ -46,6 +46,7 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
       cliente_id: '22222222-2222-4222-8222-222222222222',
       cliente_nombre: 'CORPORACION FRAGMANI',
       agencia_carrier: 'CRUZ_DEL_SUR',
+      modalidad_envio: 'TERRESTRE',
       departamento: 'Arequipa',
       provincia: 'Arequipa',
       distrito: 'Yanahuara',
@@ -62,6 +63,7 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
       codigo_solicitud: 'ROT-2026-0003',
       agencia_carrier: 'OTRA',
       agencia_otra: 'MOVIL BUS CARGO',
+      modalidad_envio: 'AEREO',
     };
 
     expect(formatPortalDestinoForModulo8(cruzRow)).toBe(
@@ -71,5 +73,8 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
     const otraMapped = mapPortalRowToBridgeItem(otraRow);
     expect(otraMapped.slotData.agencia).toBe('OTRA');
     expect(otraMapped.slotData.agenciaOtra).toBe('MOVIL BUS CARGO');
+    expect(otraMapped.slotData.destino).toBe(
+      '[AÉREO] Arequipa - Yanahuara - TERMINAL TERRESTRE AREQUIPA'
+    );
   });
 });

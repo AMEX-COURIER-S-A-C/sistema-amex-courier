@@ -34,7 +34,7 @@ export interface PortalSolicitudRow {
   agencia_carrier: string;
   agencia_otra?: string | null;
   shalom_agencia_nombre?: string | null;
-  shalom_modalidad?: string | null;
+  modalidad_envio?: string | null;
   departamento: string;
   provincia: string;
   distrito: string;
@@ -56,14 +56,14 @@ export function formatPortalDestinoForModulo8(row: Pick<
   PortalSolicitudRow,
   | 'agencia_carrier'
   | 'shalom_agencia_nombre'
-  | 'shalom_modalidad'
+  | 'modalidad_envio'
   | 'departamento'
   | 'provincia'
   | 'distrito'
   | 'direccion_agencia'
 >): string {
+  const modTag = row.modalidad_envio === 'AEREO' ? '[AÉREO] ' : '';
   if (row.agencia_carrier === 'SHALOM') {
-    const modTag = row.shalom_modalidad === 'AEREO' ? '[AÉREO] ' : '';
     const geo = [row.departamento, row.shalom_agencia_nombre].filter(Boolean).join(' - ');
     const full = row.direccion_agencia ? `${modTag}${geo} (${row.direccion_agencia})` : `${modTag}${geo}`;
     return full.slice(0, 110);
@@ -76,7 +76,7 @@ export function formatPortalDestinoForModulo8(row: Pick<
       deduped.push(part);
     }
   }
-  const full = [...deduped, row.direccion_agencia].filter(Boolean).join(' - ');
+  const full = `${modTag}${[...deduped, row.direccion_agencia].filter(Boolean).join(' - ')}`;
   return full.slice(0, 110);
 }
 
@@ -169,7 +169,7 @@ export async function fetchPendingRotulosFromPortal(params?: {
   let query = portalAdmin
     .from('solicitudes_rotulo_agencia')
     .select(
-      'id, codigo_solicitud, cliente_id, cliente_nombre, agencia_carrier, agencia_otra, shalom_agencia_nombre, shalom_modalidad, departamento, provincia, distrito, direccion_agencia, destinatario_nombre, destinatario_dni, destinatario_celular, siglas, cajas_estimadas, referencia_cliente, preparado_por_nombre, preparado_en, importado_erp_en, importado_erp_por, erp_lote_id'
+      'id, codigo_solicitud, cliente_id, cliente_nombre, agencia_carrier, agencia_otra, shalom_agencia_nombre, modalidad_envio, departamento, provincia, distrito, direccion_agencia, destinatario_nombre, destinatario_dni, destinatario_celular, siglas, cajas_estimadas, referencia_cliente, preparado_por_nombre, preparado_en, importado_erp_en, importado_erp_por, erp_lote_id'
     )
     .eq('estado', 'EN_PREPARACION')
     .order('preparado_en', { ascending: true, nullsFirst: false })
