@@ -17,44 +17,49 @@ import {
   type AgencyOption,
   type RotuloSlotData
 } from '../types';
-import type { Cliente } from '@/types';
 
 // Re-exportar tipos y utilidades para compatibilidad retroactiva
 export { generarTextoBulto, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, AVAILABLE_AGENCIES };
 export type { AgencyOption, RotuloSlotData };
 
 interface RotulosA4TabProps {
-  clientes?: Cliente[];
   currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null;
 }
 
-export default function RotulosA4Tab({ clientes = [], currentUser }: RotulosA4TabProps) {
+export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
   const state = useRotulosState(currentUser);
 
   return (
     <div className="rotulos-module-wrapper">
       {/* Toast flotante */}
-      {state.feedbackToast && (
-        <div
-          className="rotulo-toast-feedback no-print"
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            background: '#0f172a',
-            border: '1.5px solid #38bdf8',
-            color: '#ffffff',
-            padding: '10px 18px',
-            borderRadius: '10px',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.7)',
-            zIndex: 9999,
-            fontWeight: 700,
-            fontSize: '0.85rem'
-          }}
-        >
-          {state.feedbackToast}
-        </div>
-      )}
+      {state.feedbackToast && (() => {
+        const isAlertToast =
+          state.feedbackToast.startsWith('⚠️') || state.feedbackToast.startsWith('❌');
+        return (
+          <div
+            className="rotulo-toast-feedback no-print"
+            role={isAlertToast ? 'alert' : 'status'}
+            style={{
+              position: 'fixed',
+              top: '20px',
+              right: '20px',
+              maxWidth: '520px',
+              background: isAlertToast ? '#450a0a' : '#0f172a',
+              border: isAlertToast ? '1.5px solid #f87171' : '1.5px solid #38bdf8',
+              color: '#ffffff',
+              padding: '12px 18px',
+              borderRadius: '10px',
+              boxShadow: '0 10px 34px rgba(0,0,0,0.75)',
+              zIndex: 9999,
+              fontWeight: 700,
+              fontSize: '0.86rem',
+              lineHeight: 1.4
+            }}
+          >
+            {state.feedbackToast}
+          </div>
+        );
+      })()}
 
       {/* Barra Superior del Módulo: Título, Cloud Sync y Botón Historial */}
       <div className="rotulos-header-banner no-print">
@@ -169,7 +174,6 @@ export default function RotulosA4Tab({ clientes = [], currentUser }: RotulosA4Ta
           handleSmartCopyToNextFreeSlot={state.handleSmartCopyToNextFreeSlot}
           handleClearActiveSlot={state.handleClearActiveSlot}
           playSound={state.playSound}
-          clientes={clientes}
           canUndo={state.canUndo}
           handleUndo={state.handleUndo}
           slotsAiData={state.slotsAiData}
@@ -198,6 +202,8 @@ export default function RotulosA4Tab({ clientes = [], currentUser }: RotulosA4Ta
           handleClearAll={state.handleClearAll}
           totalRotulos={state.totalRotulos}
           totalCajas={state.totalCajas}
+          cajasErrorSlotIds={state.cajasErrorSlotIds}
+          totalCajasInputRef={state.totalCajasInputRef}
           handleTotalRotulosChange={state.handleTotalRotulosChange}
           handleTotalRotulosBlur={state.handleTotalRotulosBlur}
           handleTotalCajasChange={state.handleTotalCajasChange}

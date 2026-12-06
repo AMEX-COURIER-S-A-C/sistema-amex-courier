@@ -1,5 +1,7 @@
 import { getPortalAdmin } from '@/lib/supabase/portal-admin';
 
+export type PortalBridgeModalidad = 'TERRESTRE' | 'AEREO' | '';
+
 export interface PortalBridgeSlotData {
   nombre: string;
   dni: string;
@@ -8,6 +10,7 @@ export interface PortalBridgeSlotData {
   agenciaOtra?: string;
   destino: string;
   siglas: string;
+  modalidad?: PortalBridgeModalidad;
   totalCajas: string;
   totalRotulos: number;
 }
@@ -62,10 +65,9 @@ export function formatPortalDestinoForModulo8(row: Pick<
   | 'distrito'
   | 'direccion_agencia'
 >): string {
-  const modTag = row.modalidad_envio === 'AEREO' ? '[AÉREO] ' : '';
   if (row.agencia_carrier === 'SHALOM') {
     const geo = [row.departamento, row.shalom_agencia_nombre].filter(Boolean).join(' - ');
-    const full = row.direccion_agencia ? `${modTag}${geo} (${row.direccion_agencia})` : `${modTag}${geo}`;
+    const full = row.direccion_agencia ? `${geo} (${row.direccion_agencia})` : geo;
     return full.slice(0, 110);
   }
 
@@ -76,8 +78,15 @@ export function formatPortalDestinoForModulo8(row: Pick<
       deduped.push(part);
     }
   }
-  const full = `${modTag}${[...deduped, row.direccion_agencia].filter(Boolean).join(' - ')}`;
+  const full = [...deduped, row.direccion_agencia].filter(Boolean).join(' - ');
   return full.slice(0, 110);
+}
+
+export function normalizePortalModalidad(raw?: string | null): PortalBridgeModalidad {
+  const upper = String(raw || '').trim().toUpperCase();
+  if (upper === 'AEREO' || upper === 'AÉREO') return 'AEREO';
+  if (upper === 'TERRESTRE') return 'TERRESTRE';
+  return '';
 }
 
 export function mapPortalRowToBridgeItem(row: PortalSolicitudRow): PortalBridgeRotuloItem {
@@ -108,6 +117,7 @@ export function mapPortalRowToBridgeItem(row: PortalSolicitudRow): PortalBridgeR
       agenciaOtra: isOtra ? row.agencia_otra || undefined : undefined,
       destino: formatPortalDestinoForModulo8(row),
       siglas: row.siglas || '',
+      modalidad: normalizePortalModalidad(row.modalidad_envio),
       totalCajas: String(row.cajas_estimadas || 1),
       totalRotulos: 1,
     },

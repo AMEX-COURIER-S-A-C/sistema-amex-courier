@@ -2,7 +2,18 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type CloudSyncStatus, type RotuloHistorialItem } from '../types';
+import {
+  DEFAULT_SLOTS,
+  DEFAULT_REMITENTE,
+  SLOTS_PER_SHEET,
+  MAX_SHEETS,
+  MAX_ROTULO_SLOTS,
+  generarTextoBulto,
+  parseCajasCount,
+  validateSlotsForPrint,
+  type CloudSyncStatus,
+  type RotuloHistorialItem
+} from '../types';
 import { isKeyboardNavigationLocked, resolveRotulosKeyboardNavigation } from '../utils/keyboardNav';
 import { RotulosService } from '../services/rotulos.service';
 import { PortalBridgeService, type PortalBridgeRotuloItem } from '../services/portalBridge.service';
@@ -31,9 +42,12 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   // Historial para Deshacer (Undo / Ctrl + Z)
   const [history, setHistory] = useState<RotuloSlotData[][]>([]);
 
-  // Controles de embalajes y cantidades (por defecto: 1 rótulo, 1 caja)
+  // Controles de embalajes y cantidades (por defecto: 1 rótulo, 0 cajas en espacios libres para obligar a confirmar)
   const [totalRotulos, setTotalRotulos] = useState<string>('1');
-  const [totalCajas, setTotalCajas] = useState<string>('1');
+  const [totalCajas, setTotalCajas] = useState<string>('0');
+  const [cajasErrorSlotIds, setCajasErrorSlotIds] = useState<Set<number>>(new Set());
+  const totalCajasInputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // AMEXito IA: Estado aislado e independiente por cada Espacio (Slot)
   const [slotsAiData, setSlotsAiData] = useState<Record<number, { text: string; image: string | null }>>({});
@@ -121,9 +135,15 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     }
   }, []);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, durationMs = 3500) => {
     setFeedbackToast(msg);
-    setTimeout(() => setFeedbackToast(null), 3500);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setFeedbackToast(null);
+      toastTimerRef.current = null;
+    }, durationMs);
   }, []);
 
   // Registrar estado en la pila de deshacer
@@ -202,7 +222,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           setSlots(cloudDraft.slots);
           setCurrentSheet(Math.min(currentSheet, cloudDraft.totalHojas));
           if (cloudDraft.slots[0]?.totalRotulos) setTotalRotulos(String(cloudDraft.slots[0].totalRotulos));
-          if (cloudDraft.slots[0]?.totalCajas) setTotalCajas(String(cloudDraft.slots[0].totalCajas));
+          setTotalCajas(
+            cloudDraft.slots[0]?.totalCajas !== undefined && cloudDraft.slots[0]?.totalCajas !== null
+              ? String(cloudDraft.slots[0].totalCajas)
+              : '0'
+          );
           setCloudSyncStatus('synced');
           RotulosService.saveSlotsToStorage(cloudDraft.slots);
           return;
@@ -214,7 +238,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       if (isMounted && loaded) {
         setSlots(loaded);
         if (loaded[0]?.totalRotulos) setTotalRotulos(String(loaded[0].totalRotulos));
-        if (loaded[0]?.totalCajas) setTotalCajas(String(loaded[0].totalCajas));
+        setTotalCajas(
+          loaded[0]?.totalCajas !== undefined && loaded[0]?.totalCajas !== null
+            ? String(loaded[0].totalCajas)
+            : '0'
+        );
       }
       if (isMounted) setCloudSyncStatus('synced');
     }
@@ -230,7 +258,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     const current = slots.find((s) => s.id === activeSlotId);
     if (current) {
       setTotalRotulos(current.totalRotulos ? String(current.totalRotulos) : '1');
-      setTotalCajas(current.totalCajas !== undefined && current.totalCajas !== null ? String(current.totalCajas) : '1');
+      const rawCjs = current.totalCajas !== undefined && current.totalCajas !== null ? String(current.totalCajas).trim() : '';
+      setTotalCajas(rawCjs !== '' ? rawCjs : '0');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlotId]);
@@ -294,7 +323,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     const updated = slots.map((s) => {
       if (s.id === activeSlotId) {
         const slotTotRots = cleanFields.totalRotulos !== undefined ? cleanFields.totalRotulos : (s.totalRotulos || 1);
-        const slotTotCjs = cleanFields.totalCajas !== undefined ? cleanFields.totalCajas : (s.totalCajas || '1');
+        const slotTotCjs = cleanFields.totalCajas !== undefined ? cleanFields.totalCajas : (s.totalCajas ?? '0');
         const numRot = s.numeroRotulo || 1;
         const autoObs = (cleanFields.totalCajas !== undefined || cleanFields.totalRotulos !== undefined)
           ? generarTextoBulto(numRot, slotTotRots, slotTotCjs)
@@ -310,7 +339,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
         if (cleanFields.totalCajas !== undefined || cleanFields.totalRotulos !== undefined) {
           const slotNumRot = s.numeroRotulo || 1;
           const slotTotRots = cleanFields.totalRotulos !== undefined ? cleanFields.totalRotulos : (s.totalRotulos || 1);
-          const slotTotCjs = cleanFields.totalCajas !== undefined ? cleanFields.totalCajas : (s.totalCajas || '1');
+          const slotTotCjs = cleanFields.totalCajas !== undefined ? cleanFields.totalCajas : (s.totalCajas ?? '0');
           syncedFields.observacion = generarTextoBulto(slotNumRot, slotTotRots, slotTotCjs);
         }
         return { ...s, ...syncedFields, remitente: DEFAULT_REMITENTE };
@@ -332,7 +361,9 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     }
 
     const currentGroupCount = groupSlots.length;
-    const effectiveTotalCajas = currentSlot.totalCajas || totalCajas || '1';
+    const effectiveTotalCajas = currentSlot.totalCajas !== undefined && currentSlot.totalCajas !== null && String(currentSlot.totalCajas).trim() !== ''
+      ? String(currentSlot.totalCajas)
+      : (totalCajas || '0');
 
     // CASO 1: Reducir cantidad (o volver a 1)
     if (targetCount <= currentGroupCount) {
@@ -357,10 +388,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
               celular: '',
               agencia: 'SHALOM',
               destino: '',
+              modalidad: '' as const,
               remitente: 'AMEX COURIER PERÚ',
               observacion: '',
               totalRotulos: 1,
-              totalCajas: '1',
+              totalCajas: '0',
               numeroRotulo: 1, // Corregido: era s.id
               siglas: '',
               groupId: undefined
@@ -430,7 +462,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           remitente: DEFAULT_REMITENTE,
           observacion: '',
           totalRotulos: 1,
-          totalCajas: '1',
+          totalCajas: '0',
           numeroRotulo: 1, // Corregido: era id
           siglas: ''
         };
@@ -462,6 +494,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
         agencia: currentSlot.agencia,
         agenciaOtra: currentSlot.agenciaOtra,
         destino: currentSlot.destino,
+        modalidad: currentSlot.modalidad || '',
         remitente: DEFAULT_REMITENTE,
         totalCajas: effectiveTotalCajas,
         siglas: currentSlot.siglas,
@@ -514,8 +547,26 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   };
 
   const handleTotalCajasChange = (rawVal: string) => {
-    const cleanVal = rawVal.replace(/\D/g, '');
+    const onlyDigits = rawVal.replace(/\D/g, '');
+    const cleanVal =
+      onlyDigits.length > 1 && onlyDigits.startsWith('0')
+        ? onlyDigits.replace(/^0+/, '') || '0'
+        : onlyDigits;
     setTotalCajas(cleanVal);
+
+    if (parseCajasCount(cleanVal) >= 1 && cajasErrorSlotIds.size > 0) {
+      const targetGroupId = activeSlot?.groupId;
+      setCajasErrorSlotIds((prev) => {
+        const next = new Set(prev);
+        next.delete(activeSlotId);
+        if (targetGroupId) {
+          slots.forEach((s) => {
+            if (s.groupId === targetGroupId) next.delete(s.id);
+          });
+        }
+        return next;
+      });
+    }
 
     // Se delega a updateActiveSlot para sincronizar consistentemente con el número de rótulo de cada slot del grupo
     updateActiveSlot({
@@ -524,8 +575,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   };
 
   const handleTotalCajasBlur = () => {
-    if (!totalCajas || totalCajas.trim() === '' || totalCajas === '0') {
-      handleTotalCajasChange('1');
+    if (!totalCajas || totalCajas.trim() === '') {
+      handleTotalCajasChange('0');
     }
   };
 
@@ -618,7 +669,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
         remitente: DEFAULT_REMITENTE,
         observacion: '',
         totalRotulos: 1,
-        totalCajas: '1',
+        totalCajas: '0',
         numeroRotulo: 1,
         siglas: ''
       };
@@ -628,6 +679,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     saveSlots(updated, false);
     setCurrentSheet(newSheetNum);
     setActiveSlotId(startId);
+    setTotalRotulos('1');
+    setTotalCajas('0');
     playSound('complete');
   };
 
@@ -702,10 +755,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           celular: '',
           agencia: 'SHALOM' as const,
           destino: '',
+          modalidad: '' as const,
           remitente: DEFAULT_REMITENTE,
           observacion: '',
           totalRotulos: 1,
-          totalCajas: '1',
+          totalCajas: '0',
           numeroRotulo: 1, // Corregido: era s.id
           siglas: '',
           groupId: undefined
@@ -714,7 +768,13 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       return s;
     });
     setTotalRotulos('1');
-    setTotalCajas('1');
+    setTotalCajas('0');
+    setCajasErrorSlotIds((prev) => {
+      if (!prev.has(activeSlotId)) return prev;
+      const next = new Set(prev);
+      next.delete(activeSlotId);
+      return next;
+    });
     saveSlots(updated, false);
 
     // Limpiar datos de AMEXito IA del espacio actual
@@ -742,10 +802,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           celular: '',
           agencia: 'SHALOM' as const,
           destino: '',
+          modalidad: '' as const,
           remitente: DEFAULT_REMITENTE,
           observacion: '',
           totalRotulos: 1,
-          totalCajas: '1',
+          totalCajas: '0',
           numeroRotulo: 1, // Corregido: era s.id
           siglas: '',
           groupId: undefined
@@ -753,6 +814,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       }
       return s;
     });
+    setTotalRotulos('1');
+    setTotalCajas('0');
     saveSlots(updated, false);
 
     // Limpiar datos de AMEXito IA de los 5 espacios de esta hoja
@@ -787,7 +850,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     setCurrentSheet(1);
     setActiveSlotId(1);
     setTotalRotulos('1');
-    setTotalCajas('1');
+    setTotalCajas('0');
+    setCajasErrorSlotIds(new Set());
     playSound('click');
     showToast('🧹 Todas las hojas reiniciadas a 1 hoja limpia (5 espacios).');
   };
@@ -835,8 +899,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           destino: '',
           remitente: DEFAULT_REMITENTE,
           observacion: '',
-          totalRotulos: sourceSlot.totalRotulos || 1,
-          totalCajas: sourceSlot.totalCajas || '1',
+          totalRotulos: 1,
+          totalCajas: '0',
           numeroRotulo: 1, // Corregido: era id
           siglas: ''
         };
@@ -852,7 +916,9 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     // Corregido: número de rótulo es 1 (o independiente), no el ID físico targetSlotId
     const safeNumRotulo = 1;
     const safeTotalRotulos = sourceSlot.totalRotulos || 1;
-    const safeTotalCajas = sourceSlot.totalCajas || '1';
+    const safeTotalCajas = sourceSlot.totalCajas !== undefined && sourceSlot.totalCajas !== null && String(sourceSlot.totalCajas).trim() !== ''
+      ? String(sourceSlot.totalCajas)
+      : '0';
 
     workingSlots[targetIndex] = {
       ...workingSlots[targetIndex],
@@ -862,6 +928,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       agencia: sourceSlot.agencia,
       agenciaOtra: sourceSlot.agenciaOtra,
       destino: sourceSlot.destino,
+      modalidad: sourceSlot.modalidad || '',
       remitente: DEFAULT_REMITENTE,
       observacion: generarTextoBulto(safeNumRotulo, safeTotalRotulos, safeTotalCajas),
       totalRotulos: safeTotalRotulos,
@@ -886,7 +953,56 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     }
   };
 
+  const ensureValidSlotsBeforeOutput = (actionLabel: 'imprimir' | 'descargar el PDF'): boolean => {
+    const check = validateSlotsForPrint(slots);
+    if (!check.hasAnyData) {
+      setIsMasterActionsOpen(false);
+      playSound('error');
+      showToast(`⚠️ No hay ningún rótulo con datos para ${actionLabel}.`, 4500);
+      return false;
+    }
+
+    if (!check.ok && check.invalidCajasSlots.length > 0) {
+      const invalidIds = new Set(check.invalidCajasSlots.map((item) => item.slotId));
+      setCajasErrorSlotIds(invalidIds);
+      setIsMasterActionsOpen(false);
+
+      const first = check.invalidCajasSlots[0];
+      setCurrentSheet(first.sheetNum);
+      setActiveSlotId(first.slotId);
+      setTimeout(() => {
+        totalCajasInputRef.current?.focus();
+        totalCajasInputRef.current?.select();
+      }, 80);
+
+      const listed = check.invalidCajasSlots
+        .slice(0, 4)
+        .map((item) =>
+          item.nombre
+            ? `Hoja ${item.sheetNum} — Espacio #${item.slotInSheet} (${item.nombre})`
+            : `Hoja ${item.sheetNum} — Espacio #${item.slotInSheet}`
+        )
+        .join(', ');
+      const extraCount = check.invalidCajasSlots.length - 4;
+      const suffix = extraCount > 0 ? ` y ${extraCount} más` : '';
+
+      playSound('error');
+      showToast(
+        `⚠️ Total de cajas/bultos mínimo es 1. Falta completar en: ${listed}${suffix}.`,
+        7500
+      );
+      return false;
+    }
+
+    if (cajasErrorSlotIds.size > 0) {
+      setCajasErrorSlotIds(new Set());
+    }
+    return true;
+  };
+
   const handlePrintDirect = () => {
+    if (!ensureValidSlotsBeforeOutput('imprimir')) return;
+
     // Registrar evento de impresión en Supabase
     RotulosService.recordPrintEvent({
       slots,
@@ -905,6 +1021,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   };
 
   const handleDownloadPdf = async () => {
+    if (!ensureValidSlotsBeforeOutput('descargar el PDF')) return;
+
     try {
       setIsExportingPdf(true);
       const operadorNombre = extractPrimerNombre(currentUser?.nombre, currentUser?.email);
@@ -942,6 +1060,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       agencia: snap?.agencia || item.agencia || '',
       agenciaOtra: snap?.agenciaOtra || item.agenciaOtra || '',
       destino: snap?.destino || item.destino || '',
+      modalidad: snap?.modalidad || '',
       siglas: snap?.siglas || item.siglas || '',
       totalRotulos: item.cantidadRotulos || 1,
       totalCajas: item.totalCajas || '1',
@@ -964,12 +1083,27 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       const importedIds: string[] = [];
       let firstPlacedSlotId: number | null = null;
 
+      const extractImportedDestinoAndModalidad = (s: PortalBridgeRotuloItem['slotData']) => {
+        const rawDestino = s.destino || '';
+        const legacyAereoPrefix = /^\[A[EÉ]REO\]\s*/i;
+        const hasLegacyPrefix = legacyAereoPrefix.test(rawDestino);
+        const cleanDestino = hasLegacyPrefix ? rawDestino.replace(legacyAereoPrefix, '').trim() : rawDestino;
+        const resolvedModalidad: RotuloSlotData['modalidad'] =
+          s.modalidad === 'AEREO' || s.modalidad === 'TERRESTRE'
+            ? s.modalidad
+            : hasLegacyPrefix
+              ? 'AEREO'
+              : '';
+        return { destino: cleanDestino, modalidad: resolvedModalidad };
+      };
+
       if (mode === 'active_slot') {
         const item = items[0];
         const idx = workingSlots.findIndex((s) => s.id === activeSlotId);
         if (idx !== -1) {
           const s = item.slotData;
           const cjsNum = s.totalCajas ? String(s.totalCajas).replace(/[^0-9]/g, '') || '1' : '1';
+          const { destino, modalidad } = extractImportedDestinoAndModalidad(s);
           workingSlots[idx] = {
             ...workingSlots[idx],
             groupId: undefined,
@@ -978,7 +1112,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
             celular: s.celular || '',
             agencia: s.agencia || 'SHALOM',
             agenciaOtra: s.agenciaOtra || undefined,
-            destino: s.destino || '',
+            destino,
+            modalidad,
             remitente: DEFAULT_REMITENTE,
             siglas: s.siglas || '',
             totalCajas: cjsNum,
@@ -1015,10 +1150,11 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
                 celular: '',
                 agencia: '',
                 destino: '',
+                modalidad: '',
                 remitente: DEFAULT_REMITENTE,
                 observacion: '',
                 totalRotulos: 1,
-                totalCajas: '1',
+                totalCajas: '0',
                 numeroRotulo: 1,
                 siglas: '',
               })
@@ -1031,6 +1167,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
             const target = workingSlots[slotIdx];
             const s = item.slotData;
             const cjsNum = s.totalCajas ? String(s.totalCajas).replace(/[^0-9]/g, '') || '1' : '1';
+            const { destino, modalidad } = extractImportedDestinoAndModalidad(s);
             workingSlots[slotIdx] = {
               ...target,
               groupId: undefined,
@@ -1039,7 +1176,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
               celular: s.celular || '',
               agencia: s.agencia || 'SHALOM',
               agenciaOtra: s.agenciaOtra || undefined,
-              destino: s.destino || '',
+              destino,
+              modalidad,
               remitente: DEFAULT_REMITENTE,
               siglas: s.siglas || '',
               totalCajas: cjsNum,
@@ -1183,7 +1321,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
               remitente: DEFAULT_REMITENTE,
               observacion: '',
               totalRotulos: 1,
-              totalCajas: '1',
+              totalCajas: '0',
               numeroRotulo: 1,
               siglas: ''
             }));
@@ -1194,7 +1332,9 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
 
         if (slotIdx !== -1) {
           const targetSlot = workingSlots[slotIdx];
-          const cjsNum = order.totalCajas ? String(order.totalCajas).replace(/[^0-9]/g, '') || '1' : '1';
+          const rawAiCjs = order.totalCajas ? String(order.totalCajas).replace(/[^0-9]/g, '') : '';
+          const parsedAiCjs = rawAiCjs ? parseInt(rawAiCjs, 10) : 0;
+          const cjsNum = parsedAiCjs >= 1 ? String(parsedAiCjs) : '0';
           const rotCount = 1;
           const numRot = 1;
 
@@ -1298,6 +1438,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     currentSheetSlots,
     totalRotulos,
     totalCajas,
+    cajasErrorSlotIds,
+    totalCajasInputRef,
     isExportingPdf,
     feedbackToast,
     // Deshacer

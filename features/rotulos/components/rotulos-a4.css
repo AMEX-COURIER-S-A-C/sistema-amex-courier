@@ -2686,34 +2686,76 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Fila compacta responsiva de Documentos (DNI y Celular) */
+/* Fila compacta responsiva de Documentos (DNI y Celular) + Pastilla dedicada de Modalidad alineada sobre Agencia */
 .strip-docs-column {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.strip-docs-left {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 3px 18px;
+  min-width: 0;
+  flex: 1;
+}
+
+.strip-modalidad-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 96px;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: clamp(0.66rem, 0.76vw, 0.76rem);
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.strip-modalidad-badge.aereo {
+  background: #0284c7;
+  color: #ffffff;
+  border: 1.5px solid #0369a1;
+}
+
+.strip-modalidad-badge.terrestre {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1.5px solid #334155;
 }
 
 .strip-doc-line {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 5px;
   font-size: clamp(0.86rem, 0.95vw, 0.96rem);
-  line-height: 1.25;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .strip-doc-label {
   color: #475569;
-  font-size: clamp(0.74rem, 0.82vw, 0.82rem);
+  font-size: clamp(0.68rem, 0.76vw, 0.78rem);
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.35px;
 }
 
 .strip-doc-value {
   color: #020617;
-  font-size: clamp(0.88rem, 0.96vw, 0.98rem);
+  font-size: clamp(0.98rem, 1.12vw, 1.14rem);
   font-weight: 900;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Fila de Agencia y Destino (Sin recortes, flexible para textos extensos) */
@@ -2728,6 +2770,12 @@
 
 /* Badges de agencias en la franja */
 .strip-agency-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  box-sizing: border-box;
+  text-align: center;
   padding: 2.5px 8px;
   border-radius: 4px;
   font-size: 0.72rem;
@@ -3046,9 +3094,9 @@
     width: 210mm !important;
     height: 59.4mm !important;
     max-height: 59.4mm !important;
-    padding: 5.5mm 12mm 5.5mm 12mm !important;
+    padding: 5.5mm 7mm 5.5mm 7mm !important;
     box-sizing: border-box !important;
-    border-bottom: 0.4mm dashed #94a3b8 !important;
+    border-bottom: 0.4mm dashed #475569 !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     background: #ffffff !important;
@@ -3093,13 +3141,13 @@
   .strip-remitente-logo-wrap {
     display: inline-flex !important;
     align-items: center !important;
-    height: 7.0mm !important;
+    height: 8.5mm !important;
   }
 
   .strip-remitente-logo-img {
-    height: 7.0mm !important;
+    height: 8.5mm !important;
     width: auto !important;
-    max-width: 30mm !important;
+    max-width: 36mm !important;
     object-fit: contain !important;
     display: block !important;
     -webkit-print-color-adjust: exact !important;
@@ -3144,11 +3192,11 @@
   }
 
   .strip-user-badge {
-    border: 0.6pt solid #94a3b8 !important;
-    font-size: 7.2pt !important;
+    border: 0.8pt solid #000000 !important;
+    font-size: 7.4pt !important;
     font-weight: 800 !important;
-    color: #0f172a !important;
-    background: #f8fafc !important;
+    color: #000000 !important;
+    background: #ffffff !important;
     padding: 1.0mm 2.2mm !important;
     border-radius: 3px !important;
     box-shadow: none !important;
@@ -3161,11 +3209,11 @@
   }
 
   .strip-timestamp-badge {
-    border: 0.6pt solid #94a3b8 !important;
-    font-size: 7.2pt !important;
-    font-weight: 700 !important;
-    color: #1e293b !important;
-    background: #f8fafc !important;
+    border: 0.8pt solid #000000 !important;
+    font-size: 7.4pt !important;
+    font-weight: 800 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
     padding: 1.0mm 2.2mm !important;
     border-radius: 3px !important;
     box-shadow: none !important;
@@ -3178,10 +3226,10 @@
   }
 
   .strip-bulto-badge {
-    border: 0.8pt solid #0f172a !important;
+    border: 1.1pt solid #000000 !important;
     font-size: 8.8pt !important;
     font-weight: 900 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     background: #ffffff !important;
     padding: 1.2mm 3.5mm !important;
     border-radius: 4px !important;
@@ -3229,36 +3277,79 @@
     print-color-adjust: exact !important;
   }
 
-  /* 3. Documentos (DNI / RUC y Celular) */
+  /* 3. Documentos (DNI / RUC y Celular) + Pastilla dedicada de Modalidad alineada sobre Agencia */
   .strip-docs-column {
     display: flex !important;
     align-items: center !important;
-    gap: 3mm 10mm !important;
+    justify-content: flex-start !important;
+    gap: 3.5mm !important;
     width: 100% !important;
     margin: 0 !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .strip-docs-left {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 2mm 7.5mm !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+
+  .strip-modalidad-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1.5mm !important;
+    min-width: 34mm !important;
+    box-sizing: border-box !important;
+    font-size: 9pt !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.4px !important;
+    padding: 1mm 3mm !important;
+    border-radius: 4px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .strip-modalidad-badge.aereo {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1.5pt solid #000000 !important;
+  }
+
+  .strip-modalidad-badge.terrestre {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1.5pt solid #000000 !important;
   }
 
   .strip-doc-line {
     display: inline-flex !important;
     align-items: baseline !important;
-    gap: 2mm !important;
-    line-height: 1.2 !important;
+    gap: 1.8mm !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
   }
 
   .strip-doc-label {
-    font-size: 11.5pt !important;
-    color: #334155 !important;
-    font-weight: 800 !important;
+    font-size: 11pt !important;
+    color: #000000 !important;
+    font-weight: 900 !important;
     letter-spacing: 0.3px !important;
   }
 
   .strip-doc-value {
-    font-size: 14pt !important;
+    font-size: 16.5pt !important;
     font-weight: 900 !important;
     color: #000000 !important;
-    letter-spacing: 0.6px !important;
+    letter-spacing: 0.5px !important;
     font-family: monospace, system-ui !important;
+    font-variant-numeric: tabular-nums !important;
   }
 
   /* 4. Agencia y Destino */
@@ -3271,10 +3362,29 @@
     overflow: hidden !important;
   }
 
-  .strip-agency-badge {
+  .strip-agency-badge,
+  .strip-agency-badge.shalom,
+  .strip-agency-badge.olva,
+  .strip-agency-badge.cruz,
+  .strip-agency-badge.marvisur,
+  .strip-agency-badge.movil,
+  .strip-agency-badge.flores,
+  .strip-agency-badge.civa,
+  .strip-agency-badge.antezana,
+  .strip-agency-badge.otra,
+  .strip-agency-badge.unselected {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 34mm !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1.2pt solid #000000 !important;
     font-size: 11pt !important;
     font-weight: 900 !important;
-    padding: 2mm 5mm !important;
+    padding: 2mm 4mm !important;
     border-radius: 4px !important;
     letter-spacing: 0.4px !important;
     text-transform: uppercase !important;
@@ -3296,7 +3406,7 @@
   .strip-destination-label {
     font-size: 11pt !important;
     font-weight: 900 !important;
-    color: #334155 !important;
+    color: #000000 !important;
     letter-spacing: 0.3px !important;
     flex-shrink: 0 !important;
   }
@@ -4621,6 +4731,28 @@
   padding: 5px 9px !important;
 }
 
+.rotulo-input-error {
+  border-color: #f87171 !important;
+  background: rgba(127, 29, 29, 0.35) !important;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.32) !important;
+  color: #fecaca !important;
+}
+
+.embalaje-preview-bar-compact.warning-missing-cajas {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.embalaje-preview-bar-compact.warning-missing-cajas .embalaje-preview-value {
+  color: #fca5a5;
+}
+
+.screen-only-sheet .strip-bulto-badge.missing-cajas {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+  color: #b91c1c !important;
+}
+
 .rotulo-embalaje-card-compact {
   background: rgba(15, 23, 42, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -4629,6 +4761,66 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.rotulo-embalaje-grid-3col {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 0.72fr) minmax(0, 1.56fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.rotulo-modalidad-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 32px;
+}
+
+.rotulo-modalidad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.75);
+  color: #94a3b8;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.rotulo-modalidad-btn:hover {
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #e2e8f0;
+}
+
+.rotulo-modalidad-btn.terrestre.active {
+  background: rgba(226, 232, 240, 0.16);
+  border-color: #cbd5e1;
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(248, 250, 252, 0.18);
+}
+
+.rotulo-modalidad-btn.aereo.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.42);
+}
+
+@media (max-width: 520px) {
+  .rotulo-embalaje-grid-3col {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rotulo-embalaje-grid-3col > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .embalaje-preview-bar-compact {
@@ -4738,7 +4930,7 @@
     overflow: hidden;
   }
 
-  /* Panel izquierdo: scroll interno discreto solo si abren AMEXito IA o Directorio */
+  /* Panel izquierdo: scroll interno discreto solo si abren AMEXito IA */
   .rotulos-editor-card {
     height: 100%;
     max-height: 100%;
@@ -4842,8 +5034,18 @@
   }
 
   .screen-only-sheet .strip-docs-column {
-    gap: 2px clamp(10px, 1.3vw, 18px);
+    gap: 7px;
     flex-shrink: 0;
+  }
+
+  .screen-only-sheet .strip-docs-left {
+    gap: 2px clamp(10px, 1.3vw, 18px);
+  }
+
+  .screen-only-sheet .strip-modalidad-badge {
+    min-width: clamp(82px, 7.6vw, 96px);
+    font-size: clamp(0.58rem, 1.08dvh, 0.72rem);
+    padding: clamp(1.5px, 0.25dvh, 2.5px) clamp(5px, 0.5vw, 8px);
   }
 
   .screen-only-sheet .strip-doc-line {
@@ -4853,11 +5055,11 @@
   }
 
   .screen-only-sheet .strip-doc-label {
-    font-size: clamp(0.66rem, 1.2dvh, 0.82rem);
+    font-size: clamp(0.62rem, 1.12dvh, 0.76rem);
   }
 
   .screen-only-sheet .strip-doc-value {
-    font-size: clamp(0.76rem, 1.45dvh, 0.98rem);
+    font-size: clamp(0.86rem, 1.65dvh, 1.12rem);
   }
 
   .screen-only-sheet .strip-agency-row {
@@ -4869,6 +5071,7 @@
   }
 
   .screen-only-sheet .strip-agency-badge {
+    min-width: clamp(82px, 7.6vw, 96px);
     font-size: clamp(0.62rem, 1.15dvh, 0.72rem);
     padding: clamp(1.5px, 0.3dvh, 2.5px) clamp(6px, 0.55vw, 8px);
     margin-top: 0;

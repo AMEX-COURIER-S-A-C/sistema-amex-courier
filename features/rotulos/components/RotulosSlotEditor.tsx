@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { MAX_ROTULO_SLOTS, MAX_SHEETS, generarTextoBulto } from '../types';
+import { MAX_ROTULO_SLOTS, MAX_SHEETS, generarTextoBulto, hasSlotData, parseCajasCount } from '../types';
 import { RotulosToolbar } from './RotulosToolbar';
-import { Cliente } from '@/types';
 
 interface RotulosSlotEditorProps {
   activeSlot: RotuloSlotData;
@@ -18,8 +17,6 @@ interface RotulosSlotEditorProps {
   handleSmartCopyToNextFreeSlot: () => void;
   handleClearActiveSlot: () => void;
   playSound: (type: 'complete' | 'paste' | 'click' | 'error') => void;
-  // Clientes para autocompletado
-  clientes?: Cliente[];
   // Deshacer
   canUndo?: boolean;
   handleUndo?: () => void;
@@ -52,6 +49,8 @@ interface RotulosSlotEditorProps {
   // Counters
   totalRotulos: string;
   totalCajas: string;
+  cajasErrorSlotIds?: Set<number>;
+  totalCajasInputRef?: React.RefObject<HTMLInputElement | null>;
   handleTotalRotulosChange: (val: string) => void;
   handleTotalRotulosBlur: () => void;
   handleTotalCajasChange: (val: string) => void;
@@ -74,7 +73,6 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
   handleSmartCopyToNextFreeSlot,
   handleClearActiveSlot,
   playSound,
-  clientes = [],
   canUndo = false,
   handleUndo,
   slotsAiData,
@@ -103,6 +101,8 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
   handleClearAll,
   totalRotulos,
   totalCajas,
+  cajasErrorSlotIds,
+  totalCajasInputRef,
   handleTotalRotulosChange,
   handleTotalRotulosBlur,
   handleTotalCajasChange,
@@ -112,75 +112,6 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
   onOpenHistory,
   todayPrintedCount = 0
 }) => {
-  // Estado para autocompletado de directorio de clientes
-  const [isClientSuggestionsOpen, setIsClientSuggestionsOpen] = useState(false);
-  const clientDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (clientDropdownRef.current && !clientDropdownRef.current.contains(e.target as Node)) {
-        setIsClientSuggestionsOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsClientSuggestionsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
-  // Coincidencias en Directorio de Clientes
-  const clientMatches = useMemo(() => {
-    if (!clientes || clientes.length === 0) return [];
-    const term = (activeSlot.nombre || '').trim().toUpperCase();
-    if (term.length < 2) return [];
-    return clientes
-      .filter((c) => {
-        const nameMatch = c.nombre?.toUpperCase().includes(term);
-        const docMatch = c.documentoIdentidad?.replace(/\D/g, '').includes(term);
-        const phoneMatch = c.telefono?.replace(/\D/g, '').includes(term);
-        return nameMatch || docMatch || phoneMatch;
-      })
-      .slice(0, 6);
-  }, [clientes, activeSlot.nombre]);
-
-  const handleSelectClient = (client: Cliente) => {
-    const rawAgency = (client.transportistaPreferido || '').toUpperCase();
-    let agencia = 'SHALOM';
-    let agenciaOtra = '';
-    if (rawAgency.includes('CRUZ')) {
-      agencia = 'CRUZ DEL SUR';
-    } else if (rawAgency.includes('OLVA')) {
-      agencia = 'OLVA';
-    } else if (rawAgency.includes('SHALOM')) {
-      agencia = 'SHALOM';
-    } else if (rawAgency) {
-      agencia = 'OTRA';
-      agenciaOtra = rawAgency;
-    }
-
-    const ubigeo = [client.departamento, client.provincia, client.distrito].filter(Boolean).join(' - ');
-    const resolvedDestino = client.agenciaDestino || client.direccionEntrega || ubigeo || '';
-
-    updateActiveSlot({
-      nombre: client.nombre.toUpperCase(),
-      dni: client.documentoIdentidad ? client.documentoIdentidad.replace(/\D/g, '').slice(0, 11) : '',
-      celular: client.telefono ? client.telefono.replace(/\D/g, '').slice(0, 9) : '',
-      agencia,
-      agenciaOtra: agenciaOtra || undefined,
-      destino: resolvedDestino.toUpperCase()
-    });
-
-    setIsClientSuggestionsOpen(false);
-    playSound('complete');
-  };
-
   // Validaciones reactivas visuales
   const dniLength = activeSlot.dni?.length || 0;
   let dniBadgeText = `${dniLength} / 11 dígitos`;
@@ -337,116 +268,20 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
 
       {/* 3. Formulario de Entrada en Grid Compacto (Cero Scroll) */}
       <div className="rotulo-form">
-        {/* Fila 1: Destinatario con Autocompletado (Ancho Completo) */}
-        <div className="rotulo-field-group" ref={clientDropdownRef} style={{ position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <label className="rotulo-label">Destinatario:</label>
-            {clientes && clientes.length > 0 && (
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  color: '#38bdf8',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  userSelect: 'none'
-                }}
-                onClick={() => setIsClientSuggestionsOpen(!isClientSuggestionsOpen)}
-                title="Buscar o autocompletar desde el Directorio de Clientes"
-              >
-                <i className="fa-solid fa-address-book"></i> Directorio ({clientes.length})
-              </span>
-            )}
-          </div>
+        {/* Fila 1: Destinatario (Ancho Completo) */}
+        <div className="rotulo-field-group">
+          <label className="rotulo-label">Destinatario:</label>
           <input
             type="text"
             className="rotulo-input"
-            placeholder="Nombre completo o escribe para autocompletar..."
+            placeholder="Nombre completo del destinatario..."
             value={activeSlot.nombre}
             onChange={(e) => {
               const val = e.target.value.toUpperCase();
               updateActiveSlot({ nombre: val });
-              setIsClientSuggestionsOpen(val.trim().length >= 2);
-            }}
-            onFocus={() => {
-              if ((activeSlot.nombre || '').trim().length >= 2) {
-                setIsClientSuggestionsOpen(true);
-              }
             }}
             autoFocus
           />
-
-          {/* Menú de sugerencias del directorio de clientes */}
-          {isClientSuggestionsOpen && clientMatches.length > 0 && (
-            <div
-              data-rotulos-keyboard-lock="true"
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                background: '#0f172a',
-                border: '1.5px solid #38bdf8',
-                borderRadius: '8px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
-                zIndex: 100,
-                maxHeight: '220px',
-                overflowY: 'auto',
-                marginTop: '4px'
-              }}
-            >
-              <div
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '0.70rem',
-                  fontWeight: 800,
-                  color: '#94a3b8',
-                  borderBottom: '1px solid rgba(255,255,255,0.08)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  textTransform: 'uppercase'
-                }}
-              >
-                <i className="fa-solid fa-users" style={{ color: '#38bdf8' }}></i> Coincidencias en Directorio (1 clic para rellenar)
-              </div>
-              {clientMatches.map((client) => (
-                <div
-                  key={client.id}
-                  onClick={() => handleSelectClient(client)}
-                  style={{
-                    padding: '8px 12px',
-                    borderBottom: '1px solid rgba(255,255,255,0.05)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
-                    transition: 'background 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(56, 189, 248, 0.15)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 800, color: '#f8fafc', fontSize: '0.85rem' }}>
-                      {client.nombre}
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 700 }}>
-                      {client.documentoIdentidad ? `DNI/RUC: ${client.documentoIdentidad}` : ''}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: '10px', fontSize: '0.72rem', color: '#94a3b8' }}>
-                    {client.telefono && <span>📞 {client.telefono}</span>}
-                    {client.transportistaPreferido && <span>🚚 {client.transportistaPreferido}</span>}
-                    {(client.agenciaDestino || client.distrito) && (
-                      <span>📍 {client.agenciaDestino || client.distrito}</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Fila 2: Grid 2 Columnas: DNI y Celular */}
@@ -536,11 +371,11 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
           </div>
         </div>
 
-        {/* Fila 4: Bultos y Cajas en Formato Compacto */}
+        {/* Fila 4: Bultos, Cajas y Modalidad de Envío en Formato Compacto (Cero Scroll) */}
         <div className="rotulo-embalaje-card-compact">
-          <div className="rotulo-grid-2col" style={{ marginBottom: 0 }}>
+          <div className="rotulo-embalaje-grid-3col">
             <div className="rotulo-field-group" style={{ marginBottom: 0 }}>
-              <label className="rotulo-label" style={{ fontSize: '0.75rem' }}>Cant. Rótulos:</label>
+              <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Cant. Rótulos:</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -556,28 +391,99 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
             </div>
 
             <div className="rotulo-field-group" style={{ marginBottom: 0 }}>
-              <label className="rotulo-label" style={{ fontSize: '0.75rem' }}>Total Cajas:</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Total Cajas:</label>
+                {hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 && (
+                  <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#f87171' }}>
+                    Mín. 1
+                  </span>
+                )}
+              </div>
               <input
+                ref={totalCajasInputRef}
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                className="rotulo-input rotulo-input-sm"
+                className={`rotulo-input rotulo-input-sm ${
+                  (cajasErrorSlotIds?.has(activeSlot.id) || (hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1))
+                    ? 'rotulo-input-error'
+                    : ''
+                }`}
                 value={totalCajas}
+                onFocus={(e) => e.currentTarget.select()}
                 onKeyDown={handleNumericKeyDown}
                 onChange={(e) => handleTotalCajasChange(e.target.value)}
                 onBlur={handleTotalCajasBlur}
                 onPaste={handleNumericPaste}
-                title="Cantidad total de cajas enviadas"
+                title="Cantidad total de cajas/bultos enviadas (mínimo 1 para imprimir o descargar PDF)"
               />
+            </div>
+
+            <div className="rotulo-field-group" style={{ marginBottom: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Modalidad:</label>
+                <span style={{ fontSize: '0.68rem', color: '#64748b' }}>Opcional</span>
+              </div>
+              <div className="rotulo-modalidad-toggle" role="group" aria-label="Modalidad de envío">
+                <button
+                  type="button"
+                  className={`rotulo-modalidad-btn terrestre ${activeSlot.modalidad === 'TERRESTRE' ? 'active' : ''}`}
+                  aria-pressed={activeSlot.modalidad === 'TERRESTRE'}
+                  onClick={() => {
+                    updateActiveSlot({
+                      modalidad: activeSlot.modalidad === 'TERRESTRE' ? '' : 'TERRESTRE'
+                    });
+                    playSound('click');
+                  }}
+                  title="Marcar o desmarcar envío Terrestre"
+                >
+                  <i className="fa-solid fa-truck"></i>
+                  <span>Terrestre</span>
+                </button>
+                <button
+                  type="button"
+                  className={`rotulo-modalidad-btn aereo ${activeSlot.modalidad === 'AEREO' ? 'active' : ''}`}
+                  aria-pressed={activeSlot.modalidad === 'AEREO'}
+                  onClick={() => {
+                    updateActiveSlot({
+                      modalidad: activeSlot.modalidad === 'AEREO' ? '' : 'AEREO'
+                    });
+                    playSound('click');
+                  }}
+                  title="Marcar o desmarcar envío Aéreo"
+                >
+                  <i className="fa-solid fa-plane"></i>
+                  <span>Aéreo</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="embalaje-preview-bar-compact">
-            <i className="fa-solid fa-box-archive" style={{ color: '#38bdf8' }}></i>
+          <div
+            className={`embalaje-preview-bar-compact ${
+              hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? 'warning-missing-cajas' : ''
+            }`}
+          >
+            <i
+              className={`fa-solid ${
+                hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1
+                  ? 'fa-triangle-exclamation'
+                  : 'fa-box-archive'
+              }`}
+              style={{
+                color: hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? '#f87171' : '#38bdf8'
+              }}
+            ></i>
             <span className="embalaje-preview-label">Formato:</span>
             <strong className="embalaje-preview-value">
-              {generarTextoBulto(activeSlot.numeroRotulo || 1, Number(totalRotulos) || 1, totalCajas || '1')}
+              {generarTextoBulto(activeSlot.numeroRotulo || 1, Number(totalRotulos) || 1, totalCajas || '0')}
               {activeSlot.siglas?.trim() ? ` • [${activeSlot.siglas.trim().toUpperCase()}]` : ''}
+              {activeSlot.modalidad === 'AEREO'
+                ? ' • AÉREO'
+                : activeSlot.modalidad === 'TERRESTRE'
+                  ? ' • TERRESTRE'
+                  : ''}
+              {hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? ' — FALTA CAJAS (MÍN. 1)' : ''}
             </strong>
           </div>
         </div>

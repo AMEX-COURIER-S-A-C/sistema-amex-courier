@@ -60,10 +60,11 @@ export const DEFAULT_SLOTS: RotuloSlotData[] = [
     celular: '',
     agencia: '',
     destino: '',
+    modalidad: '',
     remitente: DEFAULT_REMITENTE,
     observacion: '',
     totalRotulos: 1,
-    totalCajas: '1',
+    totalCajas: '0',
     numeroRotulo: 1,
     siglas: ''
   },
@@ -74,10 +75,11 @@ export const DEFAULT_SLOTS: RotuloSlotData[] = [
     celular: '',
     agencia: '',
     destino: '',
+    modalidad: '',
     remitente: DEFAULT_REMITENTE,
     observacion: '',
     totalRotulos: 1,
-    totalCajas: '1',
+    totalCajas: '0',
     numeroRotulo: 1,
     siglas: ''
   },
@@ -88,10 +90,11 @@ export const DEFAULT_SLOTS: RotuloSlotData[] = [
     celular: '',
     agencia: '',
     destino: '',
+    modalidad: '',
     remitente: DEFAULT_REMITENTE,
     observacion: '',
     totalRotulos: 1,
-    totalCajas: '1',
+    totalCajas: '0',
     numeroRotulo: 1,
     siglas: ''
   },
@@ -102,10 +105,11 @@ export const DEFAULT_SLOTS: RotuloSlotData[] = [
     celular: '',
     agencia: '',
     destino: '',
+    modalidad: '',
     remitente: DEFAULT_REMITENTE,
     observacion: '',
     totalRotulos: 1,
-    totalCajas: '1',
+    totalCajas: '0',
     numeroRotulo: 1,
     siglas: ''
   },
@@ -116,14 +120,66 @@ export const DEFAULT_SLOTS: RotuloSlotData[] = [
     celular: '',
     agencia: '',
     destino: '',
+    modalidad: '',
     remitente: DEFAULT_REMITENTE,
     observacion: '',
     totalRotulos: 1,
-    totalCajas: '1',
+    totalCajas: '0',
     numeroRotulo: 1,
     siglas: ''
   }
 ];
+
+export interface InvalidCajasSlot {
+  slotId: number;
+  sheetNum: number;
+  slotInSheet: number;
+  nombre: string;
+}
+
+export function hasSlotData(
+  slot: Pick<RotuloSlotData, 'nombre' | 'dni' | 'celular' | 'destino'>
+): boolean {
+  return Boolean(
+    slot.nombre?.trim() ||
+    slot.dni?.trim() ||
+    slot.celular?.trim() ||
+    slot.destino?.trim()
+  );
+}
+
+export function parseCajasCount(val: string | number | undefined | null): number {
+  const digits = String(val ?? '').replace(/\D/g, '');
+  if (!digits) return 0;
+  const parsed = parseInt(digits, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function validateSlotsForPrint(slots: RotuloSlotData[]): {
+  ok: boolean;
+  hasAnyData: boolean;
+  invalidCajasSlots: InvalidCajasSlot[];
+} {
+  const populated = slots.filter(hasSlotData);
+  if (populated.length === 0) {
+    return { ok: false, hasAnyData: false, invalidCajasSlots: [] };
+  }
+
+  const invalidCajasSlots: InvalidCajasSlot[] = populated
+    .filter((s) => parseCajasCount(s.totalCajas) < 1)
+    .map((s) => ({
+      slotId: s.id,
+      sheetNum: Math.max(1, Math.ceil(s.id / SLOTS_PER_SHEET)),
+      slotInSheet: ((s.id - 1) % SLOTS_PER_SHEET) + 1,
+      nombre: (s.nombre || '').trim().toUpperCase(),
+    }));
+
+  return {
+    ok: invalidCajasSlots.length === 0,
+    hasAnyData: true,
+    invalidCajasSlots,
+  };
+}
 
 export function generarTextoBulto(
   numeroRotulo: number,
@@ -133,12 +189,13 @@ export function generarTextoBulto(
   const safeTotalRots = Math.max(1, Number(totalRots) || 1);
   const safeNumRot = Math.min(Math.max(1, Number(numeroRotulo) || 1), safeTotalRots);
   const rotText = `RÓTULO ${safeNumRot} DE ${safeTotalRots}`;
-  if (!totalCjs || String(totalCjs).trim() === '') {
-    return rotText;
+  const raw = String(totalCjs ?? '').trim();
+  if (raw === '') {
+    return `${rotText} • TOTAL: 0 CAJAS`;
   }
-  const cjsNum = String(totalCjs).trim();
-  const cjasWord = Number(cjsNum) === 1 ? 'CAJA' : 'CAJAS';
-  return `${rotText} • TOTAL: ${cjsNum} ${cjasWord}`;
+  const cjsCount = parseCajasCount(raw);
+  const cjasWord = cjsCount === 1 ? 'CAJA' : 'CAJAS';
+  return `${rotText} • TOTAL: ${cjsCount} ${cjasWord}`;
 }
 
 export function getAgencyClass(agencia?: string): string {

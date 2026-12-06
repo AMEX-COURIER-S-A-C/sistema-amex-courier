@@ -81,6 +81,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
         s.celular.toLowerCase().includes(q) ||
         s.agencia.toLowerCase().includes(q) ||
         (s.agenciaOtra || '').toLowerCase().includes(q) ||
+        (s.modalidad || '').toLowerCase().includes(q) ||
         s.destino.toLowerCase().includes(q) ||
         (s.siglas || '').toLowerCase().includes(q)
       );
@@ -318,6 +319,28 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                         <span className={`history-agency-badge ${agencyClass}`}>
                           {s.agencia === 'OTRA' && s.agenciaOtra ? s.agenciaOtra : s.agencia}
                         </span>
+                        {(s.modalidad === 'AEREO' || s.modalidad === 'TERRESTRE') && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              letterSpacing: '0.4px',
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              background: s.modalidad === 'AEREO' ? '#0284c7' : 'rgba(226, 232, 240, 0.14)',
+                              color: s.modalidad === 'AEREO' ? '#ffffff' : '#e2e8f0',
+                              border: s.modalidad === 'AEREO'
+                                ? '1px solid #38bdf8'
+                                : '1px solid rgba(148, 163, 184, 0.45)',
+                            }}
+                          >
+                            <i className={`fa-solid ${s.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`}></i>
+                            {s.modalidad === 'AEREO' ? 'AÉREO' : 'TERRESTRE'}
+                          </span>
+                        )}
                         <span
                           style={{
                             fontSize: '0.7rem',

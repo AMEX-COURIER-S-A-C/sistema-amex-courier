@@ -1,6 +1,8 @@
 import jsPDF from 'jspdf';
 import saveAs from 'file-saver';
 
+export type RotuloModalidad = 'TERRESTRE' | 'AEREO' | '';
+
 export interface RotuloSlotData {
   id: number; // 1 a 5
   nombre: string;
@@ -9,6 +11,7 @@ export interface RotuloSlotData {
   agencia: 'SHALOM' | 'CRUZ DEL SUR' | 'OLVA' | 'MARVISUR' | 'MÓVIL BUS' | 'FLORES' | 'CIVA' | 'ANTEZANA' | 'OTRA' | string;
   agenciaOtra?: string;
   destino: string;
+  modalidad?: RotuloModalidad;
   remitente?: string;
   observacion?: string;
   totalRotulos?: number;
@@ -19,6 +22,16 @@ export interface RotuloSlotData {
   groupId?: string;
   fechaImpresion?: string;
   usuarioImpresion?: string;
+}
+
+export function formatCelularDisplay(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length === 9 && digits.startsWith('9')) {
+    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)}`;
+  }
+  return trimmed;
 }
 
 export function sanitizePdfText(text: string | undefined | null): string {
@@ -67,11 +80,14 @@ export async function generateRotulosA4Pdf(
     format: 'a4' // 210 x 297 mm
   });
 
-  // Cargar logo oficial de AMEX COURIER una sola vez para reutilizar en todas las franjas
-  const logoBase64 = await getBase64ImageFromUrl('/images/logo-amex-clean.png');
+  // Cargar logo oficial de AMEX COURIER en negro puro (alto contraste B&N) una sola vez
+  const logoBase64 =
+    (await getBase64ImageFromUrl('/images/logo-amex-print-bw.png')) ||
+    (await getBase64ImageFromUrl('/images/logo-amex-clean.png'));
 
   const stripHeight = 59.4; // 297 mm / 5 = 59.4 mm
   const pageWidth = 210.0;  // 210 mm
+  const marginX = 7.0;      // 7 mm por lado (seguro para impresoras Epson/HP/Brother y +10 mm de ancho útil)
   const totalSheets = Math.max(1, Math.ceil(slots.length / 5));
 
   for (let pageIdx = 0; pageIdx < totalSheets; pageIdx++) {
@@ -104,29 +120,29 @@ export async function generateRotulosA4Pdf(
 
       if (hasData) {
         // 1. Cabecera pequeña de la franja (Solo Logo oficial y bulto/embalaje)
-        let headerLeftOffset = 12;
+        let headerLeftOffset = marginX;
         if (logoBase64) {
           try {
-            // Logo oficial AMEX Courier (relación de aspecto 3.93 -> 27.5 mm x 7.0 mm)
-            const logoW = 27.5;
-            const logoH = 7.0;
-            doc.addImage(logoBase64, 'PNG', 12, yStart + 2.0, logoW, logoH);
-            headerLeftOffset = 12 + logoW;
+            // Logo oficial AMEX Courier en negro puro (relación de aspecto 3.819 -> 32.5 mm x 8.5 mm)
+            const logoW = 32.5;
+            const logoH = 8.5;
+            doc.addImage(logoBase64, 'PNG', marginX, yStart + 1.3, logoW, logoH);
+            headerLeftOffset = marginX + logoW;
           } catch {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(9.8);
             doc.setTextColor(0, 0, 0);
             const remitenteText = 'AMEX COURIER PERÚ';
-            doc.text(remitenteText, 12, yStart + 7.5);
-            headerLeftOffset = 12 + doc.getTextWidth(remitenteText);
+            doc.text(remitenteText, marginX, yStart + 7.5);
+            headerLeftOffset = marginX + doc.getTextWidth(remitenteText);
           }
         } else {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(9.8);
           doc.setTextColor(0, 0, 0);
           const remitenteText = 'AMEX COURIER PERÚ';
-          doc.text(remitenteText, 12, yStart + 7.5);
-          headerLeftOffset = 12 + doc.getTextWidth(remitenteText);
+          doc.text(remitenteText, marginX, yStart + 7.5);
+          headerLeftOffset = marginX + doc.getTextWidth(remitenteText);
         }
 
         const bNum = slot.numeroRotulo || 1;
@@ -141,14 +157,20 @@ export async function generateRotulosA4Pdf(
         doc.setFont('helvetica', 'bold');
         let obsFontSize = 8.8;
         doc.setFontSize(obsFontSize);
-        doc.setTextColor(15, 23, 42); // Slate-900 (alta legibilidad)
-        const maxObsWidth = pageWidth - 12 - (headerLeftOffset + 8);
+        doc.setTextColor(0, 0, 0); // Negro puro 100% para láser B&N
+        const maxObsWidth = pageWidth - marginX - (headerLeftOffset + 8);
         while (doc.getTextWidth(obsText) > maxObsWidth && obsFontSize > 6.0) {
           obsFontSize -= 0.5;
           doc.setFontSize(obsFontSize);
         }
         const obsWidth = doc.getTextWidth(obsText);
-        doc.text(obsText, pageWidth - 12, yStart + 7.5, { align: 'right' });
+        const obsBoxW = obsWidth + 5;
+        const obsBoxX = pageWidth - marginX - obsBoxW;
+        doc.setDrawColor(0, 0, 0);
+        doc.setFillColor(255, 255, 255);
+        doc.setLineWidth(0.38);
+        doc.roundedRect(obsBoxX, yStart + 2.2, obsBoxW, 6.2, 0.9, 0.9, 'FD');
+        doc.text(obsText, obsBoxX + obsBoxW / 2, yStart + 6.4, { align: 'center' });
 
         // Estampa de Fecha y Hora de emisión (a la izquierda del badge de bultos)
         const now = new Date();
@@ -157,14 +179,14 @@ export async function generateRotulosA4Pdf(
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
-        doc.setTextColor(51, 65, 85); // Slate-700
+        doc.setTextColor(0, 0, 0); // Negro puro
         const timeWidth = doc.getTextWidth(timestampText);
-        const timeBoxX = pageWidth - 12 - obsWidth - 3.5 - timeWidth - 4;
+        const timeBoxX = obsBoxX - 2.5 - (timeWidth + 4);
 
-        // Pastilla sutil para la estampa
-        doc.setDrawColor(180, 195, 215);
-        doc.setFillColor(248, 250, 252);
-        doc.setLineWidth(0.2);
+        // Pastilla nítida en negro puro
+        doc.setDrawColor(0, 0, 0);
+        doc.setFillColor(255, 255, 255);
+        doc.setLineWidth(0.28);
         doc.roundedRect(timeBoxX, yStart + 2.5, timeWidth + 4, 5.6, 0.8, 0.8, 'FD');
         doc.text(timestampText, timeBoxX + 2, yStart + 6.4);
 
@@ -173,13 +195,13 @@ export async function generateRotulosA4Pdf(
         if (userDisplayName) {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7.2);
-          doc.setTextColor(15, 23, 42); // Slate-900
+          doc.setTextColor(0, 0, 0); // Negro puro
           const userWidth = doc.getTextWidth(userDisplayName);
-          const userBoxX = timeBoxX - 2.5 - userWidth - 4;
+          const userBoxX = timeBoxX - 2.2 - (userWidth + 4);
 
-          doc.setDrawColor(180, 195, 215);
-          doc.setFillColor(241, 245, 249);
-          doc.setLineWidth(0.2);
+          doc.setDrawColor(0, 0, 0);
+          doc.setFillColor(255, 255, 255);
+          doc.setLineWidth(0.28);
           doc.roundedRect(userBoxX, yStart + 2.5, userWidth + 4, 5.6, 0.8, 0.8, 'FD');
           doc.text(userDisplayName, userBoxX + 2, yStart + 6.4);
         }
@@ -189,90 +211,147 @@ export async function generateRotulosA4Pdf(
           const siglasText = sanitizePdfText(slot.siglas.trim()).toUpperCase();
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(14);
-          doc.setTextColor(15, 23, 42); // Slate-900
+          doc.setTextColor(0, 0, 0); // Negro puro
           const siglaWidth = Math.max(24, doc.getTextWidth(siglasText) + 8);
-          doc.setFillColor(248, 250, 252);
-          doc.setDrawColor(15, 23, 42);
-          doc.setLineWidth(0.4);
-          doc.roundedRect(pageWidth - 12 - siglaWidth, yStart + 13.5, siglaWidth, 8, 1.2, 1.2, 'FD');
-          doc.text(siglasText, pageWidth - 12 - (siglaWidth / 2), yStart + 19.2, { align: 'center' });
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.5);
+          doc.roundedRect(pageWidth - marginX - siglaWidth, yStart + 13.5, siglaWidth, 8, 1.2, 1.2, 'FD');
+          doc.text(siglasText, pageWidth - marginX - (siglaWidth / 2), yStart + 19.2, { align: 'center' });
         }
 
         // 2. Destinatario (Nombres y Apellidos en grande y negrita)
         doc.setFont('helvetica', 'bold');
         let nombreFontSize = 19;
         doc.setFontSize(nombreFontSize);
-        doc.setTextColor(15, 23, 42); // Slate-900
+        doc.setTextColor(0, 0, 0); // Negro puro 100%
         const nombreText = sanitizePdfText(slot.nombre || 'NOMBRE Y APELLIDO').toUpperCase();
-        const maxNombreWidth = slot.siglas?.trim() ? pageWidth - 12 - 40 - 12 : pageWidth - 24;
+        const maxNombreWidth = slot.siglas?.trim()
+          ? pageWidth - marginX * 2 - 40
+          : pageWidth - marginX * 2;
         while (doc.getTextWidth(nombreText) > maxNombreWidth && nombreFontSize > 13) {
           nombreFontSize -= 0.5;
           doc.setFontSize(nombreFontSize);
         }
-        doc.text(nombreText, 12, yStart + 19.5);
+        doc.text(nombreText, marginX, yStart + 19.5);
 
-        // 3. DNI / RUC y CELULAR (distribuidos en línea para mayor presencia)
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(13);
-        doc.setTextColor(15, 23, 42); // Slate-900 para máxima nitidez
-        const dniText = slot.dni ? `DNI / RUC: ${sanitizePdfText(slot.dni)}` : 'DNI / RUC: —';
-        const celText = slot.celular ? `CEL: ${sanitizePdfText(slot.celular)}` : 'CEL: —';
-        doc.text(dniText, 12, yStart + 31.5);
-        const dniWidth = doc.getTextWidth(dniText);
-        doc.text(celText, 12 + dniWidth + 10, yStart + 31.5);
-
-        // 4. Recuadro destacado para la Agencia y el Destino (en la franja inferior)
+        // Preparar nombre y ancho unificado de columna izquierda (Agencia + Modalidad alineadas verticalmente)
         const rawAgencyName = slot.agencia === 'OTRA' && slot.agenciaOtra?.trim()
           ? slot.agenciaOtra.trim()
           : (slot.agencia || '').trim();
         const agencyName = sanitizePdfText(rawAgencyName || 'SHALOM').toUpperCase();
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        const badgeWidth = Math.max(34, doc.getTextWidth(agencyName) + 10);
 
-        // Colores según agencia
-        let badgeR = 220, badgeG = 38, badgeB = 38; // Shalom rojo
-        let badgeTextR = 255, badgeTextG = 255, badgeTextB = 255;
+        // 3. Pastilla dedicada de Modalidad (a la izquierda, sobre Agencia) + DNI / RUC y CELULAR alineados con DESTINO
+        const modUpper = String(slot.modalidad || '').trim().toUpperCase();
+        const hasModalidad = modUpper === 'AEREO' || modUpper === 'TERRESTRE';
+        let docsStartX = marginX;
 
-        if (agencyName.includes('CRUZ DEL SUR')) {
-          badgeR = 30; badgeG = 58; badgeB = 138; // Navy azul
-        } else if (agencyName.includes('OLVA')) {
-          badgeR = 234; badgeG = 179; badgeB = 8;  // Amarillo Olva
-          badgeTextR = 0; badgeTextG = 0; badgeTextB = 0; // Texto negro
-        } else if (agencyName.includes('MARVISUR')) {
-          badgeR = 234; badgeG = 88; badgeB = 12; // Naranja Marvisur
-        } else if (agencyName.includes('MÓVIL') || agencyName.includes('MOVIL')) {
-          badgeR = 139; badgeG = 92; badgeB = 246; // Púrpura Móvil Bus
-        } else if (agencyName.includes('FLORES')) {
-          badgeR = 16; badgeG = 185; badgeB = 129; // Esmeralda Flores Hermanos
-        } else if (agencyName.includes('CIVA')) {
-          badgeR = 244; badgeG = 63; badgeB = 94; // Rosa / Rojo Civa
-        } else if (agencyName.includes('ANTEZANA')) {
-          badgeR = 2; badgeG = 132; badgeB = 199; // Celeste Antezana
-        } else if (slot.agencia === 'OTRA') {
-          badgeR = 79; badgeG = 70; badgeB = 229; // Indigo
+        if (hasModalidad) {
+          const isAereo = modUpper === 'AEREO';
+          const modLabel = isAereo ? 'AÉREO' : 'TERRESTRE';
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          const modWidth = badgeWidth;
+          const modX = marginX;
+          const modY = yStart + 26.2;
+          const modH = 6.8;
+
+          if (isAereo) {
+            doc.setFillColor(0, 0, 0);       // Negro puro sólido (alto contraste B&N)
+            doc.setDrawColor(0, 0, 0);
+            doc.setTextColor(255, 255, 255); // Blanco puro
+          } else {
+            doc.setFillColor(255, 255, 255); // Fondo blanco limpio
+            doc.setDrawColor(0, 0, 0);       // Borde negro puro grueso
+            doc.setTextColor(0, 0, 0);       // Texto negro puro
+          }
+          doc.setLineWidth(0.55);
+          doc.roundedRect(modX, modY, modWidth, modH, 1.2, 1.2, 'FD');
+          doc.text(modLabel, modX + modWidth / 2, modY + 4.7, { align: 'center' });
+          docsStartX = marginX + badgeWidth + 4;
         }
 
-        // Pastilla de la Agencia
-        const badgeWidth = Math.max(34, doc.getTextWidth(agencyName) + 10);
-        doc.setFillColor(badgeR, badgeG, badgeB);
-        doc.roundedRect(12, yStart + 42, badgeWidth, 9.5, 1.5, 1.5, 'F');
+        const dniLabel = 'DNI / RUC:';
+        const dniVal = slot.dni ? sanitizePdfText(slot.dni) : '—';
+        const celLabel = 'CEL:';
+        const celVal = slot.celular ? sanitizePdfText(formatCelularDisplay(slot.celular)) : '—';
+
+        let docLabelSize = 11;
+        let docValSize = 16.5;
+        const labelValGap = 2.0;
+        const pairGap = hasModalidad ? 7.5 : 10;
+        const maxDocsWidth = pageWidth - marginX - docsStartX;
+
+        const measureDocsRow = (lblSz: number, valSz: number) => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(lblSz);
+          const wDniLbl = doc.getTextWidth(dniLabel);
+          const wCelLbl = doc.getTextWidth(celLabel);
+          doc.setFontSize(valSz);
+          const wDniVal = doc.getTextWidth(dniVal);
+          const wCelVal = doc.getTextWidth(celVal);
+          const total = wDniLbl + labelValGap + wDniVal + pairGap + wCelLbl + labelValGap + wCelVal;
+          return { wDniLbl, wCelLbl, wDniVal, total };
+        };
+
+        let metrics = measureDocsRow(docLabelSize, docValSize);
+        while (metrics.total > maxDocsWidth && docValSize > 13) {
+          docValSize -= 0.5;
+          if (docValSize < 15 && docLabelSize > 10) docLabelSize -= 0.5;
+          metrics = measureDocsRow(docLabelSize, docValSize);
+        }
+
+        const row3BaselineY = yStart + 31.8;
+        let cursorX = docsStartX;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(docLabelSize);
+        doc.setTextColor(0, 0, 0); // Negro puro 100%
+        doc.text(dniLabel, cursorX, row3BaselineY);
+        cursorX += metrics.wDniLbl + labelValGap;
+
+        doc.setFontSize(docValSize);
+        doc.setTextColor(0, 0, 0);
+        doc.text(dniVal, cursorX, row3BaselineY);
+        cursorX += metrics.wDniVal + pairGap;
+
+        doc.setFontSize(docLabelSize);
+        doc.setTextColor(0, 0, 0);
+        doc.text(celLabel, cursorX, row3BaselineY);
+        cursorX += metrics.wCelLbl + labelValGap;
+
+        doc.setFontSize(docValSize);
+        doc.setTextColor(0, 0, 0);
+        doc.text(celVal, cursorX, row3BaselineY);
+
+        // 4. Recuadro destacado para la Agencia y el Destino (Alto contraste B&N puro)
+        doc.setFillColor(0, 0, 0);
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(marginX, yStart + 42, badgeWidth, 9.5, 1.5, 1.5, 'FD');
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10.5);
-        doc.setTextColor(badgeTextR, badgeTextG, badgeTextB);
-        doc.text(agencyName, 12 + badgeWidth / 2, yStart + 48.2, { align: 'center' });
+        doc.setTextColor(255, 255, 255);
+        doc.text(agencyName, marginX + badgeWidth / 2, yStart + 48.2, { align: 'center' });
 
-        // Texto del Destino / Agencia de Entrega (adaptado para hasta 80 caracteres)
-        const maxDestWidth = pageWidth - 12 - (12 + badgeWidth + 4);
+        // Texto del Destino / Agencia de Entrega (adaptado para hasta 110 caracteres)
+        const destStartX = marginX + badgeWidth + 4;
+        const maxDestWidth = pageWidth - marginX - destStartX;
         const destinoRaw = slot.destino?.trim() ? sanitizePdfText(slot.destino.trim()).toUpperCase() : 'DESTINO NO ESPECIFICADO';
         const fullDestText = `DESTINO: ${destinoRaw}`;
 
       doc.setFont('helvetica', 'bold');
       let destFontSize = 12.5;
       doc.setFontSize(destFontSize);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 0, 0); // Negro puro 100%
 
       // Si entra en 1 sola línea ajustando levemente (textos cortos a medianos):
       if (doc.getTextWidth(fullDestText) <= maxDestWidth) {
-        doc.text(fullDestText, 12 + badgeWidth + 4, yStart + 48.2);
+        doc.text(fullDestText, destStartX, yStart + 48.2);
       } else {
         // Para destinos largos de hasta 80 caracteres, aprovechar al 100% la primera línea
         destFontSize = 9.5;
@@ -316,10 +395,10 @@ export async function generateRotulosA4Pdf(
         }
 
         if (!line2) {
-          doc.text(line1, 12 + badgeWidth + 4, yStart + 48.2);
+          doc.text(line1, destStartX, yStart + 48.2);
         } else {
-          doc.text(line1, 12 + badgeWidth + 4, yStart + 45.5);
-          doc.text(line2, 12 + badgeWidth + 4, yStart + 50.5);
+          doc.text(line1, destStartX, yStart + 45.5);
+          doc.text(line2, destStartX, yStart + 50.5);
         }
       }
 
@@ -335,7 +414,7 @@ export async function generateRotulosA4Pdf(
 
     // 6. Línea de corte punteada entre franjas (solo las rayas, sin textos)
     if (i < 4) {
-      doc.setDrawColor(180, 190, 205);
+      doc.setDrawColor(80, 80, 80);
       doc.setLineWidth(0.35);
       doc.setLineDashPattern([2.5, 2.5], 0);
       doc.line(6, yEnd, pageWidth - 6, yEnd);

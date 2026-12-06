@@ -207,7 +207,7 @@ export default function DashboardTabContent({
         />
       )}
 
-      {activeTab === 'rotulos-a4' && <RotulosA4Tab clientes={clientes} currentUser={currentUser} />}
+      {activeTab === 'rotulos-a4' && <RotulosA4Tab currentUser={currentUser} />}
       {activeTab === 'boletas-shalom' && <BoletasShalomTab />}
 
       {activeTab === 'formato-entrega' && (

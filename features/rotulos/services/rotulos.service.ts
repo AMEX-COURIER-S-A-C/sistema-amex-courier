@@ -31,20 +31,27 @@ export const RotulosService = {
         return parsed.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => {
           const isSlotEmpty = !s.nombre?.trim() && !s.dni?.trim() && !s.celular?.trim() && !s.destino?.trim();
           const cleanAgencia = isSlotEmpty && s.agencia === 'SHALOM' ? '' : s.agencia;
+          const cleanTotalCajas = isSlotEmpty
+            ? '0'
+            : (s.totalCajas !== undefined && s.totalCajas !== null && String(s.totalCajas).trim() !== ''
+                ? String(s.totalCajas)
+                : '0');
           const isIndep = (!s.totalRotulos || s.totalRotulos <= 1) && !s.groupId;
           if (isIndep) {
             return {
               ...s,
               agencia: cleanAgencia,
+              totalCajas: cleanTotalCajas,
               remitente: DEFAULT_REMITENTE,
               numeroRotulo: 1,
               totalRotulos: 1,
-              observacion: s.totalCajas ? generarTextoBulto(1, 1, s.totalCajas) : s.observacion
+              observacion: isSlotEmpty ? '' : generarTextoBulto(1, 1, cleanTotalCajas)
             };
           }
           return {
             ...s,
             agencia: cleanAgencia,
+            totalCajas: cleanTotalCajas,
             remitente: DEFAULT_REMITENTE
           };
         });
@@ -99,10 +106,18 @@ export const RotulosService = {
         return null;
       }
 
-      const slots = data.slots_data.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => ({
-        ...s,
-        remitente: DEFAULT_REMITENTE
-      }));
+      const slots = data.slots_data.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => {
+        const isSlotEmpty = !s.nombre?.trim() && !s.dni?.trim() && !s.celular?.trim() && !s.destino?.trim();
+        return {
+          ...s,
+          totalCajas: isSlotEmpty
+            ? '0'
+            : (s.totalCajas !== undefined && s.totalCajas !== null && String(s.totalCajas).trim() !== ''
+                ? String(s.totalCajas)
+                : '0'),
+          remitente: DEFAULT_REMITENTE
+        };
+      });
 
       return {
         slots,

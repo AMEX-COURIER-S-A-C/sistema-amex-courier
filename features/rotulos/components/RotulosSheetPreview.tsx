@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
-import { MAX_SHEETS, getAgencyClass, generarTextoBulto } from '../types';
+import { RotuloSlotData, formatCelularDisplay } from '@/lib/rotulos/rotulos-pdf';
+import { MAX_SHEETS, getAgencyClass, generarTextoBulto, parseCajasCount } from '../types';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { supabase } from '@/lib/supabase/client';
 
@@ -99,7 +99,7 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                 <div className="strip-remitente-logo-wrap" title="AMEX COURIER PERÚ">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/images/logo-amex-clean.png"
+                    src={isInteractive ? '/images/logo-amex-clean.png' : '/images/logo-amex-print-bw.png'}
                     alt="AMEX Courier"
                     className="strip-remitente-logo-img"
                   />
@@ -119,9 +119,25 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                   <i className="fa-regular fa-clock" style={{ marginRight: '4px' }}></i>
                   {slot.fechaImpresion || liveTimestamp || '00/00/0000 00:00:00'}
                 </span>
-                <span className="strip-bulto-badge">
-                  <i className="fa-solid fa-box-archive" style={{ marginRight: '5px' }}></i>
-                  {(slot.observacion?.trim() || generarTextoBulto(slot.numeroRotulo || 1, slot.totalRotulos || 1, slot.totalCajas || '1')).toUpperCase()}
+                <span
+                  className={`strip-bulto-badge ${
+                    isInteractive && parseCajasCount(slot.totalCajas) < 1 ? 'missing-cajas' : ''
+                  }`}
+                  title={
+                    isInteractive && parseCajasCount(slot.totalCajas) < 1
+                      ? 'Falta indicar Total de Cajas / Bultos (mínimo 1)'
+                      : undefined
+                  }
+                >
+                  <i
+                    className={`fa-solid ${
+                      isInteractive && parseCajasCount(slot.totalCajas) < 1
+                        ? 'fa-triangle-exclamation'
+                        : 'fa-box-archive'
+                    }`}
+                    style={{ marginRight: '5px' }}
+                  ></i>
+                  {(slot.observacion?.trim() || generarTextoBulto(slot.numeroRotulo || 1, slot.totalRotulos || 1, slot.totalCajas ?? '0')).toUpperCase()}
                 </span>
               </div>
             </div>
@@ -138,13 +154,24 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
             </div>
 
             <div className="strip-docs-column">
-              <div className="strip-doc-line">
-                <span className="strip-doc-label">DNI / RUC:</span>
-                <strong className="strip-doc-value">{slot.dni || '—'}</strong>
-              </div>
-              <div className="strip-doc-line">
-                <span className="strip-doc-label">CEL:</span>
-                <strong className="strip-doc-value">{slot.celular || '—'}</strong>
+              {(slot.modalidad === 'AEREO' || slot.modalidad === 'TERRESTRE') && (
+                <span
+                  className={`strip-modalidad-badge ${slot.modalidad === 'AEREO' ? 'aereo' : 'terrestre'}`}
+                  title={`Modalidad de envío: ${slot.modalidad === 'AEREO' ? 'Aéreo' : 'Terrestre'}`}
+                >
+                  <i className={`fa-solid ${slot.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`}></i>
+                  <span>{slot.modalidad === 'AEREO' ? 'AÉREO' : 'TERRESTRE'}</span>
+                </span>
+              )}
+              <div className="strip-docs-left">
+                <div className="strip-doc-line">
+                  <span className="strip-doc-label">DNI / RUC:</span>
+                  <strong className="strip-doc-value">{slot.dni || '—'}</strong>
+                </div>
+                <div className="strip-doc-line">
+                  <span className="strip-doc-label">CEL:</span>
+                  <strong className="strip-doc-value">{formatCelularDisplay(slot.celular) || '—'}</strong>
+                </div>
               </div>
             </div>
 
