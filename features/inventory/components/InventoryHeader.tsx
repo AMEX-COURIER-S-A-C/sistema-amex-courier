@@ -18,6 +18,7 @@ export interface InventoryHeaderProps {
   onOpenSyncTibModal?: () => void;
   onOpenBulkWrModal?: () => void;
   onOpenSyncTibImagesModal?: () => void;
+  onOpenDetectTibChangesModal?: () => void;
   onExportExcel: () => void;
   onRefreshData?: () => Promise<void> | void;
   onNewPackage: () => void;
@@ -36,6 +37,7 @@ export default function InventoryHeader({
   onOpenSyncTibModal,
   onOpenBulkWrModal,
   onOpenSyncTibImagesModal,
+  onOpenDetectTibChangesModal,
   onRefreshData,
   onNewPackage,
   statusAmexFilter,
@@ -125,6 +127,7 @@ export default function InventoryHeader({
             onOpenSyncTibModal={onOpenSyncTibModal}
             onOpenBulkWrModal={onOpenBulkWrModal}
             onOpenSyncTibImagesModal={onOpenSyncTibImagesModal}
+            onOpenDetectTibChangesModal={onOpenDetectTibChangesModal}
             missingTibImagesCount={missingTibImagesCount}
           />
 

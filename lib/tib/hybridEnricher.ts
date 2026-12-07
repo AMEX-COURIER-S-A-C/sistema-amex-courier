@@ -5,10 +5,13 @@ import {
   isTibV2Configured,
   normalizeCargoWarehouseItem,
   normalizeTibWr,
+  parseTibTimestampRank,
+  pickMostRecentTibItem,
   type NormalizedTibItem,
   type TibApiStatus,
 } from '@/lib/tib/apiClient';
 import { createCargoSystemClient } from '@/lib/tib/cargoSystemClient';
+import { CANONICAL_STATUS_PRIORITY } from '@/lib/tib/cargoSystemHelpers';
 
 const TIB_FALLBACK_API_URL = 'https://www.tibcourier.com/global-courier/ajax/readListaWarehouse.php';
 const TIB_BASE_MEDIA_URL = 'https://www.tibcourier.com/global-courier/ajax/';
@@ -106,31 +109,23 @@ export async function getOrRefreshOfficialTibMap(forceRefresh = false): Promise<
   return officialCache;
 }
 
-/**
- * Búsqueda unitaria de respaldo:
- * 1. Prioridad TIB v2 (Cargo System: ?warehouseId=<id numérico>).
- * 2. Fallback histórico TIB v1 (AJAX readListaWarehouse.php) para paquetes previos a la migración.
- */
-export async function fetchSinglePackageFallback(rawWr: string, timeoutMs = 8000): Promise<NormalizedTibItem | null> {
+async function fetchTibV2Single(rawWr: string, timeoutMs = 10000): Promise<NormalizedTibItem | null> {
   const numericId = extractNumericWrId(rawWr);
+  if (numericId === null || !isTibV2Configured()) return null;
+  try {
+    const client = createCargoSystemClient({ timeoutMs: Math.max(timeoutMs, 10000), maxRetries: 2 });
+    const rawV2 = await client.fetchWarehouseByNumericId(numericId);
+    if (!rawV2) return null;
+    return normalizeCargoWarehouseItem(rawV2);
+  } catch (v2Err) {
+    console.warn(`[HybridEnricher Fallback v2] Aviso consultando WR ${rawWr}:`, v2Err instanceof Error ? v2Err.message : v2Err);
+    return null;
+  }
+}
+
+async function fetchTibV1Single(rawWr: string, timeoutMs = 8000): Promise<NormalizedTibItem | null> {
   const cleanNumericWr = rawWr.replace(/\D/g, '').replace(/^0+/, '');
   if (!cleanNumericWr) return null;
-
-  // 1. Prioridad TIB v2 (Cargo System)
-  if (numericId !== null && isTibV2Configured()) {
-    try {
-      const client = createCargoSystemClient({ timeoutMs: Math.max(timeoutMs, 10000), maxRetries: 2 });
-      const rawV2 = await client.fetchWarehouseByNumericId(numericId);
-      if (rawV2) {
-        const mapped = normalizeCargoWarehouseItem(rawV2);
-        if (mapped) return mapped;
-      }
-    } catch (v2Err) {
-      console.warn(`[HybridEnricher Fallback v2] Aviso consultando WR ${rawWr}:`, v2Err instanceof Error ? v2Err.message : v2Err);
-    }
-  }
-
-  // 2. Fallback histórico TIB v1 (AJAX)
   try {
     const res = await fetch(TIB_FALLBACK_API_URL, {
       method: 'POST',
@@ -180,8 +175,8 @@ export async function fetchSinglePackageFallback(rawWr: string, timeoutMs = 8000
       estadoBd,
       fecRegister: String(pkg.fecRegister || ''),
       fecModify: String(pkg.fecModify || ''),
-      timestampRank: 0,
-      statusPriority: 1,
+      timestampRank: parseTibTimestampRank(pkg.fecModify, pkg.fecRegister),
+      statusPriority: CANONICAL_STATUS_PRIORITY[status] || 1,
       rack: String(pkg.rack || ''),
       postal: String(pkg.postal || ''),
       fotoUrl: pkg.img ? `${TIB_BASE_MEDIA_URL}${String(pkg.img).replace(/^\/+/, '')}` : null,
@@ -192,6 +187,30 @@ export async function fetchSinglePackageFallback(rawWr: string, timeoutMs = 8000
     console.warn(`[HybridEnricher Fallback v1] Error consultando WR ${rawWr}:`, err);
     return null;
   }
+}
+
+/**
+ * Búsqueda unitaria de respaldo:
+ * 1. Prioridad TIB v2 (Cargo System: ?warehouseId=<id numérico>).
+ * 2. Fallback histórico TIB v1 (AJAX readListaWarehouse.php) para paquetes previos a la migración.
+ */
+export async function fetchSinglePackageFallback(rawWr: string, timeoutMs = 8000): Promise<NormalizedTibItem | null> {
+  const v2Item = await fetchTibV2Single(rawWr, timeoutMs);
+  if (v2Item) return v2Item;
+  return fetchTibV1Single(rawWr, timeoutMs);
+}
+
+/**
+ * Consulta en vivo tanto TIB v2 como TIB v1 en paralelo para un WR individual
+ * y retorna la versión con fecha de modificación (fecModify) más reciente.
+ */
+export async function fetchSingleLatestTibItem(rawWr: string, timeoutMs = 8000): Promise<NormalizedTibItem | null> {
+  const [v2Item, v1Item] = await Promise.all([
+    fetchTibV2Single(rawWr, timeoutMs),
+    fetchTibV1Single(rawWr, timeoutMs),
+  ]);
+  if (v2Item && v1Item) return pickMostRecentTibItem(v2Item, v1Item);
+  return v2Item || v1Item;
 }
 
 /**

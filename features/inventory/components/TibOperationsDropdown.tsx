@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Zap, Camera, FileText, ChevronDown } from 'lucide-react';
+import { Zap, Camera, FileText, ChevronDown, GitCompareArrows } from 'lucide-react';
 
 export interface TibOperationsDropdownProps {
   onOpenSyncTibModal?: () => void;
   onOpenBulkWrModal?: () => void;
   onOpenSyncTibImagesModal?: () => void;
+  onOpenDetectTibChangesModal?: () => void;
   missingTibImagesCount?: number;
 }
 
@@ -14,6 +15,7 @@ export default function TibOperationsDropdown({
   onOpenSyncTibModal,
   onOpenBulkWrModal,
   onOpenSyncTibImagesModal,
+  onOpenDetectTibChangesModal,
   missingTibImagesCount = 0
 }: TibOperationsDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -256,6 +258,53 @@ export default function TibOperationsDropdown({
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
                   Fotos, tracking, peso, cliente y bodega
+                </div>
+              </div>
+            </button>
+          )}
+
+          {onOpenDetectTibChangesModal && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onOpenDetectTibChangesModal();
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                padding: '9px 10px',
+                borderRadius: '8px',
+                border: 'none',
+                background: 'transparent',
+                textAlign: 'left',
+                cursor: 'pointer',
+                transition: 'background 0.15s ease',
+                width: '100%'
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            >
+              <div
+                style={{
+                  background: '#fef3c7',
+                  color: '#b45309',
+                  padding: '6px',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <GitCompareArrows className="w-4 h-4 text-amber-600" />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                  Detectar Cambios en TIB (v1 + v2)
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                  Refresca clientes y trackings editados en TIB
                 </div>
               </div>
             </button>

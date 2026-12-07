@@ -16,6 +16,7 @@ import SyncTibModal from '../modals/SyncTibModal';
 import BulkStatusByWrModal from '../modals/BulkStatusByWrModal';
 import TibImageModal from '../modals/TibImageModal';
 import SyncTibImagesModal from '../modals/SyncTibImagesModal';
+import DetectTibChangesModal from '../modals/DetectTibChangesModal';
 import '../styles/inventory.css';
 
 export interface InventoryTabProps {
@@ -244,6 +245,7 @@ export default function InventoryTab({
   };
 
   const [isSyncTibModalOpen, setIsSyncTibModalOpen] = useState(false);
+  const [isDetectTibChangesModalOpen, setIsDetectTibChangesModalOpen] = useState(false);
 
   return (
     <div className="inventory-main-wrapper">
@@ -254,6 +256,7 @@ export default function InventoryTab({
         amexStatusCounts={amexStatusCounts}
         onOpenBulkWrModal={() => setIsBulkWrModalOpen(true)}
         onOpenSyncTibImagesModal={() => setIsSyncTibImagesModalOpen(true)}
+        onOpenDetectTibChangesModal={() => setIsDetectTibChangesModalOpen(true)}
         missingTibImagesCount={missingTibImagesCount}
         activeSubTab={activeSubTab}
         setActiveSubTab={setActiveSubTab}
@@ -422,6 +425,13 @@ export default function InventoryTab({
         paquetesActuales={paquetes}
         onRefreshData={onRefreshData}
         onPackageUpdated={handleTibBulkPackageUpdated}
+      />
+
+      {/* Modal de Detección y Corrección de Cambios TIB (v1 + v2 por fecModify más reciente) */}
+      <DetectTibChangesModal
+        isOpen={isDetectTibChangesModalOpen}
+        onClose={() => setIsDetectTibChangesModalOpen(false)}
+        onRefreshData={onRefreshData}
       />
     </div>
   );

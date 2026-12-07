@@ -155,13 +155,19 @@ export function mapTibStatusToDbEstado(status: string): 'Recibido' | 'Enviado' |
   return 'Recibido';
 }
 
-function parseTimestampRank(fecModify?: string | null, fecRegister?: string | null): number {
+export function parseTibTimestampRank(fecModify?: string | null, fecRegister?: string | null): number {
   const candidate = (fecModify || fecRegister || '').trim();
   if (!candidate) return 0;
-  const isoCandidate = candidate.includes('T') ? candidate : candidate.replace(' ', 'T');
+  let isoCandidate = candidate.includes('T') ? candidate : candidate.replace(' ', 'T');
+  // Si TIB v1 entrega fecha sin zona horaria (hora Lima), normalizarla a -05:00 para comparar correctamente con ISO UTC de TIB v2
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(isoCandidate)) {
+    isoCandidate = `${isoCandidate}-05:00`;
+  }
   const ms = Date.parse(isoCandidate);
   return Number.isFinite(ms) ? ms : 0;
 }
+
+const parseTimestampRank = parseTibTimestampRank;
 
 export function normalizeTibWarehouseItem(
   raw: RawTibWarehouseItem,
@@ -274,6 +280,66 @@ export function normalizeCargoWarehouseItem(
 }
 
 /**
+ * Compara dos registros normalizados de TIB (v1 y/o v2) y conserva el más reciente según `fecModify`/`fecRegister`.
+ * Si ambos tienen igual timestamp (o 0), desempata por prioridad de estado y luego prefiere TIB v2.
+ * Preserva fotoUrl o ticketUrl del otro origen si el ganador no los trae.
+ */
+export function pickMostRecentTibItem(
+  existing: NormalizedTibItem,
+  candidate: NormalizedTibItem
+): NormalizedTibItem {
+  let winner = existing;
+  let other = candidate;
+
+  if (candidate.timestampRank > existing.timestampRank) {
+    winner = candidate;
+    other = existing;
+  } else if (candidate.timestampRank === existing.timestampRank) {
+    const candidateBetterStatus = candidate.statusPriority > existing.statusPriority;
+    const candidateSameStatusPrefersV2 =
+      candidate.statusPriority === existing.statusPriority &&
+      candidate.source === 'tib_v2' &&
+      existing.source !== 'tib_v2';
+    if (candidateBetterStatus || candidateSameStatusPrefersV2) {
+      winner = candidate;
+      other = existing;
+    }
+  }
+
+  if ((!winner.fotoUrl && other.fotoUrl) || (!winner.ticketUrl && other.ticketUrl)) {
+    return {
+      ...winner,
+      fotoUrl: winner.fotoUrl || other.fotoUrl,
+      ticketUrl: winner.ticketUrl || other.ticketUrl,
+    };
+  }
+  return winner;
+}
+
+export type TibMergeStrategy = 'v2_first' | 'latest_timestamp';
+
+/**
+ * Fusiona registros de TIB v2 y TIB v1 por WR según estrategia:
+ * - 'v2_first' (por defecto para compatibilidad): prioridad absoluta a v2.
+ * - 'latest_timestamp': gana siempre el que tenga fecModify/fecRegister más reciente.
+ */
+export function mergeTibItems(
+  v2Items: NormalizedTibItem[],
+  v1Items: NormalizedTibItem[],
+  strategy: TibMergeStrategy = 'v2_first'
+): NormalizedTibItem[] {
+  if (strategy === 'latest_timestamp') {
+    const merged = new Map<string, NormalizedTibItem>();
+    for (const item of [...v2Items, ...v1Items]) {
+      const existing = merged.get(item.wr);
+      merged.set(item.wr, existing ? pickMostRecentTibItem(existing, item) : item);
+    }
+    return Array.from(merged.values());
+  }
+  return mergeTibItemsV2First(v2Items, v1Items);
+}
+
+/**
  * Fusiona registros de TIB v2 (prioridad absoluta) con registros históricos de TIB v1
  * sin duplicar WRs y preservando campos multimedia históricos si v2 no trajera foto.
  */
@@ -374,7 +440,8 @@ async function fetchTibV2WarehouseByStatus(
  */
 export async function fetchTibWarehouseByStatus(
   status: TibApiStatus,
-  timeoutMs = 25000
+  timeoutMs = 25000,
+  options?: { mergeStrategy?: TibMergeStrategy }
 ): Promise<{
   status: TibApiStatus;
   items: NormalizedTibItem[];
@@ -428,7 +495,7 @@ export async function fetchTibWarehouseByStatus(
     throw v1Error instanceof Error ? v1Error : new Error(`Error consultando TIB v1 (${status})`);
   }
 
-  const items = mergeTibItemsV2First(v2Items, v1Items);
+  const items = mergeTibItems(v2Items, v1Items, options?.mergeStrategy ?? 'v2_first');
 
   return {
     status,
@@ -445,7 +512,8 @@ export async function fetchTibWarehouseByStatus(
  * fusionando TIB v2 (prioridad) + TIB v1 (historial) y construye el índice unificado de guías WR.
  */
 export async function fetchAllTibWarehouseLists(
-  statuses: TibApiStatus[] = ['RECIBIDO', 'ENVIADO', 'ENTREGADO']
+  statuses: TibApiStatus[] = ['RECIBIDO', 'ENVIADO', 'ENTREGADO'],
+  options?: { mergeStrategy?: TibMergeStrategy }
 ): Promise<{
   lookup: Map<string, NormalizedTibItem>;
   byStatus: Record<TibApiStatus, NormalizedTibItem[]>;
@@ -459,7 +527,10 @@ export async function fetchAllTibWarehouseLists(
   durationMs: number;
 }> {
   const t0 = Date.now();
-  const results = await Promise.all(statuses.map((st) => fetchTibWarehouseByStatus(st)));
+  const mergeStrategy = options?.mergeStrategy ?? 'v2_first';
+  const results = await Promise.all(
+    statuses.map((st) => fetchTibWarehouseByStatus(st, 25000, { mergeStrategy }))
+  );
 
   const byStatus: Record<TibApiStatus, NormalizedTibItem[]> = {
     RECIBIDO: [],
@@ -475,6 +546,8 @@ export async function fetchAllTibWarehouseLists(
       const existing = lookup.get(item.wr);
       if (!existing) {
         lookup.set(item.wr, item);
+      } else if (mergeStrategy === 'latest_timestamp') {
+        lookup.set(item.wr, pickMostRecentTibItem(existing, item));
       } else {
         // Priorizar estado más avanzado (ENTREGADO > ENVIADO > RECIBIDO), luego TIB v2 sobre v1, o fecha más reciente
         const prefersV2 =

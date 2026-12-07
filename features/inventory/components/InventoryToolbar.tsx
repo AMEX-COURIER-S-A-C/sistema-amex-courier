@@ -22,6 +22,7 @@ export interface InventoryToolbarProps {
   };
   onOpenBulkWrModal?: () => void;
   onOpenSyncTibImagesModal?: () => void;
+  onOpenDetectTibChangesModal?: () => void;
   missingTibImagesCount?: number;
   activeSubTab: 'existencias' | 'movimientos' | 'matriz' | 'gestor';
   setActiveSubTab: (tab: 'existencias' | 'movimientos' | 'matriz' | 'gestor') => void;
@@ -71,6 +72,7 @@ export default function InventoryToolbar({
   amexStatusCounts,
   onOpenBulkWrModal,
   onOpenSyncTibImagesModal,
+  onOpenDetectTibChangesModal,
   missingTibImagesCount,
   activeSubTab,
   setActiveSubTab,
@@ -147,6 +149,7 @@ export default function InventoryToolbar({
         onOpenSyncTibModal={onOpenSyncTibModal}
         onOpenBulkWrModal={onOpenBulkWrModal}
         onOpenSyncTibImagesModal={onOpenSyncTibImagesModal}
+        onOpenDetectTibChangesModal={onOpenDetectTibChangesModal}
         onExportExcel={onExportExcel}
         onRefreshData={onRefreshData}
         onNewPackage={onNewPackage}
