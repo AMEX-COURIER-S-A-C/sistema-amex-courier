@@ -3,6 +3,10 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import {
+  formatConflictDialogMessage,
+  type PackageConflictDetails,
+} from '@/lib/inventory/optimisticLock';
+import {
   Paquete,
   TipoUbicacion,
   TipoEstadoEntrega,
@@ -543,11 +547,46 @@ export function useInventoryData({
     setIsTransferModalOpen(true);
   };
 
+  // Sincroniza en memoria los registros frescos recibidos tras un conflicto optimista
+  const applyConflictFreshPackages = (conflicts: PackageConflictDetails[]) => {
+    for (const conflict of conflicts) {
+      if (conflict.deleted) {
+        if (onDeletePackage) onDeletePackage(conflict.packageId);
+        setServerPaquetes((prev) => prev.filter((p) => p.id !== conflict.packageId));
+      } else if (conflict.freshPackage) {
+        const fresh = conflict.freshPackage;
+        if (onUpdatePackage) onUpdatePackage(fresh);
+        setServerPaquetes((prev) => prev.map((p) => (p.id === fresh.id ? fresh : p)));
+      }
+    }
+  };
+
   // Ejecutar Traslado
   const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     const idsToMove = selectedPackageForAction ? [selectedPackageForAction.id] : selectedIds;
     if (idsToMove.length === 0) return;
+
+    const expectedPackages = selectedPackageForAction
+      ? [selectedPackageForAction]
+      : idsToMove
+          .map((id) => paquetes.find((p) => p.id === id) || serverPaquetes.find((p) => p.id === id))
+          .filter((p): p is Paquete => Boolean(p));
+
+    const freshness = await inventoryService.verifyPackagesFreshness(expectedPackages);
+    if (!freshness.ok) {
+      applyConflictFreshPackages(freshness.conflicts);
+      soundEffects.playNotFound();
+      setIsTransferModalOpen(false);
+      setSelectedPackageForAction(null);
+      await alertDialog({
+        title: '⚠️ Conflicto de Edición — Traslado Cancelado',
+        message: formatConflictDialogMessage(freshness.conflicts),
+        confirmText: 'Entendido',
+        variant: 'warning',
+      });
+      return;
+    }
 
     try {
       const { updatedPackages } = await inventoryService.executeTransfer(
@@ -591,6 +630,29 @@ export function useInventoryData({
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPackageForAction) return;
+
+    // Bloqueo optimista: verificar en BD fresca si otro usuario modificó este WR mientras el modal estaba abierto
+    const freshness = await inventoryService.verifyPackagesFreshness([selectedPackageForAction]);
+    if (!freshness.ok) {
+      applyConflictFreshPackages(freshness.conflicts);
+      soundEffects.playNotFound();
+      const firstConflict = freshness.conflicts[0];
+      if (firstConflict?.deleted) {
+        setIsEditModalOpen(false);
+        setSelectedPackageForAction(null);
+      } else if (firstConflict?.freshPackage) {
+        // Recargar el modal con los datos reales de BD para que el usuario decida de nuevo
+        setSelectedPackageForAction(firstConflict.freshPackage);
+        setEditFormData({ ...firstConflict.freshPackage });
+      }
+      await alertDialog({
+        title: '⚠️ Conflicto de Edición — WR Modificado por Otro Usuario',
+        message: formatConflictDialogMessage(freshness.conflicts),
+        confirmText: 'Entendido',
+        variant: 'warning',
+      });
+      return;
+    }
 
     const rawPos =
       editFormData.posicionEstante || `${editFormData.anaquel || 'A1'}-${editFormData.piso || 'P1'}`;
@@ -710,6 +772,19 @@ export function useInventoryData({
   // Cambio rápido de estado operativo individual AMEX
   const handleQuickStatusAmexChange = async (pkg: Paquete, newStatusAmex: TipoEstadoAmex) => {
     try {
+      const freshness = await inventoryService.verifyPackagesFreshness([pkg]);
+      if (!freshness.ok) {
+        applyConflictFreshPackages(freshness.conflicts);
+        soundEffects.playNotFound();
+        await alertDialog({
+          title: '⚠️ Conflicto de Estado — WR Modificado por Otro Usuario',
+          message: formatConflictDialogMessage(freshness.conflicts),
+          confirmText: 'Entendido',
+          variant: 'warning',
+        });
+        return;
+      }
+
       await inventoryService.quickStatusAmexChange(pkg, newStatusAmex);
       const updated: Paquete = { ...pkg, estadoAmex: newStatusAmex, actualizadoEn: new Date().toISOString() };
       if (onUpdatePackage) onUpdatePackage(updated);
@@ -738,6 +813,20 @@ export function useInventoryData({
   ) => {
     if (!tipoEntrega) return;
     if (tipoEntrega === 'Agencia' && !detalleEntrega?.trim()) return;
+
+    // Bloqueo optimista previo a la entrega: evita entregas duplicadas o sobre WRs ya modificados
+    const freshness = await inventoryService.verifyPackagesFreshness([pkg]);
+    if (!freshness.ok) {
+      applyConflictFreshPackages(freshness.conflicts);
+      soundEffects.playNotFound();
+      await alertDialog({
+        title: '⚠️ Conflicto de Entrega — WR Modificado por Otro Usuario',
+        message: formatConflictDialogMessage(freshness.conflicts),
+        confirmText: 'Entendido',
+        variant: 'warning',
+      });
+      return;
+    }
     // 1. Marcar como procesando y guardar temporalmente en entrega reciente
     setDeliveringIds(prev => [...prev, pkg.id]);
     setRecentlyDeliveredIds(prev => [...prev, pkg.id]);

@@ -11,6 +11,10 @@ import {
 } from '@/types';
 import { BatchShelfData, SinglePositionData, TransferFormData } from '../types';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
+import {
+  detectPackageConflict,
+  type PackageConflictDetails,
+} from '@/lib/inventory/optimisticLock';
 
 export interface BatchStatusChangeResult {
   updatedList: Paquete[];
@@ -332,6 +336,48 @@ export const inventoryService = {
         actualizado_en: nowIso
       })
       .eq('id', pkgId);
+  },
+
+  // Bloqueo optimista: verifica en BD fresca si algún paquete fue modificado/eliminado por otro usuario
+  async verifyPackagesFreshness(expectedPackages: Paquete[]): Promise<{
+    ok: boolean;
+    conflicts: PackageConflictDetails[];
+  }> {
+    const validTargets = expectedPackages.filter((p) => Boolean(p?.id));
+    if (validTargets.length === 0) {
+      return { ok: true, conflicts: [] };
+    }
+
+    try {
+      const ids = validTargets.map((p) => p.id);
+      const { data, error } = await supabase
+        .from('paquetes')
+        .select('*')
+        .in('id', ids);
+
+      if (error || !data) {
+        return { ok: true, conflicts: [] };
+      }
+
+      const byId = new Map<string, Record<string, unknown>>();
+      for (const row of data as Record<string, unknown>[]) {
+        byId.set(String(row.id), row);
+      }
+
+      const conflicts: PackageConflictDetails[] = [];
+      for (const expected of validTargets) {
+        const freshRow = byId.get(expected.id) ?? null;
+        const conflict = detectPackageConflict(expected, freshRow, mapPaqueteDbRow);
+        if (conflict) {
+          conflicts.push(conflict);
+        }
+      }
+
+      return { ok: conflicts.length === 0, conflicts };
+    } catch (err) {
+      console.warn('Error verificando frescura optimista de paquetes:', err);
+      return { ok: true, conflicts: [] };
+    }
   },
 
   // Verificación fresca contra la base de datos para detectar si otros usuarios ya entregaron paquetes
