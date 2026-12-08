@@ -1371,9 +1371,36 @@
   }
 }
 
+@keyframes amexTabStageReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.amex-tab-stage {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  animation: amexTabStageReveal 0.16s ease-out;
+}
+
+.main-content.live-sheets-mode .amex-tab-stage {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .amex-top-sync-bar__track {
     animation: none;
     width: 100%;
+  }
+
+  .amex-tab-stage {
+    animation: none;
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type Dispatch, type SetStateAction } from 'react';
+import { memo, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   Cliente,
   CobroVoucher,
@@ -60,6 +60,8 @@ interface DashboardTabContentProps {
   onUpdateLogs: Dispatch<SetStateAction<ScannedLog[]>>;
 }
 
+export const TAB_SWITCH_SKELETON_MS = 200;
+
 function DashboardTabContent({
   activeTab,
   isLoadingInitialData,
@@ -86,7 +88,19 @@ function DashboardTabContent({
   onSlotPackage,
   onUpdateLogs
 }: DashboardTabContentProps) {
-  if (isLoadingInitialData) {
+  const [settledTab, setSettledTab] = useState<DashboardTabId>(activeTab);
+
+  useEffect(() => {
+    if (settledTab === activeTab) return;
+    const timer = window.setTimeout(() => {
+      setSettledTab(activeTab);
+    }, TAB_SWITCH_SKELETON_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, settledTab]);
+
+  const isTabTransitioning = settledTab !== activeTab;
+
+  if (isLoadingInitialData || isTabTransitioning) {
     return <PageSkeleton activeTab={activeTab} />;
   }
 
@@ -96,7 +110,7 @@ function DashboardTabContent({
   );
 
   return (
-    <>
+    <div key={activeTab} className="amex-tab-stage">
       {activeTab === 'dashboard' && (
         isAdmin ? (
           <DashboardTab
@@ -231,7 +245,7 @@ function DashboardTabContent({
           onNavigateTab={onNavigateTab}
         />
       )}
-    </>
+    </div>
   );
 }
 

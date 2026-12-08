@@ -61,4 +61,14 @@ describe('Cobertura de Skeletons Reales y Responsivos en los 18 Módulos', () =>
     expect(pageSource).toContain('TopSyncBar');
     expect(pageSource).toContain('isGlobalRefreshing && !isLoadingInitialData');
   });
+
+  it('muestra skeleton de transición uniforme (~200ms) en DashboardTabContent al cambiar de módulo o submódulo', () => {
+    const contentSource = readFileSync(
+      join(ROOT, 'features', 'dashboard', 'components', 'DashboardTabContent.tsx'),
+      'utf8'
+    );
+    expect(contentSource).toContain('TAB_SWITCH_SKELETON_MS = 200');
+    expect(contentSource).toContain('isLoadingInitialData || isTabTransitioning');
+    expect(contentSource).toContain('amex-tab-stage');
+  });
 });
