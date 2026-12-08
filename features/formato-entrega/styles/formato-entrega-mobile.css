@@ -1,0 +1,134 @@
+/* ============================================================================
+ * MÓDULO 10 — FORMATO DE ENTREGA A4 (ZERO-DIFF DESKTOP)
+ * Alternancia móvil Formulario / Vista Previa A4 con zoom táctil y controles >= 44px.
+ * ============================================================================ */
+
+.a4-mobile-pane-tabs,
+.a4-mobile-zoom-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .formato-entrega-wrapper {
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .a4-mobile-pane-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  .a4-mobile-pane-tab {
+    min-height: 44px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .a4-mobile-pane-tab.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.45);
+  }
+
+  .a4-mobile-zoom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .a4-mobile-zoom-actions {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .a4-mobile-zoom-btn {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.9);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .a4-mobile-zoom-btn.is-active {
+    background: #2563eb;
+    border-color: #60a5fa;
+  }
+
+  .formato-entrega-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .formato-mobile-show-editor .acta-document-container {
+    display: none !important;
+  }
+
+  .formato-mobile-show-preview > *:first-child {
+    display: none !important;
+  }
+
+  .acta-document-container {
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    padding: 4px 0 16px !important;
+  }
+
+  .formato-entrega-wrapper[data-mobile-zoom="fit"] .acta-a4-sheet {
+    transform: scale(0.46);
+    transform-origin: top left;
+    margin-bottom: -560px;
+  }
+
+  .formato-entrega-wrapper[data-mobile-zoom="medium"] .acta-a4-sheet {
+    transform: scale(0.72);
+    transform-origin: top left;
+    margin-bottom: -300px;
+  }
+
+  .formato-entrega-wrapper button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .formato-entrega-wrapper input:not([type="checkbox"]):not([type="radio"]),
+  .formato-entrega-wrapper select,
+  .formato-entrega-wrapper textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+}

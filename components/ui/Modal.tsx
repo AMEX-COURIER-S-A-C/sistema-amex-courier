@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useCallback } from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ export interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | 'full';
+  /** En móvil (<= 768px): 'fullscreen' (predeterminado) ocupa 100dvh opaco sin blur; 'dialog' mantiene tarjeta centrada. */
+  mobileBehavior?: 'fullscreen' | 'dialog';
   showCloseButton?: boolean;
   className?: string;
   preventBackdropClose?: boolean;
@@ -30,31 +33,15 @@ export default function Modal({
   children,
   footer,
   maxWidth = 'lg',
+  mobileBehavior = 'fullscreen',
   showCloseButton = true,
   className = '',
   preventBackdropClose = false
 }: ModalProps) {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !preventBackdropClose) {
-        onClose();
-      }
-    },
-    [onClose, preventBackdropClose]
-  );
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    document.addEventListener('keydown', handleKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [isOpen, handleKeyDown]);
+  useMobileOverlayLock(isOpen, {
+    onEscape: onClose,
+    preventEscape: preventBackdropClose,
+  });
 
   if (!isOpen) return null;
 
@@ -67,9 +54,14 @@ export default function Modal({
           ? 'amex-modal-icon-badge--danger'
           : '';
 
+  const mobileBackdropClass =
+    mobileBehavior === 'fullscreen' ? 'amex-modal-backdrop--mobile-full' : '';
+  const mobileCardClass =
+    mobileBehavior === 'fullscreen' ? 'amex-modal-card--mobile-full' : '';
+
   return (
     <div
-      className="amex-modal-backdrop"
+      className={`amex-modal-backdrop ${mobileBackdropClass}`.trim()}
       onClick={e => {
         if (e.target === e.currentTarget && !preventBackdropClose) {
           onClose();
@@ -79,7 +71,7 @@ export default function Modal({
       aria-modal="true"
     >
       <div
-        className={`amex-modal-card amex-modal-card--${tone} amex-modal-size-${maxWidth} ${className}`.trim()}
+        className={`amex-modal-card amex-modal-card--${tone} amex-modal-size-${maxWidth} ${mobileCardClass} ${className}`.trim()}
         style={{ position: 'relative' }}
         onClick={e => e.stopPropagation()}
       >

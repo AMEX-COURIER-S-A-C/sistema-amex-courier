@@ -1501,3 +1501,31 @@
   }
 }
 
+/* Fase 2 — Blindaje táctil y primera columna sticky en Boletas Shalom (Zero-Diff Desktop) */
+@media (max-width: 768px) {
+  .boletas-shalom-theme button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .boletas-shalom-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .boletas-shalom-theme select,
+  .boletas-shalom-theme textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .shalom-table-wrap table th:first-child,
+  .shalom-table-wrap table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: inherit;
+  }
+
+  .shalom-table-wrap table thead th:first-child {
+    z-index: 3;
+    background: #1e293b;
+  }
+}
+

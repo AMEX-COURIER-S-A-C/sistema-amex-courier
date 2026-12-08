@@ -1,6 +1,7 @@
 'use client';
 
 import { Paquete } from '@/types';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface ThermalLabelModalProps {
   pkg: Paquete;
@@ -8,12 +9,21 @@ interface ThermalLabelModalProps {
 }
 
 export default function ThermalLabelModal({ pkg, onClose }: ThermalLabelModalProps) {
+  useMobileOverlayLock(true, { onEscape: onClose });
+
   return (
-    <div className="modal-overlay active">
-      <div className="modal-content" style={{ maxWidth: '500px' }}>
+    <div className="modal-overlay active" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="modal-content" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 style={{ fontSize: '15px', fontWeight: 800 }}><i className="fa-solid fa-print"></i> Vista Previa de Rótulo Térmico</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="amex-modal-close"
+            aria-label="Cerrar vista previa"
+          >
+            ✕
+          </button>
         </div>
         <div className="modal-body printable-area">
           <div className="shipping-label-card">

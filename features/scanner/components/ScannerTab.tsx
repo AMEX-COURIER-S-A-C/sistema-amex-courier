@@ -50,6 +50,8 @@ const MobileScannerModal = dynamic(
 
 import ScannerBulkLocationView from './ScannerBulkLocationView';
 import { ScannerQueueCloudService } from '../services/scannerQueueCloud.service';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import '../styles/scanner-mobile.css';
 
 interface ScannerTabProps {
   scannedLogs: ScannedLog[];
@@ -150,6 +152,13 @@ export default function ScannerTab({
   const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0 });
   const [editingLog, setEditingLog] = useState<ScannedLog | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(true);
+
+  useMobileOverlayLock(Boolean(editingLog || isConfirmSyncModalOpen), {
+    onEscape: () => {
+      if (editingLog) setEditingLog(null);
+      else if (isConfirmSyncModalOpen && !isSyncing) setIsConfirmSyncModalOpen(false);
+    },
+  });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -586,10 +595,10 @@ export default function ScannerTab({
   }, [paquetes, liveSearchQuery]);
 
   return (
-    <div style={{ width: '100%', maxWidth: '100%', margin: 0, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
+    <div className="scanner-shell" style={{ width: '100%', maxWidth: '100%', margin: 0, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
       
       {/* NAVEGACIÓN RÁPIDA DE SUBMÓDULOS 6.1 - 6.5 */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+      <div className="scanner-submodules-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
         {[
           { id: 'slotting', label: '6.1 📦 Asignar Anaquel' },
           { id: 'lookup', label: '6.2 🔍 Localizar 360°' },

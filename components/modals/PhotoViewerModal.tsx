@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getR2ViewUrl } from '@/lib/r2/client';
 import { confirmDialog } from '@/lib/dialog';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 export interface PhotoItem {
   url: string;
@@ -68,12 +69,13 @@ export default function PhotoViewerModal({
     }
   }, [currentIndex]);
 
-  // Soporte de teclado: Esc, flechas izq/der, +, -
+  const hasPhotos = Boolean(photos && photos.length > 0 && currentPhoto);
+  useMobileOverlayLock(hasPhotos, { onEscape: onClose });
+
+  // Soporte de teclado: flechas izq/der, +, -
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         handleNext();
       } else if (e.key === 'ArrowLeft') {
         handlePrev();
@@ -86,7 +88,7 @@ export default function PhotoViewerModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, handleNext, handlePrev]);
+  }, [handleNext, handlePrev]);
 
   if (!photos || photos.length === 0 || !currentPhoto) {
     return null;
@@ -122,14 +124,15 @@ export default function PhotoViewerModal({
   return (
     <div
       className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
       style={{
-        background: 'rgba(5, 10, 20, 0.94)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(5, 10, 20, 0.96)',
         zIndex: 9999,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '12px'
+        padding: 'calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px))'
       }}
       onClick={onClose}
     >

@@ -1,0 +1,70 @@
+/* ============================================================================
+ * MÓDULO 7 — PROCESADOR DE DNI (PULIDO MÓVIL ZERO-DIFF DESKTOP)
+ * Alternancia compacta bajo 640px, botones táctiles >= 44px e inputs 16px.
+ * ============================================================================ */
+
+.dni-mobile-pane-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dni-matrix-theme {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dni-matrix-theme button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .dni-matrix-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .dni-matrix-theme select,
+  .dni-matrix-theme textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .dni-mobile-pane-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px;
+    margin: 8px 12px 4px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  .dni-mobile-pane-tab {
+    min-height: 44px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .dni-mobile-pane-tab.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.45);
+  }
+
+  .dni-mobile-show-editor .main-workspace > .matrix-column > .slots-grid-panel,
+  .dni-mobile-show-editor .main-workspace > .matrix-column > *:last-child {
+    display: none !important;
+  }
+
+  .dni-mobile-show-matrix .main-workspace > *:first-child {
+    display: none !important;
+  }
+}

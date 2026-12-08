@@ -17,6 +17,7 @@ import BulkStatusByWrModal from '../modals/BulkStatusByWrModal';
 import TibImageModal from '../modals/TibImageModal';
 import SyncTibImagesModal from '../modals/SyncTibImagesModal';
 import DetectTibChangesModal from '../modals/DetectTibChangesModal';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import '../styles/inventory.css';
 
 export interface InventoryTabProps {
@@ -173,6 +174,17 @@ export default function InventoryTab({
   // Modal de Evidencia Fotográfica TIB
   const [selectedTibPkg, setSelectedTibPkg] = useState<Paquete | null>(null);
   const [isTibModalOpen, setIsTibModalOpen] = useState(false);
+
+  // Blindaje iOS unificado para modales custom de Inventario
+  const hasCustomInventoryModalOpen = Boolean(
+    isTransferModalOpen ||
+    isEditModalOpen ||
+    isBatchStatusModalOpen ||
+    isBulkWrModalOpen ||
+    isNewPositionModalOpen ||
+    editingPosition
+  );
+  useMobileOverlayLock(hasCustomInventoryModalOpen);
 
   const handleOpenTibImage = (pkg: Paquete) => {
     setSelectedTibPkg(pkg);

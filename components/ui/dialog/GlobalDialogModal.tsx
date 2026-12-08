@@ -10,6 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { DialogItem, DialogVariant } from '@/lib/dialog';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface GlobalDialogModalProps {
   dialog: DialogItem | null;
@@ -67,11 +68,12 @@ export default function GlobalDialogModal({ dialog }: GlobalDialogModalProps) {
     }
   }, [dialog]);
 
+  useMobileOverlayLock(Boolean(dialog), {
+    onEscape: handleCancel,
+  });
+
   useEffect(() => {
     if (!dialog) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const timer = setTimeout(() => {
       if (dialog.type === 'prompt') {
@@ -84,21 +86,10 @@ export default function GlobalDialogModal({ dialog }: GlobalDialogModalProps) {
       }
     }, 35);
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        handleCancel();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = originalOverflow;
     };
-  }, [dialog, handleCancel]);
+  }, [dialog]);
 
   if (!dialog) return null;
 

@@ -26,6 +26,7 @@ import {
 import { confirmDialog } from '@/lib/dialog';
 import { despachoService } from '../services/despacho.service';
 import DistrictSearchSelect from './DistrictSearchSelect';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface UsuarioChofer {
   id: string;
@@ -41,6 +42,7 @@ interface RutaBuilderModalProps {
 }
 
 export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBuilderModalProps) {
+  useMobileOverlayLock(isOpen, { onEscape: onClose });
   // Datos de cabecera de la ruta
   const [choferNombre, setChoferNombre] = useState('');
   const [vehiculoPlaca] = useState('CFM-085');
@@ -367,8 +369,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         .ruta-builder-overlay {
           position: fixed;
           inset: 0;
-          background-color: rgba(15, 23, 42, 0.7);
-          backdrop-filter: blur(4px);
+          background-color: rgba(15, 23, 42, 0.78);
           z-index: 9999;
           display: flex;
           align-items: center;

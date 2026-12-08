@@ -8,6 +8,12 @@ import VersionGuard from "@/components/providers/VersionGuard";
 export const metadata: Metadata = {
   title: "SISTEMA AMEX COURIER",
   description: "Plataforma Logística para Gestión de Paquetes, Almacén Central Lince y Despachos",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "AMEX Courier",
+  },
   icons: {
     icon: "/logo-amex.jpg",
     shortcut: "/logo-amex.jpg",
@@ -20,6 +26,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: "cover",
   themeColor: "#0f172a"
 };
 
@@ -41,4 +48,3 @@ export default function RootLayout({
     </html>
   );
 }
-

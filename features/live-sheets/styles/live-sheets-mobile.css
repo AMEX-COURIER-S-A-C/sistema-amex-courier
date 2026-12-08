@@ -1,0 +1,103 @@
+/* ============================================================================
+ * MÓDULO 2 — AMEX EXCEL / LIVE SHEETS (UNIVERJS) (ZERO-DIFF DESKTOP)
+ * Hub 100% móvil, toolbar compacta, sugerencia horizontal y modo pantalla completa.
+ * ============================================================================ */
+
+.gsheet-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .gsheet-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .gsheet-mobile-bar__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: #93c5fd;
+  }
+
+  .gsheet-mobile-bar__hint span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gsheet-mobile-bar__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .gsheet-mobile-bar__btn {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.9);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .gsheet-mobile-bar__btn--primary {
+    background: #2563eb;
+    border-color: #60a5fa;
+  }
+
+  .gsheet-container--mobile-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9980 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #ffffff;
+  }
+
+  /* Hub de libros y controles táctiles */
+  .sheets-hub-container,
+  .sheets-hub-wrapper {
+    padding: 12px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .sheets-hub-container button,
+  .sheets-hub-wrapper button,
+  .gsheet-container button {
+    touch-action: manipulation;
+  }
+
+  .sheets-hub-container input:not([type="checkbox"]),
+  .sheets-hub-wrapper input:not([type="checkbox"]),
+  .gsheet-container input:not([type="checkbox"]) {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 768px) and (orientation: landscape) {
+  .gsheet-mobile-bar__hint {
+    display: none;
+  }
+}

@@ -7,6 +7,7 @@ import { MovimientoKardex } from '@/types';
 import { exportKardexToExcel } from '@/lib/excelExport';
 import { supabase } from '@/lib/supabase/client';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import '../styles/auditoria-mobile.css';
 
 interface AuditRecord {
   id: string;
@@ -195,7 +196,7 @@ export default function AuditoriaTab() {
   });
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
+    <div className="auditoria-shell" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
       {/* Header del Panel */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
         <div>

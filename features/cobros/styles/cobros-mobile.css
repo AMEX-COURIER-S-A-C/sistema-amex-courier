@@ -1,0 +1,101 @@
+/* ============================================================================
+ * MÓDULOS 4 Y 5 — COBROS (DIARIO + ARMAR PLANILLA) Y DIRECTORIO CLIENTES 360°
+ * Reglas estrictamente confinadas a <= 1024px / <= 768px (Zero-Diff Desktop).
+ * ============================================================================ */
+
+@media (max-width: 1024px) {
+  .cobros-shell,
+  .directorio-clientes-shell {
+    padding: 12px 12px 36px !important;
+    gap: 12px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .cobros-shell,
+  .directorio-clientes-shell {
+    padding: 10px 8px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 12px !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  /* Encabezados y barras de filtros fluidas en móvil */
+  .cobros-shell h1,
+  .directorio-clientes-shell h1 {
+    font-size: 17px !important;
+    line-height: 1.25 !important;
+  }
+
+  .cobros-shell button,
+  .directorio-clientes-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .cobros-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .cobros-shell select,
+  .cobros-shell textarea,
+  .directorio-clientes-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .directorio-clientes-shell select,
+  .directorio-clientes-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* Tablas densas de Cobros, Planillas y Clientes: scroll táctil + 1ra columna sticky */
+  .cobros-shell table,
+  .directorio-clientes-shell table {
+    min-width: 720px;
+  }
+
+  .cobros-shell table th:first-child,
+  .cobros-shell table td:first-child,
+  .directorio-clientes-shell table th:first-child,
+  .directorio-clientes-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .cobros-shell table thead th:first-child,
+  .directorio-clientes-shell table thead th:first-child {
+    z-index: 3;
+  }
+
+  /* Scroll fluido en contenedores de tablas de Cobros y Clientes */
+  .cobros-shell [style*="overflow-x"],
+  .cobros-shell [style*="overflowX"],
+  .directorio-clientes-shell [style*="overflow-x"],
+  .directorio-clientes-shell [style*="overflowX"] {
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    overscroll-behavior-x: contain !important;
+  }
+
+  /* Colapsar paneles de 2-3 columnas a 1 columna en móviles */
+  .cobros-shell [style*="grid-template-columns: repeat(4"],
+  .cobros-shell [style*="grid-template-columns: repeat(3"],
+  .directorio-clientes-shell [style*="grid-template-columns: repeat(4"],
+  .directorio-clientes-shell [style*="grid-template-columns: repeat(3"] {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .cobros-shell [style*="grid-template-columns: 1.4fr"],
+  .cobros-shell [style*="grid-template-columns: 1.5fr"],
+  .cobros-shell [style*="grid-template-columns: 2fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .cobros-shell [style*="grid-template-columns: repeat(4"],
+  .cobros-shell [style*="grid-template-columns: repeat(3"],
+  .cobros-shell [style*="grid-template-columns: 1fr 1fr"],
+  .directorio-clientes-shell [style*="grid-template-columns: repeat(4"],
+  .directorio-clientes-shell [style*="grid-template-columns: repeat(3"],
+  .directorio-clientes-shell [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}

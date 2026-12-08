@@ -1,0 +1,63 @@
+/* ============================================================================
+ * MÓDULO 17 — MANIFIESTOS TIB (17.1–17.3) (ZERO-DIFF DESKTOP)
+ * Submódulos táctiles, carga en 1 columna y tablas con scroll sticky.
+ * ============================================================================ */
+
+@media (max-width: 1024px) {
+  .manifiestos-tib-shell {
+    padding: 14px 12px 36px !important;
+    gap: 16px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .manifiestos-tib-shell {
+    padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 14px !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .manifiestos-tib-shell > div:first-child {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .manifiestos-tib-shell h1 {
+    font-size: 17px !important;
+    line-height: 1.25 !important;
+  }
+
+  .manifiestos-tib-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .manifiestos-tib-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .manifiestos-tib-shell select,
+  .manifiestos-tib-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* Colapsar layouts de 2-4 columnas en móvil */
+  .manifiestos-tib-shell [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Tablas con desplazamiento horizontal táctil + 1ra columna fija */
+  .manifiestos-tib-shell table {
+    min-width: 680px;
+  }
+
+  .manifiestos-tib-shell table th:first-child,
+  .manifiestos-tib-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .manifiestos-tib-shell table thead th:first-child {
+    z-index: 3;
+  }
+}

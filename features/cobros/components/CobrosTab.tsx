@@ -13,6 +13,7 @@ import { CobrosDailySheetView } from './CobrosDailySheetView';
 import { CobrosExcelImporterModal } from './CobrosExcelImporterModal';
 import ArmarPlanillaTab from './ArmarPlanillaTab';
 import type { CobrosTabProps, CobroVoucher, CobrosSubtab } from '../types';
+import '../styles/cobros-mobile.css';
 
 export type { CobroVoucher };
 export type { CobrosTabProps, CobrosSubtab };
@@ -96,7 +97,7 @@ export default function CobrosTab({
   );
 
   return (
-    <div style={{ padding: '16px 20px', maxWidth: '100%', width: '100%', margin: 0, display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}>
+    <div className="cobros-shell" style={{ padding: '16px 20px', maxWidth: '100%', width: '100%', margin: 0, display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}>
 
 
       {/* 2. PANEL CABECERA OPERATIVA CON INTERCONEXIÓN */}

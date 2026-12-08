@@ -7,6 +7,7 @@ import {
   hasModuleAccess,
   type UserAccessContext
 } from '@/lib/navigation/registry';
+import '../styles/dashboard-mobile.css';
 
 interface OperatorHubTabProps {
   currentUser?: (UserAccessContext & { nombre?: string; email?: string }) | null;
@@ -75,6 +76,7 @@ export default function OperatorHubTab({
 
   return (
     <div
+      className="operator-hub-shell"
       style={{
         padding: '24px 28px 60px',
         color: '#f8fafc',

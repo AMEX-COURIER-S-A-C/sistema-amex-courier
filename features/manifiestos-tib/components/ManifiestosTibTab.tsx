@@ -24,6 +24,7 @@ import ManifiestosTibHistorial from './ManifiestosTibHistorial';
 import TibMiamiRadarView from './TibMiamiRadarView';
 import { alertDialog } from '@/lib/dialog';
 import { normalizeWr } from '@/lib/validations/wr';
+import '../styles/manifiestos-mobile.css';
 
 interface HeaderData {
   fecha_vuelo: string;
@@ -229,7 +230,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
   });
 
   return (
-    <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1440px', margin: '0 auto' }}>
+    <div className="manifiestos-tib-shell" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1440px', margin: '0 auto' }}>
       {/* Cabecera del Módulo */}
       <div
         style={{

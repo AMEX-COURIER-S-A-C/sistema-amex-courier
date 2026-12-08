@@ -56,8 +56,13 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // Permitir túnel de monitoreo de Sentry sin interferencia de auth
-  if (pathname.startsWith('/monitoring') || pathname === '/sentry-example-page' || pathname === '/api/sentry-test') {
+  // Permitir manifiesto PWA y túnel de monitoreo de Sentry sin interferencia de auth
+  if (
+    pathname === '/manifest.webmanifest' ||
+    pathname.startsWith('/monitoring') ||
+    pathname === '/sentry-example-page' ||
+    pathname === '/api/sentry-test'
+  ) {
     return response;
   }
 
@@ -249,6 +254,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|wasm|favicon.ico|robots.txt|sitemap.xml|version\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wasm)$).*)',
+    '/((?!_next/static|_next/image|wasm|favicon.ico|robots.txt|sitemap.xml|manifest\\.webmanifest|version\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wasm)$).*)',
   ],
 };

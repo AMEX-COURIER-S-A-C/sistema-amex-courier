@@ -337,7 +337,7 @@ export default function ScannerBulkLocationView({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1440px', margin: '0 auto' }}>
+    <div className="scanner-bulk-shell" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1440px', margin: '0 auto' }}>
       {/* 1. Cabecera Hero del Submódulo 6.5 */}
       <div
         style={{

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import PasteWrListModal from '@/components/modals/PasteWrListModal';
@@ -8,6 +8,8 @@ import NewSheetModal from '@/components/modals/NewSheetModal';
 import MobileScannerModal from '@/components/scanner/MobileScannerModal';
 import SheetsHub from './SheetsHub';
 import './live-sheets.css';
+import '../styles/live-sheets-mobile.css';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 import type { LiveSheetsTabProps } from '../types';
 import { useLiveSheetsData } from '../hooks/useLiveSheetsData';
@@ -49,6 +51,24 @@ export default function LiveSheetsTab({
   currentUser
 }: LiveSheetsTabProps) {
   const operatorName = currentUser?.nombre || 'Operador Lince';
+  const [isMobileCanvasFullscreen, setIsMobileCanvasFullscreen] = useState(false);
+  const [dismissedLandscapeHint, setDismissedLandscapeHint] = useState(false);
+
+  const toggleMobileFullscreen = () => {
+    setIsMobileCanvasFullscreen((prev) => {
+      const next = !prev;
+      setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('resize'));
+        }
+      }, 80);
+      return next;
+    });
+  };
+
+  useMobileOverlayLock(isMobileCanvasFullscreen, {
+    onEscape: () => setIsMobileCanvasFullscreen(false),
+  });
 
   // 1. Hook para datos, cálculos de filas 1:1 y estadísticas
   const data = useLiveSheetsData({
@@ -102,7 +122,41 @@ export default function LiveSheetsTab({
   }
 
   return (
-    <div className="gsheet-container">
+    <div className={`gsheet-container ${isMobileCanvasFullscreen ? 'gsheet-container--mobile-fullscreen' : ''}`}>
+      {/* Barra compacta móvil: sugerencia horizontal y pantalla completa para el canvas Univer */}
+      <div className="gsheet-mobile-bar">
+        {!dismissedLandscapeHint && !isMobileCanvasFullscreen ? (
+          <span className="gsheet-mobile-bar__hint">
+            <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
+            <span>Gira a horizontal para editar celdas más cómodo</span>
+          </span>
+        ) : (
+          <span className="gsheet-mobile-bar__hint">
+            <i className="fa-solid fa-table-cells" aria-hidden="true" />
+            <span>Amex Excel</span>
+          </span>
+        )}
+        <div className="gsheet-mobile-bar__actions">
+          <button
+            type="button"
+            className="gsheet-mobile-bar__btn gsheet-mobile-bar__btn--primary"
+            onClick={toggleMobileFullscreen}
+          >
+            <i className={`fa-solid ${isMobileCanvasFullscreen ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true" />
+            <span>{isMobileCanvasFullscreen ? 'Salir' : 'Pantalla completa'}</span>
+          </button>
+          {!dismissedLandscapeHint && !isMobileCanvasFullscreen && (
+            <button
+              type="button"
+              className="gsheet-mobile-bar__btn"
+              onClick={() => setDismissedLandscapeHint(true)}
+              aria-label="Ocultar sugerencia"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
       {/* Barra superior minimalista de control AMEX WR */}
       <LiveSheetsHeader
         activeHojaId={data.activeLibroId || data.activeHojaId || ''}

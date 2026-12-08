@@ -1,0 +1,83 @@
+/* ============================================================================
+ * MÓDULO 1 — PANEL OPERATIVO & OPERATOR HUB (ZERO-DIFF DESKTOP)
+ * Todas las reglas táctiles y responsivas confinadas a <= 1024px / <= 768px.
+ * ============================================================================ */
+
+@media (max-width: 1024px) {
+  .cmd-container {
+    padding: 16px 14px 48px !important;
+    gap: 16px !important;
+  }
+
+  .operator-hub-shell {
+    padding: 16px 14px 48px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .cmd-container {
+    padding: 12px 10px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 14px !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  /* Colapsar grids multi-columna densos en móvil manteniendo legibilidad */
+  .cmd-container > section,
+  .cmd-container > div {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* Botones y controles táctiles >= 44px */
+  .cmd-container button,
+  .operator-hub-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .cmd-container input:not([type="checkbox"]):not([type="radio"]),
+  .cmd-container select,
+  .operator-hub-shell input:not([type="checkbox"]):not([type="radio"]),
+  .operator-hub-shell select {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* Tablas / flujos con scroll horizontal táctil + 1ra columna sticky */
+  .cmd-container table {
+    min-width: 620px;
+  }
+
+  .cmd-container table th:first-child,
+  .cmd-container table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  /* OperatorHub hero y cards en 1 columna limpia */
+  .operator-hub-shell {
+    padding: 12px 10px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .operator-hub-shell > div:first-child {
+    padding: 18px 16px !important;
+    border-radius: 14px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .operator-hub-shell h1 {
+    font-size: 20px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .cmd-container [style*="grid-template-columns: repeat(4"],
+  .cmd-container [style*="grid-template-columns: repeat(3"],
+  .cmd-container [style*="grid-template-columns: 2fr 1fr"],
+  .cmd-container [style*="grid-template-columns: 1.5fr 1fr"],
+  .cmd-container [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}

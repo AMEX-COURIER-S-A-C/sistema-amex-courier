@@ -10,6 +10,7 @@ import { DailyTasksSection } from './DailyTasksSection';
 import { AnalyticsChartsSection } from './AnalyticsChartsSection';
 import { LivePackagesStream } from './LivePackagesStream';
 import type { DashboardTabProps } from '../types';
+import '../styles/dashboard-mobile.css';
 
 export default function DashboardTab({
   paquetes = [],

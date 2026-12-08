@@ -822,12 +822,12 @@ export default function TibMiamiRadarView() {
       {/* 6. Modal de Vista Previa de Foto de Paquete (soporta múltiples fotos TIB v2) */}
       {previewImage && (
         <div
+          className="modal-backdrop"
           onClick={() => setPreviewImage(null)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.75)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(15, 23, 42, 0.85)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',

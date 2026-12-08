@@ -953,11 +953,11 @@ export default function ManifiestosTibHistorial({
       {/* 4. MODAL PROFESIONAL DE DETALLE & AUDITORÍA */}
       {selectedManifestId && (
         <div
+          className="modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(15, 23, 42, 0.75)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1563,8 +1563,7 @@ export default function ManifiestosTibHistorial({
             position: 'fixed',
             inset: 0,
             zIndex: 99999,
-            background: 'rgba(15, 23, 42, 0.8)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(15, 23, 42, 0.85)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SYSTEM_MODULES, ModulePermissionActions } from '@/lib/navigation/registry';
 import { confirmDialog } from '@/lib/dialog';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import '../styles/admin-users-mobile.css';
 
 /* ──── Types ──── */
 interface UserRow {
@@ -370,6 +372,8 @@ function CleanModal({
   width?: number;
   footer?: React.ReactNode;
 }) {
+  useMobileOverlayLock(true, { onEscape: onClose });
+
   return (
     <div
       className="modal-backdrop"
@@ -378,11 +382,10 @@ function CleanModal({
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        background: 'rgba(15, 23, 42, 0.65)',
+        background: 'rgba(15, 23, 42, 0.72)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backdropFilter: 'blur(5px)',
         padding: '16px',
         overflow: 'hidden',
       }}
@@ -909,6 +912,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
 
   return (
     <div
+      className="admin-users-shell"
       style={{
         padding: '12px 16px 40px',
         color: '#0f172a',

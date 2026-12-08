@@ -5,6 +5,8 @@ import HeaderBar from '@/components/HeaderBar';
 import Sidebar from '@/components/Sidebar';
 import { getFirstAvailableTab, type UserAccessContext } from '@/lib/navigation/registry';
 import type { DashboardTabId } from '@/features/dashboard/hooks/useDashboardNavigation';
+import { installIosVisualViewportGuard } from '@/lib/ui/iosViewportGuard';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface DesktopSidebarShellProps {
   activeTab: DashboardTabId;
@@ -24,7 +26,7 @@ export function hasBlockingModalOpen(): boolean {
   if (typeof document === 'undefined') return false;
   return (
     document.querySelector(
-      '.modal-backdrop, .modal-overlay, .tib-modal-backdrop, .acta-modal-backdrop, [role="dialog"]'
+      '.modal-backdrop, .modal-overlay, .amex-modal-backdrop, .amex-sheet-backdrop, .amex-dialog-backdrop, .tib-modal-backdrop, .acta-modal-backdrop, [role="dialog"]'
     ) !== null
   );
 }
@@ -138,6 +140,21 @@ export default function DesktopSidebarShell({
   const handleCloseMobileSidebar = useCallback(() => {
     setIsSidebarCollapsed(true);
   }, [setIsSidebarCollapsed]);
+
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    installIosVisualViewportGuard();
+    const updateViewport = () => setIsMobileViewport(window.innerWidth <= 768);
+    updateViewport();
+    window.addEventListener('resize', updateViewport);
+    return () => window.removeEventListener('resize', updateViewport);
+  }, []);
+
+  useMobileOverlayLock(!isSidebarCollapsed && isMobileViewport, {
+    onEscape: handleCloseMobileSidebar,
+  });
 
   const handleNavigateHome = useCallback(() => {
     setActiveTab((getFirstAvailableTab(currentUser) || 'dashboard') as DashboardTabId);

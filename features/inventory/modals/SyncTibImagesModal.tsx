@@ -434,8 +434,7 @@ export default function SyncTibImagesModal({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
+        backgroundColor: 'rgba(15, 23, 42, 0.74)',
         padding: '16px'
       }}
     >

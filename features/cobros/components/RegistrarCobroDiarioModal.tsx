@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import {
   X,
   Plus,
@@ -91,23 +92,8 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
   // Mensaje de éxito tras pegar desde Excel
   const [pasteSuccessMessage, setPasteSuccessMessage] = useState<string | null>(null);
 
-  // Bloqueo de scroll de fondo para modales
-  useEffect(() => {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [onClose]);
+  // Bloqueo de scroll seguro (Blindaje iOS WKWebView)
+  useMobileOverlayLock(true, { onEscape: onClose });
 
   // Normalizar lista de clientes con datos del Directorio
   const directoryClients = useMemo(() => {
@@ -423,8 +409,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
         alignItems: 'center',
         justifyContent: 'center',
         padding: '16px',
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
+        backgroundColor: 'rgba(15, 23, 42, 0.72)',
         overflowY: 'auto',
         overscrollBehavior: 'contain'
       }}

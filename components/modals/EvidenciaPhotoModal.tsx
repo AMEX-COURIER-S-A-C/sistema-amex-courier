@@ -11,6 +11,7 @@ import {
   Camera,
   Trash2
 } from 'lucide-react';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 export interface EvidenciaPhotoModalProps {
   isOpen: boolean;
@@ -58,17 +59,14 @@ export default function EvidenciaPhotoModal({
     }
   }, [currentIndex]);
 
-  // Manejo de teclado (Esc, Flechas) y bloqueo del scroll del fondo
+  useMobileOverlayLock(isOpen && mounted && photos.length > 0, { onEscape: onClose });
+
+  // Manejo de teclado (Flechas)
   useEffect(() => {
     if (!isOpen) return;
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         handleNext();
       } else if (e.key === 'ArrowLeft') {
         handlePrev();
@@ -77,10 +75,9 @@ export default function EvidenciaPhotoModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose, handleNext, handlePrev]);
+  }, [isOpen, handleNext, handlePrev]);
 
   if (!isOpen || !mounted || photos.length === 0) {
     return null;
@@ -104,15 +101,13 @@ export default function EvidenciaPhotoModal({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.92)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
+        backgroundColor: 'rgba(15, 23, 42, 0.96)',
         zIndex: 999999,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '12px'
+        padding: 'calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px))'
       }}
       role="dialog"
       aria-modal="true"

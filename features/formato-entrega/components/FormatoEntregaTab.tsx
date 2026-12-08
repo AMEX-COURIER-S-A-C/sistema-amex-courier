@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import './formato-entrega.css';
+import '../styles/formato-entrega-mobile.css';
 import { useFormatoEntrega } from '../hooks/useFormatoEntrega';
 import ActaControlPanel from './ActaControlPanel';
 import ActaDocumentPreview from './ActaDocumentPreview';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import type { Cliente, Paquete } from '@/types';
 
 interface FormatoEntregaTabProps {
@@ -46,8 +48,65 @@ export default function FormatoEntregaTab({
     cloudSyncStatus
   } = useFormatoEntrega(paquetes, currentUser);
 
+  const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
+  const [mobileZoom, setMobileZoom] = useState<'fit' | 'medium' | 'full'>('fit');
+
+  useMobileOverlayLock(isHistorialOpen, {
+    onEscape: () => setIsHistorialOpen(false),
+  });
+
   return (
-    <div className="formato-entrega-wrapper">
+    <div className="formato-entrega-wrapper" data-mobile-zoom={mobileZoom}>
+      {/* Selector móvil Formulario / Vista Previa A4 (oculto en PC) */}
+      <div className="a4-mobile-pane-tabs no-print" role="tablist" aria-label="Vista móvil de acta de entrega">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'editor'}
+          className={`a4-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('editor')}
+        >
+          <i className="fa-solid fa-pen-to-square" aria-hidden="true" /> Formulario
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'preview'}
+          className={`a4-mobile-pane-tab ${mobilePane === 'preview' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('preview')}
+        >
+          <i className="fa-solid fa-file-signature" aria-hidden="true" /> Vista Previa A4
+        </button>
+      </div>
+
+      {mobilePane === 'preview' && (
+        <div className="a4-mobile-zoom-bar no-print">
+          <span>Escala hoja A4:</span>
+          <div className="a4-mobile-zoom-actions">
+            <button
+              type="button"
+              className={`a4-mobile-zoom-btn ${mobileZoom === 'fit' ? 'is-active' : ''}`}
+              onClick={() => setMobileZoom('fit')}
+            >
+              Ajustar
+            </button>
+            <button
+              type="button"
+              className={`a4-mobile-zoom-btn ${mobileZoom === 'medium' ? 'is-active' : ''}`}
+              onClick={() => setMobileZoom('medium')}
+            >
+              75%
+            </button>
+            <button
+              type="button"
+              className={`a4-mobile-zoom-btn ${mobileZoom === 'full' ? 'is-active' : ''}`}
+              onClick={() => setMobileZoom('full')}
+            >
+              100%
+            </button>
+          </div>
+        </div>
+      )}
       {/* Toast Flotante de Notificaciones */}
       {toastMessage && (
         <div
@@ -75,7 +134,7 @@ export default function FormatoEntregaTab({
       )}
 
       {/* Grid Principal: Panel de Control (Izquierda) + Hoja A4 Visual (Derecha) */}
-      <div className="formato-entrega-grid">
+      <div className={`formato-entrega-grid formato-mobile-show-${mobilePane}`}>
         <ActaControlPanel
           formData={formData}
           clientes={clientes}

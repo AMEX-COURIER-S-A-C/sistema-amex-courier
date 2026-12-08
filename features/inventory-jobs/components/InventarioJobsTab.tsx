@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@/lib/dialog';
+import '../styles/inventory-jobs-mobile.css';
 
 type FuenteKey = 'delivered' | 'sent' | 'received';
 
@@ -277,7 +278,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
     : 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '6px' }}>
+    <div className="inventory-jobs-shell" style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '6px' }}>
       {/* CABECERA DEL MÓDULO */}
       <div
         style={{

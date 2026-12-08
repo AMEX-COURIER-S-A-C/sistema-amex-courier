@@ -1,0 +1,103 @@
+/* ============================================================================
+ * MÓDULO 16 — RUTAS & DESPACHO CHOFER (ZERO-DIFF DESKTOP)
+ * Optimizado para operación con una mano en ruta + blindaje iOS sin blur móvil.
+ * ============================================================================ */
+
+@media (max-width: 768px) {
+  .despacho-shell {
+    padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .despacho-metrics-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .despacho-filters-bar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .despacho-filters-bar > * {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .despacho-ruta-card {
+    padding: 14px 12px !important;
+    gap: 12px !important;
+  }
+
+  .despacho-ruta-col-info,
+  .despacho-ruta-col-chofer,
+  .despacho-ruta-col-progreso,
+  .despacho-ruta-col-actions {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    border-left: none !important;
+    padding: 0 !important;
+  }
+
+  .despacho-ruta-col-actions {
+    justify-content: stretch !important;
+    flex-wrap: wrap !important;
+  }
+
+  .despacho-ruta-col-actions > button {
+    flex: 1 1 auto !important;
+    min-height: 44px !important;
+  }
+
+  .despacho-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .despacho-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .despacho-shell select,
+  .despacho-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* RutaBuilderModal en pantalla completa opaca sin backdrop-filter en móvil */
+  .ruta-builder-overlay {
+    padding: 0 !important;
+    background-color: #0f172a !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+
+  .ruta-builder-dialog {
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+
+  .ruta-builder-header {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .ruta-builder-overlay button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .ruta-builder-overlay input:not([type="checkbox"]):not([type="radio"]),
+  .ruta-builder-overlay select,
+  .ruta-builder-overlay textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .ruta-builder-overlay table {
+    min-width: 680px;
+  }
+}

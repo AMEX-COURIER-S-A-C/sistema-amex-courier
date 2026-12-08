@@ -10,6 +10,7 @@ import {
 import { useCobrosOperaciones } from '../hooks/useCobrosOperaciones';
 import { DirectorioClientesView } from './DirectorioClientesView';
 import type { Paquete, Cliente } from '@/types';
+import '../styles/cobros-mobile.css';
 
 interface DirectorioClientesTabProps {
   paquetes?: Paquete[];
@@ -48,6 +49,7 @@ export default function DirectorioClientesTab({
 
   return (
     <div
+      className="directorio-clientes-shell"
       style={{
         padding: '16px 20px',
         maxWidth: '100%',

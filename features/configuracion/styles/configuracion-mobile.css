@@ -1,0 +1,43 @@
+/* ============================================================================
+ * MÓDULO 18 — CONFIGURACIÓN GENERAL (ZERO-DIFF DESKTOP)
+ * Formulario en 1 columna, controles táctiles >= 44px e inputs 16px en móvil.
+ * ============================================================================ */
+
+@media (max-width: 768px) {
+  .configuracion-shell {
+    padding: 12px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .configuracion-shell h1 {
+    font-size: 18px !important;
+  }
+
+  .configuracion-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .configuracion-shell input:not([type="checkbox"]):not([type="radio"]),
+  .configuracion-shell select,
+  .configuracion-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .configuracion-shell [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .configuracion-shell table {
+    min-width: 620px;
+  }
+
+  .configuracion-shell table th:first-child,
+  .configuracion-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+}

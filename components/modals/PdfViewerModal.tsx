@@ -3,6 +3,7 @@
 import React from 'react';
 import { getR2ViewUrl } from '@/lib/r2/client';
 import { ExternalLink, Download, FileText, X } from 'lucide-react';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface PdfViewerModalProps {
   url: string;
@@ -24,14 +25,7 @@ export default function PdfViewerModal({
     ? `${resolvedUrl}${resolvedUrl.includes('?') ? '&' : '?'}download=true`
     : '';
 
-  // Cerrar con Escape
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  useMobileOverlayLock(true, { onEscape: onClose });
 
   const handleOpenNewWindow = () => {
     if (!resolvedUrl) return;
@@ -49,12 +43,13 @@ export default function PdfViewerModal({
   return (
     <div
       className="modal-overlay active"
+      role="dialog"
+      aria-modal="true"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        background: 'rgba(15, 23, 42, 0.75)',
-        backdropFilter: 'blur(4px)',
+        background: 'rgba(15, 23, 42, 0.86)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

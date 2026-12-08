@@ -1,0 +1,47 @@
+/* ============================================================================
+ * MÓDULO 14 — AUDITORÍA, GOBERNANZA & CUSTODIA (ZERO-DIFF DESKTOP)
+ * Filtros fluidos, botones >= 44px y tabla con scroll táctil + 1ra columna sticky.
+ * ============================================================================ */
+
+@media (max-width: 768px) {
+  .auditoria-shell {
+    padding: 12px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .auditoria-shell h1 {
+    font-size: 18px !important;
+  }
+
+  .auditoria-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .auditoria-shell input:not([type="checkbox"]):not([type="radio"]),
+  .auditoria-shell select,
+  .auditoria-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .auditoria-shell [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .auditoria-shell table {
+    min-width: 700px;
+  }
+
+  .auditoria-shell table th:first-child,
+  .auditoria-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .auditoria-shell table thead th:first-child {
+    z-index: 3;
+  }
+}

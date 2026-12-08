@@ -35,7 +35,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            className={`w-full bg-white dark:bg-slate-900 border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-150 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 ${
+            className={`amex-touch-field w-full bg-white dark:bg-slate-900 border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-150 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 ${
               leftIcon ? 'pl-9' : ''
             } ${rightIcon ? 'pr-9' : ''} ${
               error
@@ -88,7 +88,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         <select
           ref={ref}
           id={selectId}
-          className={`w-full bg-white dark:bg-slate-900 border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-150 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 cursor-pointer ${
+          className={`amex-touch-field w-full bg-white dark:bg-slate-900 border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-150 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 cursor-pointer ${
             error
               ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
               : 'border-slate-300 dark:border-slate-700'

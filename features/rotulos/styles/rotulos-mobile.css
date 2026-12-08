@@ -1,0 +1,93 @@
+/* ============================================================================
+ * MÓDULO 8 — RÓTULOS AGENCIAS A4 (ZERO-DIFF DESKTOP)
+ * Alternancia móvil Editor / Vista Previa A4, header fluido y botones >= 44px.
+ * ============================================================================ */
+
+.rotulos-mobile-pane-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .rotulos-module-wrapper {
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .rotulos-header-banner {
+    padding: 12px !important;
+    gap: 10px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .rotulos-header-actions-box {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .rotulos-header-actions-box > button {
+    flex: 1 1 auto !important;
+    min-height: 44px !important;
+  }
+
+  .rotulos-mobile-pane-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px;
+    margin: 0 0 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  .rotulos-mobile-pane-tab {
+    min-height: 44px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .rotulos-mobile-pane-tab.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.45);
+  }
+
+  .rotulos-workspace-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .rotulos-mobile-show-editor .rotulos-workspace-grid > *:last-child {
+    display: none !important;
+  }
+
+  .rotulos-mobile-show-preview .rotulos-workspace-grid > *:first-child {
+    display: none !important;
+  }
+
+  .rotulos-module-wrapper button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .rotulos-module-wrapper input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .rotulos-module-wrapper select,
+  .rotulos-module-wrapper textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+}

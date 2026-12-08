@@ -28,6 +28,7 @@ import EvidenciaPhotoModal from '@/components/modals/EvidenciaPhotoModal';
 import { DespachoRuta } from '@/types/despacho';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { compressImageFile } from '@/lib/utils/imageCompressor';
+import '../styles/despacho-mobile.css';
 
 function formatFechaCreacion(isoString?: string): string {
   if (!isoString) return '';
@@ -164,7 +165,7 @@ export default function DespachoRutasTab() {
   }) || [];
 
   return (
-    <div className="despacho-root-container">
+    <div className="despacho-root-container despacho-shell">
       <style>{`
         .despacho-root-container {
           display: flex;

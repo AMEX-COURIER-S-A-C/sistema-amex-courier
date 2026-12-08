@@ -431,6 +431,83 @@
   font-style: italic;
 }
 
+/* Selector móvil Editor / Vista Previa (oculto en escritorio: Zero-Diff Desktop) */
+.invoice-mobile-pane-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .invoice-wrapper {
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .invoice-mobile-pane-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  .invoice-mobile-pane-tab {
+    min-height: 44px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .invoice-mobile-pane-tab.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.45);
+  }
+
+  .invoice-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .invoice-mobile-show-editor .invoice-preview-container {
+    display: none !important;
+  }
+
+  .invoice-mobile-show-preview .invoice-control-panel {
+    display: none !important;
+  }
+
+  .invoice-preview-container {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+
+  .invoice-wrapper button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .invoice-wrapper input:not([type="checkbox"]):not([type="radio"]),
+  .invoice-wrapper select,
+  .invoice-wrapper textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+}
+
 /* ==========================================================================
    ESTILOS DE IMPRESIÓN (@media print)
    ========================================================================== */

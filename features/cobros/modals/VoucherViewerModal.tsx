@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getR2ViewUrl } from '@/lib/r2/client';
 import { CobroVoucher } from '../types';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface VoucherViewerModalProps {
   voucher: CobroVoucher | null;
@@ -25,6 +26,8 @@ export const VoucherViewerModal: React.FC<VoucherViewerModalProps> = ({
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [rotationAngle, setRotationAngle] = useState(0);
+
+  useMobileOverlayLock(Boolean(voucher), { onEscape: onClose });
 
   if (!voucher) return null;
 

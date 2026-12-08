@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import './dni-matrix.css';
+import '../styles/dni-matrix-mobile.css';
 import { dniDb } from '@/lib/dni-matrix/db';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import type { DniMatrixTabProps } from '../types';
 import { useDniMatrixState } from '../hooks/useDniMatrixState';
 import { useDniExport } from '../hooks/useDniExport';
@@ -62,8 +64,43 @@ export default function DniMatrixTab({
     });
   };
 
+  const [mobilePane, setMobilePane] = useState<'editor' | 'matrix'>('editor');
+
+  useMobileOverlayLock(
+    Boolean(
+      state.showConfigModal ||
+      state.showPreviewModal ||
+      state.showPdfModal ||
+      state.showAmexLinkModal ||
+      state.showDeleteConfirmModal ||
+      state.zoomImage ||
+      state.cropTarget
+    )
+  );
+
   return (
-    <div className="dni-matrix-theme">
+    <div className={`dni-matrix-theme dni-mobile-show-${mobilePane}`}>
+      {/* Selector móvil Editor / Matriz de Cupos (visible <= 640px) */}
+      <div className="dni-mobile-pane-tabs" role="tablist" aria-label="Vista móvil de procesador DNI">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'editor'}
+          className={`dni-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('editor')}
+        >
+          <i className="fa-solid fa-id-card" aria-hidden="true" /> Editor DNI
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'matrix'}
+          className={`dni-mobile-pane-tab ${mobilePane === 'matrix' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('matrix')}
+        >
+          <i className="fa-solid fa-table-cells" aria-hidden="true" /> Matriz ({state.stats.ready}/{state.totalSlots})
+        </button>
+      </div>
       {/* 1. CONTENEDOR PRINCIPAL: DOS PANELES */}
       <main className="main-workspace">
         {/* PANEL IZQUIERDO: ÁREA DE PEGADO Y PREVISUALIZACIÓN DNI */}

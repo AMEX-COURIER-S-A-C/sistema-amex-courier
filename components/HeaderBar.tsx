@@ -23,31 +23,31 @@ interface HeaderBarProps {
 
 const PORTAL_CLIENTES_URL = 'https://clientes.sistemaamexcourier.online';
 
-function resolveActiveModuleInfo(activeTab?: string): { label: string; icon: string } | null {
+function resolveActiveModuleInfo(activeTab?: string): { label: string; shortLabel: string; icon: string } | null {
   if (!activeTab) return null;
 
   const directModule = getModuleByTabId(activeTab);
   if (directModule) {
-    return { label: directModule.label, icon: directModule.icon };
+    return { label: directModule.label, shortLabel: directModule.shortLabel, icon: directModule.icon };
   }
 
   if (activeTab === 'clientes-360') {
-    return { label: '5. Clientes 360°', icon: 'fa-solid fa-address-book' };
+    return { label: '5. Clientes 360°', shortLabel: 'Clientes 360°', icon: 'fa-solid fa-address-book' };
   }
 
   const cobrosSub = getCobrosSubmoduleByTabId(activeTab);
   if (cobrosSub) {
-    return { label: `4. Cobros · ${cobrosSub.label}`, icon: 'fa-solid fa-file-invoice-dollar' };
+    return { label: `4. Cobros · ${cobrosSub.label}`, shortLabel: cobrosSub.shortLabel, icon: 'fa-solid fa-file-invoice-dollar' };
   }
 
   const scannerSub = getScannerSubmoduleByTabId(activeTab);
   if (scannerSub) {
-    return { label: `6. Escáner · ${scannerSub.label}`, icon: 'fa-solid fa-barcode' };
+    return { label: `6. Escáner · ${scannerSub.label}`, shortLabel: scannerSub.shortLabel, icon: 'fa-solid fa-barcode' };
   }
 
   const manifiestoSub = getManifiestosTibSubmoduleByTabId(activeTab);
   if (manifiestoSub) {
-    return { label: `Manifiestos TIB · ${manifiestoSub.label}`, icon: 'fa-solid fa-file-invoice' };
+    return { label: `Manifiestos TIB · ${manifiestoSub.label}`, shortLabel: manifiestoSub.shortLabel, icon: 'fa-solid fa-file-invoice' };
   }
 
   return null;
@@ -168,13 +168,19 @@ function HeaderBar({
         </button>
 
         {activeModule && (
-          <div className="header-module-crumb" aria-label={`Módulo actual: ${activeModule.label}`}>
-            <i className="fa-solid fa-chevron-right header-module-crumb__sep" aria-hidden="true" />
-            <span className="header-module-crumb__pill">
+          <>
+            <div className="header-module-crumb" aria-label={`Módulo actual: ${activeModule.label}`}>
+              <i className="fa-solid fa-chevron-right header-module-crumb__sep" aria-hidden="true" />
+              <span className="header-module-crumb__pill">
+                <i className={activeModule.icon} aria-hidden="true" />
+                <span className="header-module-crumb__label">{activeModule.label}</span>
+              </span>
+            </div>
+            <span className="header-module-mobile-title" title={activeModule.label}>
               <i className={activeModule.icon} aria-hidden="true" />
-              <span className="header-module-crumb__label">{activeModule.label}</span>
+              <span>{activeModule.shortLabel}</span>
             </span>
-          </div>
+          </>
         )}
       </div>
 

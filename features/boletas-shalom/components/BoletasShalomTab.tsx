@@ -14,6 +14,7 @@ import { ShalomEditModal } from '../modals/ShalomEditModal';
 import { ShalomDeleteModal } from '../modals/ShalomDeleteModal';
 import { shalomService } from '../services/shalom.service';
 import { alertDialog } from '@/lib/dialog';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 export default function BoletasShalomTab() {
   const {
@@ -51,6 +52,8 @@ export default function BoletasShalomTab() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingBoleta, setDeletingBoleta] = useState<BoletaShalom | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useMobileOverlayLock(isUploadModalOpen || isEditModalOpen || isDeleteModalOpen);
 
   // Abrir modal de edición
   const handleOpenEdit = (boleta: BoletaShalom, e: React.MouseEvent) => {

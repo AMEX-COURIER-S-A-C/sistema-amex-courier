@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ResumenCliente360 } from '../types';
 import type { Cliente } from '@/types';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface DirectorioClienteModalProps {
   isOpen: boolean;
@@ -70,23 +71,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
   const [clienteSavedMsg, setClienteSavedMsg] = useState<string | null>(null);
   const [clienteErrorMsg, setClienteErrorMsg] = useState<string | null>(null);
 
-  // Bloqueo de scroll de fondo
-  useEffect(() => {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [onClose]);
+  // Bloqueo de scroll seguro (Blindaje iOS WKWebView)
+  useMobileOverlayLock(true, { onEscape: onClose });
 
   // Actualizar tarifa input si cambia externamente
   useEffect(() => {

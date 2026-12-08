@@ -10,6 +10,8 @@ import ShelfPositionModal from '@/features/inventory/modals/ShelfPositionModal';
 import EditPositionModal from '@/features/inventory/modals/EditPositionModal';
 import { supabase } from '@/lib/supabase/client';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import '../styles/configuracion-mobile.css';
 
 export interface ConfiguracionTabProps {
   paquetes?: Paquete[];
@@ -36,6 +38,8 @@ export default function ConfiguracionTab({
   const [isNewPositionModalOpen, setIsNewPositionModalOpen] = useState(false);
   const [newPositionMode, setNewPositionMode] = useState<'batch' | 'single'>('batch');
   const [editingPosition, setEditingPosition] = useState<EstanteriaPosicion | null>(null);
+
+  useMobileOverlayLock(Boolean(isNewPositionModalOpen || editingPosition));
 
   // Formularios de Creación
   const [batchShelfData, setBatchShelfData] = useState<BatchShelfData>({
@@ -231,7 +235,7 @@ export default function ConfiguracionTab({
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
+    <div className="configuracion-shell" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
       {/* Header del Módulo 18 */}
       <div
         style={{

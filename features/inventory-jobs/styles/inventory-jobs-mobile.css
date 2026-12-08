@@ -1,0 +1,41 @@
+/* ============================================================================
+ * MÓDULO 13 — SUBIR ARCHIVOS TIB (ZERO-DIFF DESKTOP)
+ * Dropzones táctiles en 1 columna, botones >= 44px e inputs 16px en móvil.
+ * ============================================================================ */
+
+@media (max-width: 768px) {
+  .inventory-jobs-shell {
+    padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 14px !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .inventory-jobs-shell [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .inventory-jobs-shell button,
+  .inventory-jobs-shell label[role="button"] {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .inventory-jobs-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .inventory-jobs-shell select,
+  .inventory-jobs-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .inventory-jobs-shell table {
+    min-width: 620px;
+  }
+
+  .inventory-jobs-shell table th:first-child,
+  .inventory-jobs-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+}

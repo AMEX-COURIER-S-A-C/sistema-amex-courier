@@ -150,6 +150,8 @@ function Sidebar({
           <span>SISTEMA AMEX COURIER</span>
         </span>
         <button
+          type="button"
+          className="sidebar-mobile-close-btn"
           onClick={onCloseSidebar}
           style={{
             background: 'rgba(255, 255, 255, 0.12)',
@@ -173,6 +175,7 @@ function Sidebar({
 
       {/* ÁREA SCROLLABLE: TÍTULO Y MÓDULOS DEL SISTEMA */}
       <div
+        className="sidebar-scroll-area"
         style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '4px' }}
       >
         <div

@@ -279,3 +279,38 @@
   background: #475569;
   color: #ffffff;
 }
+
+/* Fase 3 — Adaptación móvil Info Imágenes AMEX (Zero-Diff Desktop) */
+@media (max-width: 768px) {
+  .info-amex-container {
+    padding: 12px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .info-amex-header {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .info-amex-header h1 {
+    font-size: 18px !important;
+  }
+
+  .info-amex-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .info-action-btn,
+  .info-amex-container button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .info-amex-container input:not([type="checkbox"]),
+  .info-amex-container select {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+}

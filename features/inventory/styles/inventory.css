@@ -508,8 +508,34 @@
 
 @media (max-width: 768px) {
   .inventory-main-wrapper {
-    padding: 12px 8px;
+    padding: 12px 8px calc(24px + env(safe-area-inset-bottom, 0px));
     gap: 12px;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .inventory-main-wrapper button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .inventory-main-wrapper input:not([type="checkbox"]):not([type="radio"]),
+  .inventory-main-wrapper select,
+  .inventory-main-wrapper textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* Primera columna fija en tabla de Inventario para orientación al hacer scroll táctil */
+  .inv-table-scroll-container table th:first-child,
+  .inv-table-scroll-container table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .inv-table-scroll-container table thead th:first-child {
+    z-index: 3;
   }
 }
 

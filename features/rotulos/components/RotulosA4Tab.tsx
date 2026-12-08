@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import './rotulos-a4.css';
+import '../styles/rotulos-mobile.css';
 import { useRotulosState } from '../hooks/useRotulosState';
+import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import { RotulosSlotEditor } from './RotulosSlotEditor';
 import { RotulosSheetPreview } from './RotulosSheetPreview';
 import { RotulosSheetDropdown } from './RotulosSheetDropdown';
@@ -28,9 +30,17 @@ interface RotulosA4TabProps {
 
 export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
   const state = useRotulosState(currentUser);
+  const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
+
+  useMobileOverlayLock(state.isHistoryModalOpen || state.isPortalBridgeModalOpen, {
+    onEscape: () => {
+      if (state.isPortalBridgeModalOpen) state.setIsPortalBridgeModalOpen(false);
+      else if (state.isHistoryModalOpen) state.setIsHistoryModalOpen(false);
+    },
+  });
 
   return (
-    <div className="rotulos-module-wrapper">
+    <div className={`rotulos-module-wrapper rotulos-mobile-show-${mobilePane}`}>
       {/* Toast flotante */}
       {state.feedbackToast && (() => {
         const isAlertToast =
@@ -158,6 +168,28 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
             handleDeleteCurrentSheet={state.handleDeleteCurrentSheet}
           />
         </div>
+      </div>
+
+      {/* Selector móvil Editor / Vista Previa A4 (oculto en PC) */}
+      <div className="rotulos-mobile-pane-tabs no-print" role="tablist" aria-label="Vista móvil de rótulos">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'editor'}
+          className={`rotulos-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('editor')}
+        >
+          <i className="fa-solid fa-pen-to-square" aria-hidden="true" /> Editor
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'preview'}
+          className={`rotulos-mobile-pane-tab ${mobilePane === 'preview' ? 'is-active' : ''}`}
+          onClick={() => setMobilePane('preview')}
+        >
+          <i className="fa-solid fa-tags" aria-hidden="true" /> Vista Previa A4
+        </button>
       </div>
 
       {/* Grid de Trabajo: Editor Lateral + Vista Previa A4 */}

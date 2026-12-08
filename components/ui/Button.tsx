@@ -7,6 +7,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'success' | 'ghost';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  iconOnly?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
 }
@@ -38,6 +39,7 @@ export default function Button({
   variant = 'primary',
   size = 'md',
   isLoading = false,
+  iconOnly = false,
   leftIcon,
   rightIcon,
   className = '',
@@ -45,10 +47,11 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || isLoading;
+  const touchClass = iconOnly ? 'amex-touch-btn amex-touch-icon-btn' : 'amex-touch-btn';
 
   return (
     <button
-      className={`inline-flex items-center justify-center transition-all duration-150 select-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
+      className={`${touchClass} inline-flex items-center justify-center transition-all duration-150 select-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
       disabled={isDisabled}
       {...props}
     >

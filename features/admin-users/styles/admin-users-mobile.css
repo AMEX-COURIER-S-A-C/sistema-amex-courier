@@ -1,0 +1,58 @@
+/* ============================================================================
+ * MÓDULO 15 — GESTIÓN DE USUARIOS & ROLES (ZERO-DIFF DESKTOP)
+ * Tabla sticky, switches táctiles de permisos y modales fullscreen en móvil.
+ * ============================================================================ */
+
+@media (max-width: 768px) {
+  .admin-users-shell {
+    padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 14px !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .admin-users-shell h1 {
+    font-size: 18px !important;
+  }
+
+  .admin-users-shell button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .admin-users-shell input:not([type="checkbox"]):not([type="radio"]),
+  .admin-users-shell select,
+  .admin-users-shell textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .admin-users-shell [style*="grid-template-columns: repeat(4"],
+  .admin-users-shell [style*="grid-template-columns: repeat(3"] {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .admin-users-shell table {
+    min-width: 720px;
+  }
+
+  .admin-users-shell table th:first-child,
+  .admin-users-shell table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .admin-users-shell table thead th:first-child {
+    z-index: 3;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-users-shell [style*="grid-template-columns: repeat(4"],
+  .admin-users-shell [style*="grid-template-columns: repeat(3"],
+  .admin-users-shell [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
