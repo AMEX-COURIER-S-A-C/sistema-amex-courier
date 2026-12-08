@@ -11,6 +11,8 @@ import EditPositionModal from '@/features/inventory/modals/EditPositionModal';
 import { supabase } from '@/lib/supabase/client';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import '../styles/configuracion-mobile.css';
 
 export interface ConfiguracionTabProps {
@@ -33,6 +35,7 @@ export default function ConfiguracionTab({
   const [posicionesList, setPosicionesList] = useState<EstanteriaPosicion[]>([]);
   const [sedesList, setSedesList] = useState<AlmacenSede[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  useModuleBackgroundSync(isLoading && posicionesList.length > 0);
 
   // Modales de Anaqueles y Posiciones
   const [isNewPositionModalOpen, setIsNewPositionModalOpen] = useState(false);
@@ -97,6 +100,13 @@ export default function ConfiguracionTab({
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [fetchInfraData]);
+
+  // Re-sincronización silenciosa tras recuperación de foco/red/Realtime
+  useEffect(() => {
+    return subscribeModuleResync(() => {
+      void fetchInfraData();
+    });
   }, [fetchInfraData]);
 
   // Handlers para Crear en Lote

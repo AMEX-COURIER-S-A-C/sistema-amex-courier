@@ -11,6 +11,7 @@ import { parseWarehouseLocation } from '@/lib/validations/locations';
 
 import { DashboardUser } from './useDashboardSession';
 import { ScannerQueueCloudService } from '@/features/scanner/services/scannerQueueCloud.service';
+import { markDataMutated } from '@/lib/sync/dataSyncBus';
 
 const WMS_CODE_REGEX = /^[A-Za-z0-9\-_]{3,60}$/;
 
@@ -54,10 +55,12 @@ export function useDashboardActions({
 }: UseDashboardActionsOptions) {
   const handleUpdatePackage = useCallback((updated: Paquete) => {
     setPaquetes((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+    markDataMutated(['paquetes']);
   }, [setPaquetes]);
 
   const handleDeletePackage = useCallback((id: string) => {
     setPaquetes((previous) => previous.filter((item) => item.id !== id));
+    markDataMutated(['paquetes']);
   }, [setPaquetes]);
 
   const handleAssignPackageLocation = useCallback(async (code: string, location: string): Promise<boolean> => {
@@ -108,6 +111,7 @@ export function useDashboardActions({
       }
 
       soundEffects.playSuccess();
+      markDataMutated(['paquetes']);
       return true;
     } catch (err) {
       console.error('[WMS] Excepción al invocar RPC asignar_ubicacion_paquete:', err);
@@ -142,6 +146,7 @@ export function useDashboardActions({
         distrito: newClientForm.distrito,
         direccion_entrega: newClientForm.direccionEntrega
       });
+      markDataMutated(['clientes']);
     } catch (error) {
       console.error('Error insert cliente:', error);
     }
@@ -232,6 +237,7 @@ export function useDashboardActions({
           usuario_email: currentUser?.email || null,
           usuario_id: currentUser?.id || null
         });
+        markDataMutated(['paquetes']);
       }
     } catch (error: any) {
       console.error('Error insert paquete:', error);

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { BoletaShalom } from '@/types';
 import { StatsState } from '../types';
 import { shalomService } from '../services/shalom.service';
+import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 
 export function useBoletasShalomData() {
   // Lista y selección
@@ -109,6 +110,13 @@ export function useBoletasShalomData() {
     return () => {
       controller.abort();
     };
+  }, [fetchBoletas]);
+
+  // Re-sincronización silenciosa de boletas tras recuperación de foco/red/Realtime
+  useEffect(() => {
+    return subscribeModuleResync(() => {
+      void fetchBoletas();
+    });
   }, [fetchBoletas]);
 
   // Copiar al portapapeles con feedback

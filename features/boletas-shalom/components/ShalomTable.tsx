@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { BoletaShalom } from '@/types';
 import { ShalomTableSkeleton } from '@/components/ui/Skeleton';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 
 interface ShalomTableProps {
   boletas: BoletaShalom[];
@@ -42,6 +43,8 @@ export const ShalomTable: React.FC<ShalomTableProps> = ({
   onOpenDelete,
   onRetry
 }) => {
+  useModuleBackgroundSync(isLoading && boletas.length > 0);
+
   return (
     <div className="shalom-table-card">
       <div className="shalom-table-header-info">
@@ -55,7 +58,7 @@ export const ShalomTable: React.FC<ShalomTableProps> = ({
         )}
       </div>
 
-      {isLoading ? (
+      {isLoading && boletas.length === 0 ? (
         <ShalomTableSkeleton rows={6} />
       ) : fetchError ? (
         <div className="shalom-empty-state">

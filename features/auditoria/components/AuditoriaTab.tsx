@@ -7,6 +7,9 @@ import { MovimientoKardex } from '@/types';
 import { exportKardexToExcel } from '@/lib/excelExport';
 import { supabase } from '@/lib/supabase/client';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import '../styles/auditoria-mobile.css';
 
 interface AuditRecord {
@@ -110,6 +113,16 @@ export default function AuditoriaTab() {
       supabase.removeChannel(kardexChannel);
     };
   }, [fetchKardexLogs]);
+
+  // Re-sincronización silenciosa tras recuperación de foco/red/Realtime
+  useEffect(() => {
+    return subscribeModuleResync(() => {
+      void fetchAuditLogs();
+      void fetchKardexLogs();
+    });
+  }, [fetchAuditLogs, fetchKardexLogs]);
+
+  useModuleBackgroundSync((isLoading && logs.length > 0) || (isLoadingKardex && kardexList.length > 0));
 
   const filteredKardex = useMemo(() => {
     return kardexList.filter(k => {
@@ -430,10 +443,10 @@ export default function AuditoriaTab() {
             </tr>
           </thead>
           <tbody>
-            {isLoading ? (
+            {isLoading && logs.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
-                  <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px' }}></i> Cargando eventos de auditoría...
+                <td colSpan={7} style={{ padding: '12px' }}>
+                  <TableSkeleton rows={6} columns={6} showHeader={false} />
                 </td>
               </tr>
             ) : filteredLogs.length === 0 ? (

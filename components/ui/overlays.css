@@ -1301,3 +1301,79 @@
     max-width: none;
   }
 }
+
+/* ============================================================================
+ * 5. SKELETONS RESPONSIVOS Y BARRA SUPERIOR DE SINCRONIZACIÓN (TOP SYNC BAR)
+ * ============================================================================ */
+@keyframes amexTopSyncSlide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+.amex-top-sync-bar {
+  position: fixed;
+  top: var(--sap-header-height, 40px);
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 815;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.amex-top-sync-bar__track {
+  width: 38%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 45%, #2563eb 75%, transparent 100%);
+  animation: amexTopSyncSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.skeleton-split-a4 {
+  display: grid;
+  grid-template-columns: 480px 1fr;
+  gap: 24px;
+  padding: 16px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.skeleton-module-pad {
+  padding: 16px 20px 48px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .skeleton-split-a4 {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 12px 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .skeleton-split-a4 {
+    padding: 10px 10px 28px;
+  }
+
+  .skeleton-split-a4__preview {
+    display: none !important;
+  }
+
+  .skeleton-module-pad {
+    padding: 10px 10px 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amex-top-sync-bar__track {
+    animation: none;
+    width: 100%;
+  }
+}

@@ -17,6 +17,7 @@ import { EMPTY_CLIENT_FORM, EMPTY_PKG_FORM } from '@/features/dashboard/data/def
 import { hasModuleAccess, getFirstAvailableTab } from '@/lib/navigation/registry';
 import { getLoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { AuthTransitionCurtain } from '@/components/themes/AuthTransitionCurtain';
+import TopSyncBar from '@/components/ui/TopSyncBar';
 
 const NewClientModal = dynamic(() => import('@/components/modals/NewClientModal'), { ssr: false });
 const NewPackageModal = dynamic(() => import('@/components/modals/NewPackageModal'), { ssr: false });
@@ -79,7 +80,7 @@ export default function DashboardPage() {
     fetchSupabaseData,
     isLoadingInitialData,
     isGlobalRefreshing
-  } = useDashboardData(currentUser);
+  } = useDashboardData(currentUser, activeTab);
 
   const [selectedPdfUrl, setSelectedPdfUrl] = useState<string | null>(null);
   const [selectedThermalPkg, setSelectedThermalPkg] = useState<Paquete | null>(null);
@@ -135,6 +136,7 @@ export default function DashboardPage() {
       onLogout={handleLogout}
       overlays={
         <>
+          <TopSyncBar isSyncing={isGlobalRefreshing && !isLoadingInitialData} />
           {isLoggingOut && <AuthTransitionCurtain variant="leaving" theme={loginTheme} />}
 
           {isNewClientModalOpen && (

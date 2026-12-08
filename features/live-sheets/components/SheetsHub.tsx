@@ -25,6 +25,8 @@ import {
 import { getSheetLongCode } from '../utils/codeFormatters';
 import { SheetTemplateMode } from '../types';
 import { confirmDialog, promptDialog } from '@/lib/dialog';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import './sheets-hub.css';
 
 interface SheetsHubProps {
@@ -58,6 +60,7 @@ export default function SheetsHub({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'me'>('all');
   const [sortOrder, setSortOrder] = useState<'date' | 'title'>('date');
+  useModuleBackgroundSync(isLoading && hojas.length > 0);
 
   // Menú contextual de opciones para un libro específico
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
@@ -446,10 +449,9 @@ export default function SheetsHub({
             </div>
           </div>
 
-          {isLoading ? (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: '#5f6368' }}>
-              <FileSpreadsheet size={36} className="text-slate-300 mx-auto animate-pulse mb-2" />
-              <p style={{ fontSize: '14px' }}>Cargando libros de cálculo...</p>
+          {isLoading && hojas.length === 0 ? (
+            <div style={{ padding: '16px 0' }}>
+              <TableSkeleton rows={5} columns={5} />
             </div>
           ) : filteredHojas.length === 0 ? (
             <div

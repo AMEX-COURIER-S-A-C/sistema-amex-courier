@@ -274,7 +274,7 @@ export function DashboardSkeleton() {
       </div>
 
       {/* Grid Principal 2 Columnas */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
         <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <Skeleton width="160px" height="18px" borderRadius="6px" />
           <Skeleton width="100%" height="180px" borderRadius="10px" />
@@ -423,7 +423,7 @@ export function CobrosSkeleton() {
       <KpiCardsSkeleton count={3} />
 
       {/* Voucher Upload & Audit Area */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
         <div className="skeleton-card-light" style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
           <Skeleton width="50px" height="50px" variant="circular" />
           <Skeleton width="180px" height="16px" borderRadius="4px" />
@@ -534,7 +534,7 @@ export function ScannerSkeleton() {
       </div>
 
       {/* Grid: Viewfinder Camera vs Right Details */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
         {/* Camera Simulation Frame */}
         <div className="skeleton-card-light" style={{ padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '320px', background: '#0f172a', borderRadius: '16px', gap: '16px' }}>
           <Skeleton width="80px" height="80px" variant="circular" theme="dark" />
@@ -648,7 +648,7 @@ export function RotulosA4Skeleton() {
       </div>
 
       {/* Split: Left Form vs Right A4 Preview */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
         <div className="skeleton-card-dark" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <Skeleton width="140px" height="16px" theme="dark" />
           <Skeleton width="100%" height="36px" borderRadius="6px" theme="dark" />
@@ -770,9 +770,9 @@ export function ShalomTableSkeleton({ rows = 6 }: { rows?: number }) {
  */
 export function FormatoEntregaSkeleton() {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '480px 1fr', gap: '24px', padding: '16px 20px', width: '100%', boxSizing: 'border-box' }}>
+    <div className="skeleton-split-a4">
       {/* Panel Izquierdo */}
-      <div style={{ background: '#0f172a', border: '1.5px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ background: '#0f172a', border: '1.5px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
         <Skeleton width="180px" height="24px" borderRadius="6px" theme="dark" />
         <Skeleton width="100%" height="38px" borderRadius="8px" theme="dark" />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -784,10 +784,10 @@ export function FormatoEntregaSkeleton() {
       </div>
 
       {/* Hoja Derecha */}
-      <div style={{ background: '#1e293b', borderRadius: '10px', padding: '40px', minHeight: '600px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="skeleton-split-a4__preview" style={{ background: '#1e293b', borderRadius: '10px', padding: '32px', minHeight: '520px', display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <Skeleton width="140px" height="40px" borderRadius="6px" theme="dark" />
-          <Skeleton width="220px" height="28px" borderRadius="6px" theme="dark" />
+          <Skeleton width="200px" height="28px" borderRadius="6px" theme="dark" />
         </div>
         <Skeleton width="100%" height="90px" borderRadius="6px" theme="dark" />
         <Skeleton width="100%" height="200px" borderRadius="6px" theme="dark" />
@@ -802,9 +802,9 @@ export function FormatoEntregaSkeleton() {
  */
 export function InvoicesSkeleton() {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '500px 1fr', gap: '24px', padding: '16px 20px', width: '100%', boxSizing: 'border-box' }}>
+    <div className="skeleton-split-a4">
       {/* Panel Izquierdo */}
-      <div style={{ background: '#0f172a', border: '1.5px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ background: '#0f172a', border: '1.5px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
         <Skeleton width="220px" height="26px" borderRadius="6px" theme="dark" />
         <Skeleton width="100%" height="40px" borderRadius="8px" theme="dark" />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
@@ -818,21 +818,240 @@ export function InvoicesSkeleton() {
       </div>
 
       {/* Hoja Derecha */}
-      <div style={{ background: '#ffffff', borderRadius: '4px', padding: '45px 50px', minHeight: '700px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div className="skeleton-split-a4__preview" style={{ background: '#ffffff', borderRadius: '4px', padding: '36px', minHeight: '560px', display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
         <Skeleton width="120px" height="32px" borderRadius="4px" />
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <Skeleton width="180px" height="60px" borderRadius="4px" />
-          <Skeleton width="220px" height="90px" borderRadius="4px" />
+          <Skeleton width="200px" height="90px" borderRadius="4px" />
         </div>
         <Skeleton width="100%" height="40px" borderRadius="4px" />
-        <Skeleton width="100%" height="300px" borderRadius="4px" />
+        <Skeleton width="100%" height="260px" borderRadius="4px" />
       </div>
     </div>
   );
 }
 
 /**
- * Enrutador inteligente de Skeletons: renderiza el skeleton exacto según el tab activo
+ * 5. SKELETON: DIRECTORIO DE CLIENTES / CLIENTES 360°
+ */
+export function DirectorioClientesSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div className="skeleton-card-light" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Skeleton width="150px" height="12px" />
+          <Skeleton width="240px" height="24px" borderRadius="8px" />
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Skeleton width="130px" height="38px" borderRadius="8px" />
+          <Skeleton width="140px" height="38px" borderRadius="8px" />
+        </div>
+      </div>
+      <KpiCardsSkeleton count={3} />
+      <div className="skeleton-card-light" style={{ padding: '12px 14px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <Skeleton width="260px" height="38px" borderRadius="8px" style={{ flex: '1 1 200px' }} />
+        <Skeleton width="120px" height="38px" borderRadius="8px" />
+      </div>
+      <TableSkeleton rows={6} columns={6} />
+    </div>
+  );
+}
+
+/**
+ * 12. SKELETON: INFO IMÁGENES AMEX (TEMA OSCURO + GALERÍA)
+ */
+export function InfoAmexSkeleton() {
+  return (
+    <div className="skeleton-dark-container skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div className="skeleton-card-dark" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <Skeleton width="130px" height="18px" borderRadius="6px" theme="dark" />
+        <Skeleton width="280px" height="26px" borderRadius="8px" theme="dark" />
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} width="95px" height="34px" borderRadius="20px" theme="dark" />
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="skeleton-card-dark" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <Skeleton width="100%" height="180px" borderRadius="10px" theme="dark" />
+            <Skeleton width="70%" height="18px" theme="dark" />
+            <Skeleton width="90%" height="12px" theme="dark" />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <Skeleton height="38px" borderRadius="8px" theme="dark" />
+              <Skeleton height="38px" borderRadius="8px" theme="dark" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 13. SKELETON: SUBIR ARCHIVOS TIB (3 DROPZONES + ESTADO)
+ */
+export function InventarioJobsSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div className="skeleton-card-light" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Skeleton width="44px" height="44px" borderRadius="12px" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <Skeleton width="220px" height="22px" borderRadius="6px" />
+            <Skeleton width="280px" height="12px" />
+          </div>
+        </div>
+        <Skeleton width="160px" height="40px" borderRadius="10px" />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="skeleton-card-light" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <Skeleton width="140px" height="18px" />
+            <Skeleton width="100%" height="110px" borderRadius="12px" />
+            <Skeleton width="100%" height="38px" borderRadius="8px" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 14. SKELETON: AUDITORÍA, GOBERNANZA & CUSTODIA
+ */
+export function AuditoriaSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Skeleton width="250px" height="24px" borderRadius="8px" />
+          <Skeleton width="300px" height="12px" />
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <Skeleton width="120px" height="38px" borderRadius="8px" />
+          <Skeleton width="110px" height="38px" borderRadius="8px" />
+        </div>
+      </div>
+      <div className="skeleton-card-light" style={{ padding: '12px 14px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <Skeleton width="240px" height="38px" borderRadius="8px" style={{ flex: '1 1 200px' }} />
+        <Skeleton width="130px" height="38px" borderRadius="8px" />
+        <Skeleton width="130px" height="38px" borderRadius="8px" />
+      </div>
+      <TableSkeleton rows={7} columns={6} />
+    </div>
+  );
+}
+
+/**
+ * 15. SKELETON: GESTIÓN DE USUARIOS Y ROLES
+ */
+export function AdminUsersSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div className="skeleton-card-light" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Skeleton width="220px" height="24px" borderRadius="8px" />
+          <Skeleton width="280px" height="12px" />
+        </div>
+        <Skeleton width="150px" height="40px" borderRadius="10px" />
+      </div>
+      <KpiCardsSkeleton count={4} />
+      <TableSkeleton rows={6} columns={6} />
+    </div>
+  );
+}
+
+/**
+ * 16. SKELETON: RUTAS & DESPACHO CHOFER
+ */
+export function DespachoRutasSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+      <div className="skeleton-card-light" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Skeleton width="220px" height="24px" borderRadius="8px" />
+          <Skeleton width="270px" height="12px" />
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Skeleton width="120px" height="40px" borderRadius="10px" />
+          <Skeleton width="145px" height="40px" borderRadius="10px" />
+        </div>
+      </div>
+      <KpiCardsSkeleton count={4} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="skeleton-card-light" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 200px' }}>
+              <Skeleton width="65%" height="18px" />
+              <Skeleton width="45%" height="12px" />
+            </div>
+            <Skeleton width="150px" height="12px" borderRadius="999px" />
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Skeleton width="90px" height="36px" borderRadius="8px" />
+              <Skeleton width="90px" height="36px" borderRadius="8px" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 17. SKELETON: MANIFIESTOS TIB (17.1–17.3)
+ */
+export function ManifiestosTibSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div style={{ background: '#0f172a', borderRadius: '16px', padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Skeleton width="44px" height="44px" borderRadius="12px" theme="dark" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <Skeleton width="240px" height="22px" borderRadius="6px" theme="dark" />
+            <Skeleton width="290px" height="12px" theme="dark" />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Skeleton width="110px" height="36px" borderRadius="8px" theme="dark" />
+          <Skeleton width="130px" height="36px" borderRadius="8px" theme="dark" />
+        </div>
+      </div>
+      <div className="skeleton-card-light" style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+        <Skeleton width="52px" height="52px" variant="circular" />
+        <Skeleton width="220px" height="18px" />
+        <Skeleton width="260px" height="12px" />
+      </div>
+      <TableSkeleton rows={5} columns={5} />
+    </div>
+  );
+}
+
+/**
+ * 18. SKELETON: CONFIGURACIÓN GENERAL
+ */
+export function ConfiguracionSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Skeleton width="220px" height="24px" borderRadius="8px" />
+          <Skeleton width="280px" height="12px" />
+        </div>
+        <Skeleton width="140px" height="38px" borderRadius="8px" />
+      </div>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <Skeleton width="150px" height="40px" borderRadius="10px" />
+        <Skeleton width="150px" height="40px" borderRadius="10px" />
+      </div>
+      <MatrixSkeleton shelvesCount={3} />
+    </div>
+  );
+}
+
+/**
+ * Enrutador inteligente de Skeletons: renderiza el skeleton exacto según el tab o submódulo activo
  */
 export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: string }) {
   const current = (activeTab || tab || 'dashboard').trim().toLowerCase();
@@ -849,7 +1068,15 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
     case 'cobros-diario':
     case 'cobros-armar-planilla':
       return <CobrosSkeleton />;
+    case 'directorio-clientes':
+    case 'clientes-360':
+      return <DirectorioClientesSkeleton />;
     case 'mobile-scanner':
+    case 'scanner-slotting':
+    case 'scanner-lookup':
+    case 'scanner-delivery':
+    case 'scanner-relocate':
+    case 'scanner-masivo':
       return <ScannerSkeleton />;
     case 'dni-matrix':
       return <DniMatrixSkeleton />;
@@ -862,8 +1089,22 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
     case 'invoices-usa':
     case 'invoices':
       return <InvoicesSkeleton />;
+    case 'info-amex':
+      return <InfoAmexSkeleton />;
     case 'completar-inventario':
-      return <DashboardSkeleton />;
+      return <InventarioJobsSkeleton />;
+    case 'auditoria':
+      return <AuditoriaSkeleton />;
+    case 'admin-usuarios':
+      return <AdminUsersSkeleton />;
+    case 'despacho-rutas':
+      return <DespachoRutasSkeleton />;
+    case 'manifiestos-tib':
+    case 'manifiestos-tib-miami':
+    case 'manifiestos-tib-historial':
+      return <ManifiestosTibSkeleton />;
+    case 'configuracion':
+      return <ConfiguracionSkeleton />;
     default:
       return <DashboardSkeleton />;
   }

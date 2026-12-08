@@ -10,6 +10,7 @@ import {
   EstadoParada
 } from '@/types/despacho';
 import { despachoService } from '../services/despacho.service';
+import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 
 export type ViewModeDespacho = 'tablero' | 'constructor' | 'chofer';
 
@@ -34,6 +35,13 @@ export function useDespachoRutas() {
       setIsLoading(false);
     }
   }, []);
+
+  // Re-sincronización silenciosa de rutas tras recuperación de foco/red/Realtime
+  useEffect(() => {
+    return subscribeModuleResync(() => {
+      void loadRutas(filtroFecha || undefined);
+    });
+  }, [loadRutas, filtroFecha]);
 
   // 2. Seleccionar y cargar ruta activa con paradas
   const selectRuta = useCallback(async (rutaId: string, targetMode: ViewModeDespacho = 'chofer') => {

@@ -28,6 +28,8 @@ import EvidenciaPhotoModal from '@/components/modals/EvidenciaPhotoModal';
 import { DespachoRuta } from '@/types/despacho';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { compressImageFile } from '@/lib/utils/imageCompressor';
+import { DeliveriesSkeleton } from '@/components/ui/Skeleton';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import '../styles/despacho-mobile.css';
 
 function formatFechaCreacion(isoString?: string): string {
@@ -70,6 +72,7 @@ export default function DespachoRutasTab() {
   } = useDespachoRutas();
 
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+  useModuleBackgroundSync(isLoading && rutas.length > 0);
   const [copiedRutaId, setCopiedRutaId] = useState<string | null>(null);
   const [filtroEstadoParada, setFiltroEstadoParada] = useState<'TODAS' | 'PENDIENTES' | 'ENTREGADAS'>('TODAS');
 
@@ -978,8 +981,8 @@ export default function DespachoRutasTab() {
           </div>
 
           {/* Cuadrícula de Rutas */}
-          {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>Cargando hojas de ruta...</div>
+          {isLoading && rutas.length === 0 ? (
+            <DeliveriesSkeleton />
           ) : rutas.length === 0 ? (
             <div
               style={{

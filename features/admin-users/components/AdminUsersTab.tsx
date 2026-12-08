@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { SYSTEM_MODULES, ModulePermissionActions } from '@/lib/navigation/registry';
 import { confirmDialog } from '@/lib/dialog';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import '../styles/admin-users-mobile.css';
 
 /* ──── Types ──── */
@@ -910,6 +912,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
   const activosCount = users.filter((u) => u.activo).length;
   const inactivosCount = users.filter((u) => !u.activo).length;
 
+  useModuleBackgroundSync(loading && users.length > 0);
+
   return (
     <div
       className="admin-users-shell"
@@ -1186,20 +1190,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
       </div>
 
       {/* ──── CONTENIDO DE LA PESTAÑA ──── */}
-      {loading ? (
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
-            borderRadius: '16px',
-            padding: '60px 0',
-            textAlign: 'center',
-            color: '#64748b',
-          }}
-        >
-          <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '32px', marginBottom: '12px', color: '#2563eb', display: 'block' }} />
-          <p style={{ margin: 0, fontSize: '13.5px', fontWeight: 600 }}>Cargando usuarios y roles del sistema...</p>
-        </div>
+      {loading && users.length === 0 ? (
+        <TableSkeleton rows={6} columns={6} />
       ) : (
         <>
           {/* ════════════ VISTA 1: USUARIOS ════════════ */}

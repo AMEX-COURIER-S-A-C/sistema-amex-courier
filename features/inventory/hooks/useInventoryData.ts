@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import {
   Paquete,
   TipoUbicacion,
@@ -409,6 +410,14 @@ export function useInventoryData({
       supabase.removeChannel(paquetesChannel);
     };
   }, [fetchServerPaquetes]);
+
+  // Re-sincronización silenciosa de Inventario tras recuperación de foco/red/Realtime
+  useEffect(() => {
+    return subscribeModuleResync(() => {
+      void fetchData();
+      void fetchServerPaquetes(true);
+    });
+  }, [fetchData, fetchServerPaquetes]);
 
   // Resetear página al cambiar filtros
   useEffect(() => {

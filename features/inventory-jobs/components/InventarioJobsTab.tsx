@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@/lib/dialog';
+import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import '../styles/inventory-jobs-mobile.css';
 
 type FuenteKey = 'delivered' | 'sent' | 'received';
@@ -103,6 +104,7 @@ function uploadWithProgress(url: string, file: File, onProgress: (pct: number) =
 export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabProps) {
   const [tibState, setTibState] = useState<TibState | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  useModuleBackgroundSync(isLoading && Boolean(tibState));
   const [uploadingTib, setUploadingTib] = useState<Record<string, boolean>>({});
   const [uploadPct, setUploadPct] = useState<Record<string, number>>({});
   const [dragActive, setDragActive] = useState<Record<string, boolean>>({});

@@ -1,13 +1,21 @@
 import dynamic from 'next/dynamic';
 import {
+  AdminUsersSkeleton,
+  AuditoriaSkeleton,
   BoletasShalomSkeleton,
   CobrosSkeleton,
+  ConfiguracionSkeleton,
   DashboardSkeleton,
+  DespachoRutasSkeleton,
+  DirectorioClientesSkeleton,
   DniMatrixSkeleton,
   FormatoEntregaSkeleton,
+  InfoAmexSkeleton,
+  InventarioJobsSkeleton,
   InvoicesSkeleton,
   InventorySkeleton,
   LiveSheetsSkeleton,
+  ManifiestosTibSkeleton,
   RotulosA4Skeleton,
   ScannerSkeleton
 } from '@/components/ui/Skeleton';
@@ -35,7 +43,7 @@ export const CobrosTab = dynamic(() => import('@/features/cobros/components/Cobr
 
 export const DirectorioClientesTab = dynamic(
   () => import('@/features/cobros/components/DirectorioClientesTab'),
-  { ssr: false, loading: () => <CobrosSkeleton /> }
+  { ssr: false, loading: () => <DirectorioClientesSkeleton /> }
 );
 
 export const ScannerTab = dynamic(() => import('@/features/scanner/components/ScannerTab'), {
@@ -75,35 +83,35 @@ export const InvoicesTab = dynamic(() => import('@/features/invoices/components/
 
 export const InfoAmexTab = dynamic(() => import('@/features/info-amex/components/InfoAmexTab'), {
   ssr: false,
-  loading: () => <DashboardSkeleton />
+  loading: () => <InfoAmexSkeleton />
 });
 
 export const InventarioJobsTab = dynamic(
   () => import('@/features/inventory-jobs/components/InventarioJobsTab'),
-  { ssr: false, loading: () => <DashboardSkeleton /> }
+  { ssr: false, loading: () => <InventarioJobsSkeleton /> }
 );
 
 export const AuditoriaTab = dynamic(() => import('@/features/auditoria/components/AuditoriaTab'), {
   ssr: false,
-  loading: () => <DashboardSkeleton />
+  loading: () => <AuditoriaSkeleton />
 });
 
 export const AdminUsersTab = dynamic(() => import('@/features/admin-users/components/AdminUsersTab'), {
   ssr: false,
-  loading: () => <DashboardSkeleton />
+  loading: () => <AdminUsersSkeleton />
 });
 
 export const DespachoRutasTab = dynamic(
   () => import('@/features/despacho-rutas/components/DespachoRutasTab'),
-  { ssr: false, loading: () => <DashboardSkeleton /> }
+  { ssr: false, loading: () => <DespachoRutasSkeleton /> }
 );
 
 export const ManifiestosTibTab = dynamic(
   () => import('@/features/manifiestos-tib/components/ManifiestosTibTab'),
-  { ssr: false, loading: () => <DashboardSkeleton /> }
+  { ssr: false, loading: () => <ManifiestosTibSkeleton /> }
 );
 
 export const ConfiguracionTab = dynamic(
   () => import('@/features/configuracion/components/ConfiguracionTab'),
-  { ssr: false, loading: () => <DashboardSkeleton /> }
+  { ssr: false, loading: () => <ConfiguracionSkeleton /> }
 );

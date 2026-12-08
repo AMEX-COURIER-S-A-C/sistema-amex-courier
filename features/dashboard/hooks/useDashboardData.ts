@@ -15,6 +15,18 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { ScannerQueueCloudService } from '@/features/scanner/services/scannerQueueCloud.service';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
+import {
+  buildSafeDeltaSinceIso,
+  consumeMutatedScopes,
+  emitModuleResyncEvent,
+  hasPendingMutations,
+  isOverlayBlockingSync,
+  mergeDeltaRecords,
+  shouldTriggerSync,
+  type SyncDecision,
+  type SyncScope,
+  type SyncTriggerReason,
+} from '@/lib/sync/dataSyncBus';
 
 function mapCliente(row: Record<string, unknown>): Cliente {
   return {
@@ -79,7 +91,10 @@ function mapRealtimePaquete(row: Record<string, unknown>): Paquete {
   return mapPaquete(row);
 }
 
-export function useDashboardData(currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null) {
+export function useDashboardData(
+  currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null,
+  activeTab?: string
+) {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [paquetes, setPaquetes] = useState<Paquete[]>([]);
   const [entregas, setEntregas] = useState<OrdenEntrega[]>([]);
@@ -87,7 +102,15 @@ export function useDashboardData(currentUser?: { nombre?: string; email?: string
   const [scannedLogs, setScannedLogs] = useState<ScannedLog[]>([]);
   const [isLoadingInitialData, setIsLoadingInitialData] = useState(true);
   const [isGlobalRefreshing, setIsGlobalRefreshing] = useState(false);
+
   const hasLoadedOnceRef = useRef(false);
+  const inFlightSyncRef = useRef<Promise<void> | null>(null);
+  const lastSyncedAtRef = useRef<number>(0);
+  const realtimeHealthyRef = useRef<boolean>(false);
+  const realtimeHadDropRef = useRef<boolean>(false);
+  const hiddenSinceRef = useRef<number | null>(null);
+  const prevActiveTabRef = useRef<string | undefined>(activeTab);
+  const deferredSyncRef = useRef<{ decision: Exclude<SyncDecision, 'skip'>; reason: SyncTriggerReason } | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -144,49 +167,315 @@ export function useDashboardData(currentUser?: { nombre?: string; email?: string
     return allRows;
   }
 
+  /**
+   * Sincronización completa (carga inicial, botón manual o ausencia >= 15 min).
+   * Deduplicada para evitar consultas simultáneas duplicadas.
+   */
   const fetchSupabaseData = useCallback(async () => {
-    try {
-      setIsGlobalRefreshing(true);
-      const [clientesRes, paquetesRows, entregasRes, cobrosRes] = await Promise.all([
-        supabase.from('clientes').select('*').order('creado_en', { ascending: false }),
-        fetchAllPaquetesChunks(),
-        supabase.from('entregas_ordenes').select('*').order('creado_en', { ascending: false }),
-        supabase
-          .from('cobros_vouchers')
-          .select('*')
-          .is('eliminado_en', null)
-          .order('creado_en', { ascending: false })
-      ]);
-
-      let clientesData: Record<string, unknown>[] = [];
-      if (clientesRes.data && clientesRes.data.length > 0) {
-        clientesData = clientesRes.data as Record<string, unknown>[];
-      } else {
-        try {
-          const apiRes = await fetch('/api/clientes', { cache: 'no-store' });
-          if (apiRes.ok) {
-            const json = await apiRes.json();
-            if (Array.isArray(json.clientes) && json.clientes.length > 0) {
-              clientesData = json.clientes;
-            }
-          }
-        } catch (e) {
-          console.warn('Fallback a /api/clientes:', e);
-        }
-      }
-
-      setClientes(clientesData.map((row) => mapCliente(row)));
-      setPaquetes(paquetesRows.map((row) => mapPaquete(row as Record<string, unknown>)));
-      if (entregasRes.data) setEntregas(entregasRes.data as OrdenEntrega[]);
-      if (cobrosRes.data) setCobros(cobrosRes.data as CobroVoucher[]);
-    } catch (error) {
-      console.warn('Supabase initial fetch sync:', error);
-    } finally {
-      setIsLoadingInitialData(false);
-      window.setTimeout(() => setIsGlobalRefreshing(false), 400);
+    if (inFlightSyncRef.current) {
+      return inFlightSyncRef.current;
     }
+
+    const run = (async () => {
+      try {
+        setIsGlobalRefreshing(true);
+        const [clientesRes, paquetesRows, entregasRes, cobrosRes] = await Promise.all([
+          supabase.from('clientes').select('*').order('creado_en', { ascending: false }),
+          fetchAllPaquetesChunks(),
+          supabase.from('entregas_ordenes').select('*').order('creado_en', { ascending: false }),
+          supabase
+            .from('cobros_vouchers')
+            .select('*')
+            .is('eliminado_en', null)
+            .order('creado_en', { ascending: false })
+        ]);
+
+        let clientesData: Record<string, unknown>[] = [];
+        if (clientesRes.data && clientesRes.data.length > 0) {
+          clientesData = clientesRes.data as Record<string, unknown>[];
+        } else {
+          try {
+            const apiRes = await fetch('/api/clientes', { cache: 'no-store' });
+            if (apiRes.ok) {
+              const json = await apiRes.json();
+              if (Array.isArray(json.clientes) && json.clientes.length > 0) {
+                clientesData = json.clientes;
+              }
+            }
+          } catch (e) {
+            console.warn('Fallback a /api/clientes:', e);
+          }
+        }
+
+        setClientes(clientesData.map((row) => mapCliente(row)));
+        setPaquetes(paquetesRows.map((row) => mapPaquete(row as Record<string, unknown>)));
+        if (entregasRes.data) setEntregas(entregasRes.data as OrdenEntrega[]);
+        if (cobrosRes.data) setCobros(cobrosRes.data as CobroVoucher[]);
+
+        lastSyncedAtRef.current = Date.now();
+        consumeMutatedScopes();
+      } catch (error) {
+        console.warn('Supabase initial fetch sync:', error);
+      } finally {
+        setIsLoadingInitialData(false);
+        window.setTimeout(() => setIsGlobalRefreshing(false), 350);
+        inFlightSyncRef.current = null;
+      }
+    })();
+
+    inFlightSyncRef.current = run;
+    return run;
   }, []);
 
+  /**
+   * Delta Sync incremental de mínimo consumo (baja solo registros creados/actualizados/eliminados
+   * desde `lastSyncedAtRef - 5s`, evitando descargar miles de filas intactas).
+   */
+  const fetchDeltaSupabaseData = useCallback(
+    async (reason: SyncTriggerReason, scopes: SyncScope[]) => {
+      if (inFlightSyncRef.current) {
+        return inFlightSyncRef.current;
+      }
+
+      if (lastSyncedAtRef.current <= 0) {
+        return fetchSupabaseData();
+      }
+
+      const run = (async () => {
+        try {
+          setIsGlobalRefreshing(true);
+          const sinceIso = buildSafeDeltaSinceIso(lastSyncedAtRef.current);
+          const isFullRecovery =
+            reason === 'visibility-return' ||
+            reason === 'online' ||
+            reason === 'realtime-recovered';
+
+          const needPaquetes = isFullRecovery || scopes.length === 0 || scopes.includes('paquetes');
+          const needClientes = isFullRecovery || scopes.includes('clientes');
+          const needEntregas = isFullRecovery || scopes.includes('entregas');
+          const needCobros = isFullRecovery || scopes.includes('cobros');
+
+          const tasks: Promise<void>[] = [];
+
+          if (needPaquetes) {
+            tasks.push(
+              (async () => {
+                const { data, error } = await supabase
+                  .from('paquetes')
+                  .select('*')
+                  .or(
+                    `actualizado_en.gte.${sinceIso},creado_en.gte.${sinceIso},eliminado_en.gte.${sinceIso}`
+                  )
+                  .order('actualizado_en', { ascending: false })
+                  .limit(1000);
+
+                if (error) {
+                  throw error;
+                }
+
+                if (data && data.length > 0) {
+                  const mappedDelta = (data as Record<string, unknown>[]).map((raw) => ({
+                    item: mapPaquete(raw),
+                    isDeleted: Boolean(raw.eliminado_en),
+                  }));
+                  setPaquetes((prev) => mergeDeltaRecords(prev, mappedDelta));
+                }
+              })()
+            );
+          }
+
+          if (needClientes) {
+            tasks.push(
+              (async () => {
+                const { data, error } = await supabase
+                  .from('clientes')
+                  .select('*')
+                  .or(`actualizado_en.gte.${sinceIso},creado_en.gte.${sinceIso}`)
+                  .order('creado_en', { ascending: false })
+                  .limit(500);
+
+                if (error) {
+                  throw error;
+                }
+
+                if (data && data.length > 0) {
+                  const mappedDelta = (data as Record<string, unknown>[]).map((raw) => ({
+                    item: mapCliente(raw),
+                    isDeleted: false,
+                  }));
+                  setClientes((prev) => mergeDeltaRecords(prev, mappedDelta));
+                }
+              })()
+            );
+          }
+
+          if (needEntregas) {
+            tasks.push(
+              (async () => {
+                const { data } = await supabase
+                  .from('entregas_ordenes')
+                  .select('*')
+                  .gte('creado_en', sinceIso)
+                  .order('creado_en', { ascending: false })
+                  .limit(300);
+
+                if (data && data.length > 0) {
+                  const mappedDelta = (data as OrdenEntrega[]).map((item) => ({
+                    item,
+                    isDeleted: false,
+                  }));
+                  setEntregas((prev) => mergeDeltaRecords(prev, mappedDelta));
+                }
+              })()
+            );
+          }
+
+          if (needCobros) {
+            tasks.push(
+              (async () => {
+                const { data } = await supabase
+                  .from('cobros_vouchers')
+                  .select('*')
+                  .or(`creado_en.gte.${sinceIso},eliminado_en.gte.${sinceIso}`)
+                  .order('creado_en', { ascending: false })
+                  .limit(300);
+
+                if (data && data.length > 0) {
+                  const mappedDelta = (data as Array<CobroVoucher & { eliminado_en?: string | null }>).map(
+                    (raw) => ({
+                      item: raw,
+                      isDeleted: Boolean(raw.eliminado_en),
+                    })
+                  );
+                  setCobros((prev) => mergeDeltaRecords(prev, mappedDelta));
+                }
+              })()
+            );
+          }
+
+          await Promise.all(tasks);
+          lastSyncedAtRef.current = Date.now();
+
+          if (isFullRecovery) {
+            emitModuleResyncEvent(reason);
+          }
+        } catch (error) {
+          console.warn('Delta sync fallback a full sync:', error);
+          inFlightSyncRef.current = null;
+          await fetchSupabaseData();
+          return;
+        } finally {
+          window.setTimeout(() => setIsGlobalRefreshing(false), 280);
+          inFlightSyncRef.current = null;
+        }
+      })();
+
+      inFlightSyncRef.current = run;
+      return run;
+    },
+    [fetchSupabaseData]
+  );
+
+  /**
+   * Evalúa si corresponde sincronizar y aplica pausa segura si hay un modal abierto.
+   */
+  const requestSmartSync = useCallback(
+    (reason: SyncTriggerReason, hiddenDurationMs = 0) => {
+      if (!currentUser?.email || !hasLoadedOnceRef.current) return;
+
+      const decision = shouldTriggerSync({
+        reason,
+        realtimeHealthy: realtimeHealthyRef.current,
+        hiddenDurationMs,
+        msSinceLastSync: lastSyncedAtRef.current > 0 ? Date.now() - lastSyncedAtRef.current : Infinity,
+        hasPendingMutation: hasPendingMutations(),
+      });
+
+      if (decision === 'skip') return;
+
+      // Pausa segura: si hay un modal/formulario abierto, diferir hasta cerrarlo
+      if (reason !== 'manual' && isOverlayBlockingSync()) {
+        const existing = deferredSyncRef.current;
+        if (!existing || decision === 'full') {
+          deferredSyncRef.current = { decision, reason };
+        }
+        return;
+      }
+
+      const scopes = consumeMutatedScopes();
+      if (decision === 'full') {
+        void fetchSupabaseData().then(() => {
+          if (reason === 'visibility-return' || reason === 'online') {
+            emitModuleResyncEvent(reason);
+          }
+        });
+      } else {
+        void fetchDeltaSupabaseData(reason, scopes);
+      }
+    },
+    [currentUser?.email, fetchDeltaSupabaseData, fetchSupabaseData]
+  );
+
+  // Al cambiar de módulo: 0 queries si Realtime está sano y no hubo mutaciones; delta inmediato si sí hubo cambios
+  useEffect(() => {
+    if (!activeTab) return;
+    if (prevActiveTabRef.current === activeTab) return;
+    prevActiveTabRef.current = activeTab;
+    requestSmartSync('tab-switch');
+  }, [activeTab, requestSmartSync]);
+
+  // Listeners de visibilidad de pestaña, reconexión de red y descarga diferida al cerrar modales
+  useEffect(() => {
+    if (!currentUser?.email || typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenSinceRef.current = Date.now();
+        return;
+      }
+      const hiddenDurationMs = hiddenSinceRef.current ? Date.now() - hiddenSinceRef.current : 0;
+      hiddenSinceRef.current = null;
+      requestSmartSync('visibility-return', hiddenDurationMs);
+    };
+
+    const handleOnline = () => {
+      requestSmartSync('online');
+    };
+
+    // Si un refresco se pausó por modal abierto, ejecutarlo apenas se cierre el modal
+    const modalObserver =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            if (!deferredSyncRef.current) return;
+            if (isOverlayBlockingSync()) return;
+            const pending = deferredSyncRef.current;
+            deferredSyncRef.current = null;
+            const scopes = consumeMutatedScopes();
+            if (pending.decision === 'full') {
+              void fetchSupabaseData();
+            } else {
+              void fetchDeltaSupabaseData(pending.reason, scopes);
+            }
+          })
+        : null;
+
+    if (modalObserver && document.body) {
+      modalObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleOnline);
+      modalObserver?.disconnect();
+    };
+  }, [currentUser?.email, fetchDeltaSupabaseData, fetchSupabaseData, requestSmartSync]);
+
+  // Carga inicial + suscripción Realtime con monitoreo real de salud del WebSocket
   useEffect(() => {
     if (!currentUser?.email) return;
 
@@ -256,15 +545,29 @@ export function useDashboardData(currentUser?: { nombre?: string; email?: string
         const { data } = await supabase
           .from('cobros_vouchers')
           .select('*')
+          .is('eliminado_en', null)
           .order('creado_en', { ascending: false });
         if (data) setCobros(data as CobroVoucher[]);
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          const recoveringFromDrop = realtimeHadDropRef.current;
+          realtimeHealthyRef.current = true;
+          realtimeHadDropRef.current = false;
+          if (recoveringFromDrop) {
+            requestSmartSync('realtime-recovered');
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          realtimeHealthyRef.current = false;
+          realtimeHadDropRef.current = true;
+        }
+      });
 
     return () => {
+      realtimeHealthyRef.current = false;
       supabase.removeChannel(realtimeChannel);
     };
-  }, [currentUser?.email, fetchSupabaseData]);
+  }, [currentUser?.email, fetchSupabaseData, requestSmartSync]);
 
   return {
     clientes,

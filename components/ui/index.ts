@@ -25,4 +25,7 @@ export type { InputProps, SelectProps } from './Input';
 export { default as Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from './Table';
 export type { TableProps } from './Table';
 
+export { default as TopSyncBar } from './TopSyncBar';
+export type { TopSyncBarProps } from './TopSyncBar';
+
 export * from './Skeleton';
