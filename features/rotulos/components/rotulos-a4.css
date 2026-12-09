@@ -3011,6 +3011,26 @@
     display: block !important;
   }
 
+  /* Wrapper nuevo de transición de pestañas (flex + animación opacity) rompe la paginación al imprimir */
+  .amex-tab-stage {
+    display: block !important;
+    position: static !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    contain: none !important;
+  }
+
+  .amex-top-sync-bar,
+  .desktop-sidebar-backdrop {
+    display: none !important;
+  }
+
   /* Desbloquear todos los contenedores padre del layout para permitir paginación multi-página */
   .app-layout-shell,
   .app-container,
