@@ -4,9 +4,62 @@ import { generateActaEntregaPdf } from '../services/acta-pdf.service';
 import { generateActaEntregaDocx } from '../services/acta-docx.service';
 import { ActaCloudService } from '../services/actaCloud.service';
 import { Cliente, Paquete } from '@/types';
+import { z } from 'zod';
+import {
+  readVersionedStorage,
+  writeVersionedStorage,
+  removeVersionedStorage,
+} from '@/lib/storage/versionedStorage';
 
 const STORAGE_KEY = 'amex_actas_entrega_historial';
 const STORAGE_KEY_DRAFT = 'amex_actas_entrega_draft';
+
+const LogoStyleSchema = z.enum(['original', 'clean', 'badge']);
+
+const ActaEntregaSchema: z.ZodType<ActaEntregaData> = z.object({
+  id: z.string().optional(),
+  fecha: z.string(),
+  remitente: z.string(),
+  destinatario: z.string(),
+  paquetes: z.array(z.string()),
+  cargoTexto: z.string(),
+  recibidoPorNombre: z.string(),
+  recibidoPorDni: z.string().optional(),
+  recibidoPorFecha: z.string(),
+  recibidoPorHora: z.string(),
+  logoStyle: LogoStyleSchema.optional(),
+  notas: z.string().optional(),
+});
+
+const ActaHistorialItemSchema: z.ZodType<ActaHistorialItem> = z.object({
+  id: z.string(),
+  fecha: z.string(),
+  remitente: z.string(),
+  destinatario: z.string(),
+  paquetes: z.array(z.string()),
+  cargoTexto: z.string(),
+  recibidoPorNombre: z.string(),
+  recibidoPorDni: z.string().optional(),
+  recibidoPorFecha: z.string(),
+  recibidoPorHora: z.string(),
+  logoStyle: LogoStyleSchema.optional(),
+  notas: z.string().optional(),
+  creadoEn: z.string(),
+  operadorNombre: z.string().optional(),
+  operadorEmail: z.string().optional(),
+});
+
+const ACTA_HISTORIAL_STORAGE_CONFIG = {
+  key: STORAGE_KEY,
+  version: 1,
+  schema: z.array(ActaHistorialItemSchema),
+};
+
+const ACTA_DRAFT_STORAGE_CONFIG = {
+  key: STORAGE_KEY_DRAFT,
+  version: 1,
+  schema: ActaEntregaSchema,
+};
 
 export function getTodayFormatted(): string {
   const date = new Date();
@@ -54,17 +107,14 @@ export function useFormatoEntrega(
         const cloudHist = await ActaCloudService.fetchHistorialFromCloud(30);
         if (isMounted && cloudHist.length > 0) {
           setHistorial(cloudHist);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudHist));
-          } catch {}
+          writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, cloudHist);
         } else {
-          // Fallback a localStorage
-          const stored = localStorage.getItem(STORAGE_KEY);
-          if (isMounted && stored) setHistorial(JSON.parse(stored));
+          const stored = readVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, []);
+          if (isMounted && stored.length > 0) setHistorial(stored);
         }
       } catch {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (isMounted && stored) setHistorial(JSON.parse(stored));
+        const stored = readVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, []);
+        if (isMounted && stored.length > 0) setHistorial(stored);
       }
 
       // 2. Cargar borrador activo del usuario si está autenticado
@@ -80,12 +130,13 @@ export function useFormatoEntrega(
       }
 
       // Fallback a borrador local
-      try {
-        const localDraft = localStorage.getItem(STORAGE_KEY_DRAFT);
-        if (isMounted && localDraft) {
-          setFormData(JSON.parse(localDraft));
-        }
-      } catch {}
+      const localDraft = readVersionedStorage<ActaEntregaData | null>(
+        { ...ACTA_DRAFT_STORAGE_CONFIG, schema: ActaEntregaSchema.nullable() },
+        null
+      );
+      if (isMounted && localDraft) {
+        setFormData(localDraft);
+      }
 
       if (isMounted) {
         setCloudSyncStatus('synced');
@@ -104,9 +155,7 @@ export function useFormatoEntrega(
     if (!isHydratedRef.current) return;
 
     // Guardar en caché local
-    try {
-      localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(formData));
-    } catch {}
+    writeVersionedStorage(ACTA_DRAFT_STORAGE_CONFIG, formData);
 
     if (!currentUser?.email) return;
 
@@ -141,9 +190,7 @@ export function useFormatoEntrega(
 
     setHistorial(prev => {
       const updated = [newItem, ...prev.filter(x => x.id !== newItem.id)].slice(0, 30);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {}
+      writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
       return updated;
     });
 
@@ -332,9 +379,7 @@ export function useFormatoEntrega(
     });
     setRawPasteText('');
     setSinglePackageInput('');
-    try {
-      localStorage.removeItem(STORAGE_KEY_DRAFT);
-    } catch {}
+    removeVersionedStorage(STORAGE_KEY_DRAFT);
     if (currentUser?.email) {
       ActaCloudService.clearDraftFromCloud(currentUser.email).catch(() => {});
     }
@@ -364,9 +409,7 @@ export function useFormatoEntrega(
     e.stopPropagation();
     setHistorial(prev => {
       const updated = prev.filter(x => x.id !== id);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {}
+      writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
       return updated;
     });
     ActaCloudService.deleteActaFromCloud(id).catch(() => {});

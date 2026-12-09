@@ -3,9 +3,11 @@ import { createServerClient } from '@supabase/ssr';
 import { apiError } from '@/lib/contracts/api';
 import {
   API_CONTRACT_VERSION,
+  APP_VERSION_HEADER,
   CONTRACT_VERSION_HEADER,
   CORRELATION_ID_HEADER,
   REQUEST_ID_HEADER,
+  getAppBuildId,
 } from '@/lib/observability/request-context';
 import {
   SESSION_MAX_AGE_SECONDS,
@@ -29,6 +31,10 @@ export async function proxy(request: NextRequest) {
     res.headers.set(REQUEST_ID_HEADER, requestId);
     res.headers.set(CORRELATION_ID_HEADER, correlationId);
     res.headers.set(CONTRACT_VERSION_HEADER, API_CONTRACT_VERSION);
+    const buildId = getAppBuildId();
+    if (buildId && buildId !== 'dev') {
+      res.headers.set(APP_VERSION_HEADER, buildId);
+    }
     return res;
   };
 

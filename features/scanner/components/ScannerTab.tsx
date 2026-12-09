@@ -42,6 +42,7 @@ import { Paquete, Cliente, ScannedLog, ScanConfirmExtra } from '@/types';
 import { supabase } from '@/lib/supabase/client';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import { saveScannerQueueStorage } from '@/lib/storage/scannerQueueStorage';
 
 const MobileScannerModal = dynamic(
   () => import('@/components/scanner/MobileScannerModal'),
@@ -238,11 +239,7 @@ export default function ScannerTab({
       onUpdateLogs(updated);
     }
     if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('amex_scanner_staging_queue_v2', JSON.stringify(updated));
-      } catch (err) {
-        console.warn('Error saving to localStorage:', err);
-      }
+      saveScannerQueueStorage(updated);
     }
     if (currentUser?.email) {
       if (updated.length === 0) {

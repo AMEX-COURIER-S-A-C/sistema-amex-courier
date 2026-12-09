@@ -1,6 +1,21 @@
 import type { TipoCambioConfig, CotizacionKambista } from '../types';
+import { z } from 'zod';
+import { readVersionedStorage, writeVersionedStorage } from '@/lib/storage/versionedStorage';
 
 const STORAGE_KEY = 'amex_tipo_cambio_config';
+
+const TipoCambioConfigSchema: z.ZodType<TipoCambioConfig> = z.object({
+  compra: z.number().positive(),
+  venta: z.number().positive(),
+  actualizadoEn: z.string(),
+  origen: z.enum(['KAMBISTA_LIVE', 'MANUAL_OPERADOR', 'DEFAULT', 'MANUAL']),
+});
+
+const TIPO_CAMBIO_STORAGE_CONFIG = {
+  key: STORAGE_KEY,
+  version: 1,
+  schema: TipoCambioConfigSchema,
+};
 
 const DEFAULT_COTIZACION: TipoCambioConfig = {
   compra: 3.750,
@@ -14,19 +29,7 @@ export const TipoCambioService = {
    * Obtiene la cotización actual guardada en memoria/localStorage o por defecto
    */
   getCotizacionActual(): TipoCambioConfig {
-    if (typeof window === 'undefined') return DEFAULT_COTIZACION;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.venta && parsed.compra) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading Tipo de Cambio from localStorage:', e);
-    }
-    return DEFAULT_COTIZACION;
+    return readVersionedStorage(TIPO_CAMBIO_STORAGE_CONFIG, DEFAULT_COTIZACION);
   },
 
   /**
@@ -39,13 +42,7 @@ export const TipoCambioService = {
       actualizadoEn: new Date().toISOString(),
       origen: 'MANUAL_OPERADOR'
     };
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (e) {
-        console.warn('Error saving Tipo de Cambio to localStorage:', e);
-      }
-    }
+    writeVersionedStorage(TIPO_CAMBIO_STORAGE_CONFIG, updated);
     return updated;
   },
 

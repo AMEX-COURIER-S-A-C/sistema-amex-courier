@@ -29,6 +29,7 @@ export const SYNC_CLOCK_SKEW_BUFFER_MS = 5_000; // 5s de solapamiento seguro par
 
 export const MODULE_RESYNC_EVENT = 'amex:module-resync';
 export const MODULE_SYNC_STATUS_EVENT = 'amex:module-sync-status';
+export const APP_TAB_CHANGED_EVENT = 'amex:tab-changed';
 
 const pendingMutatedScopes = new Set<SyncScope>();
 let activeModuleSyncCount = 0;
@@ -260,4 +261,31 @@ export function subscribeModuleResync(
 
   window.addEventListener(MODULE_RESYNC_EVENT, handler);
   return () => window.removeEventListener(MODULE_RESYNC_EVENT, handler);
+}
+
+/**
+ * Notifica cambios de módulo/pestaña para que VersionGuard pueda aplicar
+ * actualizaciones silenciosas de despliegue sin interrumpir formularios activos.
+ */
+export function emitAppTabChanged(tabId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(APP_TAB_CHANGED_EVENT, {
+        detail: { tabId, timestamp: Date.now() },
+      })
+    );
+  } catch {
+    // Entornos sin CustomEvent
+  }
+}
+
+export function subscribeAppTabChanged(callback: (tabId: string) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<{ tabId?: string }>).detail;
+    if (detail?.tabId) callback(detail.tabId);
+  };
+  window.addEventListener(APP_TAB_CHANGED_EVENT, handler);
+  return () => window.removeEventListener(APP_TAB_CHANGED_EVENT, handler);
 }

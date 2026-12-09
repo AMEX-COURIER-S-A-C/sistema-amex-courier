@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { isOverlayBlockingSync, subscribeAppTabChanged } from '@/lib/sync/dataSyncBus';
+import { APP_VERSION_HEADER } from '@/lib/observability/request-context';
+import {
+  CACHE_BUST_PARAM,
+  attemptChunkErrorRecovery,
+  buildCacheBustedReloadUrl,
+} from '@/lib/ui/chunkRecovery';
 import './version-guard.css';
 
 const CLIENT_BUILD_ID = (process.env.NEXT_PUBLIC_BUILD_ID || '').trim();
@@ -10,7 +17,6 @@ const MIN_CHECK_GAP_MS = 60 * 1000; // Throttle mínimo entre checks al enfocar
 const IDLE_AUTO_RELOAD_MS = 10 * 60 * 1000; // Recarga silenciosa al volver tras >10 min inactivo
 const SNOOZE_DURATION_MS = 15 * 60 * 1000; // "Más tarde" contrae a chip discreto por 15 min
 const RELOAD_GUARD_KEY = 'amex_last_reloaded_build_id';
-const CACHE_BUST_PARAM = '_amex_v';
 const BROADCAST_CHANNEL_NAME = 'amex_version_guard_v1';
 
 type VersionBroadcastMessage =
@@ -58,6 +64,7 @@ export function formatReleaseStamp(builtAt?: string | null, fallbackBuildId?: st
 
 function isBusyOperationActive(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isOverlayBlockingSync()) return true;
   const win = window as unknown as {
     __AMEX_AI_EXTRACTION_ACTIVE__?: boolean;
     __AMEX_EXPORT_ACTIVE__?: boolean;
@@ -65,17 +72,7 @@ function isBusyOperationActive(): boolean {
   return Boolean(win.__AMEX_AI_EXTRACTION_ACTIVE__ || win.__AMEX_EXPORT_ACTIVE__);
 }
 
-/**
- * Construye una URL con cache-buster limpio (eliminando `previewUpdate`) para garantizar
- * que el navegador solicite el HTML/JS más reciente al servidor al hacer clic en Actualizar.
- */
-export function buildCacheBustedReloadUrl(currentHref: string, targetBuildId?: string | null): string {
-  const url = new URL(currentHref);
-  url.searchParams.delete('previewUpdate');
-  const token = (targetBuildId || '').replace(/^dpl_/i, '').slice(0, 12) || String(Date.now());
-  url.searchParams.set(CACHE_BUST_PARAM, `${token}-${Date.now().toString(36)}`);
-  return url.toString();
-}
+export { buildCacheBustedReloadUrl };
 
 function performHardReload(targetBuildId?: string | null): void {
   if (typeof window === 'undefined') return;
@@ -120,6 +117,8 @@ export default function VersionGuard() {
   const inFlightRef = useRef<boolean>(false);
   const snoozeTimerRef = useRef<number | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const remoteBuildIdRef = useRef<string | null>(null);
+  remoteBuildIdRef.current = remoteBuildId;
 
   const clearSnoozeTimer = useCallback(() => {
     if (snoozeTimerRef.current !== null && typeof window !== 'undefined') {
@@ -222,9 +221,19 @@ export default function VersionGuard() {
     }
 
     if (!CLIENT_BUILD_ID || CLIENT_BUILD_ID === 'dev') {
+      const handleDevChunkError = (event: ErrorEvent) => {
+        attemptChunkErrorRecovery(event.error || event.message, CLIENT_BUILD_ID);
+      };
+      const handleDevRejection = (event: PromiseRejectionEvent) => {
+        attemptChunkErrorRecovery(event.reason, CLIENT_BUILD_ID);
+      };
+      window.addEventListener('error', handleDevChunkError);
+      window.addEventListener('unhandledrejection', handleDevRejection);
       return () => {
         delete win.__AMEX_PREVIEW_UPDATE__;
         clearSnoozeTimer();
+        window.removeEventListener('error', handleDevChunkError);
+        window.removeEventListener('unhandledrejection', handleDevRejection);
         bc?.close();
         channelRef.current = null;
       };
@@ -232,9 +241,51 @@ export default function VersionGuard() {
 
     let cancelled = false;
 
+    const notifyUpdateDetected = (
+      latestBuildId: string,
+      allowAutoReload: boolean,
+      latestBuiltAt?: string
+    ): boolean => {
+      if (
+        cancelled ||
+        !latestBuildId ||
+        latestBuildId === 'dev' ||
+        latestBuildId === CLIENT_BUILD_ID
+      ) {
+        return false;
+      }
+
+      if (allowAutoReload && !isBusyOperationActive()) {
+        const reloaded = triggerSafeReload(latestBuildId);
+        if (reloaded) return true;
+      }
+
+      remoteBuildIdRef.current = latestBuildId;
+      setRemoteBuildId(latestBuildId);
+      if (latestBuiltAt) setRemoteBuiltAt(latestBuiltAt);
+      setUpdateAvailable(true);
+
+      try {
+        bc?.postMessage({
+          type: 'UPDATE_AVAILABLE',
+          buildId: latestBuildId,
+          builtAt: latestBuiltAt,
+        } satisfies VersionBroadcastMessage);
+      } catch {
+        // Silencioso
+      }
+      return false;
+    };
+
     const checkVersion = async (allowAutoReload: boolean) => {
       if (cancelled || inFlightRef.current) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+      // Si ya detectamos un deploy pendiente y el usuario cambia de módulo sin modales activos,
+      // recargar limpio de forma inmediata sin esperar a /version.json
+      if (allowAutoReload && remoteBuildIdRef.current && !isBusyOperationActive()) {
+        if (triggerSafeReload(remoteBuildIdRef.current)) return;
+      }
 
       const now = Date.now();
       if (now - lastCheckAtRef.current < MIN_CHECK_GAP_MS) return;
@@ -255,36 +306,43 @@ export default function VersionGuard() {
         const latestBuildId = typeof data?.buildId === 'string' ? data.buildId.trim() : '';
         const latestBuiltAt = typeof data?.builtAt === 'string' ? data.builtAt.trim() : undefined;
 
-        if (!latestBuildId || latestBuildId === 'dev' || latestBuildId === CLIENT_BUILD_ID) {
-          return;
-        }
-
-        if (cancelled) return;
-
-        if (allowAutoReload && !isBusyOperationActive()) {
-          const reloaded = triggerSafeReload(latestBuildId);
-          if (reloaded) return;
-        }
-
-        setRemoteBuildId(latestBuildId);
-        if (latestBuiltAt) setRemoteBuiltAt(latestBuiltAt);
-        setUpdateAvailable(true);
-
-        try {
-          bc?.postMessage({
-            type: 'UPDATE_AVAILABLE',
-            buildId: latestBuildId,
-            builtAt: latestBuiltAt,
-          } satisfies VersionBroadcastMessage);
-        } catch {
-          // Silencioso
-        }
+        notifyUpdateDetected(latestBuildId, allowAutoReload, latestBuiltAt);
       } catch {
         // Fallo silencioso ante cortes temporales de red
       } finally {
         inFlightRef.current = false;
       }
     };
+
+    // Observador pasivo del header x-app-version en llamadas API same-origin (0 peticiones extra)
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (async (...args: Parameters<typeof fetch>) => {
+      const response = await originalFetch(...args);
+      try {
+        const input = args[0];
+        const rawUrl = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+        if (rawUrl && (rawUrl.startsWith('/api/') || rawUrl.startsWith(window.location.origin + '/api/'))) {
+          const headerVersion = response.headers.get(APP_VERSION_HEADER)?.trim();
+          if (headerVersion && headerVersion !== 'dev' && headerVersion !== CLIENT_BUILD_ID) {
+            notifyUpdateDetected(headerVersion, false);
+          }
+        }
+      } catch {
+        // Nunca interferir con las respuestas fetch de la aplicación
+      }
+      return response;
+    }) as typeof fetch;
+
+    const handleGlobalChunkError = (event: ErrorEvent) => {
+      attemptChunkErrorRecovery(event.error || event.message, remoteBuildIdRef.current || CLIENT_BUILD_ID);
+    };
+    const handleUnhandledChunkRejection = (event: PromiseRejectionEvent) => {
+      attemptChunkErrorRecovery(event.reason, remoteBuildIdRef.current || CLIENT_BUILD_ID);
+    };
+
+    const unsubscribeTabChanged = subscribeAppTabChanged(() => {
+      void checkVersion(true);
+    });
 
     const intervalId = window.setInterval(() => {
       void checkVersion(false);
@@ -306,6 +364,8 @@ export default function VersionGuard() {
       void checkVersion(false);
     };
 
+    window.addEventListener('error', handleGlobalChunkError);
+    window.addEventListener('unhandledrejection', handleUnhandledChunkRejection);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('focus', handleFocus);
 
@@ -315,10 +375,14 @@ export default function VersionGuard() {
 
     return () => {
       cancelled = true;
+      window.fetch = originalFetch;
       delete win.__AMEX_PREVIEW_UPDATE__;
       clearSnoozeTimer();
+      unsubscribeTabChanged();
       window.clearInterval(intervalId);
       window.clearTimeout(initialTimer);
+      window.removeEventListener('error', handleGlobalChunkError);
+      window.removeEventListener('unhandledrejection', handleUnhandledChunkRejection);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleFocus);
       bc?.close();

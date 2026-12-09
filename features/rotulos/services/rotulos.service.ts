@@ -2,9 +2,49 @@ import { RotuloSlotData, generateRotulosA4Pdf } from '@/lib/rotulos/rotulos-pdf'
 import { DEFAULT_SLOTS, DEFAULT_REMITENTE, SLOTS_PER_SHEET, MAX_SHEETS, MAX_ROTULO_SLOTS, generarTextoBulto, type RotuloHistorialItem } from '../types';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
 import { supabase } from '@/lib/supabase/client';
+import { z } from 'zod';
+import {
+  readVersionedStorage,
+  writeVersionedStorage,
+  removeVersionedStorage,
+} from '@/lib/storage/versionedStorage';
 
 const STORAGE_KEY = 'amex_rotulos_a4_slots_v2';
 const LEGACY_STORAGE_KEY = 'amex_rotulos_a4_slots';
+
+const RotuloSlotSchema: z.ZodType<RotuloSlotData> = z.object({
+  id: z.number(),
+  nombre: z.string(),
+  dni: z.string(),
+  celular: z.string(),
+  agencia: z.string(),
+  agenciaOtra: z.string().optional(),
+  destino: z.string(),
+  modalidad: z.enum(['TERRESTRE', 'AEREO', '']).optional(),
+  remitente: z.string().optional(),
+  observacion: z.string().optional(),
+  totalRotulos: z.number().optional(),
+  totalCajas: z.union([z.string(), z.number()]).optional(),
+  cajasPorBulto: z.union([z.string(), z.number()]).optional(),
+  numeroRotulo: z.number().optional(),
+  siglas: z.string().optional(),
+  groupId: z.string().optional(),
+  fechaImpresion: z.string().optional(),
+  usuarioImpresion: z.string().optional(),
+});
+
+const ROTULOS_STORAGE_CONFIG = {
+  key: STORAGE_KEY,
+  version: 2,
+  legacyKeys: [LEGACY_STORAGE_KEY],
+  shouldAcceptRaw: (raw: string) => !raw.includes('KENNETH MALDONADO'),
+  schema: z
+    .array(RotuloSlotSchema)
+    .refine(
+      (arr) => arr.length >= SLOTS_PER_SHEET && arr.length % SLOTS_PER_SHEET === 0,
+      'Cantidad inválida de slots de rótulos'
+    ),
+};
 
 export const RotulosService = {
   /**
@@ -13,20 +53,15 @@ export const RotulosService = {
   loadSlotsFromStorage(): RotuloSlotData[] | null {
     if (typeof window === 'undefined') return null;
     try {
-      // Migración de clave legacy si existe
-      let saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved && localStorage.getItem(LEGACY_STORAGE_KEY)) {
-        const legacyData = localStorage.getItem(LEGACY_STORAGE_KEY);
-        localStorage.removeItem(LEGACY_STORAGE_KEY);
-        if (legacyData && !legacyData.includes('KENNETH MALDONADO')) {
-          localStorage.setItem(STORAGE_KEY, legacyData);
-          saved = legacyData;
-        }
-      }
+      const parsed = readVersionedStorage<RotuloSlotData[] | null>(
+        {
+          ...ROTULOS_STORAGE_CONFIG,
+          schema: ROTULOS_STORAGE_CONFIG.schema.nullable(),
+        },
+        null
+      );
 
-      if (!saved) return null;
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length >= SLOTS_PER_SHEET && parsed.length % SLOTS_PER_SHEET === 0) {
+      if (parsed && parsed.length >= SLOTS_PER_SHEET && parsed.length % SLOTS_PER_SHEET === 0) {
         // Limitar estrictamente al máximo de MAX_SHEETS (10 hojas = 50 rótulos)
         return parsed.slice(0, MAX_ROTULO_SLOTS).map((s: RotuloSlotData) => {
           const isSlotEmpty = !s.nombre?.trim() && !s.dni?.trim() && !s.celular?.trim() && !s.destino?.trim();
@@ -67,27 +102,18 @@ export const RotulosService = {
    */
   saveSlotsToStorage(slots: RotuloSlotData[]): void {
     if (typeof window === 'undefined') return;
-    try {
-      const sanitizedSlots = slots.map((s) => ({
-        ...s,
-        remitente: DEFAULT_REMITENTE
-      }));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizedSlots));
-    } catch (e) {
-      console.warn('Error saving rotulos slots to storage:', e);
-    }
+    const sanitizedSlots = slots.map((s) => ({
+      ...s,
+      remitente: DEFAULT_REMITENTE
+    }));
+    writeVersionedStorage(ROTULOS_STORAGE_CONFIG, sanitizedSlots);
   },
 
   /**
    * Borra los slots guardados en localStorage
    */
   clearStorage(): void {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {
-      console.warn('Error clearing rotulos storage:', e);
-    }
+    removeVersionedStorage(STORAGE_KEY, [LEGACY_STORAGE_KEY]);
   },
 
   /**

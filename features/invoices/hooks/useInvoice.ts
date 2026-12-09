@@ -5,9 +5,54 @@ import { generateInvoicePdf } from '../services/invoicePdfExporter';
 import { InvoiceCloudService } from '../services/invoiceCloud.service';
 import { Cliente } from '@/types';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import { z } from 'zod';
+import {
+  readVersionedStorage,
+  writeVersionedStorage,
+  removeVersionedStorage,
+} from '@/lib/storage/versionedStorage';
 
 const STORAGE_KEY_CURRENT = 'amex_invoice_current_draft';
 const STORAGE_KEY_HISTORY = 'amex_invoice_history_list';
+
+const InvoiceItemSchema: z.ZodType<InvoiceItem> = z.object({
+  id: z.string(),
+  name: z.string(),
+  quantity: z.union([z.number(), z.string()]),
+  unitPrice: z.union([z.number(), z.string()]),
+  total: z.union([z.number(), z.string()]),
+});
+
+const InvoiceDataSchema: z.ZodType<InvoiceData> = z.object({
+  id: z.string().optional(),
+  invoiceNumber: z.string(),
+  billToName: z.string(),
+  shipToName: z.string(),
+  consigneeDni: z.string().optional(),
+  tracking: z.string().optional(),
+  items: z.array(InvoiceItemSchema),
+  invoiceAmount: z.union([z.number(), z.string()]),
+  companyName: z.string(),
+  companyAddress: z.string(),
+  companyCityPhone: z.string(),
+  invoiceDate: z.string(),
+  paymentTerms: z.string(),
+  invoiceDueDate: z.string(),
+  createdBy: z.string(),
+  savedAt: z.string().optional(),
+});
+
+const INVOICE_DRAFT_STORAGE_CONFIG = {
+  key: STORAGE_KEY_CURRENT,
+  version: 1,
+  schema: InvoiceDataSchema,
+};
+
+const INVOICE_HISTORY_STORAGE_CONFIG = {
+  key: STORAGE_KEY_HISTORY,
+  version: 1,
+  schema: z.array(InvoiceDataSchema),
+};
 
 export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null) {
   const [invoiceData, setInvoiceData] = useState<InvoiceData>(INITIAL_INVOICE_DATA);
@@ -38,19 +83,17 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
         const cloudHist = await InvoiceCloudService.fetchHistorialFromCloud(30);
         if (isMounted && cloudHist.length > 0) {
           setHistorial(cloudHist);
-          try {
-            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(cloudHist));
-          } catch {}
+          writeVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, cloudHist);
         } else {
-          const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
-          if (isMounted && savedHistory) {
-            setHistorial(JSON.parse(savedHistory));
+          const savedHistory = readVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, []);
+          if (isMounted && savedHistory.length > 0) {
+            setHistorial(savedHistory);
           }
         }
       } catch {
-        const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
-        if (isMounted && savedHistory) {
-          setHistorial(JSON.parse(savedHistory));
+        const savedHistory = readVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, []);
+        if (isMounted && savedHistory.length > 0) {
+          setHistorial(savedHistory);
         }
       }
 
@@ -60,9 +103,7 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
         const cloudDraft = await InvoiceCloudService.loadDraftFromCloud(currentUser.email);
         if (isMounted && cloudDraft && cloudDraft.invoiceNumber) {
           setInvoiceData(cloudDraft);
-          try {
-            localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(cloudDraft));
-          } catch {}
+          writeVersionedStorage(INVOICE_DRAFT_STORAGE_CONFIG, cloudDraft);
           setCloudSyncStatus('synced');
           isHydratedRef.current = true;
           return;
@@ -70,15 +111,13 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
       }
 
       // Fallback a localStorage
-      try {
-        const savedDraft = localStorage.getItem(STORAGE_KEY_CURRENT);
-        if (isMounted && savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          if (parsed && parsed.invoiceNumber) {
-            setInvoiceData(parsed);
-          }
-        }
-      } catch {}
+      const savedDraft = readVersionedStorage<InvoiceData | null>(
+        { ...INVOICE_DRAFT_STORAGE_CONFIG, schema: InvoiceDataSchema.nullable() },
+        null
+      );
+      if (isMounted && savedDraft && savedDraft.invoiceNumber) {
+        setInvoiceData(savedDraft);
+      }
 
       if (isMounted) {
         setCloudSyncStatus('synced');
@@ -96,9 +135,7 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
   useEffect(() => {
     if (!isHydratedRef.current) return;
 
-    try {
-      localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(invoiceData));
-    } catch {}
+    writeVersionedStorage(INVOICE_DRAFT_STORAGE_CONFIG, invoiceData);
 
     if (!currentUser?.email) return;
 
@@ -366,9 +403,7 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
         items: INITIAL_INVOICE_DATA.items.map(it => ({ ...it, id: `it-${Math.random()}` }))
       };
       setInvoiceData(resetState);
-      try {
-        localStorage.removeItem(STORAGE_KEY_CURRENT);
-      } catch {}
+      removeVersionedStorage(STORAGE_KEY_CURRENT);
       if (currentUser?.email) {
         InvoiceCloudService.clearDraftFromCloud(currentUser.email).catch(() => {});
       }
@@ -384,9 +419,7 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     };
     const nextHist = [record, ...historial.slice(0, 24)]; // Mantener últimos 25
     setHistorial(nextHist);
-    try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(nextHist));
-    } catch {}
+    writeVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, nextHist);
 
     // Guardar en Supabase permanente
     InvoiceCloudService.saveInvoiceToCloud({
@@ -411,9 +444,7 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     const itemToDelete = historial[index];
     const nextHist = historial.filter((_, i) => i !== index);
     setHistorial(nextHist);
-    try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(nextHist));
-    } catch {}
+    writeVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, nextHist);
 
     if (itemToDelete?.id || itemToDelete?.invoiceNumber) {
       InvoiceCloudService.deleteInvoiceFromCloud(itemToDelete.id || itemToDelete.invoiceNumber).catch(() => {});

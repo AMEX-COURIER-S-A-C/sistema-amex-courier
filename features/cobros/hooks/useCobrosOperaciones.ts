@@ -13,72 +13,155 @@ import {
 } from '../types';
 import { KambistaService } from '../services/kambista.service';
 import { INITIAL_COBROS_LOTES } from '../data/initial-data';
+import { z } from 'zod';
+import {
+  readVersionedStorage,
+  writeVersionedStorage,
+  removeVersionedStorage,
+} from '@/lib/storage/versionedStorage';
 
 const STORAGE_LOTES_KEY = 'amex_cobros_lotes_v3';
 const STORAGE_PAGOS_KEY = 'amex_cobros_pagos_v3';
 const STORAGE_TARIFAS_KEY = 'amex_clientes_tarifas_v2';
 
+const LEGACY_COBROS_KEYS = [
+  'amex_cobros_lotes_v2',
+  'amex_cobros_pagos_v2',
+  'amex_cobros_lotes_v1',
+  'amex_cobros_pagos_v1',
+  'amex_clientes_tarifas_v1',
+] as const;
+
+const MetodoPagoCobroSchema = z.enum(['YAPE', 'PLIN', 'BCP', 'BBVA', 'INTERBANK', 'EFECTIVO', 'OTRO']);
+
+const RegistroEntregaSchema: z.ZodType<RegistroEntrega> = z.object({
+  tipoRetirante: z.enum(['TITULAR', 'FAMILIAR', 'MOTORIZADO', 'OTRO']),
+  nombreRetirante: z.string(),
+  dniRetirante: z.string().optional(),
+  tipoMotorizado: z.enum(['DIDI', 'UBER', 'PEDIDOSYA', 'PROPIO', 'OTRO']).optional(),
+  placaVehiculo: z.string().optional(),
+  fechaHoraEntrega: z.string(),
+  registradoPor: z.string().optional(),
+  observaciones: z.string().optional(),
+});
+
+const ItemCobroWRSchema: z.ZodType<ItemCobroWR> = z.object({
+  id: z.string(),
+  wr: z.string(),
+  tracking: z.string().optional(),
+  cajaNumero: z.string().optional(),
+  pesoKg: z.number(),
+  precioUsd: z.number(),
+  estadoPago: z.enum(['PAGADO', 'FALTA']),
+  pagadoEn: z.string().optional(),
+  pagoId: z.string().optional(),
+  montoPagadoUsd: z.number().optional(),
+  montoPagadoPen: z.number().optional(),
+  tipoCambioAplicado: z.number().optional(),
+  metodoPago: MetodoPagoCobroSchema.optional(),
+  numeroOperacion: z.string().optional(),
+  comprobanteUrl: z.string().optional(),
+  voucherCodigo: z.string().optional(),
+  estadoEntrega: z.enum(['EN_ALMACEN', 'RECOGIDO', 'ENTREGADO']),
+  entregaInfo: RegistroEntregaSchema.optional(),
+  consignatarioNombre: z.string().optional(),
+  notas: z.string().optional(),
+});
+
+const VoucherCobroItemSchema: z.ZodType<VoucherCobroItem> = z.object({
+  id: z.string(),
+  codigoCobro: z.string(),
+  voucherUrl: z.string(),
+  voucherKey: z.string().optional(),
+  metodoPago: MetodoPagoCobroSchema,
+  moneda: z.enum(['USD', 'PEN']),
+  monto: z.number(),
+  numeroOperacion: z.string().optional(),
+  fecha: z.string(),
+  wrsLiquidados: z.array(z.string()),
+  registradoPor: z.string().optional(),
+  notas: z.string().optional(),
+});
+
+const ClienteCobroLoteSchema: z.ZodType<ClienteCobroLote> = z.object({
+  id: z.string(),
+  clienteNombre: z.string(),
+  esCorporativo: z.boolean().optional(),
+  subConsignatarios: z.array(z.string()).optional(),
+  fechaLote: z.string(),
+  hojaExcelOrigen: z.string().optional(),
+  itemsWR: z.array(ItemCobroWRSchema),
+  totalPesoKg: z.number(),
+  totalPrecioUsd: z.number(),
+  totalPagadoUsd: z.number(),
+  totalPendienteUsd: z.number(),
+  estadoGlobalPago: z.enum(['PAGADO', 'FALTA', 'PARCIAL']),
+  estadoGlobalEntrega: z.enum(['EN_ALMACEN', 'ENTREGADO', 'PARCIAL']),
+  observacionesLote: z.string().optional(),
+  comprobanteUrl: z.string().optional(),
+  metodoPago: MetodoPagoCobroSchema.optional(),
+  numeroOperacion: z.string().optional(),
+  vouchersList: z.array(VoucherCobroItemSchema).optional(),
+  actualizadoEn: z.string(),
+});
+
+const TransaccionPagoSchema: z.ZodType<TransaccionPago> = z.object({
+  id: z.string(),
+  codigoPago: z.string(),
+  clienteNombre: z.string(),
+  fechaPago: z.string(),
+  monedaCobrada: z.enum(['USD', 'PEN']),
+  tipoCambioKambista: z.number().optional(),
+  tipoCambio: z.number().optional(),
+  montoUsdTotal: z.number(),
+  montoPenTotal: z.number(),
+  metodoPago: MetodoPagoCobroSchema,
+  numeroOperacion: z.string().optional(),
+  comprobanteUrl: z.string().optional(),
+  wrsLiquidados: z.array(z.string()),
+  registradoPor: z.string(),
+  notas: z.string().optional(),
+  creadoEn: z.string(),
+});
+
+const TARIFAS_STORAGE_CONFIG = {
+  key: STORAGE_TARIFAS_KEY,
+  version: 2,
+  schema: z.record(z.string(), z.number()),
+};
+
+const LOTES_STORAGE_CONFIG = {
+  key: STORAGE_LOTES_KEY,
+  version: 3,
+  shouldAcceptRaw: (raw: string) => !raw.includes('JANIRA AMEX') && !raw.includes('NORA GUADIAMUS'),
+  schema: z.array(ClienteCobroLoteSchema),
+};
+
+const PAGOS_STORAGE_CONFIG = {
+  key: STORAGE_PAGOS_KEY,
+  version: 3,
+  schema: z.array(TransaccionPagoSchema),
+};
+
 // Limpieza proactiva de claves de pruebas anteriores en el navegador del usuario
 if (typeof window !== 'undefined') {
-  try {
-    localStorage.removeItem('amex_cobros_lotes_v2');
-    localStorage.removeItem('amex_cobros_pagos_v2');
-    localStorage.removeItem('amex_cobros_lotes_v1');
-    localStorage.removeItem('amex_cobros_pagos_v1');
-    localStorage.removeItem('amex_clientes_tarifas_v1');
-  } catch {}
+  for (const legacyKey of LEGACY_COBROS_KEYS) {
+    removeVersionedStorage(legacyKey);
+  }
 }
 
 export function useCobrosOperaciones() {
-  const [tarifasPorCliente, setTarifasPorCliente] = useState<Record<string, number>>(() => {
-    if (typeof window === 'undefined') return {};
-    try {
-      const saved = localStorage.getItem(STORAGE_TARIFAS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
-    } catch (e) {
-      console.warn('Error reading tarifas from localStorage:', e);
-    }
-    return {};
-  });
+  const [tarifasPorCliente, setTarifasPorCliente] = useState<Record<string, number>>(() =>
+    readVersionedStorage(TARIFAS_STORAGE_CONFIG, {})
+  );
 
-  const [lotes, setLotes] = useState<ClienteCobroLote[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const saved = localStorage.getItem(STORAGE_LOTES_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          // Si contiene rezagos de clientes de prueba mockup, depurar
-          const isMock = parsed.some(l => l.clienteNombre === 'JANIRA AMEX' || l.clienteNombre === 'NORA GUADIAMUS');
-          if (isMock) {
-            localStorage.removeItem(STORAGE_LOTES_KEY);
-            return [];
-          }
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading lotes from localStorage:', e);
-    }
-    return [];
-  });
+  const [lotes, setLotes] = useState<ClienteCobroLote[]>(() =>
+    readVersionedStorage(LOTES_STORAGE_CONFIG, [])
+  );
 
-  const [pagos, setPagos] = useState<TransaccionPago[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const saved = localStorage.getItem(STORAGE_PAGOS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn('Error reading pagos from localStorage:', e);
-    }
-    return [];
-  });
+  const [pagos, setPagos] = useState<TransaccionPago[]>(() =>
+    readVersionedStorage(PAGOS_STORAGE_CONFIG, [])
+  );
 
   const [cotizacionKambista, setCotizacionKambista] = useState<CotizacionKambista>(() =>
     KambistaService.getCotizacionActual()
@@ -86,34 +169,16 @@ export function useCobrosOperaciones() {
 
   // Sync tarifas a localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(STORAGE_TARIFAS_KEY, JSON.stringify(tarifasPorCliente));
-      } catch (e) {
-        console.warn('Failed saving tarifas to localStorage:', e);
-      }
-    }
+    writeVersionedStorage(TARIFAS_STORAGE_CONFIG, tarifasPorCliente);
   }, [tarifasPorCliente]);
 
   // Sync to localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(STORAGE_LOTES_KEY, JSON.stringify(lotes));
-      } catch (e) {
-        console.warn('Failed saving lotes to localStorage:', e);
-      }
-    }
+    writeVersionedStorage(LOTES_STORAGE_CONFIG, lotes);
   }, [lotes]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(STORAGE_PAGOS_KEY, JSON.stringify(pagos));
-      } catch (e) {
-        console.warn('Failed saving pagos to localStorage:', e);
-      }
-    }
+    writeVersionedStorage(PAGOS_STORAGE_CONFIG, pagos);
   }, [pagos]);
 
   // Lista de fechas/hojas disponibles en orden cronológico inverso
@@ -965,16 +1030,9 @@ export function useCobrosOperaciones() {
     setLotes([]);
     setPagos([]);
     setTarifasPorCliente({});
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(STORAGE_LOTES_KEY);
-      localStorage.removeItem(STORAGE_PAGOS_KEY);
-      localStorage.removeItem(STORAGE_TARIFAS_KEY);
-      localStorage.removeItem('amex_cobros_lotes_v2');
-      localStorage.removeItem('amex_cobros_pagos_v2');
-      localStorage.removeItem('amex_cobros_lotes_v1');
-      localStorage.removeItem('amex_cobros_pagos_v1');
-      localStorage.removeItem('amex_clientes_tarifas_v1');
-    }
+    removeVersionedStorage(STORAGE_LOTES_KEY, LEGACY_COBROS_KEYS);
+    removeVersionedStorage(STORAGE_PAGOS_KEY);
+    removeVersionedStorage(STORAGE_TARIFAS_KEY);
   }, []);
 
   return {

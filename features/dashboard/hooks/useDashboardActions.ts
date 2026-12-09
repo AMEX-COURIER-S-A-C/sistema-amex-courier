@@ -12,6 +12,7 @@ import { parseWarehouseLocation } from '@/lib/validations/locations';
 import { DashboardUser } from './useDashboardSession';
 import { ScannerQueueCloudService } from '@/features/scanner/services/scannerQueueCloud.service';
 import { markDataMutated } from '@/lib/sync/dataSyncBus';
+import { saveScannerQueueStorage } from '@/lib/storage/scannerQueueStorage';
 
 const WMS_CODE_REGEX = /^[A-Za-z0-9\-_]{3,60}$/;
 
@@ -279,11 +280,7 @@ export function useDashboardActions({
 
     setScannedLogs((previous) => {
       const updated = [newLog, ...previous];
-      try {
-        localStorage.setItem('amex_scanner_staging_queue_v2', JSON.stringify(updated));
-      } catch (error) {
-        console.warn('Error guardando la cola local del escáner:', error);
-      }
+      saveScannerQueueStorage(updated);
       if (currentUser?.email) {
         ScannerQueueCloudService.saveStagingQueueToCloud({
           queue: updated,

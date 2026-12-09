@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { migrateLegacyHash, pathToTab, tabToPath } from '@/lib/navigation/routes';
+import { emitAppTabChanged } from '@/lib/sync/dataSyncBus';
+import { readVersionedStorage, writeVersionedStorage } from '@/lib/storage/versionedStorage';
+import { z } from 'zod';
 
 export const VALID_DASHBOARD_TABS = [
   'dashboard',
@@ -36,6 +39,12 @@ export const VALID_DASHBOARD_TABS = [
 
 export type DashboardTabId = (typeof VALID_DASHBOARD_TABS)[number];
 
+export const ACTIVE_TAB_STORAGE_CONFIG = {
+  key: 'amex_active_tab',
+  version: 1,
+  schema: z.enum(VALID_DASHBOARD_TABS),
+};
+
 function isDashboardTab(value: string | null | undefined): value is DashboardTabId {
   return Boolean(value && VALID_DASHBOARD_TABS.includes(value as DashboardTabId));
 }
@@ -58,7 +67,14 @@ export function useDashboardNavigation() {
       }
 
       const { tab: pathTab } = pathToTab(window.location.pathname);
-      const savedTab = localStorage.getItem('amex_active_tab');
+      const savedTab = readVersionedStorage<DashboardTabId | null>(
+        {
+          key: ACTIVE_TAB_STORAGE_CONFIG.key,
+          version: ACTIVE_TAB_STORAGE_CONFIG.version,
+          schema: ACTIVE_TAB_STORAGE_CONFIG.schema.nullable(),
+        },
+        null
+      );
       const initialTab =
         isDashboardTab(pathTab) && window.location.pathname !== '/'
           ? pathTab
@@ -80,11 +96,8 @@ export function useDashboardNavigation() {
         if (!isDashboardTab(currentTab)) return;
 
         setActiveTabState(currentTab);
-        try {
-          localStorage.setItem('amex_active_tab', currentTab);
-        } catch {
-          // localStorage puede estar bloqueado por el navegador.
-        }
+        emitAppTabChanged(currentTab);
+        writeVersionedStorage(ACTIVE_TAB_STORAGE_CONFIG, currentTab);
       };
 
       window.addEventListener('popstate', handlePopState);
@@ -108,8 +121,9 @@ export function useDashboardNavigation() {
     if (!isDashboardTab(tab)) return;
 
     setActiveTabState(tab);
+    emitAppTabChanged(tab);
     try {
-      localStorage.setItem('amex_active_tab', tab);
+      writeVersionedStorage(ACTIVE_TAB_STORAGE_CONFIG, tab);
       const cleanPath = tabToPath(tab);
       if (window.location.pathname !== cleanPath) {
         window.history.pushState(null, '', cleanPath);

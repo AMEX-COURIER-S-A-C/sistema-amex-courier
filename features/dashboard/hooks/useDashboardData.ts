@@ -14,6 +14,7 @@ import {
 } from '@/types';
 import { supabase } from '@/lib/supabase/client';
 import { ScannerQueueCloudService } from '@/features/scanner/services/scannerQueueCloud.service';
+import { loadScannerQueueStorage, saveScannerQueueStorage } from '@/lib/storage/scannerQueueStorage';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
 import {
   buildSafeDeltaSinceIso,
@@ -119,21 +120,14 @@ export function useDashboardData(
         const cloudQueue = await ScannerQueueCloudService.loadStagingQueueFromCloud(currentUser.email);
         if (isMounted && cloudQueue && Array.isArray(cloudQueue)) {
           setScannedLogs(cloudQueue);
-          try {
-            localStorage.setItem('amex_scanner_staging_queue_v2', JSON.stringify(cloudQueue));
-          } catch {}
+          saveScannerQueueStorage(cloudQueue);
           return;
         }
       }
 
-      try {
-        const stored = localStorage.getItem('amex_scanner_staging_queue_v2');
-        if (!stored) return;
-
-        const parsed: unknown = JSON.parse(stored);
-        if (isMounted && Array.isArray(parsed)) setScannedLogs(parsed as ScannedLog[]);
-      } catch (error) {
-        console.warn('Error loading staging queue from localStorage:', error);
+      const storedQueue = loadScannerQueueStorage();
+      if (isMounted && storedQueue.length > 0) {
+        setScannedLogs(storedQueue);
       }
     }
 
