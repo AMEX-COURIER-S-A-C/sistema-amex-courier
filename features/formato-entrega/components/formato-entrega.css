@@ -864,7 +864,7 @@
     margin: 8mm 14mm 8mm 14mm;
   }
 
-  html, body {
+  html:has(#acta-print-area), body:has(#acta-print-area) {
     height: 100% !important;
     overflow: hidden !important;
     margin: 0 !important;
@@ -872,13 +872,13 @@
     background: #ffffff !important;
   }
 
-  body * {
+  body:has(#acta-print-area) * {
     visibility: hidden;
   }
 
-  #acta-print-area,
-  #acta-print-area * {
-    visibility: visible;
+  body #acta-print-area,
+  body #acta-print-area * {
+    visibility: visible !important;
   }
 
   #acta-print-area {
