@@ -2995,7 +2995,7 @@
     margin: 0; /* Sin márgenes del navegador para precisión milimétrica */
   }
 
-  html, body {
+  html, html body {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -3035,12 +3035,15 @@
   }
 
   /* Desbloquear todos los contenedores padre del layout para permitir paginación multi-página */
-  .app-layout-shell,
-  .app-container,
-  .main-content,
-  .rotulos-module-wrapper,
-  .rotulos-workspace-grid,
-  .rotulos-preview-container {
+  html body .app-layout-shell,
+  html body .app-layout-shell.desktop-sidebar-pinned,
+  html body .app-container,
+  html body .main-content,
+  html body .main-content.rotulos-mode,
+  html body .amex-tab-stage,
+  html body .rotulos-module-wrapper,
+  html body .rotulos-workspace-grid,
+  html body .rotulos-preview-container {
     display: block !important;
     position: static !important;
     width: 210mm !important;
