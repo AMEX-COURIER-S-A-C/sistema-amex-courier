@@ -3026,6 +3026,9 @@
     contain: none !important;
   }
 
+  html body header.sap-header,
+  html body .sap-header,
+  html body .header-bar-container,
   .amex-top-sync-bar,
   .desktop-sidebar-backdrop {
     display: none !important;
