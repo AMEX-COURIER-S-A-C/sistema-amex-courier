@@ -20,6 +20,90 @@ import { PortalBridgeService, type PortalBridgeRotuloItem } from '../services/po
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { confirmDialog } from '@/lib/dialog';
 
+/**
+ * Imprime las hojas A4 desde un iframe aislado (sin layout de la app: sidebar, grid 100vh, etc.).
+ * Evita que reglas globales de pantalla (breakpoints, overflow, 100vh) dejen la vista previa en blanco.
+ */
+function printSheetsInIsolatedFrame(): void {
+  const source = document.querySelector('.print-sheets-wrapper');
+  if (!source) {
+    window.print();
+    return;
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText =
+    'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
+  document.body.appendChild(iframe);
+
+  const frameDoc = iframe.contentDocument;
+  const frameWin = iframe.contentWindow;
+  if (!frameDoc || !frameWin) {
+    iframe.remove();
+    window.print();
+    return;
+  }
+
+  const headStyles = Array.from(
+    document.querySelectorAll('link[rel="stylesheet"], style')
+  )
+    .map((node) => node.outerHTML)
+    .join('\n');
+
+  frameDoc.open();
+  frameDoc.write(
+    `<!doctype html><html><head><meta charset="utf-8"><base href="${window.location.origin}/">` +
+      `${headStyles}` +
+      `<style>html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;height:auto!important;width:210mm!important;display:block!important}` +
+      `.print-sheets-wrapper{display:block!important;position:static!important;width:210mm!important}</style>` +
+      `</head><body>${source.outerHTML}</body></html>`
+  );
+  frameDoc.close();
+
+  let done = false;
+  const cleanup = () => {
+    if (done) return;
+    done = true;
+    window.setTimeout(() => iframe.remove(), 500);
+  };
+
+  const launch = () => {
+    try {
+      frameWin.addEventListener('afterprint', cleanup);
+      frameWin.focus();
+      frameWin.print();
+    } catch {
+      cleanup();
+      window.print();
+    }
+    window.setTimeout(cleanup, 120000);
+  };
+
+  const waitForAssets = async () => {
+    const images = Array.from(frameDoc.images);
+    await Promise.all(
+      images.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener('load', () => resolve());
+              img.addEventListener('error', () => resolve());
+            })
+      )
+    );
+    try {
+      await frameDoc.fonts?.ready;
+    } catch {
+      /* noop */
+    }
+    // Margen para que las hojas de estilo clonadas terminen de aplicarse
+    await new Promise((resolve) => window.setTimeout(resolve, 400));
+    launch();
+  };
+
+  void waitForAssets();
+}
 export function useRotulosState(currentUser?: { nombre?: string; email?: string; id?: string } | null) {
   const [slots, setSlots] = useState<RotuloSlotData[]>(DEFAULT_SLOTS);
   const [activeSlotId, setActiveSlotId] = useState<number>(1);
@@ -1017,7 +1101,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       })
       .catch((err) => console.warn('Error registrando impresión:', err));
 
-    window.print();
+    printSheetsInIsolatedFrame();
   };
 
   const handleDownloadPdf = async () => {
