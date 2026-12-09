@@ -107,4 +107,55 @@ describe('worker Realtime & adaptive polling', () => {
     expect(workerSrc).toContain('pendingWakeRequested');
     expect(workerSrc).toContain('realtimeWatcher.stop()');
   });
+
+  it('connects and wakes via native WebSocket without @supabase/supabase-js dependency', async () => {
+    const sentFrames: Array<Record<string, unknown>> = [];
+    const handlers = new Map<string, (ev?: unknown) => void>();
+    const closeSpy = vi.fn();
+
+    class FakeWebSocket {
+      readyState = 1;
+      constructor(public url: string) {}
+      addEventListener(type: string, fn: (ev?: unknown) => void) {
+        handlers.set(type, fn);
+      }
+      send(raw: string) {
+        sentFrames.push(JSON.parse(raw));
+      }
+      close() {
+        closeSpy();
+      }
+    }
+
+    const onJobQueued = vi.fn();
+    const watcher = createJobRealtimeWatcher({
+      webSocketImpl: FakeWebSocket,
+      supabaseUrl: 'https://tliubfyepimzlimxrquz.supabase.co',
+      supabaseServiceKey: 'srv-secret',
+      onJobQueued,
+      logger: { log: vi.fn(), warn: vi.fn() },
+    });
+
+    expect(watcher.start()).toBe(true);
+    handlers.get('open')?.();
+    expect(sentFrames).toHaveLength(1);
+    expect(sentFrames[0].event).toBe('phx_join');
+
+    handlers.get('message')?.({
+      data: JSON.stringify({ event: 'phx_reply', ref: sentFrames[0].ref, payload: { status: 'ok' } }),
+    });
+    expect(watcher.isConnected()).toBe(true);
+
+    handlers.get('message')?.({
+      data: JSON.stringify({
+        event: 'postgres_changes',
+        payload: { data: { record: { id: 'job-ws-1', estado: 'queued' } } },
+      }),
+    });
+    expect(onJobQueued).toHaveBeenCalledTimes(1);
+
+    await watcher.stop();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(watcher.isConnected()).toBe(false);
+  });
 });

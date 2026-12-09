@@ -29,7 +29,6 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const XLSX = require('xlsx');
-const { createClient: createSupabaseClient } = require('@supabase/supabase-js');
 const { createProcessorClient } = require('./processor-client');
 const {
   DEFAULT_DAY_BACKUP_POLL_MS,
@@ -1237,7 +1236,6 @@ Promise.all([
     server.listen(PORT, HOST, () => {
       console.log(`[worker] Health en http://${HOST}:${PORT} | backup día ${DAY_BACKUP_POLL_MS}ms / noche ${NIGHT_BACKUP_POLL_MS}ms / fallback ${POLL_INTERVAL_IDLE_MS}ms | workDir ${WORK_DIR} | cacheDir ${TIB_CACHE_DIR}`);
       realtimeWatcher = createJobRealtimeWatcher({
-        createClientImpl: createSupabaseClient,
         supabaseUrl: SUPABASE_URL,
         supabaseServiceKey: SUPABASE_SERVICE_KEY,
         onJobQueued: () => triggerImmediatePoll(),
