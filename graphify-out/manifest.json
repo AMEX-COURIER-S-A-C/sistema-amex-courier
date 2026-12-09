@@ -1177,8 +1177,8 @@
     "semantic_hash": ""
   },
   "worker/worker.js": {
-    "mtime": 1795367213.8862188,
-    "ast_hash": "682fb51c52fb7e3a2977b11c379c9ea3",
+    "mtime": 1796780928.329671,
+    "ast_hash": "bb661713b9eae94456926325ba043f48",
     "semantic_hash": ""
   },
   "app/api/paquetes/route.ts": {
@@ -2914,6 +2914,16 @@
   "public/images/logo-amex-print-bw.png": {
     "mtime": 1796580177.335752,
     "ast_hash": "7cc25afdcc3149c802425a246d087f91",
+    "semantic_hash": ""
+  },
+  "tests/unit/workerAdaptivePolling.test.ts": {
+    "mtime": 1796781032.0275898,
+    "ast_hash": "7c5291d6b5475030d9d3f846d415d5f2",
+    "semantic_hash": ""
+  },
+  "worker/realtime-wake.js": {
+    "mtime": 1796780928.027819,
+    "ast_hash": "c38588bfb8a46b4dad6271f6528ab769",
     "semantic_hash": ""
   }
 }

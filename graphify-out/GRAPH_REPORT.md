@@ -1,16 +1,16 @@
 # Graph Report - sistema-amex-courier  (2026-12-08)
 
 ## Corpus Check
-- 607 files · ~653,322 words
+- 609 files · ~654,192 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3149 nodes · 7608 edges · 205 communities (173 shown, 32 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 66 edges (avg confidence: 0.61)
+- 3162 nodes · 7630 edges · 210 communities (178 shown, 32 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 69 edges (avg confidence: 0.61)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `84e17685`
+- Built from commit: `9585d698`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,9 +32,9 @@
 - test-real-flow.mjs
 - components/DirectorioClientesTab.tsx
 - analyzer.ts
-- alertDialog
+- excelExport.ts
 - inventario-jobs/route.ts
-- paquetes.schema.ts
+- paquetes/route.ts
 - compilerOptions
 - ui/index.ts
 - dependencies
@@ -43,7 +43,7 @@
 - physicalInventoryPdf.ts
 - toast.ts
 - devDependencies
-- invoiceLayoutAndExport.test.ts
+- useInvoice.ts
 - types/index.ts
 - worker/package.json
 - registry.ts
@@ -75,7 +75,7 @@
 - FUENTE_VACIA_10bb5c65.md
 - getOrSyncCachedTibFile
 - graphify reference: query, path, explain
-- useCobrosOperaciones.ts
+- CobroDeliveryModal.tsx
 - ✈️ SISTEMA AMEX COURIER - Plataforma Logística Integrada v2.0
 - Procesador AMEX con Open XML
 - graphify reference: add a URL and watch a folder
@@ -87,7 +87,7 @@
 - rules/graphify.md
 - extraction-spec.md
 - workflows/graphify.md
-- components/LiveSheetsTab.tsx
+- soundEffects.ts
 - Desarrollo local
 - Contratos y límites de integración
 - Servicios internos de procesamiento
@@ -101,38 +101,38 @@
 - detectar-cambios/route.ts
 - manifestPdfGenerator.ts
 - features_cobros_data_initial_lotes
-- reconcile.ts
-- GlobalDialogModal.tsx
-- UniverAmexSheet.tsx
+- procesar/route.ts
+- layout.tsx
+- useLiveSheetsKeyboard.ts
 - KPI Dashboard Design
 - CobrosDailySheetView.tsx
 - gen-certs.mjs
-- useInvoice.ts
+- withApi.ts
 - excelCobroParser.ts
 - parseWarehouseLocation
 - Despliegue en VPS (Hostinger / Ubuntu)
 - extract_table_rows
 - sync-vercel-envs.mjs
-- procesar/route.ts
-- withApi.ts
+- uploadFileToR2
+- batch-sync/route.ts
 - Paquete
-- useMobileOverlayLock
+- alertDialog
 - apiClient.ts
-- supabase.ts
-- Logger
-- MobileScannerModal.tsx
-- useDashboardNavigation.ts
 - phoneUtils.ts
+- Logger
+- components/AuditoriaTab.tsx
+- useDashboardNavigation.ts
+- RutaBuilderModal.tsx
 - Common KPIs by Department
 - ref_fs
-- CobroPaymentModal.tsx
+- useCobrosOperaciones.ts
 - local-doctor.mjs
 - .ReadRowValues
 - sendEmail
 - .WarmUpSources
 - analyze-oct-week.mjs
 - security-check.mjs
-- scannerQueueStorage.ts
+- resilienceAndVersionedStorage.test.ts
 - check-vercel-envs.mjs
 - DeliveryMethodSelector.tsx
 - test-admin-capabilities.mjs
@@ -149,22 +149,22 @@
 - .CopyXmlNode
 - register
 - CachedSourceData
-- useMobileOverlayLock.ts
+- useMobileOverlayLock
 - validators.ts
-- resilienceAndVersionedStorage.test.ts
+- VersionGuard.tsx
 - processJob
 - HojaCotejo
-- Modal.tsx
+- PasteWrListModal.tsx
 - DniCropModal.tsx
 - matchesFuzzySearch
 - portal-client.ts
 - zod
+- DespachoRutasTab.tsx
 - Cliente
-- dashboard/types.ts
 - components/InfoAmexTab.tsx
 - DniDropzonePanel.tsx
 - [wr]/route.ts
-- test-vps-300-filas.mjs
+- ref_node_path
 - invoicePdfExporter.ts
 - dataSyncBus.ts
 - optimisticLock.ts
@@ -173,7 +173,7 @@
 - Q: analiza todo y dime todos los servicios que se estan utilizando actualmetne por ejemplo vercel supabase sentry hostinger etc, listame todos
 - Q: puedes ayudarme a hacer una migracion profesional de archivos y datos de R2 al nuevo Cloudflare de amexcourier sin perder nada; que necesitas para realizar todo el cambio?
 - Q: puedes restaurarlos?, y modificar el codigo para que proxima vez o el sistema no tenga relaciones con el inventario de wrs ? ya que el modulo de despachos y rutas es aparte y no debe tener relacion con el inventario modulo 3 aunque tenga wrs del modulo 3 el modulo 16
-- confirmDialog
+- components/SheetsHub.tsx
 - Q: Conectarse al VPS con las credenciales de .env.local, migrar el worker a la nueva cuenta Cloudflare R2, mejorar y publicar el código en producción
 - barcode-detector
 - reconcile-physical-inventory.mjs
@@ -190,14 +190,19 @@
 - openai
 - react
 - react-dom
-- test-scanner-interruption.mjs
+- UniverAmexSheet.tsx
 - DesktopSidebarShell.tsx
-- components/CobrosTab.tsx
-- ManifiestosTibTab.tsx
+- components/InventarioJobsTab.tsx
+- DashboardTabContent.tsx
 - MemoryStorage
 - desktop-regression.spec.ts
 - mobile-audit.spec.ts
+- kambista.service.ts
 - @univerjs/presets
+- workerAdaptivePolling.test.ts
+- test-daily-tib-flow.mjs
+- TopSyncBar.tsx
+- processor-client.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `Paquete` - 121 edges
@@ -216,21 +221,21 @@
   app/api/shalom-boletas/route.ts → lib/auth/guards.ts
 - `PasteWrListModalProps` --references--> `Paquete`  [EXTRACTED]
   components/modals/PasteWrListModal.tsx → types/index.ts
+- `CleanModal()` --calls--> `useMobileOverlayLock()`  [EXTRACTED]
+  features/admin-users/components/AdminUsersTab.tsx → lib/ui/useMobileOverlayLock.ts
 - `CobrosExcelImporterModalContent()` --calls--> `alertDialog()`  [EXTRACTED]
   features/cobros/components/CobrosExcelImporterModal.tsx → lib/dialog.ts
 - `CobrosList()` --calls--> `getR2ViewUrl()`  [EXTRACTED]
   features/cobros/components/CobrosList.tsx → lib/r2/client.ts
-- `DirectorioClienteModalContent()` --calls--> `useMobileOverlayLock()`  [EXTRACTED]
-  features/cobros/components/DirectorioClienteModal.tsx → lib/ui/useMobileOverlayLock.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (205 total, 32 thin omitted)
+## Communities (210 total, 32 thin omitted)
 
 ### Community 0 - "constants.ts"
-Cohesion: 0.17
-Nodes (21): POST(), POST(), GET, handleGet(), buildFallbackUserFromAuth(), DashboardUser, getSessionStartCookie(), readCachedUser() (+13 more)
+Cohesion: 0.24
+Nodes (14): POST(), POST(), GET, handleGet(), AUTH_COOKIE_OPTIONS, getRemainingSessionMs(), isSessionExpired(), isSessionRevoked() (+6 more)
 
 ### Community 1 - "components/DniMatrixTab.tsx"
 Cohesion: 0.11
@@ -249,33 +254,39 @@ Cohesion: 0.09
 Nodes (31): get, health_check(), process_manifest(), Procesa un PDF multipágina o imagen de manifiesto físico de TIB Courier: 1.…, request_context(), detect_modalidad_omr(), ndarray, Detecta cuál casilla de verificación está marcada en el encabezado (DOMICILIO,… (+23 more)
 
 ### Community 5 - "ExcelExportDropdown.tsx"
-Cohesion: 0.24
-Nodes (10): badgeStyle(), dropdownItemStyle, ExcelExportDropdown(), ExcelExportDropdownProps, buildClientSummary(), buildEnAlmacenReport(), ClientSummaryItem, EnAlmacenRow (+2 more)
+Cohesion: 0.22
+Nodes (11): badgeStyle(), dropdownItemStyle, ExcelExportDropdown(), ExcelExportDropdownProps, inventoryService, buildClientSummary(), buildEnAlmacenReport(), ClientSummaryItem (+3 more)
 
 ### Community 6 - "useFormatoEntrega.ts"
 Cohesion: 0.13
 Nodes (24): FormatoEntregaTab, ActaControlPanel(), ActaControlPanelProps, ActaDocumentPreview(), ActaDocumentPreviewProps, features_formato_entrega_components_formato_entrega, FormatoEntregaTab(), FormatoEntregaTabProps (+16 more)
 
 ### Community 7 - "worker.js"
-Cohesion: 0.06
-Nodes (34): ref_node_http, candidateEnvPaths, { createProcessorClient }, {
+Cohesion: 0.05
+Nodes (38): ref_node_http, candidateEnvPaths, { createClient: createSupabaseClient }, { createProcessorClient }, {
   createTibDailyScheduler,
   createTibDailySync,
   TIB_API_DEFAULT_URL,
   TIB_V2_API_DEFAULT_URL,
-}, crypto, fs, fsp, http (+26 more)
+}, crypto, DAY_BACKUP_POLL_MS, {
+  DEFAULT_DAY_BACKUP_POLL_MS,
+  DEFAULT_NIGHT_BACKUP_POLL_MS,
+  DEFAULT_DISCONNECTED_FALLBACK_MS,
+  computeAdaptivePollSleepMs,
+  createJobRealtimeWatcher,
+} (+30 more)
 
 ### Community 8 - "getSupabaseAdmin"
 Cohesion: 0.09
 Nodes (44): GET(), POST(), requireAdmin(), RESTORABLE_MODULES, dynamic, POST(), dynamic, GET() (+36 more)
 
 ### Community 9 - "components/BoletasShalomTab.tsx"
-Cohesion: 0.08
-Nodes (39): ShalomTableSkeleton(), features_boletas_shalom_components_boletas_shalom, BoletasShalomTab(), ShalomFilterBar(), ShalomFilterBarProps, ShalomHeader(), ShalomHeaderProps, ShalomKpiGrid() (+31 more)
+Cohesion: 0.12
+Nodes (28): ShalomTableSkeleton(), features_boletas_shalom_components_boletas_shalom, BoletasShalomTab(), ShalomFilterBar(), ShalomFilterBarProps, ShalomHeader(), ShalomHeaderProps, ShalomKpiGrid() (+20 more)
 
 ### Community 10 - "r2/client.ts"
-Cohesion: 0.16
-Nodes (19): dynamic, GET(), POST(), SLOTS, dynamic, GET(), isNotFoundError(), resolveExistingR2Key() (+11 more)
+Cohesion: 0.24
+Nodes (14): dynamic, GET(), POST(), SLOTS, dynamic, GET(), isNotFoundError(), resolveExistingR2Key() (+6 more)
 
 ### Community 11 - "rotulos/types.ts"
 Cohesion: 0.05
@@ -294,24 +305,24 @@ Cohesion: 0.11
 Nodes (17): batchId, envContent, filesToUpload, keys, r2AccessKey, r2AccountId, r2Root, r2SecretKey (+9 more)
 
 ### Community 15 - "components/DirectorioClientesTab.tsx"
-Cohesion: 0.33
-Nodes (4): DirectorioClientesTab(), DirectorioClientesTabProps, DirectorioClientesView(), DirectorioClientesTab
+Cohesion: 0.29
+Nodes (6): CobrosTab(), DirectorioClientesTab(), DirectorioClientesTabProps, DirectorioClientesView(), useCobrosOperaciones(), DirectorioClientesTab
 
 ### Community 16 - "analyzer.ts"
 Cohesion: 0.07
 Nodes (53): POST, AnalyzeShalomSchema, POST, BatchItemSchema, ExtractDniBatchSchema, POST, ExtractDniSchema, POST (+45 more)
 
-### Community 17 - "alertDialog"
-Cohesion: 0.08
-Nodes (36): TableSkeleton(), AuditoriaTab(), AuditRecord, ConfiguracionTab(), AuditoriaTab, InventoryTable(), InventoryTableProps, KardexView() (+28 more)
+### Community 17 - "excelExport.ts"
+Cohesion: 0.18
+Nodes (18): InventoryTable(), InventoryTableProps, exportClientesToExcel(), exportCobrosToExcel(), exportEntregasToExcel(), exportHojaDeRutaToExcel(), exportKardexToExcel(), exportLiquidacionesToExcel() (+10 more)
 
 ### Community 18 - "inventario-jobs/route.ts"
-Cohesion: 0.11
-Nodes (20): GET, handlePost(), isXlsxKey(), POST, purgeCompletedAndStaleJobs(), SOURCE_KEY_FIELD, VALID_SOURCES, DbInventoryOptions (+12 more)
+Cohesion: 0.21
+Nodes (12): GET, handlePost(), isXlsxKey(), POST, purgeCompletedAndStaleJobs(), SOURCE_KEY_FIELD, VALID_SOURCES, DbInventoryOptions (+4 more)
 
-### Community 19 - "paquetes.schema.ts"
-Cohesion: 0.11
-Nodes (18): LoginInput, LoginSchema, UserUpdateInput, UserUpdateSchema, AssignShelfSchema, CreatePaqueteInput, CreatePaqueteSchema, EstadoEntregaSchema (+10 more)
+### Community 19 - "paquetes/route.ts"
+Cohesion: 0.10
+Nodes (22): GET(), mapPaqueteRow(), POST(), LoginInput, LoginSchema, UserUpdateInput, UserUpdateSchema, AssignShelfSchema (+14 more)
 
 ### Community 20 - "compilerOptions"
 Cohesion: 0.07
@@ -331,55 +342,55 @@ Nodes (55): LoginPage(), AuthTransitionCurtain(), AuthTransitionCurtainProps, cr
 
 ### Community 24 - "components/AdminUsersTab.tsx"
 Cohesion: 0.12
-Nodes (17): AdminUsersTab(), AdminUsersTabProps, AVATAR_GRADIENTS, CATEGORY_LABELS, countActiveModules(), formatRelativeDate(), getAvatarGrad(), getAvatarInitials() (+9 more)
+Nodes (17): AdminUsersTab(), AdminUsersTabProps, AVATAR_GRADIENTS, CATEGORY_LABELS, CleanModal(), countActiveModules(), formatRelativeDate(), getAvatarGrad() (+9 more)
 
 ### Community 25 - "physicalInventoryPdf.ts"
-Cohesion: 0.25
-Nodes (17): PhysicalInventoryPdfButton(), annotateClientGroups(), buildPhysicalInventoryPdfDocument(), compareLocations(), downloadPhysicalInventoryPdf(), filterActiveInWarehousePackages(), filterGroupsByZone(), formatCompactWeight() (+9 more)
+Cohesion: 0.20
+Nodes (20): PhysicalInventoryPdfButton(), PhysicalInventoryPdfButtonProps, annotateClientGroups(), AnnotatedRow, buildPhysicalInventoryPdfDocument(), compareLocations(), downloadPhysicalInventoryPdf(), filterActiveInWarehousePackages() (+12 more)
 
 ### Community 26 - "toast.ts"
-Cohesion: 0.14
-Nodes (19): app_globals, metadata, viewport, ToastProvider(), ToastContainer(), ToastContainerProps, VARIANT_CONFIG, addToast() (+11 more)
+Cohesion: 0.19
+Nodes (16): ToastProvider(), ToastContainer(), ToastContainerProps, VARIANT_CONFIG, addToast(), clearToasts(), dismissToast(), listeners (+8 more)
 
 ### Community 27 - "devDependencies"
 Cohesion: 0.06
 Nodes (33): eslint, eslint-config-next, devDependencies, eslint, eslint-config-next, @playwright/test, selfsigned, supabase (+25 more)
 
-### Community 28 - "invoiceLayoutAndExport.test.ts"
-Cohesion: 0.26
-Nodes (16): InvoiceControlPanel(), InvoiceControlPanelProps, InvoiceDocumentPreview(), InvoiceDocumentPreviewProps, buildInvoiceDocxDocument(), generateInvoiceDocx(), InvoiceData, computeDocxFillerDxa() (+8 more)
+### Community 28 - "useInvoice.ts"
+Cohesion: 0.15
+Nodes (26): InvoiceControlPanel(), InvoiceControlPanelProps, InvoiceDocumentPreview(), InvoiceDocumentPreviewProps, features_invoices_components_invoices, InvoicesTab(), INVOICE_DRAFT_STORAGE_CONFIG, INVOICE_HISTORY_STORAGE_CONFIG (+18 more)
 
 ### Community 29 - "types/index.ts"
 Cohesion: 0.09
-Nodes (20): InventoryPagination, UseInventoryQueryOptions, parseAndMatchWrs(), parseBulkCodes(), parseLocation(), validateAndSimulateRelocation(), BoletaShalomInput, DestinoRuta (+12 more)
+Nodes (18): InventoryPagination, UseInventoryQueryOptions, parseAndMatchWrs(), parseBulkCodes(), parseLocation(), validateAndSimulateRelocation(), BoletaShalomInput, DestinoRuta (+10 more)
 
 ### Community 30 - "worker/package.json"
 Cohesion: 0.13
 Nodes (14): dependencies, @aws-sdk/client-s3, xlsx, description, engines, node, @aws-sdk/client-s3, xlsx (+6 more)
 
 ### Community 31 - "registry.ts"
-Cohesion: 0.11
-Nodes (30): DashboardPage(), HeaderBar(), HeaderBarProps, resolveActiveModuleInfo(), Sidebar(), SidebarProps, OperatorHubTab, OperatorHubTab() (+22 more)
+Cohesion: 0.12
+Nodes (26): HeaderBar(), HeaderBarProps, resolveActiveModuleInfo(), Sidebar(), SidebarProps, OperatorHubTab, OperatorHubTab(), OperatorHubTabProps (+18 more)
 
 ### Community 32 - "What You Must Do When Invoked"
 Cohesion: 0.07
 Nodes (26): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+18 more)
 
 ### Community 33 - "supabase/client.ts"
-Cohesion: 0.20
-Nodes (9): ActaCloudService, InvoiceCloudService, formatOperatorName(), ScannerTab(), ScannerQueueCloudService, AuditLogEntry, registrarAuditoria(), createClient() (+1 more)
+Cohesion: 0.29
+Nodes (7): ActaCloudService, InvoiceCloudService, ScannerQueueCloudService, AuditLogEntry, registrarAuditoria(), createClient(), supabase
 
 ### Community 34 - "SoundSynthesizer"
-Cohesion: 0.06
-Nodes (14): getServerCachedAudio(), POST, runtime, serverAudioCache, setServerCachedAudio(), SPEED_BY_PRESET, synthesizeWithOpenAi(), TtsBodySchema (+6 more)
+Cohesion: 0.08
+Nodes (5): selectBestSpanishVoice(), SoundSynthesizer, trimLeadingAudioSilence(), MockAudioContext, MockUtterance
 
 ### Community 35 - "scripts"
 Cohesion: 0.10
 Nodes (19): name, private, scripts, build, dev, dev:https, doctor, lint (+11 more)
 
 ### Community 36 - "cargoSystemHelpers.ts"
-Cohesion: 0.17
-Nodes (28): addDaysYmd(), dynamic, EmailFeedPkg, POST(), addDaysYmd(), dynamic, fetchRadarFeedV1(), fetchRadarFeedV2() (+20 more)
+Cohesion: 0.20
+Nodes (26): addDaysYmd(), dynamic, EmailFeedPkg, POST(), addDaysYmd(), dynamic, fetchRadarFeedV1(), fetchRadarFeedV2() (+18 more)
 
 ### Community 37 - "whatsappGenerator.ts"
 Cohesion: 0.50
@@ -398,24 +409,24 @@ Cohesion: 0.50
 Nodes (3): framework, outputDirectory, version
 
 ### Community 44 - "useInventoryData.ts"
-Cohesion: 0.14
-Nodes (28): ConfiguracionTabProps, GestorAlmacenView(), GestorAlmacenViewProps, InventoryFilterBar(), InventoryFilterBarProps, InventoryToolbarProps, ShelfPositionModal(), ShelfPositionModalProps (+20 more)
+Cohesion: 0.21
+Nodes (17): InventoryFilterBar(), InventoryFilterBarProps, useInventoryData(), TransferModal(), TransferModalProps, DateFilterState, DateFilterType, InventoryStats (+9 more)
 
 ### Community 45 - "benchmark-comparativo-completo.mjs"
-Cohesion: 0.20
-Nodes (11): ref_node_crypto, __dirname, envPath, __filename, r2Root, REAL_FILES, runBenchmark(), s3 (+3 more)
+Cohesion: 0.10
+Nodes (28): POST(), syncSingleSlotToCloudAndWorker(), mapEstadoEntrega(), normalizeKey(), ParsedRow, syncCompletedExcelToDatabase(), SyncDbResult, deleteFileFromR2() (+20 more)
 
 ### Community 46 - "live-sheets/types.ts"
-Cohesion: 0.17
-Nodes (18): FormulaBarProps, SpreadsheetGridProps, UniverAmexSheetProps, UseLiveSheetsKeyboardProps, UseLiveSheetsPresenceProps, ActiveCell, ANIMAL_ALIASES, AVATAR_COLORS (+10 more)
+Cohesion: 0.10
+Nodes (27): FormulaBarProps, SpreadsheetGridProps, UniverAmexSheetProps, UseLiveSheetsKeyboardProps, UseLiveSheetsPresenceProps, ActiveCell, ANIMAL_ALIASES, AVATAR_COLORS (+19 more)
 
 ### Community 47 - "cleanup-test-data.mjs"
 Cohesion: 0.20
 Nodes (8): ref_node_url, __dirname, envPath, envVars, __filename, isProdSupabase, s3, supabase
 
 ### Community 48 - "request-context.ts"
-Cohesion: 0.20
-Nodes (19): ApiHandler, withErrorHandler(), apiError, ApiErrorSchema, apiSuccess, API_CONTRACT_VERSION, APP_VERSION_HEADER, applyContractHeaders() (+11 more)
+Cohesion: 0.16
+Nodes (20): ApiHandler, withErrorHandler(), ApiErrorSchema, apiSuccess, API_CONTRACT_VERSION, APP_VERSION_HEADER, applyContractHeaders(), applyRequestContextHeaders() (+12 more)
 
 ### Community 49 - "Program.cs"
 Cohesion: 0.15
@@ -426,24 +437,24 @@ Cohesion: 0.32
 Nodes (6): envContent, run(), supabase, testBatch, testCurrentSequentialMethod(), testOptimizedBatchMethod()
 
 ### Community 52 - "ref_node_fs"
-Cohesion: 0.10
-Nodes (12): BUILD_ID, nextConfig, ref_node_fs, ref_node_path, invHeaders, invRows, outDir, envContent (+4 more)
+Cohesion: 0.14
+Nodes (8): BUILD_ID, nextConfig, ref_node_fs, localQueue, resilientDB, resilientQueue, uploadedToDB, ROOT
 
 ### Community 53 - "wr.ts"
-Cohesion: 0.25
-Nodes (16): dynamic, GET(), POST(), NewPackageModal(), UBICACIONES_RAPIDAS, ProcessedSessionBatch, ScannerBulkLocationView(), ScannerBulkLocationViewProps (+8 more)
+Cohesion: 0.30
+Nodes (14): NewPackageModal(), UBICACIONES_RAPIDAS, useDashboardActions(), ProcessedSessionBatch, ScannerBulkLocationView(), ScannerBulkLocationViewProps, cleanWr(), getWrValidationError() (+6 more)
 
 ### Community 54 - "Find Skills"
 Cohesion: 0.14
 Nodes (13): Common Skill Categories, Find Skills, How to Help Users Find Skills, Step 1: Understand What They Need, Step 2: Check the Leaderboard First, Step 3: Search for Skills, Step 4: Verify Quality Before Recommending, Step 5: Present Options to the User (+5 more)
 
 ### Community 55 - "dashboard-tab-registry.tsx"
-Cohesion: 0.09
-Nodes (31): AdminUsersSkeleton(), AuditoriaSkeleton(), BoletasShalomSkeleton(), CobrosSkeleton(), ConfiguracionSkeleton(), DashboardSkeleton(), DeliveriesSkeleton(), DespachoRutasSkeleton() (+23 more)
+Cohesion: 0.13
+Nodes (20): AdminUsersSkeleton(), AuditoriaSkeleton(), BoletasShalomSkeleton(), CobrosSkeleton(), ConfiguracionSkeleton(), DashboardSkeleton(), DeliveriesSkeleton(), DespachoRutasSkeleton() (+12 more)
 
 ### Community 56 - "cobros/types.ts"
-Cohesion: 0.21
-Nodes (13): CobrosKpiCardsProps, CobrosList(), CobrosListProps, CobrosToolbarProps, NewVoucherFormProps, UseVoucherFormProps, VoucherViewerModalProps, CobrosService (+5 more)
+Cohesion: 0.18
+Nodes (15): CobrosDailySheetView(), CobrosExcelImporterModal(), CobrosKpiCardsProps, CobrosList(), CobrosListProps, CobrosToolbarProps, UseVoucherFormProps, VoucherViewerModal() (+7 more)
 
 ### Community 57 - "isUsableSlotImage"
 Cohesion: 0.22
@@ -454,16 +465,16 @@ Cohesion: 0.22
 Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
 ### Community 61 - "getOrSyncCachedTibFile"
-Cohesion: 0.31
-Nodes (11): bootWarmUpTibIndices(), cruzarFilasCobros(), extractWrsFromCell(), getOrBuildTibLookup(), getOrSyncCachedTibFile(), getTibCacheFilePath(), getTibCacheMetaPath(), readCgroup() (+3 more)
+Cohesion: 0.24
+Nodes (13): bootWarmUpTibIndices(), cruzarFilasCobros(), extractWrsFromCell(), getOrBuildTibLookup(), getOrSyncCachedTibFile(), getTibCacheFilePath(), getTibCacheMetaPath(), readCgroup() (+5 more)
 
 ### Community 62 - "graphify reference: query, path, explain"
 Cohesion: 0.33
 Nodes (5): For /graphify explain, For /graphify path, graphify reference: query, path, explain, Step 0 — Constrained query expansion (REQUIRED before traversal), Step 1 — Traversal
 
-### Community 63 - "useCobrosOperaciones.ts"
-Cohesion: 0.11
-Nodes (19): CobroDeliveryModal(), CobroDeliveryModalContent(), CobroDeliveryModalProps, INITIAL_COBROS_LOTES, ClienteCobroLoteSchema, ItemCobroWRSchema, LEGACY_COBROS_KEYS, LOTES_STORAGE_CONFIG (+11 more)
+### Community 63 - "CobroDeliveryModal.tsx"
+Cohesion: 0.40
+Nodes (5): CobroDeliveryModal(), CobroDeliveryModalContent(), CobroDeliveryModalProps, TipoRetirante, features_cobros_types_tiporetirante
 
 ### Community 64 - "✈️ SISTEMA AMEX COURIER - Plataforma Logística Integrada v2.0"
 Cohesion: 0.33
@@ -485,9 +496,9 @@ Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify refer
 Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
-### Community 75 - "components/LiveSheetsTab.tsx"
-Cohesion: 0.11
-Nodes (20): ParsedItem, PasteWrListModal(), PasteWrListModalProps, features_live_sheets_components_live_sheets, LiveSheetsHeader(), LiveSheetsHeaderProps, VOICE_SPEED_CYCLE, VOICE_SPEED_META (+12 more)
+### Community 75 - "soundEffects.ts"
+Cohesion: 0.16
+Nodes (13): LiveSheetsHeader(), LiveSheetsHeaderProps, VOICE_SPEED_CYCLE, VOICE_SPEED_META, Collaborator, BROWSER_RATE_BY_PRESET, KNOWN_ACRONYMS, LEGACY_TTS_CACHE_NAMES (+5 more)
 
 ### Community 76 - "Desarrollo local"
 Cohesion: 0.33
@@ -503,7 +514,7 @@ Nodes (4): Contrato operativo, Responsabilidades, Servicios internos de procesam
 
 ### Community 79 - "useDashboardActions.ts"
 Cohesion: 0.14
-Nodes (19): NewClientModal, NewPackageModal, DEPARTAMENTOS, INPUT_STYLE, LABEL_STYLE, NewClientFormData, NewClientModalProps, NewPkgFormData (+11 more)
+Nodes (20): NewClientModal, NewPackageModal, PdfViewerModal, DEPARTAMENTOS, INPUT_STYLE, LABEL_STYLE, NewClientFormData, NewClientModalProps (+12 more)
 
 ### Community 81 - "tib-daily-sync.js"
 Cohesion: 0.11
@@ -514,8 +525,8 @@ Cohesion: 0.16
 Nodes (14): cleanExactString(), daemonWrStatusCache, __dirname, __filename, getEstadoVisiblePortal(), intervalId, normalizeTibWr(), notifyClientDeliveredPackage() (+6 more)
 
 ### Community 83 - "hybridEnricher.ts"
-Cohesion: 0.17
-Nodes (17): dynamic, maxDuration, POST(), POST(), NormalizedTibItem, normalizeTibWr(), parseTibTimestampRank(), buildPackageUpdatePayload() (+9 more)
+Cohesion: 0.18
+Nodes (16): dynamic, maxDuration, POST(), POST(), NormalizedTibItem, normalizeTibWr(), buildPackageUpdatePayload(), enrichPackagesHybrid() (+8 more)
 
 ### Community 84 - "test-api-scanner-batch.mjs"
 Cohesion: 0.33
@@ -530,24 +541,24 @@ Cohesion: 0.20
 Nodes (20): env, fs, http, https, main(), net, path, recordResult() (+12 more)
 
 ### Community 87 - "detectar-cambios/route.ts"
-Cohesion: 0.23
-Nodes (13): GET(), mapPaqueteRow(), POST(), dynamic, fetchActiveInventoryPackages(), maxDuration, POST(), RequestSchema (+5 more)
+Cohesion: 0.32
+Nodes (7): dynamic, fetchActiveInventoryPackages(), maxDuration, POST(), RequestSchema, SyncFieldsSchema, buildSelectiveTibUpdatePayload()
 
 ### Community 88 - "manifestPdfGenerator.ts"
 Cohesion: 0.50
 Nodes (4): generateManifestDigitalPdf(), ManifestDataForPdf, ManifestRowForPdf, sanitizeText()
 
-### Community 90 - "reconcile.ts"
-Cohesion: 0.23
-Nodes (9): dynamic, GET(), GroupedManifestDetailRow, groupManifestDetailRows(), ManifestCuadreResult, ManifestHeaderLike, ManifestRowLike, RawManifestDetailRow (+1 more)
+### Community 90 - "procesar/route.ts"
+Cohesion: 0.15
+Nodes (17): dynamic, GET(), detectAndDeskew(), ExtractedManifestRow, extractJpegsFromPdfBuffer(), isVpsEngineReachable(), mapWithConcurrency(), maxDuration (+9 more)
 
-### Community 91 - "GlobalDialogModal.tsx"
-Cohesion: 0.29
-Nodes (8): DialogProvider(), GlobalDialogModal(), GlobalDialogModalProps, VARIANT_DEFAULT_TITLES, VARIANT_ICONS, DialogItem, DialogVariant, subscribeDialog()
+### Community 91 - "layout.tsx"
+Cohesion: 0.18
+Nodes (11): app_globals, metadata, viewport, DialogProvider(), GlobalDialogModal(), GlobalDialogModalProps, VARIANT_DEFAULT_TITLES, VARIANT_ICONS (+3 more)
 
-### Community 92 - "UniverAmexSheet.tsx"
-Cohesion: 0.17
-Nodes (25): LiveSheetsTab(), buildLookupRowCells(), buildRowCells(), cleanCellText(), computeRowSignature(), COTEJO_HEADERS, STYLE_CELL_DEFAULT, STYLE_HEADER (+17 more)
+### Community 92 - "useLiveSheetsKeyboard.ts"
+Cohesion: 0.34
+Nodes (15): features_live_sheets_components_live_sheets, LiveSheetsTab(), UniverAmexSheet(), formatEstadoAmexLabel(), useLiveSheetsData(), useLiveSheetsKeyboard(), useLiveSheetsPresence(), sheetsService (+7 more)
 
 ### Community 93 - "KPI Dashboard Design"
 Cohesion: 0.11
@@ -561,17 +572,17 @@ Nodes (17): CobrosDailySheetViewProps, Client360Modal, DirectorioClienteModal(),
 Cohesion: 0.40
 Nodes (3): certDir, certPath, keyPath
 
-### Community 96 - "useInvoice.ts"
-Cohesion: 0.18
-Nodes (11): features_invoices_components_invoices, InvoicesTab(), InvoicesTabProps, INVOICE_DRAFT_STORAGE_CONFIG, INVOICE_HISTORY_STORAGE_CONFIG, InvoiceDataSchema, InvoiceItemSchema, useInvoice() (+3 more)
+### Community 96 - "withApi.ts"
+Cohesion: 0.17
+Nodes (19): getServerCachedAudio(), POST, runtime, serverAudioCache, setServerCachedAudio(), SPEED_BY_PRESET, synthesizeWithOpenAi(), TtsBodySchema (+11 more)
 
 ### Community 97 - "excelCobroParser.ts"
 Cohesion: 0.38
 Nodes (8): RegistrarCobroDiarioModalContent(), extractWeightsList(), ParsedExcelCobroResult, ParsedWrRow, parseExcelCobroBlock(), parseNumericValue(), parsePesoTotal(), splitTsvRows()
 
 ### Community 98 - "parseWarehouseLocation"
-Cohesion: 0.19
-Nodes (13): mapPaqueteDbRow(), mapEstadoEntrega(), normalizeKey(), ParsedRow, syncCompletedExcelToDatabase(), SyncDbResult, isLevelLessLocation(), LEVEL_LESS_LOCATIONS (+5 more)
+Cohesion: 0.18
+Nodes (12): mapPaqueteDbRow(), isLevelLessLocation(), LEVEL_LESS_LOCATIONS, LevelLessLocation, normalizeWarehouseLocation(), ParsedWarehouseLocation, parseWarehouseLocation(), BatchSyncScannerInput (+4 more)
 
 ### Community 101 - "Despliegue en VPS (Hostinger / Ubuntu)"
 Cohesion: 0.33
@@ -585,41 +596,45 @@ Nodes (3): extract_table_rows(), ndarray, Detecta la tabla principal en la pági
 Cohesion: 0.20
 Nodes (8): envsToSync, lines, localEnv, projectId, syncEnvs(), teamId, token, vercelEnvContent
 
-### Community 105 - "procesar/route.ts"
-Cohesion: 0.24
-Nodes (21): POST(), POST(), POST(), detectAndDeskew(), ExtractedManifestRow, extractJpegsFromPdfBuffer(), isVpsEngineReachable(), mapWithConcurrency() (+13 more)
+### Community 105 - "uploadFileToR2"
+Cohesion: 0.41
+Nodes (13): POST(), POST(), POST(), POST(), getR2ViewUrl(), uploadFileToR2(), buildDniPath(), buildEntregaPath() (+5 more)
 
-### Community 107 - "withApi.ts"
-Cohesion: 0.11
-Nodes (22): handleBatchSync(), isValidUuid(), POST, scannerLogger, ApiHandler, ApiHandlerContext, withApi(), WithApiOptions (+14 more)
+### Community 107 - "batch-sync/route.ts"
+Cohesion: 0.23
+Nodes (11): handleBatchSync(), isValidUuid(), POST, scannerLogger, getAuthenticatedUser(), cache, checkRateLimit(), lastCleanup (+3 more)
 
 ### Community 109 - "Paquete"
-Cohesion: 0.08
-Nodes (25): ThermalLabelModal, ThermalLabelModal(), ThermalLabelModalProps, InventoryTab(), InventoryTabProps, PhysicalInventoryPdfButtonProps, ShelfMatrixGridProps, UseInventoryDataProps (+17 more)
+Cohesion: 0.09
+Nodes (29): ThermalLabelModal, ThermalLabelModal(), ThermalLabelModalProps, ConfiguracionTabProps, ConfiguracionTab, InventoryTab, GestorAlmacenView(), GestorAlmacenViewProps (+21 more)
 
-### Community 110 - "useMobileOverlayLock"
-Cohesion: 0.18
-Nodes (11): PdfViewerModal, PdfViewerModal(), PdfViewerModalProps, PhotoItem, PhotoViewerModal(), PhotoViewerModalProps, CleanModal(), ManifestDetailRow (+3 more)
+### Community 110 - "alertDialog"
+Cohesion: 0.10
+Nodes (28): PdfViewerModal(), PdfViewerModalProps, ScannerTab, ManifestDetailRow, ManifiestosTibHistorial(), SavedManifest, HeaderData, ManifestRow (+20 more)
 
 ### Community 111 - "apiClient.ts"
-Cohesion: 0.14
-Nodes (27): dynamic, GET(), getLimaDateString(), maxDuration, POST(), SLOT_FILE_NAMES, syncSingleSlotToCloudAndWorker(), fetchAllTibWarehouseLists() (+19 more)
+Cohesion: 0.15
+Nodes (26): dynamic, GET(), getLimaDateString(), maxDuration, POST(), SLOT_FILE_NAMES, fetchAllTibWarehouseLists(), fetchTibV1WarehouseByStatus() (+18 more)
 
-### Community 112 - "supabase.ts"
-Cohesion: 0.18
-Nodes (10): CompositeTypes, Constants, Database, DatabaseWithoutInternals, DefaultSchema, Enums, Json, Tables (+2 more)
+### Community 112 - "phoneUtils.ts"
+Cohesion: 0.17
+Nodes (19): ALIASES, cleanString(), DistrictSearchSelect(), DistrictSearchSelectProps, RutaBuilderModal(), DistritoOption, formatNormalizedWrs(), isKnownDistrito() (+11 more)
 
-### Community 114 - "MobileScannerModal.tsx"
-Cohesion: 0.16
-Nodes (23): BarcodeBoundingBox, BarcodeDetectorLike, CameraDeviceOption, createWasmBarcodeDetector(), HTML5_QRCODE_FORMATS, MobileScannerModal(), ScannerEngineType, ZXING_WASM_OVERRIDES (+15 more)
+### Community 113 - "Logger"
+Cohesion: 0.20
+Nodes (4): GET(), LogEntry, Logger, LogLevel
+
+### Community 114 - "components/AuditoriaTab.tsx"
+Cohesion: 0.20
+Nodes (11): TableSkeleton(), AuditoriaTab(), AuditRecord, ConfiguracionTab(), AuditoriaTab, KardexView(), KardexViewProps, beginModuleSync() (+3 more)
 
 ### Community 115 - "useDashboardNavigation.ts"
-Cohesion: 0.29
-Nodes (10): ACTIVE_TAB_STORAGE_CONFIG, isDashboardTab(), useDashboardNavigation(), VALID_DASHBOARD_TABS, migrateLegacyHash(), PATH_TO_TAB, pathToTab(), TAB_TO_PATH (+2 more)
+Cohesion: 0.24
+Nodes (12): ACTIVE_TAB_STORAGE_CONFIG, isDashboardTab(), useDashboardNavigation(), VALID_DASHBOARD_TABS, getCobrosSubmoduleById(), getScannerSubmoduleById(), migrateLegacyHash(), PATH_TO_TAB (+4 more)
 
-### Community 116 - "phoneUtils.ts"
-Cohesion: 0.08
-Nodes (42): EvidenciaPhotoModal(), EvidenciaPhotoModalProps, ChoferCardParada(), ChoferCardParadaProps, DespachoRutasTab(), formatFechaCreacion(), ALIASES, cleanString() (+34 more)
+### Community 116 - "RutaBuilderModal.tsx"
+Cohesion: 0.15
+Nodes (13): ChoferCardParadaProps, RutaBuilderModalProps, UsuarioChofer, ViewModeDespacho, DespachoService, CrearParadaInput, CrearRutaInput, DespachoParada (+5 more)
 
 ### Community 117 - "Common KPIs by Department"
 Cohesion: 0.14
@@ -629,13 +644,13 @@ Nodes (13): Common KPIs by Department, Dashboard Layout Patterns, Finance KPIs, 
 Cohesion: 0.15
 Nodes (7): ref_fs, env, supabase, envContent, matchKey, envContent, matchKey
 
-### Community 120 - "CobroPaymentModal.tsx"
-Cohesion: 0.10
-Nodes (28): CobroPaymentModal(), CobroPaymentModalContent(), CobroPaymentModalProps, CobrosExcelImporterModalContent(), CobrosExcelImporterModalProps, ExcelCobrosParser, SheetParseResult, WorkbookParseResult (+20 more)
+### Community 120 - "useCobrosOperaciones.ts"
+Cohesion: 0.09
+Nodes (35): CobroPaymentModal(), CobroPaymentModalContent(), CobroPaymentModalProps, CobrosExcelImporterModalContent(), CobrosExcelImporterModalProps, INITIAL_COBROS_LOTES, ClienteCobroLoteSchema, ItemCobroWRSchema (+27 more)
 
 ### Community 122 - "local-doctor.mjs"
-Cohesion: 0.15
-Nodes (9): ref_node_child_process, ref_node_os, checks, commandAvailable(), localCommandAvailable(), root, tmpDir, createProcessorClient() (+1 more)
+Cohesion: 0.22
+Nodes (7): ref_node_child_process, ref_node_os, checks, commandAvailable(), localCommandAvailable(), root, tmpDir
 
 ### Community 123 - ".ReadRowValues"
 Cohesion: 0.26
@@ -657,17 +672,17 @@ Nodes (7): downloadR2Buffer(), env, envContent, envPath, r2AccountId, run(), s3
 Cohesion: 0.15
 Nodes (9): ref_path, envConfig, getStagedOrTrackedFiles(), IGNORE_DIRS, IGNORE_FILES, runCheck(), SECRET_PATTERNS, OFFICIAL_ROLES (+1 more)
 
-### Community 128 - "scannerQueueStorage.ts"
-Cohesion: 0.23
-Nodes (14): useCobrosOperaciones(), clearScannerQueueStorage(), loadScannerQueueStorage(), ScannedLogStorageItemSchema, SCANNER_QUEUE_STORAGE_CONFIG, SCANNER_QUEUE_STORAGE_KEY, isVersionedEnvelope(), readVersionedStorage() (+6 more)
+### Community 128 - "resilienceAndVersionedStorage.test.ts"
+Cohesion: 0.26
+Nodes (14): clearScannerQueueStorage(), loadScannerQueueStorage(), saveScannerQueueStorage(), ScannedLogStorageItemSchema, SCANNER_QUEUE_STORAGE_CONFIG, SCANNER_QUEUE_STORAGE_KEY, isVersionedEnvelope(), readVersionedStorage() (+6 more)
 
 ### Community 129 - "check-vercel-envs.mjs"
 Cohesion: 0.29
 Nodes (4): envContent, projectId, teamId, token
 
 ### Community 130 - "DeliveryMethodSelector.tsx"
-Cohesion: 0.24
-Nodes (19): createDeliverySelectionFromPackage(), createEmptyDeliverySelection(), DeliveryMethodSelector(), DeliveryMethodSelectorProps, DeliveryMethodValue, DeliverySelectionState, getDeliveryValidationError(), isMotorizadoOCarro() (+11 more)
+Cohesion: 0.16
+Nodes (26): createDeliverySelectionFromPackage(), createEmptyDeliverySelection(), DeliveryMethodSelector(), DeliveryMethodSelectorProps, DeliveryMethodValue, DeliverySelectionState, getDeliveryValidationError(), isMotorizadoOCarro() (+18 more)
 
 ### Community 131 - "test-admin-capabilities.mjs"
 Cohesion: 0.33
@@ -682,8 +697,8 @@ Cohesion: 0.33
 Nodes (3): CellData, Dictionary, PatchCounts
 
 ### Community 134 - "tibDiff.ts"
-Cohesion: 0.21
-Nodes (11): DetectTibChangesModal(), DetectTibChangesModalProps, FIELD_META, ScanSummary, computeTibPackageDiff(), DbPackageSnapshot, normText(), TibDiffFieldKey (+3 more)
+Cohesion: 0.19
+Nodes (12): DetectTibChangesModal(), DetectTibChangesModalProps, FIELD_META, ScanSummary, parseTibTimestampRank(), computeTibPackageDiff(), DbPackageSnapshot, normText() (+4 more)
 
 ### Community 135 - "shalom-boletas/route.ts"
 Cohesion: 0.48
@@ -717,45 +732,45 @@ Nodes (4): Action, Stream, XmlReader, XmlWriter
 Cohesion: 0.40
 Nodes (4): DateTime, SourceRecord, WorkbookValidation, CachedSourceData
 
-### Community 151 - "useMobileOverlayLock.ts"
-Cohesion: 0.31
-Nodes (11): TibData, TibImageModal(), TibImageModalProps, acquireOverlayLock(), getActiveOverlayLockCount(), installIosVisualViewportGuard(), isErpAppShellActive(), releaseOverlayLock() (+3 more)
+### Community 151 - "useMobileOverlayLock"
+Cohesion: 0.23
+Nodes (15): PhotoItem, PhotoViewerModal(), PhotoViewerModalProps, TibData, TibImageModal(), TibImageModalProps, acquireOverlayLock(), getActiveOverlayLockCount() (+7 more)
 
 ### Community 152 - "validators.ts"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (23): DniSlotEditor(), DniSlotEditorProps, BatchAiProgress, BackupSlotSchema, DEFAULT_PREVIEW_ZOOM, DniValidationResult, DniValidationStatus, DuplicateDniIndex (+15 more)
 
-### Community 153 - "resilienceAndVersionedStorage.test.ts"
-Cohesion: 0.20
-Nodes (18): GlobalError(), CLIENT_BUILD_ID, formatReleaseStamp(), isBusyOperationActive(), performHardReload(), triggerSafeReload(), VersionBroadcastMessage, VersionGuard() (+10 more)
+### Community 153 - "VersionGuard.tsx"
+Cohesion: 0.17
+Nodes (19): GlobalError(), CLIENT_BUILD_ID, formatReleaseStamp(), isBusyOperationActive(), performHardReload(), triggerSafeReload(), VersionBroadcastMessage, VersionGuard() (+11 more)
 
 ### Community 155 - "processJob"
-Cohesion: 0.18
-Nodes (15): deleteFromR2(), downloadFromR2(), loop(), processJob(), requestGracefulShutdown(), sbFetch(), sbHeaders(), takeNextJob() (+7 more)
+Cohesion: 0.22
+Nodes (13): deleteFromR2(), downloadFromR2(), loop(), processJob(), sbFetch(), sbHeaders(), takeNextJob(), tibDailySync (+5 more)
 
 ### Community 158 - "HojaCotejo"
 Cohesion: 0.27
 Nodes (9): NewSheetModal(), NewSheetModalProps, PROCESOS, formatStatNumber(), LiveSheetsBottomBar(), LiveSheetsBottomBarProps, SelectionStats, SheetStats (+1 more)
 
-### Community 159 - "Modal.tsx"
-Cohesion: 0.20
-Nodes (8): Modal(), ModalProps, JobProgress, SyncTibModal(), SyncTibModalProps, TIB_CONFIG, TibFileInfo, TibState
+### Community 159 - "PasteWrListModal.tsx"
+Cohesion: 0.15
+Nodes (12): ParsedItem, PasteWrListModal(), PasteWrListModalProps, Modal(), ModalProps, JobProgress, SyncTibModal(), SyncTibModalProps (+4 more)
 
 ### Community 160 - "DniCropModal.tsx"
 Cohesion: 0.25
 Nodes (14): DniCropModal(), DniCropModalContent(), DniCropModalProps, DragMode, INITIAL_RECT, CropTargetState, applyCropToImage(), clampCropRect() (+6 more)
 
 ### Community 161 - "matchesFuzzySearch"
-Cohesion: 0.44
-Nodes (7): useCobrosData(), useVoucherForm(), cleanAlphanumeric(), extractDigits(), matchesFuzzySearch(), normalizeText(), stripLeadingZeros()
+Cohesion: 0.25
+Nodes (10): NewVoucherFormProps, useCobrosData(), useVoucherForm(), features_cobros_types_paquete, VoucherFormValues, cleanAlphanumeric(), extractDigits(), matchesFuzzySearch() (+2 more)
 
-### Community 165 - "Cliente"
-Cohesion: 0.20
-Nodes (15): NewPackageModalProps, MobileScannerModalProps, DashboardTabContentProps, DashboardScanExtra, ScannerTabProps, Cliente, BaseScanExtra, DeliveryScanExtra (+7 more)
+### Community 165 - "DespachoRutasTab.tsx"
+Cohesion: 0.28
+Nodes (11): EvidenciaPhotoModal(), EvidenciaPhotoModalProps, ChoferCardParada(), DespachoRutasTab(), formatFechaCreacion(), useDespachoRutas(), compressImageFile(), CompressOptions (+3 more)
 
-### Community 166 - "dashboard/types.ts"
-Cohesion: 0.12
-Nodes (31): ActivityVelocityChart(), ActivityVelocityChartProps, AnalyticsChartsSection(), AnalyticsChartsSectionProps, DailyTasksSection(), DailyTasksSectionProps, DashboardTab, DashboardHeader() (+23 more)
+### Community 166 - "Cliente"
+Cohesion: 0.05
+Nodes (69): NewPackageModalProps, BarcodeBoundingBox, BarcodeDetectorLike, CameraDeviceOption, createWasmBarcodeDetector(), HTML5_QRCODE_FORMATS, MobileScannerModal(), MobileScannerModalProps (+61 more)
 
 ### Community 167 - "components/InfoAmexTab.tsx"
 Cohesion: 0.28
@@ -766,20 +781,20 @@ Cohesion: 0.27
 Nodes (8): DniDropzonePanel(), DniDropzonePanelProps, toDisplayAngle(), DniZoomModal(), DniZoomModalProps, ZoomImageState, MAX_PREVIEW_ZOOM, MIN_PREVIEW_ZOOM
 
 ### Community 169 - "[wr]/route.ts"
-Cohesion: 0.38
-Nodes (9): buildPdfResponse(), dynamic, GET(), createCargoSystemClient(), isTibV2Configured(), extractNumericWrId(), isAuthorizedLegacyTicketUrl(), parseTibV2TicketId() (+1 more)
+Cohesion: 0.42
+Nodes (8): buildPdfResponse(), dynamic, GET(), createCargoSystemClient(), isTibV2Configured(), extractNumericWrId(), parseTibV2TicketId(), fetchTibV2Single()
 
-### Community 170 - "test-vps-300-filas.mjs"
-Cohesion: 0.29
-Nodes (6): buf, data, filas, instructivoPath, t0, wb
+### Community 170 - "ref_node_path"
+Cohesion: 0.14
+Nodes (10): ref_node_path, invHeaders, invRows, outDir, buf, data, filas, instructivoPath (+2 more)
 
 ### Community 171 - "invoicePdfExporter.ts"
 Cohesion: 0.36
 Nodes (9): buildInvoicePdfDocument(), drawPdfSubtleRowDivider(), drawPdfTableGridBorders(), drawPdfTableHeader(), generateInvoicePdf(), PdfTableGeometry, setPdfBodyTextStyle(), normalizeInvoiceText() (+1 more)
 
 ### Community 172 - "dataSyncBus.ts"
-Cohesion: 0.16
-Nodes (25): mapCliente(), mapPaquete(), mapRealtimeCliente(), mapRealtimePaquete(), useDashboardData(), APP_TAB_CHANGED_EVENT, buildSafeDeltaSinceIso(), clearPendingMutationsForTests() (+17 more)
+Cohesion: 0.15
+Nodes (27): mapCliente(), mapPaquete(), mapRealtimeCliente(), mapRealtimePaquete(), useDashboardData(), APP_TAB_CHANGED_EVENT, buildSafeDeltaSinceIso(), clearPendingMutationsForTests() (+19 more)
 
 ### Community 173 - "optimisticLock.ts"
 Cohesion: 0.38
@@ -787,7 +802,7 @@ Nodes (8): detectPackageConflict(), formatAmexStatusLabel(), formatConflictDialo
 
 ### Community 174 - "useDniMatrixState.ts"
 Cohesion: 0.20
-Nodes (18): DniMatrixTab(), BatchApiItemResponse, buildBalancedChunks(), callBatchExtractEndpoint(), callSingleExtractEndpoint(), extractSingleDniWithSmartRetry(), fetchWithLinkedTimeout(), scoreDniOutcome() (+10 more)
+Nodes (17): DniMatrixTab(), BatchApiItemResponse, buildBalancedChunks(), callBatchExtractEndpoint(), callSingleExtractEndpoint(), extractSingleDniWithSmartRetry(), fetchWithLinkedTimeout(), scoreDniOutcome() (+9 more)
 
 ### Community 175 - "Q: ANALIZA ESTOS 2 PROYECTOS QUE TENGO ACTUALMENTE EN GENERAL, HACIENDO UN ANALISIS PROFESIONAL A LA ESTRUCTURA EN GENERAL COMO FUNCIONA CUAL ES SU MODELO DE NEGOCIO QUE VENTAJAS TIENE ETC ANALIZANDO LOS GRAPHIFY ETC"
 Cohesion: 0.40
@@ -805,9 +820,9 @@ Nodes (4): Answer, Outcome, Q: puedes ayudarme a hacer una migracion profesional
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: puedes restaurarlos?, y modificar el codigo para que proxima vez o el sistema no tenga relaciones con el inventario de wrs ? ya que el modulo de despachos y rutas es aparte y no debe tener relacion con el inventario modulo 3 aunque tenga wrs del modulo 3 el modulo 16, Source Nodes
 
-### Community 179 - "confirmDialog"
-Cohesion: 0.16
-Nodes (15): LiveSheetsToolbarProps, features_live_sheets_components_sheets_hub, SheetsHub(), SheetsHubProps, UseLiveSheetsDataProps, parseSheetMeta(), resolveSheetTemplateMode(), SheetExtendedMeta (+7 more)
+### Community 179 - "components/SheetsHub.tsx"
+Cohesion: 0.17
+Nodes (11): LiveSheetsToolbarProps, features_live_sheets_components_sheets_hub, SheetsHub(), SheetsHubProps, parseSheetMeta(), resolveSheetTemplateMode(), SheetExtendedMeta, NewSheetItemRow (+3 more)
 
 ### Community 180 - "Q: Conectarse al VPS con las credenciales de .env.local, migrar el worker a la nueva cuenta Cloudflare R2, mejorar y publicar el código en producción"
 Cohesion: 0.50
@@ -821,24 +836,47 @@ Nodes (9): fetchAllActivePackages(), LEVEL_LESS_ZONES, loadEnvLocal(), main(), n
 Cohesion: 0.33
 Nodes (3): envContent, serviceKey, supabase
 
-### Community 196 - "test-scanner-interruption.mjs"
-Cohesion: 0.40
-Nodes (4): localQueue, resilientDB, resilientQueue, uploadedToDB
+### Community 196 - "UniverAmexSheet.tsx"
+Cohesion: 0.13
+Nodes (14): UniverAmexSheet, buildLookupRowCells(), buildRowCells(), cleanCellText(), computeRowSignature(), COTEJO_HEADERS, STYLE_CELL_DEFAULT, STYLE_HEADER (+6 more)
 
 ### Community 197 - "DesktopSidebarShell.tsx"
-Cohesion: 0.33
-Nodes (7): CLOSE_HOVER_DELAY_MS, DesktopSidebarShell(), DesktopSidebarShellProps, hasBlockingModalOpen(), OPEN_HOVER_DELAY_MS, DashboardTabId, root
+Cohesion: 0.27
+Nodes (9): DashboardPage(), CLOSE_HOVER_DELAY_MS, DesktopSidebarShell(), DesktopSidebarShellProps, hasBlockingModalOpen(), OPEN_HOVER_DELAY_MS, DashboardTabId, getFirstAvailableTab() (+1 more)
 
-### Community 198 - "components/CobrosTab.tsx"
+### Community 198 - "components/InventarioJobsTab.tsx"
+Cohesion: 0.20
+Nodes (9): InventarioJobsTab, formatBytes(), FuenteKey, FUENTES, InventarioJobsTab(), InventarioJobsTabProps, TibFileInfo, TibState (+1 more)
+
+### Community 199 - "DashboardTabContent.tsx"
+Cohesion: 0.17
+Nodes (10): PageSkeleton(), AdminUsersTab, BoletasShalomTab, DespachoRutasTab, DniMatrixTab, InvoicesTab, LiveSheetsTab, ManifiestosTibTab (+2 more)
+
+### Community 204 - "kambista.service.ts"
 Cohesion: 0.25
-Nodes (6): CobrosDailySheetView(), CobrosExcelImporterModal(), CobrosTab(), VoucherViewerModal(), CobrosTabProps, CobrosTab
+Nodes (7): ExcelCobrosParser, DEFAULT_COTIZACION, KambistaService, TIPO_CAMBIO_STORAGE_CONFIG, TipoCambioConfigSchema, TipoCambioService, TipoCambioConfig
 
-### Community 199 - "ManifiestosTibTab.tsx"
+### Community 206 - "workerAdaptivePolling.test.ts"
 Cohesion: 0.33
-Nodes (5): ManifiestosTibTab, HeaderData, ManifestRow, ManifiestosTibTab(), ReconciliationData
+Nodes (5): {
+  DEFAULT_DAY_BACKUP_POLL_MS,
+  DEFAULT_NIGHT_BACKUP_POLL_MS,
+  DEFAULT_DISCONNECTED_FALLBACK_MS,
+  getLimaHour,
+  computeAdaptivePollSleepMs,
+  createJobRealtimeWatcher,
+}, require, computeAdaptivePollSleepMs(), createJobRealtimeWatcher(), getLimaHour()
+
+### Community 207 - "test-daily-tib-flow.mjs"
+Cohesion: 0.33
+Nodes (4): envContent, supabase, supabaseKey, supabaseUrl
+
+### Community 208 - "TopSyncBar.tsx"
+Cohesion: 0.60
+Nodes (4): TopSyncBar(), TopSyncBarProps, getActiveModuleSyncCount(), subscribeModuleSyncStatus()
 
 ## Knowledge Gaps
-- **836 isolated node(s):** `dynamic`, `AnalyzeShalomSchema`, `BatchItemSchema`, `ExtractDniBatchSchema`, `ExtractDniSchema` (+831 more)
+- **842 isolated node(s):** `dynamic`, `AnalyzeShalomSchema`, `BatchItemSchema`, `ExtractDniBatchSchema`, `ExtractDniSchema` (+837 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -851,14 +889,14 @@ Nodes (5): ManifiestosTibTab, HeaderData, ManifestRow, ManifiestosTibTab(), Reco
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Paquete` connect `Paquete` to `components/DniMatrixTab.tsx`, `DeliveryMethodSelector.tsx`, `inventory/index.ts`, `ExcelExportDropdown.tsx`, `useFormatoEntrega.ts`, `ClipboardCopyDropdown.tsx`, `components/DirectorioClientesTab.tsx`, `alertDialog`, `useMobileOverlayLock.ts`, `physicalInventoryPdf.ts`, `types/index.ts`, `registry.ts`, `supabase/client.ts`, `matchesFuzzySearch`, `Cliente`, `dashboard/types.ts`, `useInventoryData.ts`, `dataSyncBus.ts`, `live-sheets/types.ts`, `optimisticLock.ts`, `confirmDialog`, `wr.ts`, `dashboard-tab-registry.tsx`, `cobros/types.ts`, `components/CobrosTab.tsx`, `components/LiveSheetsTab.tsx`, `useDashboardActions.ts`, `detectar-cambios/route.ts`, `UniverAmexSheet.tsx`, `CobrosDailySheetView.tsx`, `MobileScannerModal.tsx`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
-- **Why does `authorizeUser()` connect `getSupabaseAdmin` to `cargoSystemHelpers.ts`, `shalom-boletas/route.ts`, `procesar/route.ts`, `r2/client.ts`, `[wr]/route.ts`, `withApi.ts`, `cruzar-planilla/route.ts`, `apiClient.ts`, `inventario-jobs/route.ts`, `tarifas/route.ts`, `hybridEnricher.ts`, `wr.ts`, `detectar-cambios/route.ts`, `reconcile.ts`?**
+- **Why does `Paquete` connect `Paquete` to `components/DniMatrixTab.tsx`, `DeliveryMethodSelector.tsx`, `inventory/index.ts`, `ExcelExportDropdown.tsx`, `useFormatoEntrega.ts`, `ClipboardCopyDropdown.tsx`, `rotulos/types.ts`, `components/DirectorioClientesTab.tsx`, `excelExport.ts`, `paquetes/route.ts`, `useMobileOverlayLock`, `physicalInventoryPdf.ts`, `types/index.ts`, `registry.ts`, `PasteWrListModal.tsx`, `matchesFuzzySearch`, `Cliente`, `dataSyncBus.ts`, `useInventoryData.ts`, `live-sheets/types.ts`, `optimisticLock.ts`, `wr.ts`, `cobros/types.ts`, `UniverAmexSheet.tsx`, `DashboardTabContent.tsx`, `useDashboardActions.ts`, `useLiveSheetsKeyboard.ts`, `CobrosDailySheetView.tsx`, `alertDialog`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
+- **Why does `authorizeUser()` connect `getSupabaseAdmin` to `withApi.ts`, `cargoSystemHelpers.ts`, `shalom-boletas/route.ts`, `uploadFileToR2`, `r2/client.ts`, `[wr]/route.ts`, `batch-sync/route.ts`, `benchmark-comparativo-completo.mjs`, `cruzar-planilla/route.ts`, `apiClient.ts`, `tarifas/route.ts`, `inventario-jobs/route.ts`, `paquetes/route.ts`, `hybridEnricher.ts`, `detectar-cambios/route.ts`, `procesar/route.ts`?**
   _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Why does `useMobileOverlayLock()` connect `useMobileOverlayLock` to `components/DniMatrixTab.tsx`, `useFormatoEntrega.ts`, `components/BoletasShalomTab.tsx`, `rotulos/types.ts`, `alertDialog`, `ui/index.ts`, `useMobileOverlayLock.ts`, `components/AdminUsersTab.tsx`, `Modal.tsx`, `supabase/client.ts`, `useInventoryData.ts`, `useDniMatrixState.ts`, `cobros/types.ts`, `useCobrosOperaciones.ts`, `DesktopSidebarShell.tsx`, `components/CobrosTab.tsx`, `components/LiveSheetsTab.tsx`, `GlobalDialogModal.tsx`, `UniverAmexSheet.tsx`, `CobrosDailySheetView.tsx`, `useInvoice.ts`, `excelCobroParser.ts`, `Paquete`, `phoneUtils.ts`, `CobroPaymentModal.tsx`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `useMobileOverlayLock()` connect `useMobileOverlayLock` to `components/DniMatrixTab.tsx`, `useFormatoEntrega.ts`, `components/BoletasShalomTab.tsx`, `rotulos/types.ts`, `ui/index.ts`, `components/AdminUsersTab.tsx`, `useInvoice.ts`, `PasteWrListModal.tsx`, `DespachoRutasTab.tsx`, `useDniMatrixState.ts`, `cobros/types.ts`, `CobroDeliveryModal.tsx`, `DesktopSidebarShell.tsx`, `layout.tsx`, `useLiveSheetsKeyboard.ts`, `CobrosDailySheetView.tsx`, `excelCobroParser.ts`, `Paquete`, `alertDialog`, `phoneUtils.ts`, `components/AuditoriaTab.tsx`, `RutaBuilderModal.tsx`, `useCobrosOperaciones.ts`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **What connects `dynamic`, `AnalyzeShalomSchema`, `BatchItemSchema` to the rest of the system?**
-  _836 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _842 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `components/DniMatrixTab.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.11219512195121951 - nodes in this community are weakly interconnected._
 - **Should `Program` be split into smaller, more focused modules?**

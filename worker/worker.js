@@ -29,7 +29,15 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const XLSX = require('xlsx');
+const { createClient: createSupabaseClient } = require('@supabase/supabase-js');
 const { createProcessorClient } = require('./processor-client');
+const {
+  DEFAULT_DAY_BACKUP_POLL_MS,
+  DEFAULT_NIGHT_BACKUP_POLL_MS,
+  DEFAULT_DISCONNECTED_FALLBACK_MS,
+  computeAdaptivePollSleepMs,
+  createJobRealtimeWatcher,
+} = require('./realtime-wake');
 const {
   createTibDailyScheduler,
   createTibDailySync,
@@ -106,10 +114,13 @@ const PROCESSOR = process.env.AMEX_PROCESSOR_BIN || process.env.PROCESSOR || def
 const EMPTY_TEMPLATE = process.env.EMPTY_TEMPLATE || defaultEmptyTemplate;
 const WORK_DIR = process.env.WORK_DIR || path.join(os.tmpdir(), 'amex-jobs');
 const TIB_CACHE_DIR = process.env.TIB_CACHE_DIR || path.resolve(__dirname, '..', 'cache', 'tib-active');
-// Polling adaptativo para minimizar consumo de cuota de logs en Supabase (reduce logs >93%)
-// Si el contenedor tiene configurado el antiguo valor legado (1500ms o <=5000ms), usar 25000ms (25s) por defecto en reposo.
+// Polling adaptativo + Realtime WebSocket para minimizar consumo de Log Ingestion en Supabase (>90% ahorro)
+// Con Realtime conectado, el polling pasa a ser solo respaldo cada 4 min (día) / 10 min (madrugada 00-06 PE).
 const rawPollEnv = Number(process.env.POLL_INTERVAL_MS);
-const POLL_INTERVAL_IDLE_MS = (!rawPollEnv || rawPollEnv <= 5000) ? 25000 : rawPollEnv;
+const DAY_BACKUP_POLL_MS = Number(process.env.WORKER_DAY_BACKUP_POLL_MS || DEFAULT_DAY_BACKUP_POLL_MS);
+const NIGHT_BACKUP_POLL_MS = Number(process.env.WORKER_NIGHT_BACKUP_POLL_MS || DEFAULT_NIGHT_BACKUP_POLL_MS);
+const POLL_INTERVAL_IDLE_MS =
+  rawPollEnv > 30000 ? rawPollEnv : DEFAULT_DISCONNECTED_FALLBACK_MS;
 const POLL_INTERVAL_BUSY_MS = 2000; // 2s tras procesar un trabajo para drenar cola
 const PROCESS_TIMEOUT_MS = Math.max(60_000, Number(process.env.PROCESS_TIMEOUT_MS || 20 * 60 * 1000));
 const HOST = process.env.HOST || '0.0.0.0';
@@ -810,21 +821,31 @@ async function processJob(job) {
 }
 
 let wakeUpResolver = null;
+let pendingWakeRequested = false;
 let shutdownRequested = false;
 let workerLoopPromise = Promise.resolve();
 let shutdownPromise = null;
+let realtimeWatcher = null;
 
 function triggerImmediatePoll() {
   if (wakeUpResolver) {
     const wakeUp = wakeUpResolver;
     wakeUpResolver = null;
+    pendingWakeRequested = false;
     wakeUp();
+  } else {
+    pendingWakeRequested = true;
   }
 }
 
 function waitForNextPoll(ms) {
   return new Promise((resolve) => {
     if (shutdownRequested) {
+      resolve();
+      return;
+    }
+    if (pendingWakeRequested) {
+      pendingWakeRequested = false;
       resolve();
       return;
     }
@@ -843,7 +864,7 @@ function waitForNextPoll(ms) {
 async function loop() {
   workerLog(
     'info',
-    `Bucle del worker iniciado (polling adaptativo: reposo ${POLL_INTERVAL_IDLE_MS}ms, activo ${POLL_INTERVAL_BUSY_MS}ms)`
+    `Bucle del worker iniciado (Realtime + respaldo día ${Math.round(DAY_BACKUP_POLL_MS / 1000)}s / noche ${Math.round(NIGHT_BACKUP_POLL_MS / 1000)}s / fallback ${Math.round(POLL_INTERVAL_IDLE_MS / 1000)}s, activo ${POLL_INTERVAL_BUSY_MS}ms)`
   );
   let consecutiveEmptyPolls = 0;
   // eslint-disable-next-line no-constant-condition
@@ -867,20 +888,16 @@ async function loop() {
     }
 
     // Escalado adaptativo cuando la cola está vacía:
-    // 1er sondeo vacío: 5s
-    // 2do sondeo vacío: 12s
-    // 3ro en adelante (reposo): POLL_INTERVAL_IDLE_MS (25s)
-    // Nota: Ante nuevos jobs, el backend notifica vía POST /trigger-job despertando el bucle al instante (<1ms).
+    // 1er sondeo vacío: 5s | 2do: 12s | 3ro+: 4 min día / 10 min noche si Realtime está activo (o 45s si cae).
     if (shutdownRequested) break;
 
-    let sleepMs;
-    if (consecutiveEmptyPolls <= 1) {
-      sleepMs = 5000;
-    } else if (consecutiveEmptyPolls <= 2) {
-      sleepMs = 12000;
-    } else {
-      sleepMs = POLL_INTERVAL_IDLE_MS;
-    }
+    const sleepMs = computeAdaptivePollSleepMs({
+      consecutiveEmptyPolls,
+      realtimeConnected: realtimeWatcher ? realtimeWatcher.isConnected() : false,
+      dayBackupMs: DAY_BACKUP_POLL_MS,
+      nightBackupMs: NIGHT_BACKUP_POLL_MS,
+      fallbackMs: POLL_INTERVAL_IDLE_MS,
+    });
 
     await waitForNextPoll(sleepMs);
   }
@@ -1169,6 +1186,7 @@ const server = http.createServer(async (req, res) => {
     tibCache,
     tibMemoryCache,
     tibDailySync: tibDailySyncScheduler.getState(),
+    realtimeConnected: realtimeWatcher ? realtimeWatcher.isConnected() : false,
     cgroup: readCgroup(),
     telemetry,
     time: new Date().toISOString(),
@@ -1192,6 +1210,9 @@ function requestGracefulShutdown(signal) {
 
   shutdownPromise = (async () => {
     await workerLoopPromise;
+    if (realtimeWatcher) {
+      await realtimeWatcher.stop();
+    }
     await processorClient.stopDaemon();
     workerLog('info', 'Apagado ordenado completado.');
   })().catch((error) => {
@@ -1214,7 +1235,21 @@ Promise.all([
 ])
   .then(() => {
     server.listen(PORT, HOST, () => {
-      console.log(`[worker] Health en http://${HOST}:${PORT} | poll reposo ${POLL_INTERVAL_IDLE_MS}ms / activo ${POLL_INTERVAL_BUSY_MS}ms | workDir ${WORK_DIR} | cacheDir ${TIB_CACHE_DIR}`);
+      console.log(`[worker] Health en http://${HOST}:${PORT} | backup día ${DAY_BACKUP_POLL_MS}ms / noche ${NIGHT_BACKUP_POLL_MS}ms / fallback ${POLL_INTERVAL_IDLE_MS}ms | workDir ${WORK_DIR} | cacheDir ${TIB_CACHE_DIR}`);
+      realtimeWatcher = createJobRealtimeWatcher({
+        createClientImpl: createSupabaseClient,
+        supabaseUrl: SUPABASE_URL,
+        supabaseServiceKey: SUPABASE_SERVICE_KEY,
+        onJobQueued: () => triggerImmediatePoll(),
+        onStatusChange: (connected) => {
+          if (connected) triggerImmediatePoll();
+        },
+        logger: {
+          log: (msg) => workerLog('info', msg),
+          warn: (msg) => workerLog('warn', msg),
+        },
+      });
+      realtimeWatcher.start();
       void bootWarmUpTibIndices();
       if (!TIB_DAILY_SYNC_ENABLED) {
         workerLog('warn', 'Sincronización diaria TIB desactivada por falta de credenciales TIB_API_EMAIL/TIB_API_PASSWORD o por TIB_DAILY_SYNC_ENABLED=false.');
