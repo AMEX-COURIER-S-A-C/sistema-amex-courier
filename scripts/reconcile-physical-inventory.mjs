@@ -3,10 +3,12 @@
  * Conciliación de Inventario Físico (CSV por columnas de ubicación) vs Módulo 3 (Supabase `paquetes`).
  *
  * Uso:
- *   node scripts/reconcile-physical-inventory.mjs --csv=ruta/al/archivo.csv [--dry-run]
- *   node scripts/reconcile-physical-inventory.mjs --csv=ruta/al/archivo.csv --apply [--backup-dir=ruta]
+ *   node scripts/reconcile-physical-inventory.mjs --csv=ruta/al/archivo.csv [--zones=DSP-Z1,DSP-Z2] [--dry-run]
+ *   node scripts/reconcile-physical-inventory.mjs --csv=ruta/al/archivo.csv [--zones=DSP-Z1,DSP-Z2] --apply [--backup-dir=ruta]
  *
  * Por seguridad, corre en modo `--dry-run` por defecto (no modifica la BD).
+ * Si se indica `--zones=ZONA1,ZONA2`, solo se marcan como entregados los paquetes ausentes
+ * que actualmente pertenezcan a esas zonas (el resto del almacén queda intacto).
  * Siempre genera un respaldo JSON completo antes de aplicar cualquier cambio.
  */
 
@@ -39,6 +41,7 @@ function parseArgs(argv) {
     apply: false,
     backupDir: '',
     operador: 'Conciliación Inventario Físico',
+    zones: [],
   };
   for (const arg of argv.slice(2)) {
     if (arg === '--apply') opts.apply = true;
@@ -46,6 +49,14 @@ function parseArgs(argv) {
     else if (arg.startsWith('--csv=')) opts.csv = arg.slice(6).trim();
     else if (arg.startsWith('--backup-dir=')) opts.backupDir = arg.slice(13).trim();
     else if (arg.startsWith('--operador=')) opts.operador = arg.slice(11).trim() || opts.operador;
+    else if (arg.startsWith('--zones=')) {
+      opts.zones = arg
+        .slice(8)
+        .split(',')
+        .map((z) => z.trim())
+        .filter(Boolean)
+        .map((z) => parseLocation(z).posicionEstante);
+    }
   }
   return opts;
 }
@@ -243,20 +254,25 @@ async function main() {
   }
 
   // Paquetes en inventario lógico activo que NO aparecieron en el escaneo físico -> entrega presencial
+  // Si se especificó `--zones`, solo se evalúan los paquetes cuya posición actual pertenece a esas zonas.
+  const scopedZoneSet = opts.zones.length > 0 ? new Set(opts.zones) : null;
   const toDeliver = [];
   for (const pkg of activePackages) {
     const isInWarehouse = (pkg.estado_amex === 'en_almacen' || pkg.estado_amex === 'recibido') && pkg.ubicacion_actual !== 'Entregado';
     if (!isInWarehouse) continue;
 
+    const rawDbPos = pkg.posicion_estante || (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : (pkg.anaquel || 'OFI'));
+    const currentPos = parseLocation(rawDbPos).posicionEstante;
+    if (scopedZoneSet && !scopedZoneSet.has(currentPos)) continue;
+
     const wr = (pkg.numero_recibo_bodega || '').trim().toUpperCase();
     const trk = (pkg.tracking || '').trim().toUpperCase();
     const scanned = (wr && validPhysical.has(wr)) || (trk && validPhysical.has(trk));
     if (!scanned) {
-      const rawDbPos = pkg.posicion_estante || (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : (pkg.anaquel || 'OFI'));
       toDeliver.push({
         pkg,
         code: wr || trk || pkg.id,
-        currentPos: parseLocation(rawDbPos).posicionEstante,
+        currentPos,
       });
     }
   }
@@ -275,6 +291,7 @@ async function main() {
     supabaseHost: new URL(supabaseUrl).hostname,
     csvPath,
     zonesDetected: columns.map((c) => c.location.posicionEstante),
+    scopedZones: scopedZoneSet ? Array.from(scopedZoneSet) : null,
     summary: {
       physicalValidWr: validPhysical.size,
       physicalExcluded: excludedCodes.length,
@@ -303,6 +320,7 @@ async function main() {
 
   console.log(`Modo: ${opts.apply ? 'APPLY (escritura en BD)' : 'DRY-RUN (solo vista previa)'}`);
   console.log(`Supabase host: ${backupSnapshot.supabaseHost}`);
+  console.log(`Alcance zonas: ${scopedZoneSet ? Array.from(scopedZoneSet).join(', ') : 'ALMACÉN COMPLETO'}`);
   console.log(`Respaldo JSON generado en: ${backupPath}`);
   console.log('Resumen:');
   console.log(`  - Físico válido (WR):           ${validPhysical.size}`);
@@ -343,6 +361,7 @@ async function main() {
       if (error) throw error;
     });
 
+    const scopeLabel = scopedZoneSet ? ` (${Array.from(scopedZoneSet).join(', ')})` : '';
     const deliverKardex = toDeliver.map((d) => ({
       paquete_id: d.pkg.id,
       codigo_paquete: d.pkg.numero_recibo_bodega || d.code,
@@ -350,7 +369,7 @@ async function main() {
       origen_descripcion: `${d.pkg.ubicacion_actual || 'AmexLince'} (${d.currentPos})`,
       destino_descripcion: 'Entregado al Cliente - Modalidad: Presencial (Mostrador Lince)',
       tipo_movimiento: 'ENTREGA',
-      motivo: 'Conciliación de inventario físico [Entrega Presencial]',
+      motivo: `Conciliación de inventario físico${scopeLabel} [Entrega Presencial]`,
       usuario_operador: opts.operador,
       creado_en: nowIso,
     }));
