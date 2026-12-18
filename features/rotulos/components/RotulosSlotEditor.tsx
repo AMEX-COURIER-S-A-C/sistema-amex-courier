@@ -8,6 +8,7 @@ import {
   MAX_SHEETS,
   generarTextoBulto,
   hasSlotData,
+  hasValidModalidad,
   parseCajasCount
 } from '../types';
 import { RotulosToolbar } from './RotulosToolbar';
@@ -57,7 +58,9 @@ interface RotulosSlotEditorProps {
   totalRotulos: string;
   totalCajas: string;
   cajasErrorSlotIds?: Set<number>;
+  modalidadErrorSlotIds?: Set<number>;
   totalCajasInputRef?: React.RefObject<HTMLInputElement | null>;
+  modalidadGroupRef?: React.RefObject<HTMLDivElement | null>;
   handleTotalRotulosChange: (val: string) => void;
   handleTotalRotulosBlur: () => void;
   handleTotalCajasChange: (val: string) => void;
@@ -109,7 +112,9 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
   totalRotulos,
   totalCajas,
   cajasErrorSlotIds,
+  modalidadErrorSlotIds,
   totalCajasInputRef,
+  modalidadGroupRef,
   handleTotalRotulosChange,
   handleTotalRotulosBlur,
   handleTotalCajasChange,
@@ -149,6 +154,21 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
     celBadgeColor = '#f59e0b';
   }
 
+  const activeHasData = hasSlotData(activeSlot);
+  const isMissingCajas = activeHasData && parseCajasCount(totalCajas) < 1;
+  const isMissingModalidad = activeHasData && !hasValidModalidad(activeSlot.modalidad);
+  const hasCajasError = Boolean(cajasErrorSlotIds?.has(activeSlot.id) || isMissingCajas);
+  const hasModalidadError = Boolean(modalidadErrorSlotIds?.has(activeSlot.id) || isMissingModalidad);
+  const hasAnyRequiredError = isMissingCajas || isMissingModalidad;
+  const requiredWarningSuffix =
+    isMissingCajas && isMissingModalidad
+      ? ' — FALTA CAJAS (MÍN. 1) Y MODALIDAD'
+      : isMissingCajas
+        ? ' — FALTA CAJAS (MÍN. 1)'
+        : isMissingModalidad
+          ? ' — FALTA MODALIDAD'
+          : '';
+
   return (
     <div className="rotulos-editor-card">
       {/* 1. Barra Superior del Editor: Selector de Espacios (1-5) + Acciones Rápidas Unificadas */}
@@ -156,23 +176,34 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
         <div className="slot-segmented-control" title={`Espacios de la Hoja ${activeSheetNum} de ${totalSheets}`}>
           {currentSheetSlots.map((s) => {
             const isSelected = s.id === activeSlotId;
-            const hasData = Boolean(s.nombre?.trim() || s.destino?.trim());
+            const hasData = hasSlotData(s);
+            const slotMissingCajas = hasData && parseCajasCount(s.totalCajas) < 1;
+            const slotMissingModalidad = hasData && !hasValidModalidad(s.modalidad);
+            const slotIncomplete = slotMissingCajas || slotMissingModalidad;
             const hasAiData = Boolean(slotsAiData?.[s.id]?.text || slotsAiData?.[s.id]?.image);
             const inSheetNum = ((s.id - 1) % 5) + 1;
+            const missingHint =
+              slotMissingCajas && slotMissingModalidad
+                ? ' • Falta cajas y modalidad'
+                : slotMissingCajas
+                  ? ' • Falta total de cajas'
+                  : slotMissingModalidad
+                    ? ' • Falta modalidad'
+                    : '';
             return (
               <button
                 key={s.id}
                 type="button"
-                className={`slot-segmented-btn ${isSelected ? 'active' : ''} ${hasData ? 'has-data' : ''} ${hasAiData ? 'has-ai' : ''}`}
+                className={`slot-segmented-btn ${isSelected ? 'active' : ''} ${hasData ? 'has-data' : ''} ${slotIncomplete ? 'has-warning' : ''} ${hasAiData ? 'has-ai' : ''}`}
                 onClick={() => {
                   setActiveSlotId(s.id);
                   playSound('click');
                 }}
-                title={`Hoja ${currentSheet} • Espacio #${inSheetNum} ${hasData ? `(${s.nombre || 'Con datos'})` : '(Vacío)'}${hasAiData ? ' • AMEXito IA listo' : ''}`}
+                title={`Hoja ${currentSheet} • Espacio #${inSheetNum} ${hasData ? `(${s.nombre || 'Con datos'})` : '(Vacío)'}${missingHint}${hasAiData ? ' • AMEXito IA listo' : ''}`}
               >
                 <span className="slot-btn-num">#{inSheetNum}</span>
                 {hasAiData && <span className="slot-ai-mini">🤖</span>}
-                <span className={`slot-dot ${hasData ? 'filled' : ''}`}></span>
+                <span className={`slot-dot ${slotIncomplete ? 'warning' : hasData ? 'filled' : ''}`}></span>
               </button>
             );
           })}
@@ -400,7 +431,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
             <div className="rotulo-field-group" style={{ marginBottom: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Total Cajas:</label>
-                {hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 && (
+                {isMissingCajas && (
                   <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#f87171' }}>
                     Mín. 1
                   </span>
@@ -411,11 +442,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                className={`rotulo-input rotulo-input-sm ${
-                  (cajasErrorSlotIds?.has(activeSlot.id) || (hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1))
-                    ? 'rotulo-input-error'
-                    : ''
-                }`}
+                className={`rotulo-input rotulo-input-sm ${hasCajasError ? 'rotulo-input-error' : ''}`}
                 value={totalCajas}
                 onFocus={(e) => e.currentTarget.select()}
                 onKeyDown={handleNumericKeyDown}
@@ -429,20 +456,37 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
             <div className="rotulo-field-group" style={{ marginBottom: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Modalidad:</label>
-                <span style={{ fontSize: '0.68rem', color: '#64748b' }}>Opcional</span>
+                {isMissingModalidad ? (
+                  <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#f87171' }}>
+                    Obligatorio
+                  </span>
+                ) : hasValidModalidad(activeSlot.modalidad) ? (
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#34d399' }}>
+                    ✓ Listo
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#94a3b8' }}>
+                    Obligatorio
+                  </span>
+                )}
               </div>
-              <div className="rotulo-modalidad-toggle" role="group" aria-label="Modalidad de envío">
+              <div
+                ref={modalidadGroupRef}
+                className={`rotulo-modalidad-toggle ${hasModalidadError ? 'rotulo-modalidad-error' : ''}`}
+                role="group"
+                aria-label="Modalidad de envío obligatoria"
+              >
                 <button
                   type="button"
                   className={`rotulo-modalidad-btn terrestre ${activeSlot.modalidad === 'TERRESTRE' ? 'active' : ''}`}
                   aria-pressed={activeSlot.modalidad === 'TERRESTRE'}
                   onClick={() => {
-                    updateActiveSlot({
-                      modalidad: activeSlot.modalidad === 'TERRESTRE' ? '' : 'TERRESTRE'
-                    });
-                    playSound('click');
+                    if (activeSlot.modalidad !== 'TERRESTRE') {
+                      updateActiveSlot({ modalidad: 'TERRESTRE' });
+                      playSound('click');
+                    }
                   }}
-                  title="Marcar o desmarcar envío Terrestre"
+                  title="Seleccionar envío Terrestre (obligatorio para imprimir o descargar PDF)"
                 >
                   <i className="fa-solid fa-truck"></i>
                   <span>Terrestre</span>
@@ -452,12 +496,12 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                   className={`rotulo-modalidad-btn aereo ${activeSlot.modalidad === 'AEREO' ? 'active' : ''}`}
                   aria-pressed={activeSlot.modalidad === 'AEREO'}
                   onClick={() => {
-                    updateActiveSlot({
-                      modalidad: activeSlot.modalidad === 'AEREO' ? '' : 'AEREO'
-                    });
-                    playSound('click');
+                    if (activeSlot.modalidad !== 'AEREO') {
+                      updateActiveSlot({ modalidad: 'AEREO' });
+                      playSound('click');
+                    }
                   }}
-                  title="Marcar o desmarcar envío Aéreo"
+                  title="Seleccionar envío Aéreo (obligatorio para imprimir o descargar PDF)"
                 >
                   <i className="fa-solid fa-plane"></i>
                   <span>Aéreo</span>
@@ -468,17 +512,17 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
 
           <div
             className={`embalaje-preview-bar-compact ${
-              hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? 'warning-missing-cajas' : ''
+              hasAnyRequiredError ? 'warning-missing-cajas' : ''
             }`}
           >
             <i
               className={`fa-solid ${
-                hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1
+                hasAnyRequiredError
                   ? 'fa-triangle-exclamation'
                   : 'fa-box-archive'
               }`}
               style={{
-                color: hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? '#f87171' : '#38bdf8'
+                color: hasAnyRequiredError ? '#f87171' : '#38bdf8'
               }}
             ></i>
             <span className="embalaje-preview-label">Formato:</span>
@@ -490,7 +534,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                 : activeSlot.modalidad === 'TERRESTRE'
                   ? ' • TERRESTRE'
                   : ''}
-              {hasSlotData(activeSlot) && parseCajasCount(totalCajas) < 1 ? ' — FALTA CAJAS (MÍN. 1)' : ''}
+              {requiredWarningSuffix}
             </strong>
           </div>
         </div>

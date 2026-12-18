@@ -148,6 +148,11 @@ export interface InvalidCajasSlot {
   nombre: string;
 }
 
+export interface InvalidSlotIssue extends InvalidCajasSlot {
+  missingCajas: boolean;
+  missingModalidad: boolean;
+}
+
 export function hasSlotData(
   slot: Pick<RotuloSlotData, 'nombre' | 'dni' | 'celular' | 'destino'>
 ): boolean {
@@ -166,29 +171,60 @@ export function parseCajasCount(val: string | number | undefined | null): number
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+export function hasValidModalidad(modalidad?: string | null): boolean {
+  return modalidad === 'TERRESTRE' || modalidad === 'AEREO';
+}
+
 export function validateSlotsForPrint(slots: RotuloSlotData[]): {
   ok: boolean;
   hasAnyData: boolean;
   invalidCajasSlots: InvalidCajasSlot[];
+  invalidModalidadSlots: InvalidCajasSlot[];
+  invalidSlots: InvalidSlotIssue[];
 } {
   const populated = slots.filter(hasSlotData);
   if (populated.length === 0) {
-    return { ok: false, hasAnyData: false, invalidCajasSlots: [] };
+    return {
+      ok: false,
+      hasAnyData: false,
+      invalidCajasSlots: [],
+      invalidModalidadSlots: [],
+      invalidSlots: [],
+    };
   }
 
-  const invalidCajasSlots: InvalidCajasSlot[] = populated
-    .filter((s) => parseCajasCount(s.totalCajas) < 1)
-    .map((s) => ({
+  const invalidCajasSlots: InvalidCajasSlot[] = [];
+  const invalidModalidadSlots: InvalidCajasSlot[] = [];
+  const invalidSlots: InvalidSlotIssue[] = [];
+
+  for (const s of populated) {
+    const missingCajas = parseCajasCount(s.totalCajas) < 1;
+    const missingModalidad = !hasValidModalidad(s.modalidad);
+
+    if (!missingCajas && !missingModalidad) continue;
+
+    const base: InvalidCajasSlot = {
       slotId: s.id,
       sheetNum: Math.max(1, Math.ceil(s.id / SLOTS_PER_SHEET)),
       slotInSheet: ((s.id - 1) % SLOTS_PER_SHEET) + 1,
       nombre: (s.nombre || '').trim().toUpperCase(),
-    }));
+    };
+
+    if (missingCajas) invalidCajasSlots.push(base);
+    if (missingModalidad) invalidModalidadSlots.push(base);
+    invalidSlots.push({
+      ...base,
+      missingCajas,
+      missingModalidad,
+    });
+  }
 
   return {
-    ok: invalidCajasSlots.length === 0,
+    ok: invalidSlots.length === 0,
     hasAnyData: true,
     invalidCajasSlots,
+    invalidModalidadSlots,
+    invalidSlots,
   };
 }
 

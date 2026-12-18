@@ -2,7 +2,14 @@
 
 import React from 'react';
 import { RotuloSlotData, formatCelularDisplay } from '@/lib/rotulos/rotulos-pdf';
-import { MAX_SHEETS, getAgencyClass, generarTextoBulto, getDestinoSizeTier, parseCajasCount } from '../types';
+import {
+  MAX_SHEETS,
+  getAgencyClass,
+  generarTextoBulto,
+  getDestinoSizeTier,
+  hasValidModalidad,
+  parseCajasCount
+} from '../types';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { supabase } from '@/lib/supabase/client';
 
@@ -154,7 +161,7 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
             </div>
 
             <div className="strip-docs-column">
-              {(slot.modalidad === 'AEREO' || slot.modalidad === 'TERRESTRE') && (
+              {hasValidModalidad(slot.modalidad) ? (
                 <span
                   className={`strip-modalidad-badge ${slot.modalidad === 'AEREO' ? 'aereo' : 'terrestre'}`}
                   title={`Modalidad de envío: ${slot.modalidad === 'AEREO' ? 'Aéreo' : 'Terrestre'}`}
@@ -162,7 +169,15 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                   <i className={`fa-solid ${slot.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`}></i>
                   <span>{slot.modalidad === 'AEREO' ? 'AÉREO' : 'TERRESTRE'}</span>
                 </span>
-              )}
+              ) : isInteractive ? (
+                <span
+                  className="strip-modalidad-badge missing-modalidad"
+                  title="Falta seleccionar Modalidad (Terrestre o Aéreo) para imprimir o descargar PDF"
+                >
+                  <i className="fa-solid fa-triangle-exclamation"></i>
+                  <span>FALTA MODALIDAD</span>
+                </span>
+              ) : null}
               <div className="strip-docs-left">
                 <div className="strip-doc-line">
                   <span className="strip-doc-label">DNI / RUC:</span>

@@ -235,7 +235,9 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           totalRotulos={state.totalRotulos}
           totalCajas={state.totalCajas}
           cajasErrorSlotIds={state.cajasErrorSlotIds}
+          modalidadErrorSlotIds={state.modalidadErrorSlotIds}
           totalCajasInputRef={state.totalCajasInputRef}
+          modalidadGroupRef={state.modalidadGroupRef}
           handleTotalRotulosChange={state.handleTotalRotulosChange}
           handleTotalRotulosBlur={state.handleTotalRotulosBlur}
           handleTotalCajasChange={state.handleTotalCajasChange}

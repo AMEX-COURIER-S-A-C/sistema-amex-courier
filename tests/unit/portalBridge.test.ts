@@ -119,23 +119,29 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
     expect(formatCelularDisplay('')).toBe('');
   });
 
-  it('inicializa espacios libres con totalCajas en 0 y bloquea impresión/PDF indicando Hoja y Espacio faltante', () => {
+  it('inicializa espacios libres con totalCajas en 0 y modalidad vacía, y bloquea impresión/PDF indicando Hoja, Espacio y faltantes', () => {
     expect(DEFAULT_SLOTS.every((s) => s.totalCajas === '0')).toBe(true);
+    expect(DEFAULT_SLOTS.every((s) => s.modalidad === '')).toBe(true);
     expect(generarTextoBulto(1, 1, '0')).toBe('RÓTULO 1 DE 1 • TOTAL: 0 CAJAS');
 
     // Hoja vacía completa
     const emptyCheck = validateSlotsForPrint(DEFAULT_SLOTS);
     expect(emptyCheck.ok).toBe(false);
     expect(emptyCheck.hasAnyData).toBe(false);
+    expect(emptyCheck.invalidSlots).toHaveLength(0);
 
-    // 2 hojas: Hoja 1 #1 OK (3 cajas), Hoja 1 #2 sin cajas (0), Hoja 2 #1 (id 6) vacío cajas ('')
+    // 2 hojas con casos mixtos:
+    // Hoja 1 #1 OK (3 cajas + TERRESTRE)
+    // Hoja 1 #2 falta solo cajas (0 cajas + AEREO)
+    // Hoja 1 #3 falta solo modalidad (3 cajas + '' en OLVA)
+    // Hoja 2 #1 (id 6) falta ambos ('' cajas + '' modalidad en OTRA)
     const mixedSlots = [
-      { ...DEFAULT_SLOTS[0], id: 1, nombre: 'MARIA TORRES', totalCajas: '3' },
-      { ...DEFAULT_SLOTS[1], id: 2, nombre: 'CARLOS RUIZ', totalCajas: '0' },
-      { ...DEFAULT_SLOTS[2], id: 3 },
+      { ...DEFAULT_SLOTS[0], id: 1, nombre: 'MARIA TORRES', agencia: 'SHALOM', totalCajas: '3', modalidad: 'TERRESTRE' as const },
+      { ...DEFAULT_SLOTS[1], id: 2, nombre: 'CARLOS RUIZ', agencia: 'SHALOM', totalCajas: '0', modalidad: 'AEREO' as const },
+      { ...DEFAULT_SLOTS[2], id: 3, nombre: 'BRUNO SALAZAR', agencia: 'OLVA', totalCajas: '3', modalidad: '' as const },
       { ...DEFAULT_SLOTS[3], id: 4 },
       { ...DEFAULT_SLOTS[4], id: 5 },
-      { ...DEFAULT_SLOTS[0], id: 6, nombre: 'LUCIA QUISPE', totalCajas: '' },
+      { ...DEFAULT_SLOTS[0], id: 6, nombre: 'LUCIA QUISPE', agencia: 'OTRA', totalCajas: '', modalidad: '' as const },
     ];
 
     const invalidCheck = validateSlotsForPrint(mixedSlots);
@@ -145,11 +151,27 @@ describe('Módulo 8 ↔ Portal Bridge (mapPortalRowToBridgeItem)', () => {
       { slotId: 2, sheetNum: 1, slotInSheet: 2, nombre: 'CARLOS RUIZ' },
       { slotId: 6, sheetNum: 2, slotInSheet: 1, nombre: 'LUCIA QUISPE' },
     ]);
+    expect(invalidCheck.invalidModalidadSlots).toEqual([
+      { slotId: 3, sheetNum: 1, slotInSheet: 3, nombre: 'BRUNO SALAZAR' },
+      { slotId: 6, sheetNum: 2, slotInSheet: 1, nombre: 'LUCIA QUISPE' },
+    ]);
+    expect(invalidCheck.invalidSlots).toEqual([
+      { slotId: 2, sheetNum: 1, slotInSheet: 2, nombre: 'CARLOS RUIZ', missingCajas: true, missingModalidad: false },
+      { slotId: 3, sheetNum: 1, slotInSheet: 3, nombre: 'BRUNO SALAZAR', missingCajas: false, missingModalidad: true },
+      { slotId: 6, sheetNum: 2, slotInSheet: 1, nombre: 'LUCIA QUISPE', missingCajas: true, missingModalidad: true },
+    ]);
 
-    // Corregidos a >= 1
-    const fixedSlots = mixedSlots.map((s) => (s.id === 2 || s.id === 6 ? { ...s, totalCajas: '2' } : s));
+    // Corregidos todos (cajas >= 1 y modalidad TERRESTRE o AEREO)
+    const fixedSlots = mixedSlots.map((s) => {
+      if (s.id === 2) return { ...s, totalCajas: '2' };
+      if (s.id === 3) return { ...s, modalidad: 'TERRESTRE' as const };
+      if (s.id === 6) return { ...s, totalCajas: '2', modalidad: 'AEREO' as const };
+      return s;
+    });
     const okCheck = validateSlotsForPrint(fixedSlots);
     expect(okCheck.ok).toBe(true);
     expect(okCheck.invalidCajasSlots).toHaveLength(0);
+    expect(okCheck.invalidModalidadSlots).toHaveLength(0);
+    expect(okCheck.invalidSlots).toHaveLength(0);
   });
 });
