@@ -1,4 +1,5 @@
 import { getPortalAdmin } from '@/lib/supabase/portal-admin';
+import { sanitizeTibPhotoForExternal } from '@/lib/tib/cargoSystemHelpers';
 
 export interface PaqueteSyncData {
   id?: string;
@@ -92,7 +93,7 @@ export async function syncPackagesToClientPortal(packages: PaqueteSyncData[]) {
         estado_tib: pkg.estado_tib || 'RECIBIDO',
         estado_amex: pkg.estado_amex || 'en_almacen',
         estado_visible: getEstadoVisiblePortal(pkg.estado_amex, pkg.estado_tib),
-        tib_imagen_url: pkg.tib_imagen_url || null,
+        tib_imagen_url: sanitizeTibPhotoForExternal(pkg.tib_imagen_url),
         tib_ticket_pdf_url: pkg.tib_ticket_pdf_url || null,
         ubicacion_almacen: pkg.ubicacion_almacen || null,
         erp_paquete_id: pkg.id || null,

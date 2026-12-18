@@ -39,6 +39,43 @@ export const CANONICAL_STATUS_PRIORITY: Record<CanonicalTibStatus, number> = {
 
 export const ALLOWED_TIB_MEDIA_HOSTS = new Set(['www.tibgrupo.com', 'www.tibcourier.com']);
 
+/**
+ * Centinela guardado en `paquetes.tib_imagen_url` cuando TIB confirma que el WR existe
+ * pero no tiene ninguna fotografía registrada en el servidor.
+ */
+export const TIB_NO_IMAGE_SENTINEL = 'NO_IMAGE' as const;
+
+export function isTibNoImageSentinel(rawUrl: unknown): boolean {
+  return typeof rawUrl === 'string' && rawUrl.trim().toUpperCase() === TIB_NO_IMAGE_SENTINEL;
+}
+
+export function hasRealTibPhotoUrl(rawUrl: unknown): boolean {
+  if (typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  return trimmed.length > 0 && trimmed.toUpperCase() !== TIB_NO_IMAGE_SENTINEL;
+}
+
+/**
+ * Determina si un paquete debe considerarse pendiente de sincronizar foto en TIB.
+ * - Por defecto (`includeNoImageSentinel = false`), los marcados como `NO_IMAGE` se ignoran.
+ * - Con `includeNoImageSentinel = true` (ej. "Forzar re-consulta"), sí se incluyen para re-verificar.
+ */
+export function isTibImagePendingSync(rawUrl: unknown, includeNoImageSentinel = false): boolean {
+  if (includeNoImageSentinel) {
+    return !hasRealTibPhotoUrl(rawUrl);
+  }
+  if (typeof rawUrl !== 'string') return true;
+  return rawUrl.trim().length === 0;
+}
+
+/**
+ * Sanitiza `tib_imagen_url` para consumo externo (Portal de Clientes, `<img>`, diffs),
+ * convirtiendo el centinela `NO_IMAGE` en `null`.
+ */
+export function sanitizeTibPhotoForExternal(rawUrl: unknown): string | null {
+  return hasRealTibPhotoUrl(rawUrl) ? String(rawUrl).trim() : null;
+}
+
 export interface RawCargoWarehouseItem {
   id?: number | string | null;
   tracking?: string | null;
@@ -128,7 +165,7 @@ export function normalizeCargoPhotoUrls(rawPhotoUrl: unknown): string | null {
  */
 export function splitPhotoUrls(rawPhotoUrl: unknown): string[] {
   const clean = cleanNullableText(rawPhotoUrl);
-  if (!clean) return [];
+  if (!clean || isTibNoImageSentinel(clean)) return [];
 
   const validUrls: string[] = [];
   for (const part of clean.split(',')) {

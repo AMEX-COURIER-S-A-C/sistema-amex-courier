@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser } from '@/lib/auth/guards';
 import { fetchSinglePackageFallback } from '@/lib/tib/hybridEnricher';
-import { resolveDisplayTicketUrl, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
+import {
+  TIB_NO_IMAGE_SENTINEL,
+  hasRealTibPhotoUrl,
+  isTibImagePendingSync,
+  isTibNoImageSentinel,
+  resolveDisplayTicketUrl,
+  splitPhotoUrls,
+} from '@/lib/tib/cargoSystemHelpers';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
 
 export async function GET(req: NextRequest) {
@@ -14,6 +21,11 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = req.nextUrl;
     const limit = Math.min(Math.max(Number(searchParams.get('limit') || 300), 1), 1000);
+    const includeNoImage =
+      searchParams.get('includeNoImage') === '1' ||
+      searchParams.get('includeNoImage') === 'true' ||
+      searchParams.get('forceRefresh') === '1' ||
+      searchParams.get('forceRefresh') === 'true';
 
     const admin = getSupabaseAdmin();
 
@@ -31,6 +43,7 @@ export async function GET(req: NextRequest) {
 
     const all = packages || [];
     let withImageCount = 0;
+    let noImageVerifiedCount = 0;
     let missingImage = 0;
     let missingTracking = 0;
     let missingPeso = 0;
@@ -41,7 +54,9 @@ export async function GET(req: NextRequest) {
     const missingList: any[] = [];
 
     for (const p of all) {
-      const isMissingImage = !p.tib_imagen_url;
+      const hasRealImage = hasRealTibPhotoUrl(p.tib_imagen_url);
+      const isNoImageVerified = isTibNoImageSentinel(p.tib_imagen_url);
+      const isMissingImage = isTibImagePendingSync(p.tib_imagen_url, includeNoImage);
       const isMissingTracking = !p.tracking || p.tracking === '-' || p.tracking.trim() === '';
       const isMissingPeso = !p.peso_kg || Number(p.peso_kg) <= 0;
       const isMissingCliente =
@@ -51,7 +66,8 @@ export async function GET(req: NextRequest) {
       const isMissingEmpaque = !p.tipo_empaque || p.tipo_empaque.trim() === '';
       const isMissingEstadoTib = !p.estado_tib || p.estado_tib.trim() === '';
 
-      if (!isMissingImage) withImageCount++;
+      if (hasRealImage) withImageCount++;
+      if (isNoImageVerified) noImageVerifiedCount++;
       if (isMissingImage) missingImage++;
       if (isMissingTracking) missingTracking++;
       if (isMissingPeso) missingPeso++;
@@ -98,6 +114,7 @@ export async function GET(req: NextRequest) {
       totalMissing: missingList.length,
       stats: {
         missingImage,
+        noImageVerified: noImageVerifiedCount,
         missingTracking,
         missingPeso,
         missingCliente,
@@ -151,19 +168,37 @@ export async function POST(req: NextRequest) {
 
     const { data: currentPkg } = await query.maybeSingle();
 
-    // 2. Si no se fuerza refresco y ya cuenta con la imagen de TIB en BD, responder al instante
-    if (!forceRefresh && currentPkg?.tib_imagen_url) {
-      const wrDisplay = currentPkg.numero_recibo_bodega || normalizeTibWr(rawWr);
+    // 2. Si no se fuerza refresco y ya cuenta con la imagen real o centinela NO_IMAGE en BD, responder al instante
+    if (!forceRefresh && hasRealTibPhotoUrl(currentPkg?.tib_imagen_url)) {
+      const wrDisplay = currentPkg!.numero_recibo_bodega || normalizeTibWr(rawWr);
       return NextResponse.json({
         ok: true,
         found: true,
         cached: true,
+        noImageInTib: false,
         updatedFields: [],
-        tibImagenUrl: currentPkg.tib_imagen_url,
-        tibImagenes: splitPhotoUrls(currentPkg.tib_imagen_url),
-        tibTicketPdfUrl: resolveDisplayTicketUrl(currentPkg.tib_ticket_pdf_url, wrDisplay),
+        tibImagenUrl: currentPkg!.tib_imagen_url,
+        tibImagenes: splitPhotoUrls(currentPkg!.tib_imagen_url),
+        tibTicketPdfUrl: resolveDisplayTicketUrl(currentPkg!.tib_ticket_pdf_url, wrDisplay),
         updatedData: currentPkg,
         wr: wrDisplay,
+      });
+    }
+
+    if (!forceRefresh && isTibNoImageSentinel(currentPkg?.tib_imagen_url)) {
+      const wrDisplay = currentPkg!.numero_recibo_bodega || normalizeTibWr(rawWr);
+      return NextResponse.json({
+        ok: true,
+        found: true,
+        cached: true,
+        noImageInTib: true,
+        updatedFields: [],
+        tibImagenUrl: null,
+        tibImagenes: [],
+        tibTicketPdfUrl: resolveDisplayTicketUrl(currentPkg!.tib_ticket_pdf_url, wrDisplay),
+        updatedData: currentPkg,
+        wr: wrDisplay,
+        message: `TIB confirmó previamente que la guía ${wrDisplay} no tiene foto registrada. Usa "Actualizar" para re-consultar.`,
       });
     }
 
@@ -195,9 +230,17 @@ export async function POST(req: NextRequest) {
 
     // Fotos y Tickets
     if (syncImages) {
-      if (tibImagenUrl && (forceRefresh || !currentPkg?.tib_imagen_url)) {
-        updatePayload.tib_imagen_url = tibImagenUrl;
-        updatedFields.push('foto');
+      if (tibImagenUrl) {
+        if (forceRefresh || !hasRealTibPhotoUrl(currentPkg?.tib_imagen_url)) {
+          updatePayload.tib_imagen_url = tibImagenUrl;
+          updatedFields.push('foto');
+        }
+      } else if (
+        !hasRealTibPhotoUrl(currentPkg?.tib_imagen_url) &&
+        !isTibNoImageSentinel(currentPkg?.tib_imagen_url)
+      ) {
+        updatePayload.tib_imagen_url = TIB_NO_IMAGE_SENTINEL;
+        updatedFields.push('sin_foto_tib');
       }
       if (tibTicketPdfUrlRaw && (forceRefresh || !currentPkg?.tib_ticket_pdf_url)) {
         updatePayload.tib_ticket_pdf_url = tibTicketPdfUrlRaw;
@@ -273,6 +316,7 @@ export async function POST(req: NextRequest) {
       found: true,
       cached: false,
       source: tibItem.source || 'tib_v2',
+      noImageInTib: !tibImagenUrl,
       updatedFields,
       tibImagenUrl,
       tibImagenes: splitPhotoUrls(tibImagenUrl),

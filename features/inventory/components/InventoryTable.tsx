@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import ConfirmDeliveryModal from '../modals/ConfirmDeliveryModal';
 import { Paquete } from '@/types';
+import { hasRealTibPhotoUrl, isTibNoImageSentinel } from '@/lib/tib/cargoSystemHelpers';
 import { formatFechaModificadoParts } from '@/lib/excelExport';
 import { confirmDialog } from '@/lib/dialog';
 import RowActionsDropdown from './RowActionsDropdown';
@@ -229,31 +230,41 @@ export default function InventoryTable({
                         >
                           {pkg.numeroReciboBodega}
                         </div>
-                        {onOpenTibImage && (
-                          <button
-                            type="button"
-                            title={pkg.tibImagenUrl ? "Ver Foto TIB (Guardada)" : "Consultar Foto de Bodega TIB"}
-                            onClick={() => onOpenTibImage(pkg)}
-                            style={{
-                              background: pkg.tibImagenUrl ? '#eff6ff' : '#f8fafc',
-                              border: pkg.tibImagenUrl ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                              color: pkg.tibImagenUrl ? '#2563eb' : '#64748b',
-                              padding: '2px 6px',
-                              borderRadius: '5px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              boxShadow: pkg.tibImagenUrl ? '0 1px 2px rgba(37,99,235,0.08)' : 'none',
-                              transition: 'all 0.15s ease'
-                            }}
-                          >
-                            <Camera style={{ width: '11px', height: '11px' }} />
-                            <span>{pkg.tibImagenUrl ? 'Foto' : 'Ver'}</span>
-                          </button>
-                        )}
+                        {onOpenTibImage && (() => {
+                          const hasRealFoto = hasRealTibPhotoUrl(pkg.tibImagenUrl);
+                          const isNoImage = isTibNoImageSentinel(pkg.tibImagenUrl);
+                          return (
+                            <button
+                              type="button"
+                              title={
+                                hasRealFoto
+                                  ? 'Ver Foto TIB (Guardada)'
+                                  : isNoImage
+                                    ? 'Sin foto en TIB (clic para ver ticket o re-consultar)'
+                                    : 'Consultar Foto de Bodega TIB'
+                              }
+                              onClick={() => onOpenTibImage(pkg)}
+                              style={{
+                                background: hasRealFoto ? '#eff6ff' : '#f8fafc',
+                                border: hasRealFoto ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                                color: hasRealFoto ? '#2563eb' : isNoImage ? '#94a3b8' : '#64748b',
+                                padding: '2px 6px',
+                                borderRadius: '5px',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                boxShadow: hasRealFoto ? '0 1px 2px rgba(37,99,235,0.08)' : 'none',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              <Camera style={{ width: '11px', height: '11px' }} />
+                              <span>{hasRealFoto ? 'Foto' : isNoImage ? 'Sin foto' : 'Ver'}</span>
+                            </button>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>

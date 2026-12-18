@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Paquete, Cliente } from '@/types';
+import { isTibImagePendingSync } from '@/lib/tib/cargoSystemHelpers';
 import ThermalLabelModal from '@/components/modals/ThermalLabelModal';
 import Modal from '@/components/ui/Modal';
 import { useInventoryData } from '../hooks/useInventoryData';
@@ -207,7 +208,7 @@ export default function InventoryTab({
   const missingTibImagesCount = useMemo(() => {
     return paquetes.filter((p) => {
       if (!p.numeroReciboBodega || p.numeroReciboBodega.trim() === '') return false;
-      const isMissingImage = !p.tibImagenUrl;
+      const isMissingImage = isTibImagePendingSync(p.tibImagenUrl, false);
       const isMissingTracking = !p.tracking || p.tracking === '-' || p.tracking.trim() === '';
       const isMissingPeso = !p.pesoKg || Number(p.pesoKg) <= 0;
       const isMissingCliente =

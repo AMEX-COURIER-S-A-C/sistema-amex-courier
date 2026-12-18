@@ -11,7 +11,12 @@ import {
   type TibApiStatus,
 } from '@/lib/tib/apiClient';
 import { createCargoSystemClient } from '@/lib/tib/cargoSystemClient';
-import { CANONICAL_STATUS_PRIORITY } from '@/lib/tib/cargoSystemHelpers';
+import {
+  CANONICAL_STATUS_PRIORITY,
+  TIB_NO_IMAGE_SENTINEL,
+  hasRealTibPhotoUrl,
+  isTibNoImageSentinel,
+} from '@/lib/tib/cargoSystemHelpers';
 
 const TIB_FALLBACK_API_URL = 'https://www.tibcourier.com/global-courier/ajax/readListaWarehouse.php';
 const TIB_BASE_MEDIA_URL = 'https://www.tibcourier.com/global-courier/ajax/';
@@ -37,6 +42,7 @@ export interface HybridEnrichItemResult {
   empaque?: string;
   estadoTib?: string;
   fotoUrl?: string | null;
+  noImageInTib?: boolean;
   ticketUrl?: string | null;
 }
 
@@ -325,7 +331,10 @@ export async function enrichPackagesHybrid(params: {
         pesoKg: matchOficial.peso || undefined,
         empaque: matchOficial.tipoEmpaque || undefined,
         estadoTib: matchOficial.estadoBd || undefined,
-        fotoUrl: matchOficial.fotoUrl,
+        fotoUrl:
+          matchOficial.fotoUrl ||
+          (payload.tib_imagen_url === TIB_NO_IMAGE_SENTINEL ? TIB_NO_IMAGE_SENTINEL : null),
+        noImageInTib: !matchOficial.fotoUrl,
         ticketUrl: matchOficial.ticketUrl,
       };
 
@@ -375,7 +384,10 @@ export async function enrichPackagesHybrid(params: {
             pesoKg: matchFb.peso || undefined,
             empaque: matchFb.tipoEmpaque || undefined,
             estadoTib: matchFb.estadoBd || undefined,
-            fotoUrl: matchFb.fotoUrl,
+            fotoUrl:
+              matchFb.fotoUrl ||
+              (payload.tib_imagen_url === TIB_NO_IMAGE_SENTINEL ? TIB_NO_IMAGE_SENTINEL : null),
+            noImageInTib: !matchFb.fotoUrl,
             ticketUrl: matchFb.ticketUrl,
           };
 
@@ -432,7 +444,7 @@ export async function enrichPackagesHybrid(params: {
 /**
  * Helper para construir el payload de actualización respetando campos existentes y opciones del usuario
  */
-function buildPackageUpdatePayload(
+export function buildPackageUpdatePayload(
   currentPkg: any,
   tibData: NormalizedTibItem,
   options: {
@@ -452,9 +464,18 @@ function buildPackageUpdatePayload(
 
   // 1. Fotos y Tickets directos de TIB (sin guardar en R2, ligeros y rápidos)
   if (options.syncImages) {
-    if (tibData.fotoUrl && (options.forceRefresh || !currentPkg.tib_imagen_url)) {
-      payload.tib_imagen_url = tibData.fotoUrl;
-      updatedFields.push('foto');
+    if (tibData.fotoUrl) {
+      if (options.forceRefresh || !hasRealTibPhotoUrl(currentPkg.tib_imagen_url)) {
+        payload.tib_imagen_url = tibData.fotoUrl;
+        updatedFields.push('foto');
+      }
+    } else if (
+      !hasRealTibPhotoUrl(currentPkg.tib_imagen_url) &&
+      !isTibNoImageSentinel(currentPkg.tib_imagen_url)
+    ) {
+      // TIB confirmó que el WR existe pero no tiene foto registrada: marcar centinela NO_IMAGE
+      payload.tib_imagen_url = TIB_NO_IMAGE_SENTINEL;
+      updatedFields.push('sin_foto_tib');
     }
     if (tibData.ticketUrl && (options.forceRefresh || !currentPkg.tib_ticket_pdf_url)) {
       payload.tib_ticket_pdf_url = tibData.ticketUrl;

@@ -27,7 +27,13 @@ import {
   Layers,
 } from 'lucide-react';
 import { Paquete } from '@/types';
-import { resolveDisplayTicketUrl, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
+import {
+  TIB_NO_IMAGE_SENTINEL,
+  hasRealTibPhotoUrl,
+  isTibNoImageSentinel,
+  resolveDisplayTicketUrl,
+  splitPhotoUrls,
+} from '@/lib/tib/cargoSystemHelpers';
 import { isErpAppShellActive, restoreIosShellViewport } from '@/lib/ui/iosViewportGuard';
 import '../styles/inventory.css';
 
@@ -135,7 +141,7 @@ export default function TibImageModal({
         throw new Error(data.error || 'Error al conectar con el servidor.');
       }
 
-      if (data.found && data.tibImagenUrl) {
+      if (data.found && hasRealTibPhotoUrl(data.tibImagenUrl)) {
         setImageUrl(data.tibImagenUrl);
         setActivePhotoIdx(0);
         setTicketUrl(data.tibTicketPdfUrl || null);
@@ -146,9 +152,21 @@ export default function TibImageModal({
         if (onImageLoadedRef.current && paqueteRef.current?.tibImagenUrl !== data.tibImagenUrl) {
           onImageLoadedRef.current(wr, data.tibImagenUrl, data.tibTicketPdfUrl || undefined);
         }
+      } else if (data.found && data.noImageInTib) {
+        setImageUrl(null);
+        setTicketUrl(data.tibTicketPdfUrl || null);
+        if (data.tibData) {
+          setTibData(data.tibData);
+        }
+        setErrorMsg(
+          data.message || `TIB confirmó que la guía ${wr} no tiene fotografía registrada.`
+        );
+        if (onImageLoadedRef.current && paqueteRef.current?.tibImagenUrl !== TIB_NO_IMAGE_SENTINEL) {
+          onImageLoadedRef.current(wr, TIB_NO_IMAGE_SENTINEL, data.tibTicketPdfUrl || undefined);
+        }
       } else {
         setImageUrl((prev) => {
-          if (!prev && !paqueteRef.current?.tibImagenUrl) {
+          if (!prev && !hasRealTibPhotoUrl(paqueteRef.current?.tibImagenUrl)) {
             setErrorMsg(data.message || `No se encontró evidencia fotográfica en TIB para la guía ${wr}.`);
           }
           return prev;
@@ -157,7 +175,7 @@ export default function TibImageModal({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al obtener la imagen de TIB';
       setImageUrl((prev) => {
-        if (!prev && !paqueteRef.current?.tibImagenUrl) {
+        if (!prev && !hasRealTibPhotoUrl(paqueteRef.current?.tibImagenUrl)) {
           setErrorMsg(msg);
         }
         return prev;
@@ -188,12 +206,23 @@ export default function TibImageModal({
     setIsFullscreen(false);
     setCopiedTracking(false);
 
-    // Si el paquete ya tiene la URL cargada en BD, mostrarla directo y NO llamar a la API
-    if (paquete.tibImagenUrl) {
-      setImageUrl(paquete.tibImagenUrl);
+    // Si el paquete ya tiene una URL real cargada en BD, mostrarla directo y NO llamar a la API
+    if (hasRealTibPhotoUrl(paquete.tibImagenUrl)) {
+      setImageUrl(paquete.tibImagenUrl!);
       setTicketUrl(paquete.tibTicketPdfUrl || null);
       setLoading(false);
       setErrorMsg(null);
+      return;
+    }
+
+    // Si TIB ya confirmó previamente que no tiene foto (NO_IMAGE), no repetir llamada automática
+    if (isTibNoImageSentinel(paquete.tibImagenUrl)) {
+      setImageUrl(null);
+      setTicketUrl(paquete.tibTicketPdfUrl || null);
+      setLoading(false);
+      setErrorMsg(
+        `TIB confirmó que la guía ${paquete.numeroReciboBodega} no tiene fotografía registrada. Pulsa "Actualizar" para re-consultar.`
+      );
       return;
     }
 

@@ -1,4 +1,5 @@
 import type { NormalizedTibItem } from '@/lib/tib/apiClient';
+import { hasRealTibPhotoUrl, sanitizeTibPhotoForExternal } from '@/lib/tib/cargoSystemHelpers';
 
 export type TibDiffFieldKey =
   | 'cliente'
@@ -143,14 +144,16 @@ export function computeTibPackageDiff(
     });
   }
 
-  const fotoChanged = Boolean(tib.fotoUrl && normText(pkg.tib_imagen_url) !== normText(tib.fotoUrl));
+  const fotoChanged = Boolean(
+    tib.fotoUrl && normText(sanitizeTibPhotoForExternal(pkg.tib_imagen_url)) !== normText(tib.fotoUrl)
+  );
   const ticketChanged = Boolean(tib.ticketUrl && normText(pkg.tib_ticket_pdf_url) !== normText(tib.ticketUrl));
   if (fotoChanged || ticketChanged) {
     changedFields.push('imagenes');
     diffs.push({
       field: 'imagenes',
       label: 'Foto / Ticket',
-      before: pkg.tib_imagen_url || pkg.tib_ticket_pdf_url ? 'Media previa' : '(sin media)',
+      before: hasRealTibPhotoUrl(pkg.tib_imagen_url) || pkg.tib_ticket_pdf_url ? 'Media previa' : '(sin media)',
       after: 'Media actualizada TIB',
     });
   }

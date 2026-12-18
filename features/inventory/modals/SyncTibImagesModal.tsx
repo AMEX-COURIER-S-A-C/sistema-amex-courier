@@ -25,6 +25,7 @@ import {
   Check
 } from 'lucide-react';
 import { Paquete } from '@/types';
+import { isTibImagePendingSync } from '@/lib/tib/cargoSystemHelpers';
 
 export interface SyncTibImagesModalProps {
   isOpen: boolean;
@@ -123,7 +124,7 @@ export default function SyncTibImagesModal({
     paquetesActuales.forEach((p) => {
       if (!p.numeroReciboBodega || p.numeroReciboBodega.trim() === '') return;
 
-      const isMissingImage = !p.tibImagenUrl;
+      const isMissingImage = isTibImagePendingSync(p.tibImagenUrl, forceRefresh);
       const isMissingTracking = !p.tracking || p.tracking === '-' || p.tracking.trim() === '';
       const isMissingPeso = !p.pesoKg || Number(p.pesoKg) <= 0;
       const isMissingCliente =
@@ -182,7 +183,7 @@ export default function SyncTibImagesModal({
         missingEstadoTib,
       },
     };
-  }, [paquetesActuales]);
+  }, [paquetesActuales, forceRefresh]);
 
   // Ejecución y progreso
   const [totalToProcess, setTotalToProcess] = useState(0);
@@ -195,7 +196,7 @@ export default function SyncTibImagesModal({
   const cancelRef = useRef(false);
   const logsContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Cargar estadísticas de la base de datos completa al abrir el modal
+  // Cargar estadísticas de la base de datos completa al abrir el modal o alternar "Forzar re-consulta"
   useEffect(() => {
     if (!isOpen) {
       setStep('audit');
@@ -209,8 +210,10 @@ export default function SyncTibImagesModal({
       return;
     }
 
-    void fetchDbStats();
-  }, [isOpen]);
+    if (step === 'audit') {
+      void fetchDbStats(forceRefresh);
+    }
+  }, [isOpen, forceRefresh, step]);
 
   // Autoscroll del log
   useEffect(() => {
@@ -219,10 +222,11 @@ export default function SyncTibImagesModal({
     }
   }, [logs]);
 
-  const fetchDbStats = async () => {
+  const fetchDbStats = async (includeNoImage = false) => {
     setLoadingDbStats(true);
     try {
-      const res = await fetch('/api/paquetes/tib-image?limit=500');
+      const qs = includeNoImage ? 'limit=500&includeNoImage=1' : 'limit=500';
+      const res = await fetch(`/api/paquetes/tib-image?${qs}`);
       const data = await res.json();
       if (res.ok && data.ok) {
         setDbStats({
@@ -330,9 +334,14 @@ export default function SyncTibImagesModal({
             if (itemRes.found) {
               currentSuccess++;
               const sourceTag = itemRes.source === 'official_api' ? '⚡ API Oficial B2B' : '🌐 Respaldo Unitario';
+              const formattedFields = Array.isArray(itemRes.updatedFields)
+                ? itemRes.updatedFields.map((f: string) =>
+                    f === 'sin_foto_tib' ? 'sin foto en TIB (marcado NO_IMAGE)' : f
+                  )
+                : [];
               const fieldsLabel =
-                Array.isArray(itemRes.updatedFields) && itemRes.updatedFields.length > 0
-                  ? `[${sourceTag}] ${itemRes.updatedFields.join(', ')}`
+                formattedFields.length > 0
+                  ? `[${sourceTag}] ${formattedFields.join(', ')}`
                   : `[${sourceTag}] Sincronizado`;
 
               addLog(itemRes.wr, 'ok', fieldsLabel);

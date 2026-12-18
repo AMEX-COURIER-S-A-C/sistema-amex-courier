@@ -13,6 +13,7 @@ import {
   Share2
 } from 'lucide-react';
 import { Paquete } from '@/types';
+import { hasRealTibPhotoUrl } from '@/lib/tib/cargoSystemHelpers';
 import { copyPackagesTableAsImage } from '../utils/clipboardTableImage';
 import { alertDialog } from '@/lib/dialog';
 
@@ -302,7 +303,7 @@ export default function RowActionsDropdown({
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <Camera className="w-4 h-4 text-indigo-600 flex-shrink-0" />
-              <span>{pkg.tibImagenUrl ? 'Ver Foto TIB' : 'Consultar Foto TIB'}</span>
+              <span>{hasRealTibPhotoUrl(pkg.tibImagenUrl) ? 'Ver Foto TIB' : 'Consultar Foto TIB'}</span>
             </button>
           )}
 
