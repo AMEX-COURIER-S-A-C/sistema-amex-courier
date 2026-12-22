@@ -46,7 +46,13 @@ export default function DashboardPage() {
     setActiveTab('fico-cobros');
   }, [setActiveTab]);
 
-  const { currentUser, isLoadingSession, isLoggingOut, logout: handleLogout } = useDashboardSession();
+  const {
+    currentUser,
+    isLoadingSession,
+    isLoggingOut,
+    logout: handleLogout,
+    refreshSession,
+  } = useDashboardSession();
 
   // Redirección reactiva: Si el usuario entra a una pestaña no permitida, llevarlo al primer módulo autorizado
   useEffect(() => {
@@ -175,19 +181,34 @@ export default function DashboardPage() {
       >
         {!isTabAllowed ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '32px' }}>
-            <div style={{ width: 64, height: 64, borderRadius: 18, background: 'rgba(239, 68, 68, 0.15)', border: '1.5px solid rgba(239, 68, 68, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-              <i className="fa-solid fa-lock" style={{ fontSize: 28, color: '#f87171' }} />
+            <div style={{ maxWidth: 480, width: '100%', background: '#0f172a', border: '1px solid rgba(148, 163, 184, 0.22)', borderRadius: 20, padding: '32px 28px', boxShadow: '0 20px 50px rgba(15, 23, 42, 0.18)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ width: 64, height: 64, borderRadius: 18, background: 'rgba(239, 68, 68, 0.15)', border: '1.5px solid rgba(239, 68, 68, 0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+                <i className="fa-solid fa-lock" style={{ fontSize: 28, color: '#f87171' }} />
+              </div>
+              <h2 style={{ fontSize: 20, fontWeight: 900, color: '#f8fafc', marginBottom: 8 }}>Acceso Restringido</h2>
+              <p style={{ fontSize: 13, color: '#cbd5e1', maxWidth: 420, marginBottom: 24, lineHeight: 1.55 }}>
+                Tu usuario actual (<strong style={{ color: '#ffffff' }}>{currentUser?.nombre}</strong> — Rol: <strong style={{ color: '#ffffff' }}>{currentUser?.rol || 'Sin Rol'}</strong>) no cuenta con permisos asignados para visualizar este módulo.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                {fallbackAllowedTab && fallbackAllowedTab !== activeTab ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(fallbackAllowedTab as DashboardTabId)}
+                    style={{ padding: '10px 22px', borderRadius: 10, background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)' }}
+                  >
+                    <i className="fa-solid fa-arrow-left" /> Ir a mi módulo principal
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void refreshSession()}
+                    style={{ padding: '10px 22px', borderRadius: 10, background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)' }}
+                  >
+                    <i className="fa-solid fa-rotate-right" /> Actualizar permisos
+                  </button>
+                )}
+              </div>
             </div>
-            <h2 style={{ fontSize: 20, fontWeight: 900, color: '#f8fafc', marginBottom: 8 }}>Acceso Restringido</h2>
-            <p style={{ fontSize: 13, color: '#94a3b8', maxWidth: 440, marginBottom: 24, lineHeight: 1.5 }}>
-              Tu usuario actual (<strong>{currentUser?.nombre}</strong> — Rol: <strong>{currentUser?.rol || 'Sin Rol'}</strong>) no cuenta con permisos asignados para visualizar este módulo.
-            </p>
-            <button
-              onClick={() => setActiveTab(getFirstAvailableTab(currentUser) as DashboardTabId)}
-              style={{ padding: '10px 22px', borderRadius: 10, background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)' }}
-            >
-              <i className="fa-solid fa-arrow-left" /> Ir a mi módulo principal
-            </button>
           </div>
         ) : (
           <DashboardTabContent

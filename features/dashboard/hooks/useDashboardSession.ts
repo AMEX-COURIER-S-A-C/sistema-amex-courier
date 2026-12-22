@@ -8,6 +8,44 @@ import {
 } from '@/lib/auth/constants';
 
 export const SESSION_USER_CACHE_KEY = 'amex_cached_session_user';
+export const SIGNED_OUT_GRACE_MS = 1500;
+export const TOKEN_REFRESH_SETTLE_MS = 400;
+export const LOCAL_SESSION_PREFLIGHT_TIMEOUT_MS = 2500;
+
+/**
+ * Construye la URL de redirección al login preservando el módulo activo (`next`)
+ * cuando el cierre es involuntario (expiración, revocación o sesión caída),
+ * para que el operador regrese directamente a donde trabajaba (ej. `/matriz-dni`).
+ */
+export function buildLogoutRedirectUrl(reason?: string, currentPath?: string): string {
+  const safePath =
+    currentPath &&
+    currentPath.startsWith('/') &&
+    !currentPath.startsWith('/login') &&
+    currentPath !== '/'
+      ? currentPath
+      : null;
+
+  if (!reason) {
+    return '/login?logout=1';
+  }
+
+  const params = new URLSearchParams();
+  if (reason === 'session-expired') {
+    params.set('error', 'session-expired');
+  } else if (reason === 'permissions-updated') {
+    params.set('error', 'permissions-updated');
+  } else if (reason === 'account-disabled') {
+    params.set('error', 'account-disabled');
+  }
+
+  if (safePath && reason !== 'account-disabled') {
+    params.set('next', safePath);
+  }
+
+  const qs = params.toString();
+  return qs ? `/login?${qs}` : '/login';
+}
 
 export interface DashboardUser {
   id?: string;
@@ -64,6 +102,17 @@ function getSessionStartCookie(): string | null {
   return match ? match[2] : null;
 }
 
+/**
+ * Evita desbloquear la interfaz con un usuario fallback sin permisos (`permisos: {}`)
+ * en roles no administrativos, lo que provocaba el falso aviso "Acceso Restringido"
+ * cuando `/api/auth/me` tardaba >1.5s por arranque en frío.
+ */
+export function canFastUnlockWithFallbackUser(user: DashboardUser | null | undefined): boolean {
+  if (!user) return false;
+  if (user.isAdmin) return true;
+  return Boolean(user.permisos && Object.keys(user.permisos).length > 0);
+}
+
 function readCachedUser(): DashboardUser | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -75,7 +124,7 @@ function readCachedUser(): DashboardUser | null {
     const raw = sessionStorage.getItem(SESSION_USER_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DashboardUser;
-    if (parsed && parsed.email) {
+    if (parsed && parsed.email && canFastUnlockWithFallbackUser(parsed)) {
       return parsed;
     }
   } catch {}
@@ -101,7 +150,9 @@ export function useDashboardSession() {
   const isLoggingOutRef = useRef(false);
   const isFetchingSessionRef = useRef(false);
   const lastCheckTimeRef = useRef(0);
-  const focusDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const focusDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const signedOutGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     currentUserRef.current = currentUser;
@@ -119,6 +170,21 @@ export function useDashboardSession() {
     isLoggingOutRef.current = true;
     setIsLoggingOut(true);
 
+    if (signedOutGraceTimerRef.current) {
+      clearTimeout(signedOutGraceTimerRef.current);
+      signedOutGraceTimerRef.current = null;
+    }
+    if (refreshSettleTimerRef.current) {
+      clearTimeout(refreshSettleTimerRef.current);
+      refreshSettleTimerRef.current = null;
+    }
+
+    const isManualLogout = !reason;
+    const currentPath =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : undefined;
+
     try {
       if (typeof document !== 'undefined') {
         document.cookie = `${SESSION_START_COOKIE}=; path=/; max-age=0; SameSite=Lax;`;
@@ -127,7 +193,11 @@ export function useDashboardSession() {
         try {
           sessionStorage.removeItem('amex_recovery_token');
           sessionStorage.removeItem(SESSION_USER_CACHE_KEY);
-          localStorage.removeItem('amex_active_tab');
+          // Solo limpiar la pestaña activa en cierre manual o cuenta desactivada;
+          // en expiración/reautenticación preservamos el módulo (ej. /matriz-dni)
+          if (isManualLogout || reason === 'account-disabled') {
+            localStorage.removeItem('amex_active_tab');
+          }
         } catch {}
       }
       await Promise.allSettled([
@@ -137,16 +207,7 @@ export function useDashboardSession() {
       ]);
     } catch {}
 
-    let redirectUrl = '/login?logout=1';
-    if (reason === 'session-expired') {
-      redirectUrl = '/login?error=session-expired';
-    } else if (reason === 'permissions-updated') {
-      redirectUrl = '/login?error=permissions-updated';
-    } else if (reason === 'account-disabled') {
-      redirectUrl = '/login?error=account-disabled';
-    } else if (reason === 'unauthenticated') {
-      redirectUrl = '/login';
-    }
+    const redirectUrl = buildLogoutRedirectUrl(reason, currentPath);
 
     if (typeof window !== 'undefined') {
       window.location.replace(redirectUrl);
@@ -179,22 +240,48 @@ export function useDashboardSession() {
         return;
       }
 
-      // 1. Leer sesión local en memoria/cookies sin bloquear red y lanzar /api/auth/me en paralelo
+      // 1. Resolver primero la sesión local del navegador (con timeout acotado) ANTES de llamar
+      // a /api/auth/me. Cuando el JWT está vigente toma <1ms; cuando acaba de expirar permite
+      // que el navegador complete su refresh único y actualice las cookies sin competir con Vercel (node).
       const localSessionPromise = supabase.auth
         .getSession()
         .then((r) => r.data?.session?.user || null)
         .catch(() => null);
 
-      // Si /api/auth/me tarda más de 1.5s pero ya tenemos sesión local válida en cookies,
-      // desbloquear la pantalla de inmediato para no hacer esperar al usuario.
+      const preflightLocalUser = await Promise.race([
+        localSessionPromise,
+        new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), LOCAL_SESSION_PREFLIGHT_TIMEOUT_MS)
+        ),
+      ]);
+
+      if (isLoggingOutRef.current) return;
+
+      // Si /api/auth/me tarda más de 1.5s pero ya tenemos sesión local válida con permisos
+      // reales en metadata (o admin), desbloquear la pantalla de inmediato.
+      // Si el fallback no trae permisos (permisos: {}), esperar a /api/auth/me para no mostrar
+      // erróneamente la pantalla "Acceso Restringido".
       if (!currentUserRef.current) {
-        fastUnlockTimer = setTimeout(async () => {
-          if (isLoggingOutRef.current || currentUserRef.current) return;
-          const localUser = await localSessionPromise;
-          if (localUser && !currentUserRef.current && !isLoggingOutRef.current) {
-            applyUser(buildFallbackUserFromAuth(localUser));
+        if (preflightLocalUser) {
+          const fallbackCandidate = buildFallbackUserFromAuth(preflightLocalUser);
+          if (canFastUnlockWithFallbackUser(fallbackCandidate)) {
+            fastUnlockTimer = setTimeout(() => {
+              if (isLoggingOutRef.current || currentUserRef.current) return;
+              applyUser(fallbackCandidate);
+            }, 1500);
           }
-        }, 1500);
+        } else {
+          fastUnlockTimer = setTimeout(async () => {
+            if (isLoggingOutRef.current || currentUserRef.current) return;
+            const localUser = await localSessionPromise;
+            if (localUser && !currentUserRef.current && !isLoggingOutRef.current) {
+              const fallbackCandidate = buildFallbackUserFromAuth(localUser);
+              if (canFastUnlockWithFallbackUser(fallbackCandidate)) {
+                applyUser(fallbackCandidate);
+              }
+            }
+          }, 1500);
+        }
       }
 
       // 2. Obtener perfil persistido y permisos vigentes desde el backend seguro con timeout
@@ -299,16 +386,79 @@ export function useDashboardSession() {
       if (event === 'INITIAL_SESSION') return;
 
       if (event === 'SIGNED_OUT') {
-        void (async () => {
-          try {
-            const { data } = await supabase.auth.getSession();
-            if (!data?.session) {
+        // Endurecimiento ante carrera de refresh token entre navegador/pestañas/Vercel:
+        // si la jornada de 8h sigue vigente, esperar ~1.5s y re-verificar tanto sesión local
+        // como /api/auth/me antes de expulsar al login.
+        if (signedOutGraceTimerRef.current) {
+          clearTimeout(signedOutGraceTimerRef.current);
+        }
+        const sessionStart = getSessionStartCookie();
+        const isWithin8hShift = Boolean(sessionStart && !isSessionExpired(sessionStart));
+        const waitMs = isWithin8hShift ? SIGNED_OUT_GRACE_MS : 150;
+
+        signedOutGraceTimerRef.current = setTimeout(() => {
+          signedOutGraceTimerRef.current = null;
+          if (isLoggingOutRef.current) return;
+
+          void (async () => {
+            try {
+              const latestStart = getSessionStartCookie();
+              if (latestStart && isSessionExpired(latestStart)) {
+                await logout('session-expired');
+                return;
+              }
+
+              const { data } = await supabase.auth.getSession();
+              if (data?.session?.user) {
+                console.info(
+                  '[useDashboardSession] Sesión recuperada tras evento SIGNED_OUT transitorio.'
+                );
+                void fetchSession();
+                return;
+              }
+
+              // Re-verificar con el servidor en caso las cookies hayan sido renovadas por SSR
+              if (isWithin8hShift && (typeof navigator === 'undefined' || navigator.onLine)) {
+                try {
+                  const res = await fetch('/api/auth/me', {
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(5000),
+                  });
+                  if (res.ok) {
+                    const json = await res.json().catch(() => null);
+                    if (json?.user && !isLoggingOutRef.current) {
+                      lastCheckTimeRef.current = Date.now();
+                      applyUser(json.user);
+                      return;
+                    }
+                  }
+                } catch {
+                  // Si hay fallo de red temporal dentro de la jornada activa, no expulsar
+                  if (currentUserRef.current) {
+                    console.warn(
+                      '[useDashboardSession] Error de red verificando SIGNED_OUT en jornada activa; manteniendo sesión.'
+                    );
+                    return;
+                  }
+                }
+              }
+
               await logout('unauthenticated');
-            }
-          } catch {}
-        })();
-      } else if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        void fetchSession();
+            } catch {}
+          })();
+        }, waitMs);
+      } else if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'SIGNED_IN') {
+        if (signedOutGraceTimerRef.current) {
+          clearTimeout(signedOutGraceTimerRef.current);
+          signedOutGraceTimerRef.current = null;
+        }
+        if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+          if (refreshSettleTimerRef.current) clearTimeout(refreshSettleTimerRef.current);
+          refreshSettleTimerRef.current = setTimeout(() => {
+            refreshSettleTimerRef.current = null;
+            void fetchSession();
+          }, TOKEN_REFRESH_SETTLE_MS);
+        }
       }
     });
 
@@ -354,6 +504,8 @@ export function useDashboardSession() {
     return () => {
       clearInterval(sessionTimer);
       if (focusDebounceTimerRef.current) clearTimeout(focusDebounceTimerRef.current);
+      if (signedOutGraceTimerRef.current) clearTimeout(signedOutGraceTimerRef.current);
+      if (refreshSettleTimerRef.current) clearTimeout(refreshSettleTimerRef.current);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);
       subscription.unsubscribe();

@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo, useCallback } from 'react';
-import { DniSlotData } from '@/lib/dni-matrix/db';
-import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import { dniDb, DniSlotData } from '@/lib/dni-matrix/db';
+import { isUsableSlotImage, slotHasSideImage } from '@/lib/dni-matrix/export-utils';
+import { sanitizeLocalSlot } from '@/lib/dni-matrix/validators';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
 import { BatchAiProgress } from '../types';
 
@@ -278,7 +279,7 @@ export function useDniBatchAi({
     const ids: number[] = [];
     for (let id = 1; id <= totalSlots; id++) {
       const s = slotsData[id];
-      if (!s || !isUsableSlotImage(s.anverso)) continue;
+      if (!s || !slotHasSideImage(s, 'anverso')) continue;
       const missingLabel = !s.label || !s.label.trim();
       const missingDni = !s.dni || !s.dni.trim();
       if (missingLabel || missingDni) {
@@ -293,7 +294,7 @@ export function useDniBatchAi({
     return rawFailedSlotIds.filter((id) => {
       if (id > totalSlots) return false;
       const s = slotsData[id];
-      if (!s || !isUsableSlotImage(s.anverso)) return false;
+      if (!s || !slotHasSideImage(s, 'anverso')) return false;
       return !s.label?.trim() || !s.dni?.trim();
     });
   }, [rawFailedSlotIds, slotsData, totalSlots]);
@@ -303,7 +304,7 @@ export function useDniBatchAi({
     return rawReviewSlotIds.filter((id) => {
       if (id > totalSlots || failedSet.has(id)) return false;
       const s = slotsData[id];
-      return Boolean(s && isUsableSlotImage(s.anverso));
+      return Boolean(s && slotHasSideImage(s, 'anverso'));
     });
   }, [rawReviewSlotIds, failedSlotIds, slotsData, totalSlots]);
 
@@ -369,8 +370,18 @@ export function useDniBatchAi({
         const validSlots: Array<{ slotId: number; anverso: string; rotation: number }> = [];
         for (const id of slotIds) {
           const s = slotsDataRef.current[id];
-          if (s && isUsableSlotImage(s.anverso)) {
-            validSlots.push({ slotId: id, anverso: s.anverso, rotation: s.anversoRotation || 0 });
+          let anversoSrc = s && isUsableSlotImage(s.anverso) ? s.anverso : null;
+          if (!anversoSrc && s?.hasAnverso) {
+            const loaded = await dniDb.loadSlot(id);
+            if (loaded) {
+              const clean = sanitizeLocalSlot(loaded);
+              if (isUsableSlotImage(clean.anverso)) {
+                anversoSrc = clean.anverso;
+              }
+            }
+          }
+          if (s && anversoSrc) {
+            validSlots.push({ slotId: id, anverso: anversoSrc, rotation: s.anversoRotation || 0 });
           } else {
             completed++;
           }

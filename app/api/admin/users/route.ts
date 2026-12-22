@@ -169,12 +169,29 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Correo, contraseña y nombre son requeridos' }, { status: 400 });
       }
 
-      // Obtener nombre del rol
+      // Obtener nombre y permisos del rol
       let rolNombre = 'Operador Logístico';
+      let rolPermisos: Record<string, unknown> = {};
       if (rol_id) {
-        const { data: rData } = await supabase.from('roles_sistema').select('nombre').eq('id', rol_id).single();
+        const { data: rData } = await supabase
+          .from('roles_sistema')
+          .select('nombre, permisos')
+          .eq('id', rol_id)
+          .single();
         if (rData?.nombre) rolNombre = rData.nombre;
+        if (rData?.permisos && typeof rData.permisos === 'object') {
+          rolPermisos = rData.permisos as Record<string, unknown>;
+        }
       }
+
+      const hasCustomPermisos = Boolean(
+        body.permisos &&
+          typeof body.permisos === 'object' &&
+          Object.keys(body.permisos as Record<string, unknown>).length > 0
+      );
+      const effectivePermisos = hasCustomPermisos
+        ? (body.permisos as Record<string, unknown>)
+        : rolPermisos;
 
       const { data: uData, error: uError } = await supabase.auth.admin.createUser({
         email: email.trim().toLowerCase(),
@@ -184,7 +201,10 @@ export async function POST(request: Request) {
           nombre_completo: nombre_completo.trim(),
           rol: rolNombre
         },
-        app_metadata: { rol: rolNombre }
+        app_metadata: {
+          rol: rolNombre,
+          permisos: effectivePermisos,
+        }
       });
 
       if (uError) throw uError;
@@ -249,14 +269,29 @@ export async function POST(request: Request) {
       const { user_id, rol_id, activo, password, nombre_completo, permisos } = body;
 
       let rolNombre: string | undefined = undefined;
+      let rolPermisos: Record<string, unknown> | undefined = undefined;
       if (rol_id) {
-        const { data: rData } = await supabase.from('roles_sistema').select('nombre').eq('id', rol_id).single();
+        const { data: rData } = await supabase
+          .from('roles_sistema')
+          .select('nombre, permisos')
+          .eq('id', rol_id)
+          .single();
         if (rData?.nombre) rolNombre = rData.nombre;
+        if (rData?.permisos && typeof rData.permisos === 'object') {
+          rolPermisos = rData.permisos as Record<string, unknown>;
+        }
       }
+
+      const hasCustomPermisosUpdate = Boolean(
+        permisos && typeof permisos === 'object' && Object.keys(permisos as Record<string, unknown>).length > 0
+      );
+      const syncedPermisos = hasCustomPermisosUpdate
+        ? (permisos as Record<string, unknown>)
+        : rolPermisos;
 
       const nowIso = new Date().toISOString();
 
-      // Actualizar metadata de Auth con marca de revocación de sesión
+      // Actualizar metadata de Auth con permisos efectivos y marca de revocación de sesión
       const updateData: {
         user_metadata?: Record<string, unknown>;
         app_metadata?: Record<string, unknown>;
@@ -269,6 +304,7 @@ export async function POST(request: Request) {
         },
         app_metadata: {
           ...(rolNombre ? { rol: rolNombre } : {}),
+          ...(syncedPermisos ? { permisos: syncedPermisos } : {}),
           session_revoked_at: nowIso,
         }
       };

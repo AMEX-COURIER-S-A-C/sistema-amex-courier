@@ -5,17 +5,50 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { withErrorHandler } from '@/lib/api/handler';
 import { SESSION_START_COOKIE, isSessionExpired, isSessionRevoked } from '@/lib/auth/constants';
 
+function clearAuthCookies(res: NextResponse, cookieNames: string[]) {
+  res.cookies.delete(SESSION_START_COOKIE);
+  for (const name of cookieNames) {
+    if (name.startsWith('sb-') || name === SESSION_START_COOKIE) {
+      res.cookies.delete(name);
+    }
+  }
+}
+
 async function handleGet() {
   try {
     const cookieStore = await cookies();
     const sessionStart = cookieStore.get(SESSION_START_COOKIE)?.value;
+    const allCookieNames = cookieStore.getAll().map((c) => c.name);
 
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+
+    // Validar JWT localmente vía getClaims() primero para evitar refrescos de token
+    // redundantes en el servidor cuando el navegador ya envió un token vigente.
+    let authUser: {
+      id: string;
+      email?: string;
+      app_metadata?: Record<string, unknown>;
+      user_metadata?: Record<string, unknown>;
+    } | null = null;
+
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (claimsData?.claims?.sub) {
+      authUser = {
+        id: claimsData.claims.sub,
+        email: typeof claimsData.claims.email === 'string' ? claimsData.claims.email : undefined,
+        app_metadata: claimsData.claims.app_metadata as Record<string, unknown> | undefined,
+        user_metadata: claimsData.claims.user_metadata as Record<string, unknown> | undefined,
+      };
+    } else {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error && data.user) {
+        authUser = data.user;
+      }
+    }
+
+    if (!authUser) {
       return NextResponse.json({ user: null }, { status: 401 });
     }
-    const authUser = data.user;
 
     if (isSessionExpired(sessionStart)) {
       try {
@@ -25,7 +58,7 @@ async function handleGet() {
         { user: null, error: 'Sesión expirada tras 8 horas.' },
         { status: 401 }
       );
-      res.cookies.delete(SESSION_START_COOKIE);
+      clearAuthCookies(res, allCookieNames);
       return res;
     }
 
@@ -51,7 +84,7 @@ async function handleGet() {
         { user: null, code: 'ACCOUNT_DISABLED', error: 'Cuenta de usuario desactivada por el administrador.' },
         { status: 403 }
       );
-      res.cookies.delete(SESSION_START_COOKIE);
+      clearAuthCookies(res, allCookieNames);
       return res;
     }
 
@@ -68,7 +101,7 @@ async function handleGet() {
         },
         { status: 401 }
       );
-      res.cookies.delete(SESSION_START_COOKIE);
+      clearAuthCookies(res, allCookieNames);
       return res;
     }
 

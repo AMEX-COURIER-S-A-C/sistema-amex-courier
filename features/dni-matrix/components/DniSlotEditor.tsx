@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, RotateCcw, Sparkles, X, XCircle } from 'lucide-react';
 import { DniSlotData, BatchAiProgress } from '../types';
-import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import { slotHasSideImage } from '@/lib/dni-matrix/export-utils';
 import {
   DuplicateDniIndex,
   normalizeDniForComparison,
@@ -64,7 +64,7 @@ export function DniSlotEditor({
       ? (duplicateIndex.duplicatesByDni.get(normalizedDni) || []).filter((id) => id !== activeSlotId)
       : [];
 
-  const hasAnverso = isUsableSlotImage(activeSlot.anverso);
+  const hasAnverso = slotHasSideImage(activeSlot, 'anverso');
   const batchPercent =
     batchProgress.total > 0
       ? Math.round((batchProgress.completed / batchProgress.total) * 100)

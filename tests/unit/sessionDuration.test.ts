@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   SESSION_MAX_AGE_SECONDS,
   SESSION_MAX_AGE_MS,
@@ -7,6 +9,12 @@ import {
   getRemainingSessionMs,
   isSessionRevoked,
 } from '@/lib/auth/constants';
+import {
+  SIGNED_OUT_GRACE_MS,
+  TOKEN_REFRESH_SETTLE_MS,
+  buildLogoutRedirectUrl,
+  canFastUnlockWithFallbackUser,
+} from '@/features/dashboard/hooks/useDashboardSession';
 
 describe('Autenticación y Sesión — Límite de 8 horas de inicio de sesión', () => {
   it('la duración máxima de sesión debe estar configurada exactamente en 8 horas (28,800 segundos)', () => {
@@ -82,6 +90,78 @@ describe('Autenticación y Sesión — Revocación y reinicio inmediato de sesi�
     expect(isSessionRevoked(null, revokedAt)).toBe(true);
     expect(isSessionRevoked(undefined, revokedAt)).toBe(true);
     expect(isSessionRevoked(0, revokedAt)).toBe(true);
+  });
+});
+
+describe('Autenticación y Sesión — Endurecimiento SIGNED_OUT, anti-carrera de refresh y preservación de módulo', () => {
+  it('mantiene ventana de gracia de 1.5s para SIGNED_OUT y settle de 400ms para TOKEN_REFRESHED', () => {
+    expect(SIGNED_OUT_GRACE_MS).toBe(1500);
+    expect(TOKEN_REFRESH_SETTLE_MS).toBe(400);
+  });
+
+  it('preserva next=/matriz-dni en cierres involuntarios y lo omite en logout manual o cuenta desactivada', () => {
+    expect(buildLogoutRedirectUrl(undefined, '/matriz-dni')).toBe('/login?logout=1');
+    expect(buildLogoutRedirectUrl('session-expired', '/matriz-dni')).toBe(
+      '/login?error=session-expired&next=%2Fmatriz-dni'
+    );
+    expect(buildLogoutRedirectUrl('permissions-updated', '/matriz-dni')).toBe(
+      '/login?error=permissions-updated&next=%2Fmatriz-dni'
+    );
+    expect(buildLogoutRedirectUrl('unauthenticated', '/matriz-dni')).toBe(
+      '/login?next=%2Fmatriz-dni'
+    );
+    expect(buildLogoutRedirectUrl('account-disabled', '/matriz-dni')).toBe(
+      '/login?error=account-disabled'
+    );
+    expect(buildLogoutRedirectUrl('unauthenticated', '/login')).toBe('/login');
+    expect(buildLogoutRedirectUrl('session-expired', '/')).toBe('/login?error=session-expired');
+  });
+
+  it('evita doble refresco entre proxy.ts y /api/auth/me usando getClaims() primero', () => {
+    const root = process.cwd();
+    const proxySrc = readFileSync(path.join(root, 'proxy.ts'), 'utf8');
+    const meRouteSrc = readFileSync(path.join(root, 'app/api/auth/me/route.ts'), 'utf8');
+    const sessionHookSrc = readFileSync(
+      path.join(root, 'features/dashboard/hooks/useDashboardSession.ts'),
+      'utf8'
+    );
+
+    expect(proxySrc).toContain("pathname === '/api/auth/me'");
+    expect(meRouteSrc).toContain('supabase.auth.getClaims()');
+    expect(sessionHookSrc).toContain('SIGNED_OUT_GRACE_MS');
+    expect(sessionHookSrc).toContain('LOCAL_SESSION_PREFLIGHT_TIMEOUT_MS');
+  });
+
+  it('impide fast-unlock con permisos vacíos en usuarios no admin (evita falso Acceso Restringido)', () => {
+    expect(
+      canFastUnlockWithFallbackUser({
+        nombre: 'Eliana',
+        email: 'elianagutierrezmelgarejo@gmail.com',
+        rol: 'Asistente de Gerencia',
+        permisos: {},
+        isAdmin: false,
+      })
+    ).toBe(false);
+
+    expect(
+      canFastUnlockWithFallbackUser({
+        nombre: 'Eliana',
+        email: 'elianagutierrezmelgarejo@gmail.com',
+        rol: 'Asistente de Gerencia',
+        permisos: { dashboard: true, dni_matrix: true },
+        isAdmin: false,
+      })
+    ).toBe(true);
+
+    expect(
+      canFastUnlockWithFallbackUser({
+        nombre: 'Superadmin',
+        email: 'sistemaamexcourier@gmail.com',
+        rol: 'Administrador',
+        permisos: {},
+        isAdmin: true,
+      })
+    ).toBe(true);
   });
 });
 

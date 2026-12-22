@@ -87,6 +87,13 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/auth/cambiar-password') ||
     pathname.startsWith('/api/clientes/');
 
+  // /api/auth/me ejecuta su propia validación estricta (getClaims/getUser, expiración 8h,
+  // estado activo y session_revoked_at). Pasarlo directo evita doble refresco de token
+  // concurrente entre el middleware y el route handler.
+  if (pathname === '/api/auth/me') {
+    return response;
+  }
+
   if (!supabaseUrl || !supabaseAnonKey) {
     if (isLoginPage || isPublicAuthRoute) return response;
     if (isApiRoute) {

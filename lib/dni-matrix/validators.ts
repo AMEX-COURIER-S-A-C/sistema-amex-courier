@@ -25,6 +25,7 @@ export const DEFAULT_PREVIEW_ZOOM = 1;
 export const MIN_PREVIEW_ZOOM = 0.6;
 export const MAX_PREVIEW_ZOOM = 2.5;
 export const PREVIEW_ZOOM_MIGRATION_KEY = 'previewZoomFitDefaultV2';
+export const DNI_RAM_IMAGE_CACHE_LIMIT = 16;
 
 /**
  * Normaliza un valor guardado de tamaño de impresión respetando `xlarge`, `large` y `standard`.
@@ -227,11 +228,77 @@ export function sanitizeLocalSlot(slot: DniSlotData): DniSlotData {
     ...slot,
     anverso: cleanAnverso,
     reverso: cleanReverso,
+    hasAnverso: Boolean(cleanAnverso),
+    hasReverso: Boolean(cleanReverso),
     anversoKey: cleanAnverso ? slot.anversoKey || null : null,
     reversoKey: cleanReverso ? slot.reversoKey || null : null,
     anversoRotation: cleanAnverso && Number.isFinite(slot.anversoRotation) ? slot.anversoRotation : 0,
     reversoRotation: cleanReverso && Number.isFinite(slot.reversoRotation) ? slot.reversoRotation : 0,
   };
+}
+
+/**
+ * Mantiene los strings Base64 en memoria React únicamente para los cupos protegidos
+ * (ej. cupo activo) y los más recientes hasta `maxCachedImageSlots`, liberando el Base64
+ * de los demás cupos pero conservando intactos sus metadatos (`label`, `dni`, rotaciones)
+ * y banderas `hasAnverso`/`hasReverso` para rehidratación instantánea desde IndexedDB.
+ */
+export function evictExcessSlotImagesFromState(
+  slotsMap: Record<number, DniSlotData>,
+  protectedSlotIds: number[] = [],
+  maxCachedImageSlots = DNI_RAM_IMAGE_CACHE_LIMIT
+): Record<number, DniSlotData> {
+  const protectedSet = new Set(protectedSlotIds);
+  const withLoadedImages: Array<{ id: number; updatedAt: number }> = [];
+
+  for (const rawKey of Object.keys(slotsMap)) {
+    const id = Number(rawKey);
+    const slot = slotsMap[id];
+    if (!slot) continue;
+    if (isUsableSlotImage(slot.anverso) || isUsableSlotImage(slot.reverso)) {
+      withLoadedImages.push({ id, updatedAt: slot.updatedAt || 0 });
+    }
+  }
+
+  if (withLoadedImages.length <= maxCachedImageSlots) {
+    return slotsMap;
+  }
+
+  // Conservar todos los cupos protegidos + los más recientemente editados hasta el límite
+  const keepSet = new Set<number>();
+  for (const id of protectedSet) {
+    if (slotsMap[id]) keepSet.add(id);
+  }
+
+  const remainingCandidates = withLoadedImages
+    .filter((entry) => !keepSet.has(entry.id))
+    .sort((a, b) => b.updatedAt - a.updatedAt || b.id - a.id);
+
+  for (const candidate of remainingCandidates) {
+    if (keepSet.size >= maxCachedImageSlots) break;
+    keepSet.add(candidate.id);
+  }
+
+  let changed = false;
+  const nextMap: Record<number, DniSlotData> = { ...slotsMap };
+
+  for (const entry of withLoadedImages) {
+    if (keepSet.has(entry.id)) continue;
+    const slot = nextMap[entry.id];
+    if (!slot) continue;
+    const hasAnverso = isUsableSlotImage(slot.anverso) || Boolean(slot.hasAnverso);
+    const hasReverso = isUsableSlotImage(slot.reverso) || Boolean(slot.hasReverso);
+    nextMap[entry.id] = {
+      ...slot,
+      anverso: undefined,
+      reverso: undefined,
+      hasAnverso,
+      hasReverso,
+    };
+    changed = true;
+  }
+
+  return changed ? nextMap : slotsMap;
 }
 
 export interface DniLocalBackupPayload {

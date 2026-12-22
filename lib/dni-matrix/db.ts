@@ -7,6 +7,8 @@ export interface DniSlotData {
   id: number;
   anverso?: string | null;
   reverso?: string | null;
+  hasAnverso?: boolean;
+  hasReverso?: boolean;
   anversoKey?: string | null;
   reversoKey?: string | null;
   label?: string;
@@ -16,6 +18,47 @@ export interface DniSlotData {
   anversoRotation?: number;
   reversoRotation?: number;
   updatedAt?: number;
+}
+
+function needsImagePreservation(slot: DniSlotData): boolean {
+  return Boolean(
+    (slot.hasAnverso && slot.anverso === undefined) ||
+      (slot.hasReverso && slot.reverso === undefined)
+  );
+}
+
+function mergeSlotWithExistingImages(
+  incoming: DniSlotData,
+  existing?: DniSlotData | null,
+  timestamp = Date.now()
+): DniSlotData {
+  const anverso =
+    incoming.anverso === undefined && incoming.hasAnverso && existing?.anverso
+      ? existing.anverso
+      : (incoming.anverso ?? null);
+  const reverso =
+    incoming.reverso === undefined && incoming.hasReverso && existing?.reverso
+      ? existing.reverso
+      : (incoming.reverso ?? null);
+  const anversoKey =
+    incoming.anverso === undefined && incoming.hasAnverso && existing?.anversoKey
+      ? existing.anversoKey
+      : (incoming.anversoKey ?? null);
+  const reversoKey =
+    incoming.reverso === undefined && incoming.hasReverso && existing?.reversoKey
+      ? existing.reversoKey
+      : (incoming.reversoKey ?? null);
+
+  return {
+    ...incoming,
+    anverso,
+    reverso,
+    anversoKey,
+    reversoKey,
+    hasAnverso: Boolean(anverso),
+    hasReverso: Boolean(reverso),
+    updatedAt: incoming.updatedAt || timestamp,
+  };
 }
 
 export interface DniLocalStorageStats {
@@ -91,9 +134,19 @@ class DniMatrixDB {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_SLOTS, 'readwrite');
         const store = tx.objectStore(STORE_SLOTS);
-        const req = store.put({ ...slot, updatedAt: Date.now() });
+        const now = Date.now();
+        if (needsImagePreservation(slot)) {
+          const getReq = store.get(slot.id);
+          getReq.onsuccess = () => {
+            const existing = (getReq.result as DniSlotData | undefined) || null;
+            store.put(mergeSlotWithExistingImages(slot, existing, now));
+          };
+          getReq.onerror = () => reject(getReq.error);
+        } else {
+          store.put(mergeSlotWithExistingImages(slot, null, now));
+        }
         tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error || req.error);
+        tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
       });
     } catch (e) {
@@ -104,7 +157,7 @@ class DniMatrixDB {
 
   /**
    * Guarda múltiples cupos dentro de una sola transacción IndexedDB (mucho más rápido
-   * que ejecutar N transacciones individuales).
+   * que ejecutar N transacciones individuales) preservando imágenes evictadas de RAM.
    */
   async saveSlotsBatch(slots: DniSlotData[]): Promise<boolean> {
     if (slots.length === 0) return true;
@@ -115,7 +168,15 @@ class DniMatrixDB {
         const store = tx.objectStore(STORE_SLOTS);
         const now = Date.now();
         for (const slot of slots) {
-          store.put({ ...slot, updatedAt: slot.updatedAt || now });
+          if (needsImagePreservation(slot)) {
+            const getReq = store.get(slot.id);
+            getReq.onsuccess = () => {
+              const existing = (getReq.result as DniSlotData | undefined) || null;
+              store.put(mergeSlotWithExistingImages(slot, existing, now));
+            };
+          } else {
+            store.put(mergeSlotWithExistingImages(slot, null, now));
+          }
         }
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => reject(tx.error);
@@ -172,6 +233,22 @@ class DniMatrixDB {
       };
     } catch {
       return { usageBytes: null, quotaBytes: null, persisted: false };
+    }
+  }
+
+  async loadSlot(id: number): Promise<DniSlotData | null> {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SLOTS, 'readonly');
+        const store = tx.objectStore(STORE_SLOTS);
+        const req = store.get(id);
+        req.onsuccess = () => resolve((req.result as DniSlotData | undefined) || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      console.error('Error loading single slot from IndexedDB:', e);
+      return null;
     }
   }
 

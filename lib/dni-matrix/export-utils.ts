@@ -98,3 +98,16 @@ export function isUsableSlotImage(value?: string | null): value is string {
     trimmed.startsWith('blob:')
   );
 }
+
+/**
+ * Indica si una cara del expediente tiene imagen utilizable (ya sea cargada en RAM
+ * o persistida en IndexedDB y temporalmente liberada de la memoria React).
+ */
+export function slotHasSideImage(
+  slot: Pick<DniSlotData, 'anverso' | 'reverso' | 'hasAnverso' | 'hasReverso'> | null | undefined,
+  side: 'anverso' | 'reverso'
+): boolean {
+  if (!slot) return false;
+  if (isUsableSlotImage(slot[side])) return true;
+  return Boolean(side === 'anverso' ? slot.hasAnverso : slot.hasReverso);
+}

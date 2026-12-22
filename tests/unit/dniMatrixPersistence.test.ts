@@ -1,10 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import type { DniSlotData } from '@/lib/dni-matrix/db';
+import { slotHasSideImage } from '@/lib/dni-matrix/export-utils';
 import {
+  DNI_RAM_IMAGE_CACHE_LIMIT,
+  evictExcessSlotImagesFromState,
   parseLocalBackup,
   sanitizeLocalSlot,
   serializeLocalBackup,
 } from '@/lib/dni-matrix/validators';
+import {
+  DNI_PASTE_COMPRESS_THRESHOLD_CHARS,
+  DNI_PASTE_MAX_WIDTH,
+} from '@/features/dni-matrix/hooks/useDniMatrixState';
 
 describe('DNI Matrix Local-Only Persistence & Portable Backup (IndexedDB)', () => {
   it('conserva todos los cupos locales válidos y sanea marcadores legacy [local_only]', () => {
@@ -122,5 +129,47 @@ describe('DNI Matrix Local-Only Persistence & Portable Backup (IndexedDB)', () =
       expect(restored.data.slots[0].dni).toBe('12345678');
       expect(restored.data.slots[0].anversoRotation).toBe(270);
     }
+  });
+
+  it('comprime al pegar desde ~250 KB y libera Base64 de cupos antiguos en RAM conservando metadatos y estado', () => {
+    expect(DNI_PASTE_COMPRESS_THRESHOLD_CHARS).toBe(340_000);
+    expect(DNI_PASTE_MAX_WIDTH).toBe(1280);
+    expect(DNI_RAM_IMAGE_CACHE_LIMIT).toBe(16);
+
+    const slots: Record<number, DniSlotData> = {};
+    for (let id = 1; id <= 30; id++) {
+      slots[id] = {
+        id,
+        label: `CLIENTE ${id}`,
+        dni: String(10000000 + id),
+        anverso: `data:image/jpeg;base64,ANV_${id}`,
+        reverso: `data:image/jpeg;base64,REV_${id}`,
+        hasAnverso: true,
+        hasReverso: true,
+        updatedAt: id * 1000,
+      };
+    }
+
+    // Proteger el cupo #1 (más antiguo) con límite de 16 en caché RAM
+    const evicted = evictExcessSlotImagesFromState(slots, [1], 16);
+
+    const inRamIds = Object.values(evicted)
+      .filter((s) => typeof s.anverso === 'string')
+      .map((s) => s.id);
+
+    expect(inRamIds).toHaveLength(16);
+    expect(inRamIds).toContain(1); // cupo activo protegido
+    expect(inRamIds).toContain(30); // más reciente
+    expect(inRamIds).toContain(16); // borde de los 15 más recientes
+
+    // Cupo #5 fue liberado de RAM pero conserva metadatos y banderas para rehidratar de IndexedDB
+    expect(evicted[5].anverso).toBeUndefined();
+    expect(evicted[5].reverso).toBeUndefined();
+    expect(evicted[5].hasAnverso).toBe(true);
+    expect(evicted[5].hasReverso).toBe(true);
+    expect(evicted[5].label).toBe('CLIENTE 5');
+    expect(evicted[5].dni).toBe('10000005');
+    expect(slotHasSideImage(evicted[5], 'anverso')).toBe(true);
+    expect(slotHasSideImage(evicted[5], 'reverso')).toBe(true);
   });
 });

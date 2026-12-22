@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { saveAs } from 'file-saver';
 import { dniDb, DniSlotData } from '@/lib/dni-matrix/db';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
-import { getLimaDateString, isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
+import { getLimaDateString, isUsableSlotImage, slotHasSideImage } from '@/lib/dni-matrix/export-utils';
 import {
   DEFAULT_PREVIEW_ZOOM,
+  DNI_RAM_IMAGE_CACHE_LIMIT,
   PREVIEW_ZOOM_MIGRATION_KEY,
+  evictExcessSlotImagesFromState,
   findDuplicateDnis,
   matchesSlotSearch,
   normalizePreviewZoomSetting,
@@ -24,6 +26,11 @@ import {
 } from '../types';
 import { compressImageForAi } from '@/lib/utils/imageCompressor';
 import { extractSingleDniWithSmartRetry } from './useDniBatchAi';
+
+/** Umbral de compresión al pegar (~250 KB binarios ≈ 340,000 caracteres Base64). */
+export const DNI_PASTE_COMPRESS_THRESHOLD_CHARS = 340_000;
+export const DNI_PASTE_MAX_WIDTH = 1280;
+export const DNI_PASTE_JPEG_QUALITY = 0.84;
 
 function fetchBlobUrlAsBase64(url: string): Promise<string> {
   return fetch(url)
@@ -46,8 +53,9 @@ function convertImageUrlToBase64(url: string): Promise<string> {
       img.crossOrigin = 'anonymous';
     }
     img.onload = () => {
+      let canvas: HTMLCanvasElement | null = null;
       try {
-        const canvas = document.createElement('canvas');
+        canvas = document.createElement('canvas');
         canvas.width = img.naturalWidth || img.width;
         canvas.height = img.naturalHeight || img.height;
         const ctx = canvas.getContext('2d');
@@ -55,9 +63,15 @@ function convertImageUrlToBase64(url: string): Promise<string> {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL('image/jpeg', 0.95));
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        resolve(dataUrl);
       } catch {
         fetchBlobUrlAsBase64(url).then(resolve).catch(reject);
+      } finally {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
       }
     };
     img.onerror = () => {
@@ -253,6 +267,12 @@ export function useDniMatrixState(
 
         if (!isMounted) return;
 
+        const effectiveTotal = savedTotal || 100;
+        const initialActiveSlot =
+          savedActiveSlot && savedActiveSlot >= 1 && savedActiveSlot <= effectiveTotal
+            ? savedActiveSlot
+            : 1;
+
         const localMap: Record<number, DniSlotData> = {};
         for (const rawSlot of savedSlots) {
           const clean = sanitizeLocalSlot(rawSlot);
@@ -262,10 +282,12 @@ export function useDniMatrixState(
         }
 
         if (Object.keys(localMap).length > 0) {
-          setSlotsData(localMap);
+          // Liberar Base64 de cupos fuera de la ventana LRU para evitar picos de RAM al abrir lotes grandes
+          setSlotsData(
+            evictExcessSlotImagesFromState(localMap, [initialActiveSlot], DNI_RAM_IMAGE_CACHE_LIMIT)
+          );
         }
 
-        const effectiveTotal = savedTotal || 100;
         setTotalSlots(effectiveTotal);
         setSoundEnabled(savedSound);
 
@@ -284,8 +306,8 @@ export function useDniMatrixState(
           dniDb.saveSetting(PREVIEW_ZOOM_MIGRATION_KEY, true).catch(() => {});
         }
 
-        if (savedActiveSlot && savedActiveSlot >= 1 && savedActiveSlot <= effectiveTotal) {
-          setActiveSlotIdState(savedActiveSlot);
+        if (initialActiveSlot !== 1) {
+          setActiveSlotIdState(initialActiveSlot);
         }
 
         setLocalSaveStatus('saved');
@@ -300,6 +322,49 @@ export function useDniMatrixState(
     };
   }, []);
 
+  // Rehidratar bajo demanda desde IndexedDB cuando el usuario navega a un cupo cuyas imágenes
+  // fueron liberadas de la caché LRU en RAM (toma ~1-3ms locales)
+  const activeNeedsHydration = Boolean(
+    slotsData[activeSlotId] &&
+      ((slotsData[activeSlotId].hasAnverso && !isUsableSlotImage(slotsData[activeSlotId].anverso)) ||
+        (slotsData[activeSlotId].hasReverso && !isUsableSlotImage(slotsData[activeSlotId].reverso)))
+  );
+
+  useEffect(() => {
+    if (!activeNeedsHydration) return;
+    let cancelled = false;
+    const targetId = activeSlotId;
+
+    void dniDb.loadSlot(targetId).then((loaded) => {
+      if (cancelled || !loaded) return;
+      const clean = sanitizeLocalSlot(loaded);
+      setSlotsData((prev) => {
+        const current = prev[targetId];
+        if (!current) return prev;
+        const merged: DniSlotData = {
+          ...current,
+          anverso: current.anverso !== undefined ? current.anverso : clean.anverso,
+          reverso: current.reverso !== undefined ? current.reverso : clean.reverso,
+          hasAnverso: Boolean(
+            current.anverso !== undefined ? isUsableSlotImage(current.anverso) : clean.hasAnverso
+          ),
+          hasReverso: Boolean(
+            current.reverso !== undefined ? isUsableSlotImage(current.reverso) : clean.hasReverso
+          ),
+        };
+        return evictExcessSlotImagesFromState(
+          { ...prev, [targetId]: merged },
+          [targetId],
+          DNI_RAM_IMAGE_CACHE_LIMIT
+        );
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSlotId, activeNeedsHydration]);
+
   const clearLocalDraft = useCallback(() => {
     textSaveTimersRef.current.forEach((timer) => clearTimeout(timer));
     textSaveTimersRef.current.clear();
@@ -307,10 +372,15 @@ export function useDniMatrixState(
     setLocalSaveStatus('saved');
   }, []);
 
-  const exportLocalBackup = useCallback(() => {
+  const exportLocalBackup = useCallback(async () => {
     flushPendingTextSaves();
     const activeCount = Object.values(slotsDataRef.current).filter(
-      (s) => s && (isUsableSlotImage(s.anverso) || isUsableSlotImage(s.reverso) || s.label?.trim() || s.dni?.trim())
+      (s) =>
+        s &&
+        (slotHasSideImage(s, 'anverso') ||
+          slotHasSideImage(s, 'reverso') ||
+          s.label?.trim() ||
+          s.dni?.trim())
     ).length;
 
     if (activeCount === 0) {
@@ -320,8 +390,29 @@ export function useDniMatrixState(
     }
 
     try {
+      // Leer todos los cupos completos desde IndexedDB para incluir imágenes liberadas de RAM
+      const allStored = await dniDb.loadAllSlots();
+      const fullMap: Record<number, DniSlotData> = {};
+      for (const raw of allStored) {
+        const clean = sanitizeLocalSlot(raw);
+        if (clean.anverso || clean.reverso || clean.label || clean.dni) {
+          fullMap[clean.id] = clean;
+        }
+      }
+      // Fusionar cambios de texto recientes en memoria
+      for (const s of Object.values(slotsDataRef.current)) {
+        if (!s) continue;
+        const base = fullMap[s.id] || { id: s.id };
+        fullMap[s.id] = {
+          ...base,
+          ...s,
+          anverso: s.anverso !== undefined ? s.anverso : base.anverso,
+          reverso: s.reverso !== undefined ? s.reverso : base.reverso,
+        };
+      }
+
       const jsonString = serializeLocalBackup({
-        slots: slotsDataRef.current,
+        slots: fullMap,
         totalSlots,
         printSize,
       });
@@ -374,10 +465,12 @@ export function useDniMatrixState(
 
         const restoredMap: Record<number, DniSlotData> = {};
         for (const slot of parsed.data.slots) {
-          restoredMap[slot.id] = slot;
+          restoredMap[slot.id] = sanitizeLocalSlot(slot);
         }
 
-        setSlotsData(restoredMap);
+        setSlotsData(
+          evictExcessSlotImagesFromState(restoredMap, [1], DNI_RAM_IMAGE_CACHE_LIMIT)
+        );
         setTotalSlots(parsed.data.totalSlots);
         setPrintSize(parsed.data.printSize);
         setActiveSlotIdState(1);
@@ -410,8 +503,19 @@ export function useDniMatrixState(
   }, []);
 
   const updateSlot = useCallback(async (slot: DniSlotData) => {
-    const withTimestamp: DniSlotData = { ...slot, updatedAt: Date.now() };
-    setSlotsData((prev) => ({ ...prev, [slot.id]: withTimestamp }));
+    const withTimestamp: DniSlotData = {
+      ...slot,
+      hasAnverso: slot.anverso !== undefined ? isUsableSlotImage(slot.anverso) : Boolean(slot.hasAnverso),
+      hasReverso: slot.reverso !== undefined ? isUsableSlotImage(slot.reverso) : Boolean(slot.hasReverso),
+      updatedAt: Date.now(),
+    };
+    setSlotsData((prev) =>
+      evictExcessSlotImagesFromState(
+        { ...prev, [slot.id]: withTimestamp },
+        [activeSlotRef.current, slot.id],
+        DNI_RAM_IMAGE_CACHE_LIMIT
+      )
+    );
     // Cancelar cualquier debounce de texto pendiente para este cupo
     const pendingTimer = textSaveTimersRef.current.get(slot.id);
     if (pendingTimer) {
@@ -430,14 +534,23 @@ export function useDniMatrixState(
   const updateSlotsBatch = useCallback(async (slots: DniSlotData[]) => {
     if (slots.length === 0) return;
     const now = Date.now();
-    const stamped = slots.map((slot) => ({ ...slot, updatedAt: now }));
+    const stamped = slots.map((slot) => ({
+      ...slot,
+      hasAnverso: slot.anverso !== undefined ? isUsableSlotImage(slot.anverso) : Boolean(slot.hasAnverso),
+      hasReverso: slot.reverso !== undefined ? isUsableSlotImage(slot.reverso) : Boolean(slot.hasReverso),
+      updatedAt: now,
+    }));
 
     setSlotsData((prev) => {
       const next = { ...prev };
       for (const s of stamped) {
         next[s.id] = s;
       }
-      return next;
+      return evictExcessSlotImagesFromState(
+        next,
+        [activeSlotRef.current],
+        DNI_RAM_IMAGE_CACHE_LIMIT
+      );
     });
 
     for (const s of stamped) {
@@ -487,8 +600,8 @@ export function useDniMatrixState(
 
   const getSlotStatus = useCallback((slot?: DniSlotData): 'ready' | 'partial' | 'empty' => {
     if (!slot) return 'empty';
-    const hasAnverso = isUsableSlotImage(slot.anverso);
-    const hasReverso = isUsableSlotImage(slot.reverso);
+    const hasAnverso = slotHasSideImage(slot, 'anverso');
+    const hasReverso = slotHasSideImage(slot, 'reverso');
     if (hasAnverso && hasReverso) return 'ready';
     if (hasAnverso || hasReverso) return 'partial';
     return 'empty';
@@ -531,7 +644,13 @@ export function useDniMatrixState(
   }, [totalSlots, getSlotStatus, playSound, showToast, setActiveSlotId]);
 
   const handleExtractNameWithAi = async () => {
-    const slot = getSlot(activeSlotId);
+    let slot = getSlot(activeSlotId);
+    if (!isUsableSlotImage(slot.anverso) && slot.hasAnverso) {
+      const loaded = await dniDb.loadSlot(activeSlotId);
+      if (loaded) {
+        slot = { ...slot, anverso: sanitizeLocalSlot(loaded).anverso };
+      }
+    }
     if (!isUsableSlotImage(slot.anverso)) {
       playSound('error');
       showToast('⚠️ Primero pega o carga la imagen del ANVERSO (frente) para que AMEXito lea el nombre.', 'error');
@@ -628,13 +747,14 @@ export function useDniMatrixState(
   const clearSide = useCallback(
     async (side: 'anverso' | 'reverso') => {
       const slot = getSlot(activeSlotRef.current);
-      if (!slot[side]) return;
+      if (!slotHasSideImage(slot, side)) return;
       playSound('click');
 
       const rotKey = side === 'anverso' ? 'anversoRotation' : 'reversoRotation';
       const r2KeyField = side === 'anverso' ? 'anversoKey' : 'reversoKey';
+      const hasFlag = side === 'anverso' ? 'hasAnverso' : 'hasReverso';
 
-      await updateSlot({ ...slot, [side]: null, [r2KeyField]: null, [rotKey]: 0 });
+      await updateSlot({ ...slot, [side]: null, [hasFlag]: false, [r2KeyField]: null, [rotKey]: 0 });
 
       showToast(`${side === 'anverso' ? 'Anverso' : 'Reverso'} eliminado`);
     },
@@ -642,13 +762,25 @@ export function useDniMatrixState(
   );
 
   const swapSides = useCallback(async () => {
-    const slot = getSlot(activeSlotRef.current);
+    let slot = getSlot(activeSlotRef.current);
+    if (
+      (slot.hasAnverso && !isUsableSlotImage(slot.anverso)) ||
+      (slot.hasReverso && !isUsableSlotImage(slot.reverso))
+    ) {
+      const loaded = await dniDb.loadSlot(slot.id);
+      if (loaded) {
+        const clean = sanitizeLocalSlot(loaded);
+        slot = { ...slot, anverso: clean.anverso, reverso: clean.reverso };
+      }
+    }
     if (!isUsableSlotImage(slot.anverso) && !isUsableSlotImage(slot.reverso)) return;
     playSound('click');
     await updateSlot({
       ...slot,
       anverso: slot.reverso || null,
       reverso: slot.anverso || null,
+      hasAnverso: isUsableSlotImage(slot.reverso),
+      hasReverso: isUsableSlotImage(slot.anverso),
       anversoKey: slot.reversoKey || null,
       reversoKey: slot.anversoKey || null,
       anversoRotation: slot.reversoRotation || 0,
@@ -683,21 +815,26 @@ export function useDniMatrixState(
 
       let sideToAssign = explicitSide || focusedSide;
       if (!sideToAssign) {
-        if (!isUsableSlotImage(currentSlot.anverso)) {
+        if (!slotHasSideImage(currentSlot, 'anverso')) {
           sideToAssign = 'anverso';
-        } else if (!isUsableSlotImage(currentSlot.reverso)) {
+        } else if (!slotHasSideImage(currentSlot, 'reverso')) {
           sideToAssign = 'reverso';
         } else {
           sideToAssign = 'anverso';
         }
       }
 
-      // Compresión local inteligente (>600 KB binarios -> max 1400px JPEG 0.86)
-      // Mantiene alta nitidez para Word/PDF A4 y AMEXito IA reduciendo ~45% RAM e IndexedDB
+      // Compresión local inteligente (>250 KB binarios -> max 1280px JPEG 0.84)
+      // Mantiene alta nitidez para Word/PDF A4 y AMEXito IA reduciendo ~65% RAM e IndexedDB
       let finalBase64 = base64Data;
       try {
-        if (base64Data && base64Data.length > 800_000) {
-          const compressed = await compressImageForAi(base64Data, 1400, 0.86, 0);
+        if (base64Data && base64Data.length > DNI_PASTE_COMPRESS_THRESHOLD_CHARS) {
+          const compressed = await compressImageForAi(
+            base64Data,
+            DNI_PASTE_MAX_WIDTH,
+            DNI_PASTE_JPEG_QUALITY,
+            0
+          );
           if (compressed && compressed.length < base64Data.length) {
             finalBase64 = compressed;
           }
@@ -708,10 +845,12 @@ export function useDniMatrixState(
 
       const rotKey = sideToAssign === 'anverso' ? 'anversoRotation' : 'reversoRotation';
       const r2KeyField = sideToAssign === 'anverso' ? 'anversoKey' : 'reversoKey';
+      const hasFlag = sideToAssign === 'anverso' ? 'hasAnverso' : 'hasReverso';
 
       const updatedSlot: DniSlotData = {
         ...currentSlot,
         [sideToAssign]: finalBase64,
+        [hasFlag]: isUsableSlotImage(finalBase64),
         [r2KeyField]: null,
         [rotKey]: 0,
       };
@@ -721,8 +860,8 @@ export function useDniMatrixState(
       const sideName = sideToAssign === 'anverso' ? 'Anverso' : 'Reverso';
       showToast(`${sideName} cargado en Expediente #${padNum(currentId)}`, 'success');
 
-      const hasAnverso = isUsableSlotImage(updatedSlot.anverso);
-      const hasReverso = isUsableSlotImage(updatedSlot.reverso);
+      const hasAnverso = slotHasSideImage(updatedSlot, 'anverso');
+      const hasReverso = slotHasSideImage(updatedSlot, 'reverso');
 
       if (hasAnverso && hasReverso) {
         playSound('complete');
