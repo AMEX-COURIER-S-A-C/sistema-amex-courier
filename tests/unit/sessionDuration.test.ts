@@ -2,11 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  SESSION_DURATION_HOURS,
   SESSION_MAX_AGE_SECONDS,
   SESSION_MAX_AGE_MS,
+  SESSION_WARNING_BEFORE_EXPIRY_MINUTES,
+  SESSION_WARNING_BEFORE_EXPIRY_MS,
   SESSION_START_COOKIE,
   isSessionExpired,
   getRemainingSessionMs,
+  getSessionExpiryWarning,
   isSessionRevoked,
 } from '@/lib/auth/constants';
 import {
@@ -16,11 +20,14 @@ import {
   canFastUnlockWithFallbackUser,
 } from '@/features/dashboard/hooks/useDashboardSession';
 
-describe('Autenticación y Sesión — Límite de 8 horas de inicio de sesión', () => {
-  it('la duración máxima de sesión debe estar configurada exactamente en 8 horas (28,800 segundos)', () => {
-    expect(SESSION_MAX_AGE_SECONDS).toBe(8 * 60 * 60);
-    expect(SESSION_MAX_AGE_SECONDS).toBe(28800);
-    expect(SESSION_MAX_AGE_MS).toBe(28800000);
+describe('Autenticación y Sesión — Límite de 12 horas y aviso 15 minutos antes', () => {
+  it('la duración máxima de sesión debe estar configurada exactamente en 12 horas (43,200 segundos) con aviso a los 15 minutos', () => {
+    expect(SESSION_DURATION_HOURS).toBe(12);
+    expect(SESSION_MAX_AGE_SECONDS).toBe(12 * 60 * 60);
+    expect(SESSION_MAX_AGE_SECONDS).toBe(43200);
+    expect(SESSION_MAX_AGE_MS).toBe(43200000);
+    expect(SESSION_WARNING_BEFORE_EXPIRY_MINUTES).toBe(15);
+    expect(SESSION_WARNING_BEFORE_EXPIRY_MS).toBe(900000);
     expect(SESSION_START_COOKIE).toBe('amex_session_start');
   });
 
@@ -30,15 +37,15 @@ describe('Autenticación y Sesión — Límite de 8 horas de inicio de sesión',
     expect(isSessionExpired(String(now))).toBe(false);
   });
 
-  it('isSessionExpired debe retornar false para una sesión de 7 horas y 59 minutos', () => {
-    const sevenHoursFiftyNineMinAgo = Date.now() - (7 * 3600 + 59 * 60) * 1000;
-    expect(isSessionExpired(sevenHoursFiftyNineMinAgo)).toBe(false);
+  it('isSessionExpired debe retornar false para una sesión de 11 horas y 59 minutos', () => {
+    const elevenHoursFiftyNineMinAgo = Date.now() - (11 * 3600 + 59 * 60) * 1000;
+    expect(isSessionExpired(elevenHoursFiftyNineMinAgo)).toBe(false);
   });
 
-  it('isSessionExpired debe retornar true para una sesión que superó las 8 horas (8 horas y 1 segundo)', () => {
-    const eightHoursAndOneSecondAgo = Date.now() - (8 * 3600 + 1) * 1000;
-    expect(isSessionExpired(eightHoursAndOneSecondAgo)).toBe(true);
-    expect(isSessionExpired(String(eightHoursAndOneSecondAgo))).toBe(true);
+  it('isSessionExpired debe retornar true para una sesión que superó las 12 horas (12 horas y 1 segundo)', () => {
+    const twelveHoursAndOneSecondAgo = Date.now() - (12 * 3600 + 1) * 1000;
+    expect(isSessionExpired(twelveHoursAndOneSecondAgo)).toBe(true);
+    expect(isSessionExpired(String(twelveHoursAndOneSecondAgo))).toBe(true);
   });
 
   it('isSessionExpired debe retornar true para una sesión antigua de 24 horas', () => {
@@ -54,13 +61,35 @@ describe('Autenticación y Sesión — Límite de 8 horas de inicio de sesión',
 
   it('getRemainingSessionMs debe calcular correctamente el tiempo restante y truncar a 0 si expiró', () => {
     const now = Date.now();
-    const remaining = getRemainingSessionMs(now);
-    expect(remaining).toBeGreaterThan(SESSION_MAX_AGE_MS - 1000);
-    expect(remaining).toBeLessThanOrEqual(SESSION_MAX_AGE_MS);
+    const remaining = getRemainingSessionMs(now, now);
+    expect(remaining).toBe(SESSION_MAX_AGE_MS);
 
-    // Si pasaron 9 horas, el restante debe ser 0
-    const nineHoursAgo = Date.now() - 9 * 3600 * 1000;
-    expect(getRemainingSessionMs(nineHoursAgo)).toBe(0);
+    // Si pasaron 13 horas, el restante debe ser 0
+    const thirteenHoursAgo = now - 13 * 3600 * 1000;
+    expect(getRemainingSessionMs(thirteenHoursAgo, now)).toBe(0);
+  });
+
+  it('getSessionExpiryWarning debe activar el aviso exactamente en los últimos 15 minutos antes de cumplir 12 horas', () => {
+    const now = 1_800_000_000_000;
+
+    // 11h 44m transcurridas (quedan 16 min) -> todavía no avisa
+    const sixteenMinLeft = getSessionExpiryWarning(now - (11 * 3600 + 44 * 60) * 1000, now);
+    expect(sixteenMinLeft.isWarning).toBe(false);
+
+    // 11h 45m transcurridas (quedan 15 min) -> avisa con 15 min
+    const fifteenMinLeft = getSessionExpiryWarning(now - (11 * 3600 + 45 * 60) * 1000, now);
+    expect(fifteenMinLeft.isWarning).toBe(true);
+    expect(fifteenMinLeft.remainingMinutes).toBe(15);
+
+    // 11h 57m 30s transcurridas (quedan 2.5 min) -> avisa con 3 min
+    const threeMinLeft = getSessionExpiryWarning(now - (11 * 3600 + 57 * 60 + 30) * 1000, now);
+    expect(threeMinLeft.isWarning).toBe(true);
+    expect(threeMinLeft.remainingMinutes).toBe(3);
+
+    // Ya vencida (12h 01s) -> isWarning false y 0 min
+    const expired = getSessionExpiryWarning(now - (12 * 3600 + 1) * 1000, now);
+    expect(expired.isWarning).toBe(false);
+    expect(expired.remainingMinutes).toBe(0);
   });
 });
 

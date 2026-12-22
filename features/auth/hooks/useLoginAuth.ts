@@ -153,7 +153,7 @@ export function useLoginAuth() {
     const logoutParam = params.get('logout');
     if (errorParam === 'session-expired') {
       setErrorMessage(
-        'Tu sesión ha caducado automáticamente tras 8 horas de jornada por motivos de seguridad. Por favor, inicia sesión nuevamente.'
+        'Tu sesión ha caducado automáticamente tras 12 horas de jornada por motivos de seguridad. Por favor, inicia sesión nuevamente.'
       );
     } else if (errorParam === 'permissions-updated') {
       setErrorMessage(

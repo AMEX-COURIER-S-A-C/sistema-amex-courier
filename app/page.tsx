@@ -18,6 +18,7 @@ import { hasModuleAccess, getFirstAvailableTab } from '@/lib/navigation/registry
 import { getLoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { AuthTransitionCurtain } from '@/components/themes/AuthTransitionCurtain';
 import TopSyncBar from '@/components/ui/TopSyncBar';
+import SessionExpiryBanner from '@/components/ui/SessionExpiryBanner';
 
 const NewClientModal = dynamic(() => import('@/components/modals/NewClientModal'), { ssr: false });
 const NewPackageModal = dynamic(() => import('@/components/modals/NewPackageModal'), { ssr: false });
@@ -52,6 +53,7 @@ export default function DashboardPage() {
     isLoggingOut,
     logout: handleLogout,
     refreshSession,
+    sessionExpiryWarning,
   } = useDashboardSession();
 
   // Redirección reactiva: Si el usuario entra a una pestaña no permitida, llevarlo al primer módulo autorizado
@@ -143,6 +145,12 @@ export default function DashboardPage() {
       overlays={
         <>
           <TopSyncBar isSyncing={isGlobalRefreshing && !isLoadingInitialData} />
+          <SessionExpiryBanner
+            visible={sessionExpiryWarning.visible}
+            remainingMinutes={sessionExpiryWarning.remainingMinutes}
+            onDismiss={sessionExpiryWarning.dismiss}
+            onReloginNow={() => void handleLogout('session-expired')}
+          />
           {isLoggingOut && <AuthTransitionCurtain variant="leaving" theme={loginTheme} />}
 
           {isNewClientModalOpen && (

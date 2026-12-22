@@ -179,7 +179,7 @@ export async function proxy(request: NextRequest) {
      request.headers.get('apikey') === serviceKey)
   );
 
-  // Verificación estricta de tiempo límite (8 horas) y de revocación por actualización de permisos
+  // Verificación estricta de tiempo límite (12 horas) y de revocación por actualización de permisos
   const sessionStartStr = request.cookies.get(SESSION_START_COOKIE)?.value;
   const expired = user ? isSessionExpired(sessionStartStr) : false;
   const userRevokedAt =
@@ -200,7 +200,7 @@ export async function proxy(request: NextRequest) {
 
     const errorMsg = revoked
       ? 'Tus permisos y accesos han sido actualizados por el Administrador. Por favor, inicia sesión nuevamente.'
-      : 'Tu sesión ha caducado tras 8 horas de uso. Por favor, inicia sesión nuevamente.';
+      : 'Tu sesión ha caducado tras 12 horas de uso. Por favor, inicia sesión nuevamente.';
 
     const expiredRes = isApiRoute
       ? setRequestIdHeader(apiError(revoked ? 'SESSION_REVOKED' : 'SESSION_EXPIRED', errorMsg, requestId, 401))

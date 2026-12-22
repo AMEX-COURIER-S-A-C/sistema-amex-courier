@@ -55,7 +55,7 @@ async function handleGet() {
         await supabase.auth.signOut();
       } catch {}
       const res = NextResponse.json(
-        { user: null, error: 'Sesión expirada tras 8 horas.' },
+        { user: null, error: 'Sesión expirada tras 12 horas.' },
         { status: 401 }
       );
       clearAuthCookies(res, allCookieNames);

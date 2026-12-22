@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import {
   SESSION_START_COOKIE,
+  getSessionExpiryWarning,
   isSessionExpired,
+  type SessionExpiryWarningState,
 } from '@/lib/auth/constants';
 
 export const SESSION_USER_CACHE_KEY = 'amex_cached_session_user';
@@ -146,6 +148,12 @@ export function useDashboardSession() {
   const [currentUser, setCurrentUser] = useState<DashboardUser | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState<boolean>(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [sessionWarning, setSessionWarning] = useState<SessionExpiryWarningState>({
+    isWarning: false,
+    remainingMs: 0,
+    remainingMinutes: 0,
+  });
+  const [isWarningDismissed, setIsWarningDismissed] = useState(false);
   const currentUserRef = useRef<DashboardUser | null>(null);
   const isLoggingOutRef = useRef(false);
   const isFetchingSessionRef = useRef(false);
@@ -214,6 +222,30 @@ export function useDashboardSession() {
     }
   }, []);
 
+  const dismissSessionWarning = useCallback(() => {
+    setIsWarningDismissed(true);
+  }, []);
+
+  const syncSessionExpiryWarning = useCallback(() => {
+    const sessionStart = getSessionStartCookie();
+    const state = getSessionExpiryWarning(sessionStart);
+    setSessionWarning((prev) => {
+      if (
+        prev.isWarning === state.isWarning &&
+        prev.remainingMinutes === state.remainingMinutes
+      ) {
+        return prev;
+      }
+      return state;
+    });
+    // Re-mostrar automáticamente en los últimos 3 minutos finales aunque el usuario lo haya minimizado
+    if (state.isWarning && state.remainingMinutes <= 3) {
+      setIsWarningDismissed(false);
+    } else if (!state.isWarning) {
+      setIsWarningDismissed(false);
+    }
+  }, []);
+
   const fetchSession = useCallback(async () => {
     if (isLoggingOutRef.current || isFetchingSessionRef.current) return;
 
@@ -228,15 +260,16 @@ export function useDashboardSession() {
     let fastUnlockTimer: NodeJS.Timeout | null = null;
 
     try {
-      // 0. Comprobar tiempo de vida de la sesión (8 horas límite estricto de jornada)
+      // 0. Comprobar tiempo de vida de la sesión (12 horas límite estricto de jornada)
       const sessionStartTime = getSessionStartCookie();
       if (sessionStartTime && isSessionExpired(sessionStartTime)) {
         await logout('session-expired');
         return;
       }
+      syncSessionExpiryWarning();
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        console.warn('[useDashboardSession] Navegador offline. Preservando sesión local activa de 8 horas.');
+        console.warn('[useDashboardSession] Navegador offline. Preservando sesión local activa de 12 horas.');
         return;
       }
 
@@ -315,7 +348,7 @@ export function useDashboardSession() {
             if (!currentUserRef.current && localUser) {
               applyUser(buildFallbackUserFromAuth(localUser));
             }
-            console.warn('[useDashboardSession] Respuesta 401 transitoria durante sesión activa de 8 horas. Manteniendo sesión viva.');
+            console.warn('[useDashboardSession] Respuesta 401 transitoria durante sesión activa de 12 horas. Manteniendo sesión viva.');
             return;
           }
 
@@ -367,7 +400,7 @@ export function useDashboardSession() {
         setIsLoadingSession(false);
       }
     }
-  }, [applyUser, logout]);
+  }, [applyUser, logout, syncSessionExpiryWarning]);
 
   useEffect(() => {
     // 1. Restaurar usuario persistido en sessionStorage de forma inmediata en el cliente (0ms)
@@ -475,21 +508,23 @@ export function useDashboardSession() {
         return;
       }
 
-      // Validación local inmediata de expiración de 8 horas (0 tráfico de red)
+      // Validación local inmediata de expiración de 12 horas y aviso 15 min antes (0 tráfico de red)
       const sessionStart = getSessionStartCookie();
       if (sessionStart && isSessionExpired(sessionStart)) {
         void logout('session-expired');
         return;
       }
+      syncSessionExpiryWarning();
 
       // Espaciar llamadas al servidor /api/auth/me a cada 5 minutos para minimizar invocaciones en Vercel
       if (Date.now() - lastCheckTimeRef.current < AUTH_POLL_INTERVAL_MS) return;
       void fetchSession();
-    }, 60000);
+    }, 30000);
 
     const handleFocus = () => {
       if (isLoggingOutRef.current) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      syncSessionExpiryWarning();
       if (Date.now() - lastCheckTimeRef.current < AUTH_FOCUS_THROTTLE_MS) return;
 
       if (focusDebounceTimerRef.current) clearTimeout(focusDebounceTimerRef.current);
@@ -510,7 +545,22 @@ export function useDashboardSession() {
       document.removeEventListener('visibilitychange', handleFocus);
       subscription.unsubscribe();
     };
-  }, [applyUser, fetchSession, logout]);
+  }, [applyUser, fetchSession, logout, syncSessionExpiryWarning]);
 
-  return { currentUser, isLoadingSession, isLoggingOut, logout, refreshSession: fetchSession };
+  const showSessionExpiryWarning = Boolean(
+    currentUser && !isLoggingOut && sessionWarning.isWarning && !isWarningDismissed
+  );
+
+  return {
+    currentUser,
+    isLoadingSession,
+    isLoggingOut,
+    logout,
+    refreshSession: fetchSession,
+    sessionExpiryWarning: {
+      visible: showSessionExpiryWarning,
+      remainingMinutes: sessionWarning.remainingMinutes,
+      dismiss: dismissSessionWarning,
+    },
+  };
 }
