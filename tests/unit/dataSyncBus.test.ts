@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
+  BLOCKING_OVERLAY_SELECTOR,
   buildSafeDeltaSinceIso,
   clearPendingMutationsForTests,
   consumeMutatedScopes,
   emitModuleResyncEvent,
   hasPendingMutations,
+  isOverlayBlockingSync,
   markDataMutated,
   mergeDeltaRecords,
   shouldTriggerSync,
@@ -194,6 +196,21 @@ describe('Delta Sync Bus — Eficiencia Supabase y Frescura Transversal', () => 
       expect(cb).toHaveBeenCalledWith('online');
 
       unsub();
+      vi.unstubAllGlobals();
+    });
+
+    it('detecta .dni-modal-overlay y [role="dialog"] en isOverlayBlockingSync para proteger Módulo 7 de recargas', () => {
+      expect(BLOCKING_OVERLAY_SELECTOR).toContain('.dni-modal-overlay');
+      expect(BLOCKING_OVERLAY_SELECTOR).toContain('[role="dialog"]');
+
+      const querySelector = vi.fn((selector: string) =>
+        selector.includes('.dni-modal-overlay') ? ({ className: 'dni-modal-overlay' } as unknown as Element) : null
+      );
+      vi.stubGlobal('document', { querySelector });
+
+      expect(isOverlayBlockingSync()).toBe(true);
+      expect(querySelector).toHaveBeenCalledWith(BLOCKING_OVERLAY_SELECTOR);
+
       vi.unstubAllGlobals();
     });
   });

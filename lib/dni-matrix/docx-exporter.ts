@@ -87,6 +87,71 @@ export const DNI_SIZE_PRESETS: Record<DniPrintSize, DniSizeConfig> = {
 };
 
 /**
+ * Tope máximo de lado largo (px) en canvas durante la exportación Word/PDF.
+ * 1600 px ofrece ~230+ DPI en el tamaño máximo A4 (17.5 cm) reduciendo hasta
+ * un 85 % el consumo de RAM frente a fotos 4K/12MP sin escalar.
+ */
+export const MAX_EXPORT_CANVAS_DIMENSION = 1600;
+
+export interface CappedCanvasMetrics {
+  boundW: number;
+  boundH: number;
+  canvasW: number;
+  canvasH: number;
+  scale: number;
+}
+
+/**
+ * Calcula las dimensiones rotadas y el escalado acotado para evitar picos de
+ * memoria en `<canvas>` cuando el usuario pega fotos de cámara de alta resolución.
+ */
+export function computeCappedCanvasDimensions(
+  origW: number,
+  origH: number,
+  rotation = 0,
+  maxDimension = MAX_EXPORT_CANVAS_DIMENSION
+): CappedCanvasMetrics {
+  const safeW = Math.max(1, Number.isFinite(origW) ? origW : 1);
+  const safeH = Math.max(1, Number.isFinite(origH) ? origH : 1);
+  const normalizedAngle = ((rotation % 360) + 360) % 360;
+  const rad = (normalizedAngle * Math.PI) / 180;
+
+  const boundW = Math.max(
+    1,
+    Math.round(Math.abs(safeW * Math.cos(rad)) + Math.abs(safeH * Math.sin(rad)))
+  );
+  const boundH = Math.max(
+    1,
+    Math.round(Math.abs(safeW * Math.sin(rad)) + Math.abs(safeH * Math.cos(rad)))
+  );
+
+  const longestSide = Math.max(boundW, boundH);
+  const safeMax = Math.max(1, maxDimension);
+  const scale = longestSide > safeMax ? safeMax / longestSide : 1;
+
+  return {
+    boundW,
+    boundH,
+    canvasW: Math.max(1, Math.round(boundW * scale)),
+    canvasH: Math.max(1, Math.round(boundH * scale)),
+    scale,
+  };
+}
+
+/**
+ * Libera inmediatamente el bitmap subyacente del `<canvas>` en GPU/CPU de Chrome.
+ */
+export function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch {
+    // Ignorar en entornos de prueba/canvas mockeados
+  }
+}
+
+/**
  * Normaliza y procesa una imagen base64 aplicando rotación y ajustándola al tamaño objetivo.
  */
 export async function normalizeImage(
@@ -106,72 +171,108 @@ export async function normalizeImage(
       img.crossOrigin = 'anonymous';
     }
 
-    img.onload = () => {
-      // Normalizar ángulo en rango [0, 360)
-      const normalizedAngle = ((rotation % 360) + 360) % 360;
-      const rad = (normalizedAngle * Math.PI) / 180;
-
-      const origW = img.naturalWidth || img.width;
-      const origH = img.naturalHeight || img.height;
-
-      // Cálculo matemático exacto del bounding box rotado
-      const boundW = Math.max(1, Math.round(Math.abs(origW * Math.cos(rad)) + Math.abs(origH * Math.sin(rad))));
-      const boundH = Math.max(1, Math.round(Math.abs(origW * Math.sin(rad)) + Math.abs(origH * Math.cos(rad))));
-
-      const ratio = boundW / boundH;
-      let finalW = targetWidthPx;
-      let finalH = Math.round(finalW / ratio);
-
-      if (finalH > targetHeightPx) {
-        finalH = targetHeightPx;
-        finalW = Math.round(finalH * ratio);
+    const detachImage = () => {
+      img.onload = null;
+      img.onerror = null;
+      try {
+        img.src = '';
+      } catch {
+        // Silencioso
       }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = boundW;
-      canvas.height = boundH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Canvas context could not be created'));
-        return;
-      }
-
-      // Configuración de renderizado de alta nitidez
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-
-      // Fondo blanco sólido impecable
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Centrar y aplicar la rotación libre 360°
-      if (normalizedAngle !== 0) {
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate(rad);
-        ctx.drawImage(img, -origW / 2, -origH / 2);
-      } else {
-        ctx.drawImage(img, 0, 0);
-      }
-
-      canvas.toBlob(
-        async (blob) => {
-          if (!blob) {
-            reject(new Error('Failed to convert canvas to blob'));
-            return;
-          }
-          const arrayBuffer = await blob.arrayBuffer();
-          resolve({
-            buffer: new Uint8Array(arrayBuffer),
-            width: finalW,
-            height: finalH
-          });
-        },
-        'image/jpeg',
-        0.95
-      );
     };
 
-    img.onerror = () => reject(new Error('Failed to load image for normalization'));
+    img.onload = () => {
+      let canvas: HTMLCanvasElement | null = null;
+      try {
+        // Normalizar ángulo en rango [0, 360)
+        const normalizedAngle = ((rotation % 360) + 360) % 360;
+        const rad = (normalizedAngle * Math.PI) / 180;
+
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
+
+        // Cálculo acotado de bounding box rotado para prevenir OOM en lotes grandes
+        const { boundW, boundH, canvasW, canvasH, scale } = computeCappedCanvasDimensions(
+          origW,
+          origH,
+          normalizedAngle,
+          MAX_EXPORT_CANVAS_DIMENSION
+        );
+
+        const ratio = boundW / boundH;
+        let finalW = targetWidthPx;
+        let finalH = Math.round(finalW / ratio);
+
+        if (finalH > targetHeightPx) {
+          finalH = targetHeightPx;
+          finalW = Math.round(finalH * ratio);
+        }
+
+        canvas = document.createElement('canvas');
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          releaseCanvas(canvas);
+          detachImage();
+          reject(new Error('Canvas context could not be created'));
+          return;
+        }
+
+        // Configuración de renderizado de alta nitidez
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Fondo blanco sólido impecable
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Centrar, escalar al tope seguro y aplicar la rotación libre 360°
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        if (normalizedAngle !== 0) {
+          ctx.rotate(rad);
+        }
+        if (scale < 1) {
+          ctx.scale(scale, scale);
+        }
+        ctx.drawImage(img, -origW / 2, -origH / 2);
+        ctx.restore();
+
+        const targetCanvas = canvas;
+        targetCanvas.toBlob(
+          async (blob) => {
+            releaseCanvas(targetCanvas);
+            detachImage();
+            if (!blob) {
+              reject(new Error('Failed to convert canvas to blob'));
+              return;
+            }
+            try {
+              const arrayBuffer = await blob.arrayBuffer();
+              resolve({
+                buffer: new Uint8Array(arrayBuffer),
+                width: finalW,
+                height: finalH
+              });
+            } catch (err) {
+              reject(err);
+            }
+          },
+          'image/jpeg',
+          0.9
+        );
+      } catch (err) {
+        releaseCanvas(canvas);
+        detachImage();
+        reject(err);
+      }
+    };
+
+    img.onerror = () => {
+      detachImage();
+      reject(new Error('Failed to load image for normalization'));
+    };
     img.src = base64Data;
   });
 }

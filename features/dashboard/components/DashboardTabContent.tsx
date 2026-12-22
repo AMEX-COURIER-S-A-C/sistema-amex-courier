@@ -11,6 +11,7 @@ import type {
 import type { DashboardTabId } from '@/features/dashboard/hooks/useDashboardNavigation';
 import type { DashboardScanExtra } from '@/features/dashboard/hooks/useDashboardActions';
 import { PageSkeleton } from '@/components/ui/Skeleton';
+import { DniMatrixErrorBoundary } from '@/features/dni-matrix/components/DniMatrixErrorBoundary';
 import {
   AdminUsersTab,
   AuditoriaTab,
@@ -212,13 +213,15 @@ function DashboardTabContent({
       )}
 
       {activeTab === 'dni-matrix' && (
-        <DniMatrixTab
-          paquetes={paquetes}
-          clientes={clientes}
-          currentUser={currentUser}
-          onGlobalRefresh={onRefreshData}
-          isRefreshing={isGlobalRefreshing}
-        />
+        <DniMatrixErrorBoundary userEmail={currentUser?.email}>
+          <DniMatrixTab
+            paquetes={paquetes}
+            clientes={clientes}
+            currentUser={currentUser}
+            onGlobalRefresh={onRefreshData}
+            isRefreshing={isGlobalRefreshing}
+          />
+        </DniMatrixErrorBoundary>
       )}
 
       {activeTab === 'rotulos-a4' && <RotulosA4Tab currentUser={currentUser} />}

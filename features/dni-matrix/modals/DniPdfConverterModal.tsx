@@ -36,7 +36,12 @@ export function DniPdfConverterModal({
   if (!isOpen) return null;
 
   return (
-    <div className="dni-modal-overlay">
+    <div
+      className="dni-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Conversor Masivo de Word a PDF"
+    >
       <div className="dni-modal-card dni-modal-large">
         <div className="dni-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

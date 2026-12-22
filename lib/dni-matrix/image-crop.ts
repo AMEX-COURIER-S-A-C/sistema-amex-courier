@@ -228,7 +228,10 @@ export function detectDocumentCropRect(sourceCanvas: HTMLCanvasElement): CropRec
 
   ctx.drawImage(sourceCanvas, 0, 0, sampleCanvas.width, sampleCanvas.height);
   const imageData = ctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height);
-  return detectDocumentCropRectFromPixels(imageData.data, sampleCanvas.width, sampleCanvas.height);
+  const rect = detectDocumentCropRectFromPixels(imageData.data, sampleCanvas.width, sampleCanvas.height);
+  sampleCanvas.width = 0;
+  sampleCanvas.height = 0;
+  return rect;
 }
 
 /**
@@ -250,19 +253,26 @@ export async function applyCropToImage(
 
   const outScale = Math.min(1, maxOutputDimension / Math.max(sw, sh));
   const outCanvas = document.createElement('canvas');
-  outCanvas.width = Math.max(1, Math.round(sw * outScale));
-  outCanvas.height = Math.max(1, Math.round(sh * outScale));
+  try {
+    outCanvas.width = Math.max(1, Math.round(sw * outScale));
+    outCanvas.height = Math.max(1, Math.round(sh * outScale));
 
-  const ctx = outCanvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('No se pudo crear el canvas de salida para el recorte.');
+    const ctx = outCanvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('No se pudo crear el canvas de salida para el recorte.');
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    ctx.drawImage(rotatedCanvas, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
+
+    return outCanvas.toDataURL('image/jpeg', 0.93);
+  } finally {
+    rotatedCanvas.width = 0;
+    rotatedCanvas.height = 0;
+    outCanvas.width = 0;
+    outCanvas.height = 0;
   }
-
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-  ctx.drawImage(rotatedCanvas, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
-
-  return outCanvas.toDataURL('image/jpeg', 0.93);
 }

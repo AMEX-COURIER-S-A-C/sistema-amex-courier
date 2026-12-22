@@ -231,16 +231,19 @@ export function emitModuleResyncEvent(reason: SyncTriggerReason): void {
 }
 
 /**
+ * Selector centralizado de overlays/modales bloqueantes que pausan sincronizaciones
+ * automáticas, recargas de `VersionGuard` y el hover del sidebar de escritorio.
+ */
+export const BLOCKING_OVERLAY_SELECTOR =
+  '.modal-backdrop, .modal-overlay, .amex-modal-backdrop, .amex-sheet-backdrop, .amex-dialog-backdrop, .tib-modal-backdrop, .acta-modal-backdrop, .dni-modal-overlay, [role="dialog"]';
+
+/**
  * Indica si existe un modal, diálogo o bottom-sheet bloqueante abierto en pantalla,
  * permitiendo pausar refrescos automáticos para no interrumpir formularios en edición.
  */
 export function isOverlayBlockingSync(): boolean {
   if (typeof document === 'undefined') return false;
-  return (
-    document.querySelector(
-      '.modal-backdrop, .modal-overlay, .amex-modal-backdrop, .amex-sheet-backdrop, .amex-dialog-backdrop, .tib-modal-backdrop, .acta-modal-backdrop, [role="dialog"]'
-    ) !== null
-  );
+  return document.querySelector(BLOCKING_OVERLAY_SELECTOR) !== null;
 }
 
 /**

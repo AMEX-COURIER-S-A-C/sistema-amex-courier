@@ -28,7 +28,12 @@ export function DniLinkClientModal({
   if (!isOpen) return null;
 
   return (
-    <div className="dni-modal-overlay">
+    <div
+      className="dni-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Vincular Cupo #${padNum(activeSlotId)} con AMEX`}
+    >
       <div className="dni-modal-card">
         <div className="dni-modal-header">
           <h3 style={{ margin: 0, color: '#ffffff' }}>Vincular Cupo #{padNum(activeSlotId)} con AMEX</h3>

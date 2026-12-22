@@ -89,6 +89,8 @@ export async function compressImageForAi(
           }
 
           const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+          canvas.width = 0;
+          canvas.height = 0;
 
           if (process.env.NODE_ENV === 'development') {
             const origSizeKB = Math.round((base64OrDataUrl.length * 3) / 4 / 1024);

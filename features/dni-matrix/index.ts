@@ -12,3 +12,4 @@ export * from './modals/DniLinkClientModal';
 export * from './modals/DniDeleteConfirmModal';
 export * from './modals/DniZoomModal';
 export { default as DniMatrixTab } from './components/DniMatrixTab';
+export { DniMatrixErrorBoundary } from './components/DniMatrixErrorBoundary';

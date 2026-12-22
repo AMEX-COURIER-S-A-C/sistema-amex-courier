@@ -7,6 +7,7 @@ import { getFirstAvailableTab, type UserAccessContext } from '@/lib/navigation/r
 import type { DashboardTabId } from '@/features/dashboard/hooks/useDashboardNavigation';
 import { installIosVisualViewportGuard } from '@/lib/ui/iosViewportGuard';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
+import { BLOCKING_OVERLAY_SELECTOR } from '@/lib/sync/dataSyncBus';
 
 interface DesktopSidebarShellProps {
   activeTab: DashboardTabId;
@@ -24,11 +25,7 @@ export const CLOSE_HOVER_DELAY_MS = 220;
 
 export function hasBlockingModalOpen(): boolean {
   if (typeof document === 'undefined') return false;
-  return (
-    document.querySelector(
-      '.modal-backdrop, .modal-overlay, .amex-modal-backdrop, .amex-sheet-backdrop, .amex-dialog-backdrop, .tib-modal-backdrop, .acta-modal-backdrop, [role="dialog"]'
-    ) !== null
-  );
+  return document.querySelector(BLOCKING_OVERLAY_SELECTOR) !== null;
 }
 
 /**

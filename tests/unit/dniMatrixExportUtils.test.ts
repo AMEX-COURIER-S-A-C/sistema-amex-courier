@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   buildUniqueExportFilename,
   getLimaDateString,
@@ -6,9 +8,16 @@ import {
   sanitizeExportSegment,
 } from '@/lib/dni-matrix/export-utils';
 import {
+  MAX_EXPORT_CANVAS_DIMENSION,
+  computeCappedCanvasDimensions,
+  releaseCanvas,
+} from '@/lib/dni-matrix/docx-exporter';
+import {
   detectMediaImageFormat,
   sortDocxMediaKeys,
+  uint8ArrayToBase64,
 } from '@/lib/dni-matrix/pdf-converter';
+import { DniMatrixErrorBoundary } from '@/features/dni-matrix/components/DniMatrixErrorBoundary';
 
 describe('DNI Matrix Export Utils', () => {
   it('generates unique filenames case-insensitively when duplicate names or DNIs exist', () => {
@@ -86,6 +95,77 @@ describe('DNI Matrix Export Utils', () => {
     expect(detectMediaImageFormat('word/media/image1.jpeg')).toEqual({
       mime: 'image/jpeg',
       pdfFormat: 'JPEG',
+    });
+  });
+
+  it('caps oversized 4K/rotated canvas dimensions and releases canvas buffers explicitly', () => {
+    // Imagen 4K horizontal -> acotada a 1600px de lado largo preservando proporción
+    const capped = computeCappedCanvasDimensions(4000, 2500, 0);
+    expect(capped.canvasW).toBe(MAX_EXPORT_CANVAS_DIMENSION);
+    expect(capped.canvasH).toBe(1000);
+    expect(capped.scale).toBeCloseTo(0.4, 5);
+
+    // Imagen rotada 90° -> intercambia ancho y alto y aplica tope
+    const rotated = computeCappedCanvasDimensions(3200, 2000, 90);
+    expect(rotated.boundW).toBe(2000);
+    expect(rotated.boundH).toBe(3200);
+    expect(rotated.canvasW).toBe(1000);
+    expect(rotated.canvasH).toBe(MAX_EXPORT_CANVAS_DIMENSION);
+
+    // Imagen pequeña -> no escala hacia arriba
+    const small = computeCappedCanvasDimensions(1000, 620, 0);
+    expect(small.scale).toBe(1);
+    expect(small.canvasW).toBe(1000);
+    expect(small.canvasH).toBe(620);
+
+    // Liberación explícita de canvas
+    const mockCanvas = { width: 1600, height: 1000 } as unknown as HTMLCanvasElement;
+    releaseCanvas(mockCanvas);
+    expect(mockCanvas.width).toBe(0);
+    expect(mockCanvas.height).toBe(0);
+  });
+
+  it('encodes empty, small, and large (>100 KB) Uint8Arrays to Base64 via chunking without stack overflow', () => {
+    expect(uint8ArrayToBase64(new Uint8Array(0))).toBe('');
+
+    const hello = new TextEncoder().encode('AMEX DNI MATRIX 2026');
+    expect(uint8ArrayToBase64(hello)).toBe(Buffer.from(hello).toString('base64'));
+
+    // 110 KB (> 3 bloques de 32 KB)
+    const large = new Uint8Array(110_000);
+    for (let i = 0; i < large.length; i++) {
+      large[i] = i & 0xff;
+    }
+    expect(uint8ArrayToBase64(large)).toBe(Buffer.from(large).toString('base64'));
+  });
+
+  it('wires role="dialog" across all Module 7 modals and isolates DniMatrixTab with DniMatrixErrorBoundary', () => {
+    const root = process.cwd();
+    const modalFiles = [
+      'features/dni-matrix/modals/DniConfigModal.tsx',
+      'features/dni-matrix/modals/DniCropModal.tsx',
+      'features/dni-matrix/modals/DniLinkClientModal.tsx',
+      'features/dni-matrix/modals/DniPdfConverterModal.tsx',
+      'features/dni-matrix/modals/DniPreviewModal.tsx',
+      'features/dni-matrix/modals/DniZoomModal.tsx',
+    ];
+    for (const rel of modalFiles) {
+      const src = readFileSync(path.join(root, rel), 'utf8');
+      expect(src).toContain('dni-modal-overlay');
+      expect(src).toContain('role="dialog"');
+      expect(src).toContain('aria-modal="true"');
+    }
+
+    const tabContentSrc = readFileSync(
+      path.join(root, 'features/dashboard/components/DashboardTabContent.tsx'),
+      'utf8'
+    );
+    expect(tabContentSrc).toContain('DniMatrixErrorBoundary');
+
+    const err = new Error('Simulated canvas OOM');
+    expect(DniMatrixErrorBoundary.getDerivedStateFromError(err)).toEqual({
+      hasError: true,
+      error: err,
     });
   });
 });

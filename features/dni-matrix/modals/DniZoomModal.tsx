@@ -15,7 +15,14 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
   const displayDeg = currentRot > 180 ? currentRot - 360 : currentRot;
 
   return (
-    <div className="dni-modal-overlay" onClick={onClose} style={{ zIndex: 1500 }}>
+    <div
+      className="dni-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={zoomImage.title || 'Vista ampliada de DNI'}
+      onClick={onClose}
+      style={{ zIndex: 1500 }}
+    >
       <div
         className="zoom-lightbox-card"
         onClick={(e) => e.stopPropagation()}

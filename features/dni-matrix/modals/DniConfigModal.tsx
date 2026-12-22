@@ -56,7 +56,12 @@ export function DniConfigModal({
   const usageLabel = formatMB(storageStats?.usageBytes ?? null);
 
   return (
-    <div className="dni-modal-overlay">
+    <div
+      className="dni-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Configuración de Lote y Cupos"
+    >
       <div className="dni-modal-card" style={{ maxWidth: '540px' }}>
         <div className="dni-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

@@ -84,7 +84,11 @@ function DniCropModalContent({
 
     return () => {
       cancelled = true;
-      renderedCanvasRef.current = null;
+      if (renderedCanvasRef.current) {
+        renderedCanvasRef.current.width = 0;
+        renderedCanvasRef.current.height = 0;
+        renderedCanvasRef.current = null;
+      }
     };
   }, [cropTarget.url, cropTarget.rotation]);
 
@@ -252,7 +256,14 @@ function DniCropModalContent({
   if (!cropTarget) return null;
 
   return (
-    <div className="dni-modal-overlay" onClick={onClose} style={{ zIndex: 1550 }}>
+    <div
+      className="dni-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Recortar y encuadrar ${cropTarget.title}`}
+      onClick={onClose}
+      style={{ zIndex: 1550 }}
+    >
       <div
         className="dni-crop-modal-card"
         onClick={(e) => e.stopPropagation()}

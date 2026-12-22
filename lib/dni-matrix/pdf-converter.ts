@@ -5,13 +5,23 @@ import { DniSlotData } from './db';
 import { normalizeImage, DniPrintSize, DNI_SIZE_PRESETS } from './docx-exporter';
 import { buildUniqueExportFilename, getLimaDateString, isUsableSlotImage } from './export-utils';
 
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  let binary = '';
+const BASE64_CHUNK_SIZE = 0x8000; // 32 KB por bloque (seguro bajo el límite de argumentos del stack)
+
+/**
+ * Convierte un `Uint8Array` a Base64 en bloques de 32 KB para evitar
+ * concatenaciones byte a byte que saturan el GC de V8 en lotes grandes.
+ */
+export function uint8ArrayToBase64(bytes: Uint8Array): string {
   const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  if (len === 0) return '';
+
+  const chunks: string[] = [];
+  for (let i = 0; i < len; i += BASE64_CHUNK_SIZE) {
+    const end = Math.min(i + BASE64_CHUNK_SIZE, len);
+    const slice = bytes.subarray(i, end);
+    chunks.push(String.fromCharCode.apply(null, slice as unknown as number[]));
   }
-  return btoa(binary);
+  return btoa(chunks.join(''));
 }
 
 /**
