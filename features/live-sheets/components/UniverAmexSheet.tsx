@@ -45,6 +45,10 @@ import {
   splitManifestCodes
 } from '../utils/codeFormatters';
 import { formatEstadoAmexLabel } from '../hooks/useLiveSheetsData';
+import {
+  attachUniverDragAutoScroll,
+  computeFollowScrollTarget
+} from '../utils/univerAutoScroll';
 
 export interface UniverAmexSheetProps {
   activeHojaId: string;
@@ -596,21 +600,40 @@ export default function UniverAmexSheet({
       // 3. Mover selección visual en el lienzo UNA SOLA VEZ a la nueva coordenada del cursor
       if (direction !== 'NONE') {
         withProgrammaticSelection(() => {
-          const nextRange = worksheet.getRange(
-            cursorCoordRef.current.row,
-            cursorCoordRef.current.col,
-            1,
-            1
-          );
+          const targetRow = cursorCoordRef.current.row;
+          const targetCol = cursorCoordRef.current.col;
+          const nextRange = worksheet.getRange(targetRow, targetCol, 1, 1);
           if (typeof worksheet.setActiveSelection === 'function') {
             worksheet.setActiveSelection(nextRange);
           } else if (typeof nextRange?.activate === 'function') {
             nextRange.activate();
           }
+
+          // Garantizar que la fila/columna activa siempre siga visible al bajar con pistola o teclado
+          try {
+            const visibleRange =
+              typeof worksheet.getVisibleRange === 'function'
+                ? worksheet.getVisibleRange()
+                : null;
+            const frozenRows = templateModeRef.current === 'BLANK' ? 0 : 1;
+            const followTarget = computeFollowScrollTarget(
+              targetRow,
+              targetCol,
+              visibleRange,
+              frozenRows,
+              0
+            );
+            if (followTarget && typeof worksheet.scrollToCell === 'function') {
+              worksheet.scrollToCell(followTarget.row, followTarget.col);
+            }
+          } catch {
+            // ignorar si el skeleton aún no está listo
+          }
+
           const colLetter =
-            SPREADSHEET_COLUMNS[cursorCoordRef.current.col] ||
+            SPREADSHEET_COLUMNS[targetCol] ||
             (templateModeRef.current === 'COTEJO' ? 'D' : 'A');
-          const rowNum1Based = cursorCoordRef.current.row + 1;
+          const rowNum1Based = targetRow + 1;
           setActiveCell(prev => ({
             ...prev,
             col: colLetter,
@@ -644,6 +667,14 @@ export default function UniverAmexSheet({
         });
       });
     };
+
+    // Auto-scroll progresivo al arrastrar selección, autorrelleno ("cuadrito") o mover celdas,
+    // más soporte de rueda del mouse mientras se mantiene presionado el botón izquierdo
+    const disposeDragAutoScroll = attachUniverDragAutoScroll({
+      hostEl,
+      hasFrozenHeaderRow: !isBlankMode,
+      isTextEditorOpen: () => isManualEditorOpenRef.current
+    });
 
     // Despertar AudioContext + SAPI5 en silencio al primer clic/toque en la hoja antes del primer pistoleo
     const handleHostPointerDown = () => {
@@ -1704,6 +1735,7 @@ export default function UniverAmexSheet({
     );
 
     return () => {
+      disposeDragAutoScroll();
       window.removeEventListener('keydown', handleCaptureKeyDown, true);
       hostEl.removeEventListener('pointerdown', handleHostPointerDown, true);
       hostEl.removeEventListener('dblclick', handleHostDblClick, true);
