@@ -282,6 +282,10 @@ export interface HojaCotejo {
   totalItems?: number;
   escaneadosCount?: number;
   noListadosCount?: number;
+  eliminadoEn?: string | null;
+  eliminadoPor?: string | null;
+  eliminadoPorNombre?: string | null;
+  motivoEliminacion?: string | null;
 }
 
 export interface ItemCotejo {

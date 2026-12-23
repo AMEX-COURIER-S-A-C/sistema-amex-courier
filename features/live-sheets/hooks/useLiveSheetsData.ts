@@ -27,10 +27,12 @@ interface UseLiveSheetsDataProps {
 export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataProps) {
   // State: Hojas & Items
   const [hojas, setHojas] = useState<HojaCotejo[]>([]);
+  const [trashedHojas, setTrashedHojas] = useState<HojaCotejo[]>([]);
   const [activeLibroId, setActiveLibroId] = useState<string | null>(null);
   const [activeHojaId, setActiveHojaId] = useState<string | null>(null);
   const [items, setItems] = useState<ItemCotejo[]>([]);
   const [isLoadingSheets, setIsLoadingSheets] = useState(true);
+  const [isLoadingTrash, setIsLoadingTrash] = useState(false);
   const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   // Document Title & Starred
@@ -67,20 +69,29 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     return resolveSheetTemplateMode(rootBook?.tipoProceso, rootBook?.templateMode);
   }, [hojas, activeHojaId, activeLibroId]);
 
-  // 1. Fetch Hojas
+  // 1. Fetch Hojas (activas + papelera)
   const fetchHojas = useCallback(async () => {
     try {
       setIsLoadingSheets(true);
-      const mapped = await sheetsService.fetchHojas();
-      setHojas(mapped);
+      setIsLoadingTrash(true);
+      const [active, trashed] = await Promise.all([
+        sheetsService.fetchHojas(),
+        sheetsService.fetchTrashedHojas().catch(err => {
+          console.error('Error fetching trashed hojas:', err);
+          return [] as HojaCotejo[];
+        })
+      ]);
+      setHojas(active);
+      setTrashedHojas(trashed);
       if (activeLibroId) {
-        const found = mapped.find(h => h.id === activeLibroId);
+        const found = active.find(h => h.id === activeLibroId);
         if (found) setDocTitle(found.titulo || 'AMEX WR');
       }
     } catch (err) {
       console.error('Error in fetchHojas:', err);
     } finally {
       setIsLoadingSheets(false);
+      setIsLoadingTrash(false);
     }
   }, [activeLibroId]);
 
@@ -802,26 +813,37 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     const sheetToDelete = hojas.find(h => h.id === sheetId);
     const sheetName = sheetToDelete?.nombreHoja || sheetToDelete?.titulo || 'esta hoja';
     const confirmed = await confirmDialog({
-      title: 'Eliminar pestaña',
-      message: `¿Eliminar definitivamente la pestaña "${sheetName}" y todos sus datos cotejados?`,
-      confirmText: 'Sí, eliminar pestaña',
-      variant: 'danger'
+      title: 'Mover pestaña a la papelera',
+      message: `¿Mover la pestaña "${sheetName}" a la papelera? Todos sus datos se conservarán y podrás restaurarla desde la Papelera de AMEX Excel.`,
+      confirmText: 'Mover a la papelera',
+      variant: 'warning'
     });
     if (!confirmed) {
       return;
     }
 
     try {
-      await sheetsService.deleteSheet(sheetId);
+      const { eliminadoEn, eliminadoPorNombre } = await sheetsService.deleteSheet(sheetId, operatorName);
       const remaining = activeBookSheets.filter(h => h.id !== sheetId);
       setHojas(prev => prev.filter(h => h.id !== sheetId));
+      if (sheetToDelete) {
+        setTrashedHojas(prev => [
+          {
+            ...sheetToDelete,
+            eliminadoEn,
+            eliminadoPorNombre,
+            motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
+          },
+          ...prev.filter(h => h.id !== sheetId)
+        ]);
+      }
       if (activeHojaId === sheetId && remaining.length > 0) {
         setActiveHojaId(remaining[0].id);
       }
     } catch (err) {
       console.error('Error deleting tab:', err);
     }
-  }, [activeBookSheets, activeHojaId, hojas]);
+  }, [activeBookSheets, activeHojaId, hojas, operatorName]);
 
   const handleDuplicateTab = useCallback(async (sheetId: string) => {
     const target = hojas.find(h => h.id === sheetId);
@@ -883,15 +905,61 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handleDeleteSheetFromHub = async (sheetId: string) => {
+    const targetSheets = hojas.filter(h => h.id === sheetId || h.libroId === sheetId);
     try {
-      await sheetsService.deleteSheet(sheetId);
+      const { eliminadoEn, eliminadoPorNombre } = await sheetsService.deleteSheet(sheetId, operatorName);
       setHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
+      setTrashedHojas(prev => [
+        ...targetSheets.map(s => ({
+          ...s,
+          eliminadoEn,
+          eliminadoPorNombre,
+          motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
+        })),
+        ...prev.filter(h => h.id !== sheetId && h.libroId !== sheetId)
+      ]);
       if (activeLibroId === sheetId) {
         setActiveLibroId(null);
         setActiveHojaId(null);
       }
     } catch (err) {
-      console.error('Error deleting sheet:', err);
+      console.error('Error moving sheet to trash:', err);
+      await alertDialog({
+        title: 'Error al mover a papelera',
+        message: 'No se pudo mover la hoja a la papelera. Intenta nuevamente.',
+        variant: 'danger'
+      });
+      throw err;
+    }
+  };
+
+  const handleRestoreSheetFromHub = async (sheetId: string) => {
+    try {
+      await sheetsService.restoreSheet(sheetId);
+      await fetchHojas();
+    } catch (err) {
+      console.error('Error restoring sheet:', err);
+      await alertDialog({
+        title: 'Error al restaurar',
+        message: 'No se pudo restaurar la hoja desde la papelera.',
+        variant: 'danger'
+      });
+      throw err;
+    }
+  };
+
+  const handlePermanentDeleteSheetFromHub = async (sheetId: string) => {
+    try {
+      await sheetsService.permanentlyDeleteSheet(sheetId);
+      setTrashedHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
+    } catch (err) {
+      console.error('Error permanently deleting sheet:', err);
+      await alertDialog({
+        title: 'Error al eliminar definitivamente',
+        message: 'No se pudo eliminar definitivamente la hoja.',
+        variant: 'danger'
+      });
+      throw err;
     }
   };
 
@@ -915,6 +983,8 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   return {
     hojas,
     setHojas,
+    trashedHojas,
+    isLoadingTrash,
     libros,
     activeBookSheets,
     activeLibroId,
@@ -955,6 +1025,8 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     handleCreateSheetFromHub,
     handleRenameSheetFromHub,
     handleDeleteSheetFromHub,
+    handleRestoreSheetFromHub,
+    handlePermanentDeleteSheetFromHub,
     handleDuplicateSheetFromHub
   };
 }

@@ -182,13 +182,20 @@ export function useLiveSheetsPresence({
           table: 'hojas_cotejo'
         },
         payload => {
-          if (payload.eventType === 'UPDATE' && payload.new?.id === activeHojaId) {
-            setDocTitle(payload.new.titulo || 'AMEX WR');
+          if (payload.eventType === 'UPDATE' && payload.new) {
+            if (payload.new.eliminado_en) {
+              setHojas(prev => prev.filter(h => h.id !== payload.new.id));
+              return;
+            }
+            if (payload.new.id === activeHojaId) {
+              setDocTitle(payload.new.titulo || 'AMEX WR');
+            }
             setHojas(prev =>
               prev.map(h => (h.id === payload.new.id ? { ...h, titulo: payload.new.titulo } : h))
             );
           } else if (payload.eventType === 'INSERT' && payload.new) {
             const h = payload.new as any;
+            if (h.eliminado_en) return;
             setHojas(prev => {
               if (prev.some(sheet => sheet.id === h.id)) return prev;
               return [

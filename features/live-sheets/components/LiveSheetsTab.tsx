@@ -108,7 +108,10 @@ export default function LiveSheetsTab({
     return (
       <SheetsHub
         hojas={data.libros}
+        allActiveHojas={data.hojas}
+        trashedHojas={data.trashedHojas}
         isLoading={data.isLoadingSheets}
+        isLoadingTrash={data.isLoadingTrash}
         currentUser={currentUser}
         onOpenSheet={sheetId => {
           data.openWorkbook(sheetId);
@@ -116,6 +119,8 @@ export default function LiveSheetsTab({
         onCreateSheet={data.handleCreateSheetFromHub}
         onRenameSheet={data.handleRenameSheetFromHub}
         onDeleteSheet={data.handleDeleteSheetFromHub}
+        onRestoreSheet={data.handleRestoreSheetFromHub}
+        onPermanentDeleteSheet={data.handlePermanentDeleteSheetFromHub}
         onDuplicateSheet={data.handleDuplicateSheetFromHub}
       />
     );

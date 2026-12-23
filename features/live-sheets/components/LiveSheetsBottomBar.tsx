@@ -169,7 +169,7 @@ export function LiveSheetsBottomBar({
                       }}
                     >
                       <Trash2 size={13} />
-                      <span>Eliminar</span>
+                      <span>Mover a la papelera</span>
                     </button>
                   )}
                 </div>

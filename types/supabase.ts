@@ -728,10 +728,14 @@ export type Database = {
           creado_en: string | null
           creado_por: string | null
           descripcion: string | null
+          eliminado_en: string | null
+          eliminado_por: string | null
+          eliminado_por_nombre: string | null
           escaneados_count: number | null
           estado: string | null
           id: string
           libro_id: string | null
+          motivo_eliminacion: string | null
           no_listados_count: number | null
           nombre_hoja: string | null
           tipo_proceso: string | null
@@ -743,10 +747,14 @@ export type Database = {
           creado_en?: string | null
           creado_por?: string | null
           descripcion?: string | null
+          eliminado_en?: string | null
+          eliminado_por?: string | null
+          eliminado_por_nombre?: string | null
           escaneados_count?: number | null
           estado?: string | null
           id?: string
           libro_id?: string | null
+          motivo_eliminacion?: string | null
           no_listados_count?: number | null
           nombre_hoja?: string | null
           tipo_proceso?: string | null
@@ -758,10 +766,14 @@ export type Database = {
           creado_en?: string | null
           creado_por?: string | null
           descripcion?: string | null
+          eliminado_en?: string | null
+          eliminado_por?: string | null
+          eliminado_por_nombre?: string | null
           escaneados_count?: number | null
           estado?: string | null
           id?: string
           libro_id?: string | null
+          motivo_eliminacion?: string | null
           no_listados_count?: number | null
           nombre_hoja?: string | null
           tipo_proceso?: string | null

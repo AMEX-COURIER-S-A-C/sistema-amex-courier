@@ -20,7 +20,10 @@ import {
   Sparkles,
   ChevronDown,
   X,
-  Menu
+  Menu,
+  RotateCcw,
+  ArrowLeft,
+  ShieldCheck
 } from 'lucide-react';
 import { getSheetLongCode } from '../utils/codeFormatters';
 import { SheetTemplateMode } from '../types';
@@ -31,7 +34,10 @@ import './sheets-hub.css';
 
 interface SheetsHubProps {
   hojas: HojaCotejo[];
+  allActiveHojas?: HojaCotejo[];
+  trashedHojas?: HojaCotejo[];
   isLoading: boolean;
+  isLoadingTrash?: boolean;
   currentUser?: { nombre: string; rol: string } | null;
   onOpenSheet: (sheetId: string) => void;
   onCreateSheet: (
@@ -41,6 +47,8 @@ interface SheetsHubProps {
   ) => Promise<void>;
   onRenameSheet: (sheetId: string, newTitle: string) => Promise<void>;
   onDeleteSheet: (sheetId: string) => Promise<void>;
+  onRestoreSheet?: (sheetId: string) => Promise<void>;
+  onPermanentDeleteSheet?: (sheetId: string) => Promise<void>;
   onDuplicateSheet: (sheetId: string) => Promise<void>;
 }
 
@@ -48,18 +56,25 @@ export { getSheetLongCode } from '../utils/codeFormatters';
 
 export default function SheetsHub({
   hojas = [],
+  allActiveHojas = [],
+  trashedHojas = [],
   isLoading = false,
+  isLoadingTrash = false,
   currentUser,
   onOpenSheet,
   onCreateSheet,
   onRenameSheet,
   onDeleteSheet,
+  onRestoreSheet,
+  onPermanentDeleteSheet,
   onDuplicateSheet
 }: SheetsHubProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'me'>('all');
   const [sortOrder, setSortOrder] = useState<'date' | 'title'>('date');
+  const [showTrash, setShowTrash] = useState(false);
+  const [busySheetId, setBusySheetId] = useState<string | null>(null);
   useModuleBackgroundSync(isLoading && hojas.length > 0);
 
   // Menú contextual de opciones para un libro específico
@@ -69,7 +84,8 @@ export default function SheetsHub({
 
   // Estado de copiado
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; undoSheetId?: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cerrar menú contextual al hacer clic fuera
   useEffect(() => {
@@ -79,12 +95,18 @@ export default function SheetsHub({
       }
     };
     window.addEventListener('mousedown', handleClickOutside);
-    return () => window.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutside);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2600);
+  const showToast = (message: string, undoSheetId?: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message, undoSheetId });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, undoSheetId ? 6500 : 2600);
   };
 
   const handleCopyLongCode = (e: React.MouseEvent, sheet: HojaCotejo) => {
@@ -133,14 +155,43 @@ export default function SheetsHub({
   const handleDelete = async (sheet: HojaCotejo) => {
     setMenuOpenId(null);
     const confirmed = await confirmDialog({
-      title: 'Eliminar libro',
-      message: `¿Estás seguro de eliminar el libro "${sheet.titulo}" y todos sus paquetes cotejados?`,
-      confirmText: 'Sí, eliminar libro',
-      variant: 'danger'
+      title: 'Mover libro a la papelera',
+      message: `¿Mover el libro "${sheet.titulo}" a la papelera? Todos sus datos y códigos WR se conservarán intactos y podrás restaurarlo cuando quieras.`,
+      confirmText: 'Mover a la papelera',
+      variant: 'warning'
     });
     if (confirmed) {
       await onDeleteSheet(sheet.id);
-      showToast('Libro eliminado');
+      showToast(`"${sheet.titulo}" movido a la papelera`, onRestoreSheet ? sheet.id : undefined);
+    }
+  };
+
+  const handleRestore = async (sheet: HojaCotejo) => {
+    if (!onRestoreSheet || busySheetId) return;
+    setBusySheetId(sheet.id);
+    try {
+      await onRestoreSheet(sheet.id);
+      showToast(`"${sheet.titulo}" restaurado con éxito`);
+    } finally {
+      setBusySheetId(null);
+    }
+  };
+
+  const handlePermanentDelete = async (sheet: HojaCotejo) => {
+    if (!onPermanentDeleteSheet || busySheetId) return;
+    const confirmed = await confirmDialog({
+      title: 'Eliminar definitivamente',
+      message: `¡Acción irreversible! ¿Eliminar PARA SIEMPRE "${sheet.titulo}" y todos sus registros de la base de datos? Después de esto no podrá recuperarse.`,
+      confirmText: 'Eliminar definitivamente',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
+    setBusySheetId(sheet.id);
+    try {
+      await onPermanentDeleteSheet(sheet.id);
+      showToast(`"${sheet.titulo}" eliminado definitivamente`);
+    } finally {
+      setBusySheetId(null);
     }
   };
 
@@ -184,6 +235,66 @@ export default function SheetsHub({
 
     return result;
   }, [hojas, searchTerm, ownerFilter, sortOrder, currentUser]);
+
+  // Elementos visibles en la Papelera (libros completos + pestañas eliminadas individualmente)
+  const trashedEntries = useMemo(() => {
+    const trashedRootById = new Map<string, HojaCotejo>();
+    const activeBookById = new Map<string, HojaCotejo>();
+
+    for (const h of trashedHojas) {
+      if (!h.libroId) trashedRootById.set(h.id, h);
+    }
+    for (const h of allActiveHojas.length > 0 ? allActiveHojas : hojas) {
+      if (!h.libroId) activeBookById.set(h.id, h);
+    }
+
+    let list = trashedHojas.filter(h => {
+      if (!h.libroId) return true;
+      const parentTrash = trashedRootById.get(h.libroId);
+      // Si la pestaña se eliminó junto con su libro raíz, se agrupa bajo el libro
+      if (parentTrash && parentTrash.eliminadoEn === h.eliminadoEn) return false;
+      return true;
+    });
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase().trim();
+      list = list.filter(h => {
+        const longCode = getSheetLongCode(h.id).toLowerCase();
+        return (
+          h.titulo.toLowerCase().includes(q) ||
+          (h.nombreHoja && h.nombreHoja.toLowerCase().includes(q)) ||
+          (h.eliminadoPorNombre && h.eliminadoPorNombre.toLowerCase().includes(q)) ||
+          (h.creadoPor && h.creadoPor.toLowerCase().includes(q)) ||
+          longCode.includes(q)
+        );
+      });
+    }
+
+    list.sort(
+      (a, b) =>
+        new Date(b.eliminadoEn || b.actualizadoEn || b.creadoEn).getTime() -
+        new Date(a.eliminadoEn || a.actualizadoEn || a.creadoEn).getTime()
+    );
+
+    return list.map(sheet => ({
+      sheet,
+      parentTitle: sheet.libroId
+        ? activeBookById.get(sheet.libroId)?.titulo || trashedRootById.get(sheet.libroId)?.titulo || null
+        : null
+    }));
+  }, [trashedHojas, allActiveHojas, hojas, searchTerm]);
+
+  const formatDeletedDateTime = (dateStr?: string | null) => {
+    if (!dateStr) return 'Reciente';
+    const d = new Date(dateStr);
+    return d.toLocaleString('es-PE', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   // Agrupación por fechas (Hoy, Últimos 7 días, Últimos 30 días, Anteriores)
   const groupedHojas = useMemo(() => {
@@ -296,6 +407,7 @@ export default function SheetsHub({
       </header>
 
       {/* 2. Sección: Iniciar una nueva hoja de cálculo (Plantillas) */}
+      {!showTrash && (
       <section className="gsheet-hub-templates-section">
         <div className="gsheet-hub-section-inner">
           <div className="gsheet-hub-templates-header">
@@ -397,59 +509,198 @@ export default function SheetsHub({
           </div>
         </div>
       </section>
+      )}
 
-      {/* 3. Sección: Hojas de cálculo recientes */}
+      {/* 3. Sección: Hojas de cálculo recientes / Papelera */}
       <section className="gsheet-hub-recents-section">
         <div className="gsheet-hub-section-inner">
           <div className="gsheet-hub-recents-bar">
-            <span className="gsheet-hub-group-heading">
-              {searchTerm ? `Resultados para "${searchTerm}" (${filteredHojas.length})` : 'Hojas de cálculo recientes'}
+            <span className="gsheet-hub-group-heading" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              {showTrash ? (
+                <>
+                  <button
+                    type="button"
+                    className="gsheet-hub-dropdown-btn"
+                    onClick={() => setShowTrash(false)}
+                    title="Volver a hojas recientes"
+                    style={{ padding: '4px 8px' }}
+                  >
+                    <ArrowLeft size={16} />
+                    <span>Volver</span>
+                  </button>
+                  <Trash2 size={16} style={{ color: '#5f6368' }} />
+                  <span>
+                    {searchTerm
+                      ? `Papelera: resultados para "${searchTerm}" (${trashedEntries.length})`
+                      : `Papelera (${trashedEntries.length})`}
+                  </span>
+                </>
+              ) : searchTerm ? (
+                `Resultados para "${searchTerm}" (${filteredHojas.length})`
+              ) : (
+                'Hojas de cálculo recientes'
+              )}
             </span>
 
             <div className="gsheet-hub-filters">
-              {/* Filtro Propietario */}
-              <button
-                type="button"
-                className="gsheet-hub-dropdown-btn"
-                onClick={() => setOwnerFilter(ownerFilter === 'all' ? 'me' : 'all')}
-                title="Filtrar por propietario"
-              >
-                <span>{ownerFilter === 'all' ? 'De cualquier propietario' : 'De mi propiedad'}</span>
-                <ChevronDown size={14} />
-              </button>
+              {!showTrash && (
+                <>
+                  {/* Filtro Propietario */}
+                  <button
+                    type="button"
+                    className="gsheet-hub-dropdown-btn"
+                    onClick={() => setOwnerFilter(ownerFilter === 'all' ? 'me' : 'all')}
+                    title="Filtrar por propietario"
+                  >
+                    <span>{ownerFilter === 'all' ? 'De cualquier propietario' : 'De mi propiedad'}</span>
+                    <ChevronDown size={14} />
+                  </button>
 
-              {/* Orden */}
-              <button
-                type="button"
-                className="gsheet-hub-dropdown-btn"
-                onClick={() => setSortOrder(sortOrder === 'date' ? 'title' : 'date')}
-                title="Ordenar libros"
-              >
-                <ArrowUpDown size={14} />
-                <span>{sortOrder === 'date' ? 'Última modificación' : 'Título (A-Z)'}</span>
-              </button>
+                  {/* Orden */}
+                  <button
+                    type="button"
+                    className="gsheet-hub-dropdown-btn"
+                    onClick={() => setSortOrder(sortOrder === 'date' ? 'title' : 'date')}
+                    title="Ordenar libros"
+                  >
+                    <ArrowUpDown size={14} />
+                    <span>{sortOrder === 'date' ? 'Última modificación' : 'Título (A-Z)'}</span>
+                  </button>
 
-              {/* Toggle de Vista: Lista / Cuadrícula */}
+                  {/* Toggle de Vista: Lista / Cuadrícula */}
+                  <button
+                    type="button"
+                    className={`gsheet-hub-view-btn ${viewMode === 'list' ? 'active' : ''}`}
+                    onClick={() => setViewMode('list')}
+                    title="Vista de lista"
+                  >
+                    <List size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`gsheet-hub-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                    onClick={() => setViewMode('grid')}
+                    title="Vista de cuadrícula"
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                </>
+              )}
+
+              {/* Botón de Papelera (Soft Delete) */}
               <button
                 type="button"
-                className={`gsheet-hub-view-btn ${viewMode === 'list' ? 'active' : ''}`}
-                onClick={() => setViewMode('list')}
-                title="Vista de lista"
+                className={`gsheet-hub-trash-toggle ${showTrash ? 'active' : ''}`}
+                onClick={() => setShowTrash(prev => !prev)}
+                title={showTrash ? 'Ver hojas activas' : 'Abrir papelera para restaurar hojas eliminadas'}
               >
-                <List size={16} />
-              </button>
-              <button
-                type="button"
-                className={`gsheet-hub-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                onClick={() => setViewMode('grid')}
-                title="Vista de cuadrícula"
-              >
-                <LayoutGrid size={16} />
+                <Trash2 size={15} />
+                <span>Papelera</span>
+                {trashedEntries.length > 0 && (
+                  <span className="gsheet-hub-trash-badge">{trashedEntries.length}</span>
+                )}
               </button>
             </div>
           </div>
 
-          {isLoading && hojas.length === 0 ? (
+          {showTrash ? (
+            <div className="gsheet-hub-trash-panel">
+              <div className="gsheet-hub-trash-banner">
+                <ShieldCheck size={18} style={{ flexShrink: 0, color: '#0f9d58' }} />
+                <span>
+                  Protección activa: al eliminar una hoja o pestaña, <strong>sus datos y códigos WR se conservan</strong> en la papelera y pueden restaurarse en cualquier momento. Solo se borran permanentemente si usas <em>Eliminar definitivamente</em> aquí.
+                </span>
+              </div>
+
+              {isLoadingTrash && trashedEntries.length === 0 ? (
+                <div style={{ padding: '16px 0' }}>
+                  <TableSkeleton rows={3} columns={4} />
+                </div>
+              ) : trashedEntries.length === 0 ? (
+                <div className="gsheet-hub-trash-empty">
+                  <Trash2 size={40} className="text-slate-300 mx-auto mb-2" />
+                  <p style={{ fontSize: '15px', fontWeight: 600, color: '#202124', margin: '0 0 6px 0' }}>
+                    {searchTerm ? 'No hay coincidencias en la papelera' : 'La papelera está vacía'}
+                  </p>
+                  <p style={{ fontSize: '13px', color: '#5f6368', margin: 0 }}>
+                    {searchTerm
+                      ? 'Prueba con otro término o limpia el buscador.'
+                      : 'Las hojas o pestañas que elimines aparecerán aquí para poder restaurarlas.'}
+                  </p>
+                </div>
+              ) : (
+                <table className="gsheet-hub-table">
+                  <thead className="gsheet-hub-table-head">
+                    <tr>
+                      <th style={{ width: '44%' }}>Título</th>
+                      <th style={{ width: '18%' }}>Eliminado por</th>
+                      <th style={{ width: '18%' }}>Fecha eliminación</th>
+                      <th style={{ width: '20%', textAlign: 'right' }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trashedEntries.map(({ sheet, parentTitle }) => {
+                      const longCode = getSheetLongCode(sheet.id);
+                      const isBusy = busySheetId === sheet.id;
+                      return (
+                        <tr key={sheet.id} className="gsheet-hub-row gsheet-hub-trash-row">
+                          <td className="gsheet-hub-title-cell">
+                            <FileSpreadsheet className="gsheet-hub-doc-icon" style={{ opacity: 0.55 }} />
+                            <div className="gsheet-hub-doc-meta">
+                              <div className="gsheet-hub-doc-title-line">
+                                <span className="gsheet-hub-doc-name">{sheet.titulo}</span>
+                                {sheet.libroId && (
+                                  <span className="gsheet-hub-tab-chip">
+                                    {parentTitle ? `Pestaña de "${parentTitle}"` : 'Pestaña'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="gsheet-hub-long-code-badge" style={{ opacity: 0.85 }}>
+                                <span className="code-text">{longCode}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="gsheet-hub-owner-cell">
+                            {sheet.eliminadoPorNombre || sheet.creadoPor || '—'}
+                          </td>
+                          <td className="gsheet-hub-time-cell" style={{ width: 'auto' }}>
+                            {formatDeletedDateTime(sheet.eliminadoEn)}
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div className="gsheet-hub-trash-actions">
+                              {onRestoreSheet && (
+                                <button
+                                  type="button"
+                                  className="gsheet-hub-restore-btn"
+                                  disabled={isBusy}
+                                  onClick={() => handleRestore(sheet)}
+                                  title="Restaurar esta hoja con todos sus datos"
+                                >
+                                  <RotateCcw size={14} />
+                                  <span>{isBusy ? 'Procesando...' : 'Restaurar'}</span>
+                                </button>
+                              )}
+                              {onPermanentDeleteSheet && (
+                                <button
+                                  type="button"
+                                  className="gsheet-hub-perm-delete-btn"
+                                  disabled={isBusy}
+                                  onClick={() => handlePermanentDelete(sheet)}
+                                  title="Eliminar definitivamente (irreversible)"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          ) : isLoading && hojas.length === 0 ? (
             <div style={{ padding: '16px 0' }}>
               <TableSkeleton rows={5} columns={5} />
             </div>
@@ -713,13 +964,13 @@ export default function SheetsHub({
             onClick={() => handleDelete(activeMenuSheet)}
           >
             <Trash2 size={15} />
-            <span>Eliminar</span>
+            <span>Mover a la papelera</span>
           </button>
         </div>
       )}
 
-      {/* Toast Flotante de Notificaciones */}
-      {toastMessage && (
+      {/* Toast Flotante de Notificaciones (con botón Deshacer para borrados) */}
+      {toast && (
         <div
           style={{
             position: 'fixed',
@@ -728,18 +979,34 @@ export default function SheetsHub({
             transform: 'translateX(-50%)',
             background: '#323232',
             color: '#ffffff',
-            padding: '10px 20px',
-            borderRadius: '4px',
+            padding: '10px 18px',
+            borderRadius: '6px',
             fontSize: '13.5px',
-            boxShadow: '0 3px 10px rgba(0,0,0,0.3)',
+            boxShadow: '0 4px 14px rgba(0,0,0,0.32)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
-            gap: '8px'
+            gap: '10px'
           }}
         >
           <Check size={16} className="text-emerald-400" />
-          <span>{toastMessage}</span>
+          <span>{toast.message}</span>
+          {toast.undoSheetId && onRestoreSheet && (
+            <button
+              type="button"
+              className="gsheet-hub-toast-undo-btn"
+              onClick={async () => {
+                const idToRestore = toast.undoSheetId!;
+                setToast(null);
+                if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+                await onRestoreSheet(idToRestore);
+                showToast('Hoja restaurada con éxito');
+              }}
+            >
+              <RotateCcw size={13} />
+              <span>Deshacer</span>
+            </button>
+          )}
         </div>
       )}
     </div>

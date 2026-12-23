@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { registrarAuditoria } from '@/lib/audit/logger';
 import {
   HojaCotejo,
   ItemCotejo,
@@ -96,11 +97,45 @@ export function serializeSheetMeta(
   return JSON.stringify(payload);
 }
 
+function mapHojaRow(h: any): HojaCotejo & {
+  rawDescripcion?: string;
+  templateMode?: SheetTemplateMode;
+  extraCells?: Record<string, string>;
+  colWidths?: Record<string, number>;
+} {
+  const parsedMeta = parseSheetMeta(h.descripcion, h.tipo_proceso);
+  return {
+    id: h.id,
+    libroId: h.libro_id || null,
+    nombreHoja: h.nombre_hoja || (h.libro_id ? h.titulo : 'Hoja 1'),
+    titulo: h.titulo,
+    descripcion: parsedMeta.description,
+    rawDescripcion: h.descripcion || '',
+    templateMode: parsedMeta.templateMode,
+    extraCells: parsedMeta.extraCells,
+    colWidths: parsedMeta.colWidths,
+    tipoProceso: (h.tipo_proceso as TipoProcesoCotejo) || 'RECEPCION_LINCE',
+    estado: h.estado || 'ACTIVA',
+    sedeId: h.sede_id,
+    creadoPor: h.creado_por || 'AMEX',
+    creadoEn: h.creado_en,
+    actualizadoEn: h.actualizado_en,
+    totalItems: h.total_items ?? undefined,
+    escaneadosCount: h.escaneados_count ?? undefined,
+    noListadosCount: h.no_listados_count ?? undefined,
+    eliminadoEn: h.eliminado_en || null,
+    eliminadoPor: h.eliminado_por || null,
+    eliminadoPorNombre: h.eliminado_por_nombre || null,
+    motivoEliminacion: h.motivo_eliminacion || null
+  };
+}
+
 export const sheetsService = {
   async fetchHojas(): Promise<HojaCotejo[]> {
     const { data, error } = await supabase
       .from('hojas_cotejo')
       .select('*')
+      .is('eliminado_en', null)
       .order('actualizado_en', { ascending: false });
 
     if (error) {
@@ -110,31 +145,24 @@ export const sheetsService = {
 
     if (!data) return [];
 
-    return data.map(h => {
-      const parsedMeta = parseSheetMeta(h.descripcion, h.tipo_proceso);
-      return {
-        id: h.id,
-        libroId: h.libro_id || null,
-        nombreHoja: h.nombre_hoja || (h.libro_id ? h.titulo : 'Hoja 1'),
-        titulo: h.titulo,
-        descripcion: parsedMeta.description,
-        rawDescripcion: h.descripcion || '',
-        templateMode: parsedMeta.templateMode,
-        extraCells: parsedMeta.extraCells,
-        colWidths: parsedMeta.colWidths,
-        tipoProceso: (h.tipo_proceso as TipoProcesoCotejo) || 'RECEPCION_LINCE',
-        estado: h.estado || 'ACTIVA',
-        sedeId: h.sede_id,
-        creadoPor: h.creado_por || 'AMEX',
-        creadoEn: h.creado_en,
-        actualizadoEn: h.actualizado_en
-      } as HojaCotejo & {
-        rawDescripcion?: string;
-        templateMode?: SheetTemplateMode;
-        extraCells?: Record<string, string>;
-        colWidths?: Record<string, number>;
-      };
-    });
+    return data.map(mapHojaRow);
+  },
+
+  async fetchTrashedHojas(): Promise<HojaCotejo[]> {
+    const { data, error } = await supabase
+      .from('hojas_cotejo')
+      .select('*')
+      .not('eliminado_en', 'is', null)
+      .order('eliminado_en', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching trashed hojas_cotejo:', error);
+      throw error;
+    }
+
+    if (!data) return [];
+
+    return data.map(mapHojaRow);
   },
 
   async saveSheetExtraMeta(
@@ -286,9 +314,188 @@ export const sheetsService = {
     );
   },
 
-  async deleteSheet(hojaId: string): Promise<void> {
-    await supabase.from('hojas_cotejo_items').delete().eq('hoja_id', hojaId);
-    const { error } = await supabase.from('hojas_cotejo').delete().eq('id', hojaId);
+  /**
+   * Eliminación lógica (Soft Delete): mueve la hoja/libro (y sus pestañas activas)
+   * a la Papelera conservando intactos todos los registros en `hojas_cotejo_items`.
+   */
+  async deleteSheet(
+    hojaId: string,
+    operatorName?: string,
+    motivo?: string
+  ): Promise<{ eliminadoEn: string; eliminadoPorNombre: string }> {
+    const nowIso = new Date().toISOString();
+    let userId: string | null = null;
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      userId = authData?.user?.id || null;
+    } catch {
+      userId = null;
+    }
+
+    const finalOperator = operatorName || 'AMEX';
+    const finalMotivo = motivo || 'Movido a la papelera desde AMEX Excel';
+
+    const { data: target, error: fetchErr } = await supabase
+      .from('hojas_cotejo')
+      .select('id, titulo, libro_id, nombre_hoja, eliminado_en')
+      .eq('id', hojaId)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+
+    const patch = {
+      eliminado_en: nowIso,
+      eliminado_por: userId,
+      eliminado_por_nombre: finalOperator,
+      motivo_eliminacion: finalMotivo
+    };
+
+    const { error } = await supabase
+      .from('hojas_cotejo')
+      .update(patch)
+      .eq('id', hojaId)
+      .is('eliminado_en', null);
+    if (error) throw error;
+
+    // Si es un libro raíz, mover también a la papelera sus pestañas activas con el mismo timestamp
+    if (!target?.libro_id) {
+      const { error: childErr } = await supabase
+        .from('hojas_cotejo')
+        .update(patch)
+        .eq('libro_id', hojaId)
+        .is('eliminado_en', null);
+      if (childErr) {
+        console.error('[sheetsService] Error marcando sub-hojas en papelera:', childErr);
+      }
+    }
+
+    void registrarAuditoria({
+      modulo: 'AMEX_EXCEL',
+      accion: 'ELIMINAR_SOFT',
+      registroId: hojaId,
+      detalles: `Hoja "${target?.titulo || hojaId}" movida a la papelera por ${finalOperator}. Motivo: ${finalMotivo}`,
+      valoresAnteriores: { id: hojaId, eliminado_en: null },
+      valoresNuevos: { id: hojaId, ...patch }
+    });
+
+    return { eliminadoEn: nowIso, eliminadoPorNombre: finalOperator };
+  },
+
+  /**
+   * Restaura una hoja o libro desde la Papelera (conservando todos sus ítems).
+   * Si se restaura un libro raíz, también restaura las pestañas que se eliminaron junto con él.
+   * Si se restaura una pestaña cuyo libro padre está en la papelera, también restaura el libro padre.
+   */
+  async restoreSheet(hojaId: string): Promise<void> {
+    const nowIso = new Date().toISOString();
+
+    const { data: target, error: fetchErr } = await supabase
+      .from('hojas_cotejo')
+      .select('id, titulo, libro_id, eliminado_en')
+      .eq('id', hojaId)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!target) return;
+
+    const restorePatch = {
+      eliminado_en: null,
+      eliminado_por: null,
+      eliminado_por_nombre: null,
+      motivo_eliminacion: null,
+      actualizado_en: nowIso
+    };
+
+    // Si es una pestaña y su libro padre está en la papelera, restaurar primero el padre
+    if (target.libro_id) {
+      await supabase
+        .from('hojas_cotejo')
+        .update(restorePatch)
+        .eq('id', target.libro_id)
+        .not('eliminado_en', 'is', null);
+    }
+
+    const { error } = await supabase
+      .from('hojas_cotejo')
+      .update(restorePatch)
+      .eq('id', hojaId);
+    if (error) throw error;
+
+    // Si es un libro raíz, restaurar las pestañas que fueron eliminadas junto con él
+    if (!target.libro_id && target.eliminado_en) {
+      const { error: childErr } = await supabase
+        .from('hojas_cotejo')
+        .update(restorePatch)
+        .eq('libro_id', hojaId)
+        .eq('eliminado_en', target.eliminado_en);
+      if (childErr) {
+        console.error('[sheetsService] Error restaurando sub-hojas:', childErr);
+      }
+    }
+
+    void registrarAuditoria({
+      modulo: 'AMEX_EXCEL',
+      accion: 'RESTAURAR',
+      registroId: hojaId,
+      detalles: `Hoja "${target.titulo}" restaurada desde la papelera.`,
+      valoresAnteriores: { id: hojaId, eliminado_en: target.eliminado_en },
+      valoresNuevos: { id: hojaId, eliminado_en: null }
+    });
+  },
+
+  /**
+   * Eliminación física definitiva: SOLO permitida para hojas que ya están en la papelera.
+   */
+  async permanentlyDeleteSheet(hojaId: string): Promise<void> {
+    const { data: target, error: fetchErr } = await supabase
+      .from('hojas_cotejo')
+      .select('id, titulo, libro_id, eliminado_en')
+      .eq('id', hojaId)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!target || !target.eliminado_en) {
+      throw new Error('Solo se pueden eliminar definitivamente hojas que ya están en la papelera.');
+    }
+
+    const { data: childRows } = await supabase
+      .from('hojas_cotejo')
+      .select('id')
+      .eq('libro_id', hojaId);
+
+    const idsToDelete = [hojaId, ...(childRows || []).map(c => c.id)];
+
+    const { count: itemCount } = await supabase
+      .from('hojas_cotejo_items')
+      .select('*', { count: 'exact', head: true })
+      .in('hoja_id', idsToDelete);
+
+    await registrarAuditoria({
+      modulo: 'AMEX_EXCEL',
+      accion: 'ELIMINAR_SOFT',
+      registroId: hojaId,
+      detalles: `ELIMINACIÓN DEFINITIVA desde Papelera de "${target.titulo}" (${itemCount ?? 0} filas, ${idsToDelete.length} hoja(s)).`,
+      valoresAnteriores: {
+        id: hojaId,
+        titulo: target.titulo,
+        eliminado_en: target.eliminado_en,
+        items_count: itemCount ?? 0,
+        hojas_eliminadas: idsToDelete
+      },
+      valoresNuevos: { eliminado_definitivamente: true }
+    });
+
+    await supabase.from('hojas_cotejo_items').delete().in('hoja_id', idsToDelete);
+
+    if (idsToDelete.length > 1) {
+      await supabase
+        .from('hojas_cotejo')
+        .delete()
+        .eq('libro_id', hojaId);
+    }
+
+    const { error } = await supabase
+      .from('hojas_cotejo')
+      .delete()
+      .eq('id', hojaId)
+      .not('eliminado_en', 'is', null);
     if (error) throw error;
   },
 
