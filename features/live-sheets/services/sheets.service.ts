@@ -316,31 +316,27 @@ export const sheetsService = {
 
   /**
    * Eliminación lógica (Soft Delete): mueve la hoja/libro (y sus pestañas activas)
-   * a la Papelera conservando intactos todos los registros en `hojas_cotejo_items`.
+   * a la Papelera en una sola operación atómica, conservando intacto `hojas_cotejo_items`.
    */
   async deleteSheet(
     hojaId: string,
     operatorName?: string,
-    motivo?: string
+    motivo?: string,
+    meta?: { titulo?: string; libroId?: string | null; nowIso?: string }
   ): Promise<{ eliminadoEn: string; eliminadoPorNombre: string }> {
-    const nowIso = new Date().toISOString();
+    const nowIso = meta?.nowIso || new Date().toISOString();
+
+    // Usar getSession() (local, 0ms) en lugar de getUser() (llamada HTTP de ~1s a /auth/v1/user)
     let userId: string | null = null;
     try {
-      const { data: authData } = await supabase.auth.getUser();
-      userId = authData?.user?.id || null;
+      const { data: sessionData } = await supabase.auth.getSession();
+      userId = sessionData?.session?.user?.id || null;
     } catch {
       userId = null;
     }
 
     const finalOperator = operatorName || 'AMEX';
     const finalMotivo = motivo || 'Movido a la papelera desde AMEX Excel';
-
-    const { data: target, error: fetchErr } = await supabase
-      .from('hojas_cotejo')
-      .select('id, titulo, libro_id, nombre_hoja, eliminado_en')
-      .eq('id', hojaId)
-      .maybeSingle();
-    if (fetchErr) throw fetchErr;
 
     const patch = {
       eliminado_en: nowIso,
@@ -349,30 +345,27 @@ export const sheetsService = {
       motivo_eliminacion: finalMotivo
     };
 
-    const { error } = await supabase
-      .from('hojas_cotejo')
-      .update(patch)
-      .eq('id', hojaId)
-      .is('eliminado_en', null);
-    if (error) throw error;
+    const isSubSheet = Boolean(meta?.libroId);
+    const updateQuery = isSubSheet
+      ? supabase
+          .from('hojas_cotejo')
+          .update(patch)
+          .eq('id', hojaId)
+          .is('eliminado_en', null)
+      : supabase
+          .from('hojas_cotejo')
+          .update(patch)
+          .or(`id.eq.${hojaId},libro_id.eq.${hojaId}`)
+          .is('eliminado_en', null);
 
-    // Si es un libro raíz, mover también a la papelera sus pestañas activas con el mismo timestamp
-    if (!target?.libro_id) {
-      const { error: childErr } = await supabase
-        .from('hojas_cotejo')
-        .update(patch)
-        .eq('libro_id', hojaId)
-        .is('eliminado_en', null);
-      if (childErr) {
-        console.error('[sheetsService] Error marcando sub-hojas en papelera:', childErr);
-      }
-    }
+    const { error } = await updateQuery;
+    if (error) throw error;
 
     void registrarAuditoria({
       modulo: 'AMEX_EXCEL',
       accion: 'ELIMINAR_SOFT',
       registroId: hojaId,
-      detalles: `Hoja "${target?.titulo || hojaId}" movida a la papelera por ${finalOperator}. Motivo: ${finalMotivo}`,
+      detalles: `Hoja "${meta?.titulo || hojaId}" movida a la papelera por ${finalOperator}. Motivo: ${finalMotivo}`,
       valoresAnteriores: { id: hojaId, eliminado_en: null },
       valoresNuevos: { id: hojaId, ...patch }
     });
@@ -385,16 +378,28 @@ export const sheetsService = {
    * Si se restaura un libro raíz, también restaura las pestañas que se eliminaron junto con él.
    * Si se restaura una pestaña cuyo libro padre está en la papelera, también restaura el libro padre.
    */
-  async restoreSheet(hojaId: string): Promise<void> {
-    const nowIso = new Date().toISOString();
+  async restoreSheet(
+    hojaId: string,
+    meta?: { titulo?: string; libroId?: string | null; eliminadoEn?: string | null; nowIso?: string }
+  ): Promise<void> {
+    const nowIso = meta?.nowIso || new Date().toISOString();
 
-    const { data: target, error: fetchErr } = await supabase
-      .from('hojas_cotejo')
-      .select('id, titulo, libro_id, eliminado_en')
-      .eq('id', hojaId)
-      .maybeSingle();
-    if (fetchErr) throw fetchErr;
-    if (!target) return;
+    let titulo = meta?.titulo;
+    let libroId = meta?.libroId;
+    let eliminadoEn = meta?.eliminadoEn;
+
+    if (libroId === undefined || eliminadoEn === undefined) {
+      const { data: target, error: fetchErr } = await supabase
+        .from('hojas_cotejo')
+        .select('id, titulo, libro_id, eliminado_en')
+        .eq('id', hojaId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!target) return;
+      titulo = target.titulo;
+      libroId = target.libro_id;
+      eliminadoEn = target.eliminado_en;
+    }
 
     const restorePatch = {
       eliminado_en: null,
@@ -404,99 +409,80 @@ export const sheetsService = {
       actualizado_en: nowIso
     };
 
-    // Si es una pestaña y su libro padre está en la papelera, restaurar primero el padre
-    if (target.libro_id) {
-      await supabase
-        .from('hojas_cotejo')
-        .update(restorePatch)
-        .eq('id', target.libro_id)
-        .not('eliminado_en', 'is', null);
+    const requests: Array<PromiseLike<{ error: any }>> = [
+      supabase.from('hojas_cotejo').update(restorePatch).eq('id', hojaId)
+    ];
+
+    if (libroId) {
+      // Si es pestaña y su libro padre está en la papelera, restaurar también el padre en paralelo
+      requests.push(
+        supabase
+          .from('hojas_cotejo')
+          .update(restorePatch)
+          .eq('id', libroId)
+          .not('eliminado_en', 'is', null)
+      );
+    } else if (eliminadoEn) {
+      // Si es libro raíz, restaurar en paralelo las pestañas eliminadas junto con él
+      requests.push(
+        supabase
+          .from('hojas_cotejo')
+          .update(restorePatch)
+          .eq('libro_id', hojaId)
+          .eq('eliminado_en', eliminadoEn)
+      );
     }
 
-    const { error } = await supabase
-      .from('hojas_cotejo')
-      .update(restorePatch)
-      .eq('id', hojaId);
-    if (error) throw error;
-
-    // Si es un libro raíz, restaurar las pestañas que fueron eliminadas junto con él
-    if (!target.libro_id && target.eliminado_en) {
-      const { error: childErr } = await supabase
-        .from('hojas_cotejo')
-        .update(restorePatch)
-        .eq('libro_id', hojaId)
-        .eq('eliminado_en', target.eliminado_en);
-      if (childErr) {
-        console.error('[sheetsService] Error restaurando sub-hojas:', childErr);
-      }
+    const results = await Promise.all(requests);
+    const primaryErr = results[0]?.error;
+    if (primaryErr) throw primaryErr;
+    if (results[1]?.error) {
+      console.error('[sheetsService] Error sincronizando libro/sub-hojas al restaurar:', results[1].error);
     }
 
     void registrarAuditoria({
       modulo: 'AMEX_EXCEL',
       accion: 'RESTAURAR',
       registroId: hojaId,
-      detalles: `Hoja "${target.titulo}" restaurada desde la papelera.`,
-      valoresAnteriores: { id: hojaId, eliminado_en: target.eliminado_en },
+      detalles: `Hoja "${titulo || hojaId}" restaurada desde la papelera.`,
+      valoresAnteriores: { id: hojaId, eliminado_en: eliminadoEn || null },
       valoresNuevos: { id: hojaId, eliminado_en: null }
     });
   },
 
   /**
    * Eliminación física definitiva: SOLO permitida para hojas que ya están en la papelera.
+   * Aprovecha ON DELETE CASCADE en `hojas_cotejo_items` y `hojas_cotejo(libro_id)` para hacerlo en 1 sola consulta.
    */
-  async permanentlyDeleteSheet(hojaId: string): Promise<void> {
-    const { data: target, error: fetchErr } = await supabase
-      .from('hojas_cotejo')
-      .select('id, titulo, libro_id, eliminado_en')
-      .eq('id', hojaId)
-      .maybeSingle();
-    if (fetchErr) throw fetchErr;
-    if (!target || !target.eliminado_en) {
-      throw new Error('Solo se pueden eliminar definitivamente hojas que ya están en la papelera.');
-    }
-
-    const { data: childRows } = await supabase
-      .from('hojas_cotejo')
-      .select('id')
-      .eq('libro_id', hojaId);
-
-    const idsToDelete = [hojaId, ...(childRows || []).map(c => c.id)];
-
-    const { count: itemCount } = await supabase
-      .from('hojas_cotejo_items')
-      .select('*', { count: 'exact', head: true })
-      .in('hoja_id', idsToDelete);
-
-    await registrarAuditoria({
-      modulo: 'AMEX_EXCEL',
-      accion: 'ELIMINAR_SOFT',
-      registroId: hojaId,
-      detalles: `ELIMINACIÓN DEFINITIVA desde Papelera de "${target.titulo}" (${itemCount ?? 0} filas, ${idsToDelete.length} hoja(s)).`,
-      valoresAnteriores: {
-        id: hojaId,
-        titulo: target.titulo,
-        eliminado_en: target.eliminado_en,
-        items_count: itemCount ?? 0,
-        hojas_eliminadas: idsToDelete
-      },
-      valoresNuevos: { eliminado_definitivamente: true }
-    });
-
-    await supabase.from('hojas_cotejo_items').delete().in('hoja_id', idsToDelete);
-
-    if (idsToDelete.length > 1) {
-      await supabase
-        .from('hojas_cotejo')
-        .delete()
-        .eq('libro_id', hojaId);
-    }
-
-    const { error } = await supabase
+  async permanentlyDeleteSheet(
+    hojaId: string,
+    meta?: { titulo?: string; eliminadoEn?: string | null }
+  ): Promise<void> {
+    const { data: deletedRows, error } = await supabase
       .from('hojas_cotejo')
       .delete()
       .eq('id', hojaId)
-      .not('eliminado_en', 'is', null);
+      .not('eliminado_en', 'is', null)
+      .select('id, titulo, eliminado_en');
+
     if (error) throw error;
+    if (!deletedRows || deletedRows.length === 0) {
+      throw new Error('Solo se pueden eliminar definitivamente hojas que ya están en la papelera.');
+    }
+
+    const deleted = deletedRows[0];
+    void registrarAuditoria({
+      modulo: 'AMEX_EXCEL',
+      accion: 'ELIMINAR_SOFT',
+      registroId: hojaId,
+      detalles: `ELIMINACIÓN DEFINITIVA desde Papelera de "${deleted.titulo || meta?.titulo || hojaId}".`,
+      valoresAnteriores: {
+        id: hojaId,
+        titulo: deleted.titulo || meta?.titulo || hojaId,
+        eliminado_en: deleted.eliminado_en || meta?.eliminadoEn || null
+      },
+      valoresNuevos: { eliminado_definitivamente: true }
+    });
   },
 
   async duplicateSheet(hojaId: string, operatorName: string, originalSheet: HojaCotejo): Promise<HojaCotejo | null> {

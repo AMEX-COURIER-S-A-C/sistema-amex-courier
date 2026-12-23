@@ -74,10 +74,13 @@ export default function SheetsHub({
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'me'>('all');
   const [sortOrder, setSortOrder] = useState<'date' | 'title'>('date');
   const [showTrash, setShowTrash] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(true);
   const [busySheetId, setBusySheetId] = useState<string | null>(null);
+  const [isCreatingSheet, setIsCreatingSheet] = useState(false);
+  const hubContainerRef = useRef<HTMLDivElement>(null);
   useModuleBackgroundSync(isLoading && hojas.length > 0);
 
-  // Menú contextual de opciones para un libro específico
+  // Menú contextual de opciones para un libro específico (position: fixed en viewport)
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -87,16 +90,30 @@ export default function SheetsHub({
   const [toast, setToast] = useState<{ message: string; undoSheetId?: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cerrar menú contextual al hacer clic fuera
+  // Cerrar menú contextual al hacer clic fuera, hacer scroll o presionar Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-hub-menu-trigger="true"]')) return;
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setMenuOpenId(null);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpenId(null);
+    };
+    const handleScroll = () => setMenuOpenId(null);
+    const container = hubContainerRef.current;
+
     window.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleScroll);
+    container?.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleScroll);
+      container?.removeEventListener('scroll', handleScroll);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
@@ -121,7 +138,7 @@ export default function SheetsHub({
   const handleCopyLink = (e: React.MouseEvent, sheet: HojaCotejo) => {
     e.stopPropagation();
     const code = getSheetLongCode(sheet.id);
-    const fullUrl = `${window.location.origin}${window.location.pathname}#d/${code}`;
+    const fullUrl = `${window.location.origin}/amex-excel/d/${code}`;
     navigator.clipboard.writeText(fullUrl);
     showToast('Enlace directo copiado al portapapeles');
     setMenuOpenId(null);
@@ -129,12 +146,36 @@ export default function SheetsHub({
 
   const handleOpenContextMenu = (e: React.MouseEvent, sheetId: string) => {
     e.stopPropagation();
+    if (menuOpenId === sheetId) {
+      setMenuOpenId(null);
+      return;
+    }
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setMenuPosition({
-      top: rect.bottom + window.scrollY + 4,
-      left: Math.max(10, rect.right - 220)
-    });
-    setMenuOpenId(menuOpenId === sheetId ? null : sheetId);
+    const menuWidth = 230;
+    const estimatedMenuHeight = 256;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top =
+      spaceBelow < estimatedMenuHeight + 12 && rect.top > estimatedMenuHeight
+        ? Math.max(12, rect.top - estimatedMenuHeight - 4)
+        : Math.min(rect.bottom + 4, window.innerHeight - estimatedMenuHeight - 12);
+    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12));
+
+    setMenuPosition({ top, left });
+    setMenuOpenId(sheetId);
+  };
+
+  const handleSafeCreateSheet = async (
+    title: string,
+    tipoProceso?: TipoProcesoCotejo,
+    templateMode?: SheetTemplateMode
+  ) => {
+    if (isCreatingSheet) return;
+    setIsCreatingSheet(true);
+    try {
+      await onCreateSheet(title, tipoProceso, templateMode);
+    } finally {
+      setIsCreatingSheet(false);
+    }
   };
 
   const handleRename = async (sheet: HojaCotejo) => {
@@ -152,17 +193,29 @@ export default function SheetsHub({
     }
   };
 
-  const handleDelete = async (sheet: HojaCotejo) => {
+  const handleDelete = async (sheet: HojaCotejo, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setMenuOpenId(null);
+    if (busySheetId === sheet.id) return;
     const confirmed = await confirmDialog({
       title: 'Mover libro a la papelera',
       message: `¿Mover el libro "${sheet.titulo}" a la papelera? Todos sus datos y códigos WR se conservarán intactos y podrás restaurarlo cuando quieras.`,
       confirmText: 'Mover a la papelera',
       variant: 'warning'
     });
-    if (confirmed) {
-      await onDeleteSheet(sheet.id);
+    if (!confirmed) return;
+
+    setBusySheetId(sheet.id);
+    try {
+      // Al ser optimista, la fila desaparece al instante y mostramos el toast con Deshacer de inmediato
+      const deletePromise = onDeleteSheet(sheet.id);
       showToast(`"${sheet.titulo}" movido a la papelera`, onRestoreSheet ? sheet.id : undefined);
+      await deletePromise;
+    } catch {
+      // useLiveSheetsData ya hace rollback y muestra alertDialog si falla
+      setToast(null);
+    } finally {
+      setBusySheetId(null);
     }
   };
 
@@ -170,8 +223,11 @@ export default function SheetsHub({
     if (!onRestoreSheet || busySheetId) return;
     setBusySheetId(sheet.id);
     try {
-      await onRestoreSheet(sheet.id);
+      const restorePromise = onRestoreSheet(sheet.id);
       showToast(`"${sheet.titulo}" restaurado con éxito`);
+      await restorePromise;
+    } catch {
+      setToast(null);
     } finally {
       setBusySheetId(null);
     }
@@ -188,8 +244,11 @@ export default function SheetsHub({
     if (!confirmed) return;
     setBusySheetId(sheet.id);
     try {
-      await onPermanentDeleteSheet(sheet.id);
+      const deletePromise = onPermanentDeleteSheet(sheet.id);
       showToast(`"${sheet.titulo}" eliminado definitivamente`);
+      await deletePromise;
+    } catch {
+      setToast(null);
     } finally {
       setBusySheetId(null);
     }
@@ -197,8 +256,14 @@ export default function SheetsHub({
 
   const handleDuplicate = async (sheet: HojaCotejo) => {
     setMenuOpenId(null);
-    await onDuplicateSheet(sheet.id);
-    showToast(`Copia creada de "${sheet.titulo}"`);
+    if (busySheetId) return;
+    setBusySheetId(sheet.id);
+    try {
+      await onDuplicateSheet(sheet.id);
+      showToast(`Copia creada de "${sheet.titulo}"`);
+    } finally {
+      setBusySheetId(null);
+    }
   };
 
   // Filtrado y clasificación de hojas
@@ -347,14 +412,28 @@ export default function SheetsHub({
   const activeMenuSheet = hojas.find(h => h.id === menuOpenId);
 
   return (
-    <div className="gsheet-hub-container">
+    <div ref={hubContainerRef} className="gsheet-hub-container">
       {/* 1. Header Superior de Google Sheets Hub */}
       <header className="gsheet-hub-header">
         <div className="gsheet-hub-header-left">
-          <button type="button" className="gsheet-hub-menu-btn" title="Menú principal">
+          <button
+            type="button"
+            className="gsheet-hub-menu-btn"
+            title="Inicio de AMEX Excel"
+            onClick={() => {
+              setShowTrash(false);
+              setSearchTerm('');
+            }}
+          >
             <Menu size={20} />
           </button>
-          <div className="gsheet-hub-logo-brand" onClick={() => setSearchTerm('')}>
+          <div
+            className="gsheet-hub-logo-brand"
+            onClick={() => {
+              setShowTrash(false);
+              setSearchTerm('');
+            }}
+          >
             <div className="gsheet-hub-logo-icon">
               <FileSpreadsheet size={22} />
             </div>
@@ -371,7 +450,7 @@ export default function SheetsHub({
             <input
               type="text"
               className="gsheet-hub-search-input"
-              placeholder="Buscar por título o código largo..."
+              placeholder={showTrash ? 'Buscar en la papelera...' : 'Buscar por título o código largo...'}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
@@ -392,7 +471,8 @@ export default function SheetsHub({
           <button
             type="button"
             className="gsheet-hub-icon-btn"
-            onClick={() => onCreateSheet('Hoja en blanco', 'OTRO', 'BLANK')}
+            disabled={isCreatingSheet}
+            onClick={() => handleSafeCreateSheet('Hoja en blanco', 'OTRO', 'BLANK')}
             title="Crear nueva hoja en blanco"
           >
             <Plus size={20} />
@@ -415,18 +495,25 @@ export default function SheetsHub({
             <button
               type="button"
               className="gsheet-hub-template-gallery-btn"
-              onClick={() => onCreateSheet('Hoja en blanco', 'OTRO', 'BLANK')}
+              onClick={() => setShowTemplates(prev => !prev)}
             >
-              <span>Galería de plantillas</span>
-              <ChevronDown size={14} />
+              <span>{showTemplates ? 'Ocultar plantillas' : 'Mostrar plantillas'}</span>
+              <ChevronDown
+                size={14}
+                style={{
+                  transform: showTemplates ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.15s ease'
+                }}
+              />
             </button>
           </div>
 
+          {showTemplates && (
           <div className="gsheet-hub-templates-cards">
             {/* Tarjeta 1: En Blanco (100% libre desde fila 1) */}
             <div
-              className="gsheet-hub-card-item"
-              onClick={() => onCreateSheet('Hoja en blanco', 'OTRO', 'BLANK')}
+              className={`gsheet-hub-card-item ${isCreatingSheet ? 'opacity-60 pointer-events-none' : ''}`}
+              onClick={() => handleSafeCreateSheet('Hoja en blanco', 'OTRO', 'BLANK')}
               title="Hoja de cálculo 100% vacía y libre desde la fila 1"
             >
               <div className="gsheet-hub-card-preview blank">
@@ -445,8 +532,8 @@ export default function SheetsHub({
 
             {/* Tarjeta 2: Hoja de Cotejo (Compara D contra A y B) */}
             <div
-              className="gsheet-hub-card-item"
-              onClick={() => onCreateSheet('Hoja de Cotejo', 'RECEPCION_LINCE', 'COTEJO')}
+              className={`gsheet-hub-card-item ${isCreatingSheet ? 'opacity-60 pointer-events-none' : ''}`}
+              onClick={() => handleSafeCreateSheet('Hoja de Cotejo', 'RECEPCION_LINCE', 'COTEJO')}
               title="Compara los códigos escaneados en Columna D contra la Columna A y B de la misma hoja"
             >
               <div className="gsheet-hub-card-preview">
@@ -477,8 +564,8 @@ export default function SheetsHub({
 
             {/* Tarjeta 3: Escáner WR Consulta BD (Escanea WR en A y bota Nombre, Tracking, Peso y Ubicación al costado) */}
             <div
-              className="gsheet-hub-card-item"
-              onClick={() => onCreateSheet('Escáner WR Consulta BD', 'AUDITORIA', 'WR_LOOKUP')}
+              className={`gsheet-hub-card-item ${isCreatingSheet ? 'opacity-60 pointer-events-none' : ''}`}
+              onClick={() => handleSafeCreateSheet('Escáner WR Consulta BD', 'AUDITORIA', 'WR_LOOKUP')}
               title="Escanea o pega códigos WR en la Columna A y rellena automáticamente Nombre, Tracking, Peso, Ubicación y Estado desde tu almacén"
             >
               <div className="gsheet-hub-card-preview">
@@ -507,6 +594,7 @@ export default function SheetsHub({
               </span>
             </div>
           </div>
+          )}
         </div>
       </section>
       )}
@@ -816,15 +904,30 @@ export default function SheetsHub({
                                 {formatGoogleDate(sheet.actualizadoEn || sheet.creadoEn)}
                               </td>
 
-                              <td className="gsheet-hub-actions-cell">
-                                <button
-                                  type="button"
-                                  className="gsheet-hub-more-btn"
-                                  onClick={e => handleOpenContextMenu(e, sheet.id)}
-                                  title="Más opciones del libro"
-                                >
-                                  <MoreVertical size={16} />
-                                </button>
+                              <td
+                                className="gsheet-hub-actions-cell"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <div className="gsheet-hub-row-actions">
+                                  <button
+                                    type="button"
+                                    className="gsheet-hub-quick-trash-btn"
+                                    onClick={e => handleDelete(sheet, e)}
+                                    title="Mover a la papelera"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-hub-menu-trigger="true"
+                                    className="gsheet-hub-more-btn"
+                                    onMouseDown={e => e.stopPropagation()}
+                                    onClick={e => handleOpenContextMenu(e, sheet.id)}
+                                    title="Más opciones del libro"
+                                  >
+                                    <MoreVertical size={16} />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -869,7 +972,9 @@ export default function SheetsHub({
                         </div>
                         <button
                           type="button"
+                          data-hub-menu-trigger="true"
                           className="gsheet-hub-more-btn"
+                          onMouseDown={e => e.stopPropagation()}
                           onClick={e => handleOpenContextMenu(e, sheet.id)}
                         >
                           <MoreVertical size={14} />
@@ -999,8 +1104,13 @@ export default function SheetsHub({
                 const idToRestore = toast.undoSheetId!;
                 setToast(null);
                 if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-                await onRestoreSheet(idToRestore);
-                showToast('Hoja restaurada con éxito');
+                try {
+                  const restorePromise = onRestoreSheet(idToRestore);
+                  showToast('Hoja restaurada con éxito');
+                  await restorePromise;
+                } catch {
+                  setToast(null);
+                }
               }}
             >
               <RotateCcw size={13} />

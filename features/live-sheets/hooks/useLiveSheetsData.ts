@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { HojaCotejo, ItemCotejo, Paquete, TipoProcesoCotejo } from '@/types';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import writeXlsxFile from 'write-excel-file/browser';
@@ -69,8 +69,16 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     return resolveSheetTemplateMode(rootBook?.tipoProceso, rootBook?.templateMode);
   }, [hojas, activeHojaId, activeLibroId]);
 
-  // 1. Fetch Hojas (activas + papelera)
+  // Control de versiones para evitar que un fetchHojas lento sobrescriba mutaciones recientes (delete/restore)
+  const mutationVersionRef = useRef(0);
+  const activeLibroIdRef = useRef<string | null>(activeLibroId);
+  useEffect(() => {
+    activeLibroIdRef.current = activeLibroId;
+  }, [activeLibroId]);
+
+  // 1. Fetch Hojas (activas + papelera) — solo al montar o cuando se llama explícitamente
   const fetchHojas = useCallback(async () => {
+    const startVersion = mutationVersionRef.current;
     try {
       setIsLoadingSheets(true);
       setIsLoadingTrash(true);
@@ -81,10 +89,14 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
           return [] as HojaCotejo[];
         })
       ]);
+      // Si hubo una mutación local mientras el fetch viajaba, descartar la respuesta obsoleta
+      if (mutationVersionRef.current !== startVersion) return;
+
       setHojas(active);
       setTrashedHojas(trashed);
-      if (activeLibroId) {
-        const found = active.find(h => h.id === activeLibroId);
+      const currentBookId = activeLibroIdRef.current;
+      if (currentBookId) {
+        const found = active.find(h => h.id === currentBookId);
         if (found) setDocTitle(found.titulo || 'AMEX WR');
       }
     } catch (err) {
@@ -93,7 +105,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       setIsLoadingSheets(false);
       setIsLoadingTrash(false);
     }
-  }, [activeLibroId]);
+  }, []);
 
   // 2. Fetch Items
   const fetchItems = useCallback(async (hojaId: string) => {
@@ -822,28 +834,49 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       return;
     }
 
+    const nowIso = new Date().toISOString();
+    const prevHojas = hojas;
+    const prevTrashed = trashedHojas;
+    const prevActiveHojaId = activeHojaId;
+    const remaining = activeBookSheets.filter(h => h.id !== sheetId);
+
+    // Actualización optimista inmediata
+    mutationVersionRef.current += 1;
+    setHojas(prev => prev.filter(h => h.id !== sheetId));
+    if (sheetToDelete) {
+      setTrashedHojas(prev => [
+        {
+          ...sheetToDelete,
+          eliminadoEn: nowIso,
+          eliminadoPorNombre: operatorName || 'AMEX',
+          motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
+        },
+        ...prev.filter(h => h.id !== sheetId)
+      ]);
+    }
+    if (activeHojaId === sheetId && remaining.length > 0) {
+      setActiveHojaId(remaining[0].id);
+    }
+
     try {
-      const { eliminadoEn, eliminadoPorNombre } = await sheetsService.deleteSheet(sheetId, operatorName);
-      const remaining = activeBookSheets.filter(h => h.id !== sheetId);
-      setHojas(prev => prev.filter(h => h.id !== sheetId));
-      if (sheetToDelete) {
-        setTrashedHojas(prev => [
-          {
-            ...sheetToDelete,
-            eliminadoEn,
-            eliminadoPorNombre,
-            motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
-          },
-          ...prev.filter(h => h.id !== sheetId)
-        ]);
-      }
-      if (activeHojaId === sheetId && remaining.length > 0) {
-        setActiveHojaId(remaining[0].id);
-      }
+      await sheetsService.deleteSheet(sheetId, operatorName, undefined, {
+        titulo: sheetToDelete?.titulo,
+        libroId: sheetToDelete?.libroId ?? activeLibroId,
+        nowIso
+      });
     } catch (err) {
       console.error('Error deleting tab:', err);
+      // Rollback si falla en BD
+      setHojas(prevHojas);
+      setTrashedHojas(prevTrashed);
+      setActiveHojaId(prevActiveHojaId);
+      await alertDialog({
+        title: 'Error al mover pestaña a papelera',
+        message: 'No se pudo mover la pestaña a la papelera. Intenta nuevamente.',
+        variant: 'danger'
+      });
     }
-  }, [activeBookSheets, activeHojaId, hojas, operatorName]);
+  }, [activeBookSheets, activeHojaId, activeLibroId, hojas, operatorName, trashedHojas]);
 
   const handleDuplicateTab = useCallback(async (sheetId: string) => {
     const target = hojas.find(h => h.id === sheetId);
@@ -884,6 +917,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
         resolvedMode
       );
       if (newBook) {
+        mutationVersionRef.current += 1;
         setHojas(prev => [newBook, ...prev]);
         setActiveLibroId(newBook.id);
         setActiveHojaId(newBook.id);
@@ -895,35 +929,53 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handleRenameSheetFromHub = async (sheetId: string, newTitle: string) => {
+    const prevHojas = hojas;
+    mutationVersionRef.current += 1;
+    setHojas(prev => prev.map(h => (h.id === sheetId ? { ...h, titulo: newTitle } : h)));
+    if (activeLibroId === sheetId) setDocTitle(newTitle);
     try {
       await sheetsService.updateSheetTitle(sheetId, newTitle);
-      setHojas(prev => prev.map(h => (h.id === sheetId ? { ...h, titulo: newTitle } : h)));
-      if (activeLibroId === sheetId) setDocTitle(newTitle);
     } catch (err) {
       console.error('Error renaming sheet:', err);
+      setHojas(prevHojas);
     }
   };
 
   const handleDeleteSheetFromHub = async (sheetId: string) => {
     const targetSheets = hojas.filter(h => h.id === sheetId || h.libroId === sheetId);
+    const rootTarget = targetSheets.find(h => h.id === sheetId);
+    const nowIso = new Date().toISOString();
+    const prevHojas = hojas;
+    const prevTrashed = trashedHojas;
+
+    // Actualización optimista inmediata (0ms en UI)
+    mutationVersionRef.current += 1;
+    setHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
+    setTrashedHojas(prev => [
+      ...targetSheets.map(s => ({
+        ...s,
+        eliminadoEn: nowIso,
+        eliminadoPorNombre: operatorName || 'AMEX',
+        motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
+      })),
+      ...prev.filter(h => h.id !== sheetId && h.libroId !== sheetId)
+    ]);
+    if (activeLibroId === sheetId) {
+      setActiveLibroId(null);
+      setActiveHojaId(null);
+    }
+
     try {
-      const { eliminadoEn, eliminadoPorNombre } = await sheetsService.deleteSheet(sheetId, operatorName);
-      setHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
-      setTrashedHojas(prev => [
-        ...targetSheets.map(s => ({
-          ...s,
-          eliminadoEn,
-          eliminadoPorNombre,
-          motivoEliminacion: 'Movido a la papelera desde AMEX Excel'
-        })),
-        ...prev.filter(h => h.id !== sheetId && h.libroId !== sheetId)
-      ]);
-      if (activeLibroId === sheetId) {
-        setActiveLibroId(null);
-        setActiveHojaId(null);
-      }
+      await sheetsService.deleteSheet(sheetId, operatorName, undefined, {
+        titulo: rootTarget?.titulo,
+        libroId: rootTarget?.libroId ?? null,
+        nowIso
+      });
     } catch (err) {
       console.error('Error moving sheet to trash:', err);
+      // Rollback inmediato si falla en Supabase
+      setHojas(prevHojas);
+      setTrashedHojas(prevTrashed);
       await alertDialog({
         title: 'Error al mover a papelera',
         message: 'No se pudo mover la hoja a la papelera. Intenta nuevamente.',
@@ -934,11 +986,64 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handleRestoreSheetFromHub = async (sheetId: string) => {
+    const target = trashedHojas.find(h => h.id === sheetId);
+    const nowIso = new Date().toISOString();
+    const prevHojas = hojas;
+    const prevTrashed = trashedHojas;
+
+    // Determinar exactamente qué registros vuelven de la papelera
+    const idsToRestore = new Set<string>([sheetId]);
+    if (target) {
+      if (target.libroId) {
+        // Si es pestaña y su libro padre está en papelera, restaurar también el padre
+        const trashedParent = trashedHojas.find(h => h.id === target.libroId);
+        if (trashedParent) idsToRestore.add(trashedParent.id);
+      } else if (target.eliminadoEn) {
+        // Si es libro raíz, restaurar también las pestañas eliminadas junto con él
+        trashedHojas.forEach(h => {
+          if (h.libroId === sheetId && h.eliminadoEn === target.eliminadoEn) {
+            idsToRestore.add(h.id);
+          }
+        });
+      }
+    }
+
+    const restoredItems = trashedHojas
+      .filter(h => idsToRestore.has(h.id))
+      .map(h => ({
+        ...h,
+        eliminadoEn: null,
+        eliminadoPor: null,
+        eliminadoPorNombre: null,
+        motivoEliminacion: null,
+        actualizadoEn: nowIso
+      }));
+
+    // Actualización optimista inmediata (0ms en UI)
+    mutationVersionRef.current += 1;
+    setTrashedHojas(prev => prev.filter(h => !idsToRestore.has(h.id)));
+    if (restoredItems.length > 0) {
+      setHojas(prev => {
+        const existingIds = new Set(restoredItems.map(r => r.id));
+        return [...restoredItems, ...prev.filter(h => !existingIds.has(h.id))];
+      });
+    }
+
     try {
-      await sheetsService.restoreSheet(sheetId);
-      await fetchHojas();
+      await sheetsService.restoreSheet(sheetId, target ? {
+        titulo: target.titulo,
+        libroId: target.libroId ?? null,
+        eliminadoEn: target.eliminadoEn ?? null,
+        nowIso
+      } : undefined);
+      if (restoredItems.length === 0) {
+        await fetchHojas();
+      }
     } catch (err) {
       console.error('Error restoring sheet:', err);
+      // Rollback inmediato si falla en Supabase
+      setHojas(prevHojas);
+      setTrashedHojas(prevTrashed);
       await alertDialog({
         title: 'Error al restaurar',
         message: 'No se pudo restaurar la hoja desde la papelera.',
@@ -949,11 +1054,22 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handlePermanentDeleteSheetFromHub = async (sheetId: string) => {
+    const target = trashedHojas.find(h => h.id === sheetId);
+    const prevTrashed = trashedHojas;
+
+    // Actualización optimista inmediata (0ms en UI)
+    mutationVersionRef.current += 1;
+    setTrashedHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
+
     try {
-      await sheetsService.permanentlyDeleteSheet(sheetId);
-      setTrashedHojas(prev => prev.filter(h => h.id !== sheetId && h.libroId !== sheetId));
+      await sheetsService.permanentlyDeleteSheet(sheetId, target ? {
+        titulo: target.titulo,
+        eliminadoEn: target.eliminadoEn ?? null
+      } : undefined);
     } catch (err) {
       console.error('Error permanently deleting sheet:', err);
+      // Rollback inmediato si falla en Supabase
+      setTrashedHojas(prevTrashed);
       await alertDialog({
         title: 'Error al eliminar definitivamente',
         message: 'No se pudo eliminar definitivamente la hoja.',
@@ -970,6 +1086,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     try {
       const newBook = await sheetsService.duplicateSheet(sheetId, operatorName, original);
       if (newBook) {
+        mutationVersionRef.current += 1;
         setHojas(prev => [newBook, ...prev]);
         setActiveLibroId(newBook.id);
         setActiveHojaId(newBook.id);
