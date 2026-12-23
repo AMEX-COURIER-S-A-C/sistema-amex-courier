@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authorizeUser } from '@/lib/auth/guards';
 import { callOpenAiResponsesUltrafast } from '@/lib/openai/analyzer';
 import sharp from 'sharp';
-import { uploadFileToR2 } from '@/lib/r2/client';
+import { getFileFromR2, R2_ROOT_FOLDER, uploadFileToR2 } from '@/lib/r2/client';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
 import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
 
-export const maxDuration = 120; // 2 minutos para procesamiento de documentos multipágina
+export const maxDuration = 300; // 5 minutos para documentos escaneados largos (15-30+ páginas)
 
 const VPS_HEALTH_TIMEOUT_MS = 2_500; // Fail-fast si el VPS está caído o inalcanzable
-const VPS_MAX_TIMEOUT_MS = 45_000; // Nunca consumir los 120s completos esperando al VPS
-const OPENAI_PAGE_CONCURRENCY = 5; // Procesar hasta 5 páginas en paralelo en el plan B
+const VPS_MAX_TIMEOUT_MS = 60_000; // Margen amplio para el VPS sin comprometer el plan B
+const OPENAI_PAGE_CONCURRENCY = 6; // Procesar hasta 6 páginas en paralelo en el plan B
+const ALLOWED_R2_PREFIX = `${R2_ROOT_FOLDER}/manifiestos-tib/`;
 
 interface ExtractedManifestRow {
   guia: string;
@@ -183,31 +184,66 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const formData = await req.formData();
-    const file = formData.get('file') as File | null;
+    const reqContentType = req.headers.get('content-type') || '';
+    let fileBuffer: Buffer;
+    let fileName: string;
+    let fileMimeType: string;
+    let r2UploadPromise: Promise<string | null>;
 
-    if (!file) {
-      return NextResponse.json({ error: 'No se subió ningún archivo PDF o imagen.' }, { status: 400 });
+    if (reqContentType.includes('application/json')) {
+      // Modo subida directa a R2 (sin límite de 4.5 MB de Vercel)
+      const body = (await req.json().catch(() => ({}))) as {
+        r2Key?: string;
+        filename?: string;
+        contentType?: string;
+      };
+      const r2Key = String(body.r2Key || '').trim();
+      if (!r2Key || !r2Key.startsWith(ALLOWED_R2_PREFIX) || r2Key.includes('..')) {
+        return NextResponse.json({ error: 'Clave R2 inválida o fuera del directorio permitido.' }, { status: 400 });
+      }
+
+      const r2Obj = await getFileFromR2(r2Key);
+      if (!r2Obj.Body) {
+        return NextResponse.json({ error: 'No se encontró el archivo subido en la nube (R2).' }, { status: 404 });
+      }
+
+      const bytes = await r2Obj.Body.transformToByteArray();
+      fileBuffer = Buffer.from(bytes);
+      fileName = String(body.filename || r2Key.split('/').pop() || 'manifiesto.pdf').trim();
+      fileMimeType = String(body.contentType || r2Obj.ContentType || 'application/pdf').trim();
+      // Ya está almacenado en R2: reutilizamos directamente su URL proxy sin duplicar subida
+      r2UploadPromise = Promise.resolve(`/api/storage/file?key=${encodeURIComponent(r2Key)}`);
+    } else {
+      // Modo legacy multipart/form-data (archivos pequeños <= 4 MB o pruebas directas)
+      const formData = await req.formData();
+      const file = formData.get('file') as File | null;
+
+      if (!file) {
+        return NextResponse.json({ error: 'No se subió ningún archivo PDF o imagen.' }, { status: 400 });
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      fileBuffer = Buffer.from(arrayBuffer);
+      fileName = file.name;
+      fileMimeType = file.type || 'application/pdf';
+
+      // Subida a Cloudflare R2 en paralelo al procesamiento OCR/IA para no añadir latencia
+      r2UploadPromise = (async () => {
+        try {
+          const { year, month, day } = getDateSegments();
+          const cleanBase = sanitizeFileName(fileName.replace(/\.[^/.]+$/, '')) || 'MANIFIESTO';
+          const ext = (fileName.split('.').pop() || 'pdf').toLowerCase();
+          const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}.${ext}`;
+          const r2Res = await uploadFileToR2(fileBuffer, subPath, fileMimeType);
+          return r2Res.url;
+        } catch (r2Err) {
+          console.warn('[R2 Upload Warning in procesar]:', r2Err);
+          return null;
+        }
+      })();
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const fileBuffer = Buffer.from(arrayBuffer);
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-
-    // Subida a Cloudflare R2 en paralelo al procesamiento OCR/IA para no añadir latencia
-    const r2UploadPromise: Promise<string | null> = (async () => {
-      try {
-        const { year, month, day } = getDateSegments();
-        const cleanBase = sanitizeFileName(file.name.replace(/\.[^/.]+$/, '')) || 'MANIFIESTO';
-        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
-        const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}.${ext}`;
-        const r2Res = await uploadFileToR2(fileBuffer, subPath, file.type || 'application/pdf');
-        return r2Res.url;
-      } catch (r2Err) {
-        console.warn('[R2 Upload Warning in procesar]:', r2Err);
-        return null;
-      }
-    })();
+    const isPdf = fileMimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf');
 
     // Estimar cantidad de páginas del PDF para ajustar timeout del VPS y reutilizar en contingencia
     const extractedPdfJpegs = isPdf ? extractJpegsFromPdfBuffer(fileBuffer) : [];
@@ -221,10 +257,10 @@ export async function POST(req: NextRequest) {
     if (vpsReachable) {
       try {
         const pythonFormData = new FormData();
-        const blob = new Blob([fileBuffer], { type: file.type || 'application/pdf' });
-        pythonFormData.append('file', blob, file.name);
+        const blob = new Blob([new Uint8Array(fileBuffer)], { type: fileMimeType });
+        pythonFormData.append('file', blob, fileName);
 
-        // Timeout adaptativo acotado (máx. 45s) para garantizar margen holgado al plan B dentro de maxDuration=120s
+        // Timeout adaptativo acotado (máx. 60s) para garantizar margen holgado al plan B dentro de maxDuration=300s
         const vpsTimeoutMs = Math.min(VPS_MAX_TIMEOUT_MS, 15_000 + estimatedPages * 3_000);
 
         const pyRes = await fetch(`${engineUrl}/process-manifest-hd`, {
@@ -244,7 +280,7 @@ export async function POST(req: NextRequest) {
 
           return NextResponse.json({
             success: true,
-            archivo: file.name,
+            archivo: fileName,
             archivo_url: archivoUrl,
             motor: 'vps_dualpass_consensus_gpt61_sol',
             total_paginas: pyData.total_paginas || estimatedPages,
@@ -277,7 +313,7 @@ export async function POST(req: NextRequest) {
           );
         }
       } else {
-        const mime = file.type || 'image/jpeg';
+        const mime = fileMimeType || 'image/jpeg';
         pageImages = [{ buffer: fileBuffer, mime }];
       }
 
@@ -457,7 +493,7 @@ INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
 
       return NextResponse.json({
         success: true,
-        archivo: file.name,
+        archivo: fileName,
         archivo_url: archivoUrl,
         motor: 'openai_vision_multipage_parallel',
         total_paginas: pageImages.length,

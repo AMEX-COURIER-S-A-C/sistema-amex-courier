@@ -24,6 +24,11 @@ import ManifiestosTibHistorial from './ManifiestosTibHistorial';
 import TibMiamiRadarView from './TibMiamiRadarView';
 import { alertDialog } from '@/lib/dialog';
 import { normalizeWr } from '@/lib/validations/wr';
+import {
+  DIRECT_UPLOAD_FALLBACK_MAX_BYTES,
+  parseApiResponseSafe,
+  uploadManifestFileDirectToR2
+} from '../services/manifestUpload';
 import '../styles/manifiestos-mobile.css';
 
 interface HeaderData {
@@ -99,35 +104,74 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
     setIsProcessing(true);
     setProcessingStage(1);
-    setProcessingPercent(15);
-    setProcessingStep('Paso 1/3: Rasterizando páginas a 300 DPI y corrigiendo inclinación óptica (Hough)...');
+    setProcessingPercent(8);
+    setProcessingStep('Paso 1/3: Subiendo archivo directamente a la nube (0%)...');
     setSaveSuccessMsg(null);
 
-    const timer1 = setTimeout(() => {
-      setProcessingStage(2);
-      setProcessingPercent(45);
-      setProcessingStep('Paso 2/3: Pasada 1 — Extracción inicial estructurada con GPT-6.1 Terra...');
-    }, 4500);
-
-    const timer2 = setTimeout(() => {
-      setProcessingStage(3);
-      setProcessingPercent(78);
-      setProcessingStep('Paso 3/3: Pasada 2 — Auditoría forense de matriz de puntos (0/8, 1/4, 1/7) y consenso...');
-    }, 12000);
+    let timer1: ReturnType<typeof setTimeout> | null = null;
+    let timer2: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
+      // 1. Subida directa navegador -> Cloudflare R2 (evita el límite de 4.5 MB de Vercel)
+      let r2Uploaded: { key: string; contentType: string; archivoUrl: string } | null = null;
+      try {
+        r2Uploaded = await uploadManifestFileDirectToR2(file, (pct) => {
+          setProcessingPercent(Math.max(8, Math.round(8 + pct * 0.14)));
+          setProcessingStep(`Paso 1/3: Subiendo archivo directamente a la nube (${pct}%)...`);
+        });
+      } catch (r2Err) {
+        if (file.size > DIRECT_UPLOAD_FALLBACK_MAX_BYTES) {
+          throw r2Err;
+        }
+        console.warn('[ManifiestosTibTab] Fallback a FormData para archivo <= 4 MB:', r2Err);
+      }
 
-      const res = await fetch('/api/manifiestos-tib/procesar', {
-        method: 'POST',
-        body: formData,
-      });
+      setProcessingStage(2);
+      setProcessingPercent(25);
+      setProcessingStep('Paso 2/3: Extrayendo páginas, corrigiendo inclinación óptica y leyendo WRs...');
 
-      const data = await res.json();
+      timer1 = setTimeout(() => {
+        setProcessingStage(2);
+        setProcessingPercent(52);
+        setProcessingStep('Paso 2/3: Pasada 1 — Extracción inicial estructurada con IA multipágina...');
+      }, 4500);
 
-      if (!res.ok) {
-        throw new Error(data.error || 'Error al procesar el archivo');
+      timer2 = setTimeout(() => {
+        setProcessingStage(3);
+        setProcessingPercent(80);
+        setProcessingStep('Paso 3/3: Pasada 2 — Auditoría forense de matriz de puntos (0/8, 1/4, 1/7) y consenso...');
+      }, 12000);
+
+      let res: Response;
+      if (r2Uploaded) {
+        res = await fetch('/api/manifiestos-tib/procesar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            r2Key: r2Uploaded.key,
+            filename: file.name,
+            contentType: r2Uploaded.contentType,
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append('file', file);
+        res = await fetch('/api/manifiestos-tib/procesar', {
+          method: 'POST',
+          body: formData,
+        });
+      }
+
+      const { data, errorMessage } = await parseApiResponseSafe<{
+        encabezado: HeaderData;
+        cuadre: ReconciliationData;
+        filas?: ManifestRow[];
+        archivo_url?: string | null;
+        error?: string;
+      }>(res);
+
+      if (!res.ok || !data) {
+        throw new Error(errorMessage || 'Error al procesar el archivo');
       }
 
       setProcessingPercent(100);
@@ -135,8 +179,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
       setEncabezado(data.encabezado);
       setCuadre(data.cuadre);
       setFilas(data.filas || []);
-      if (data.archivo_url) {
-        setArchivoUrl(data.archivo_url);
+      if (data.archivo_url || r2Uploaded?.archivoUrl) {
+        setArchivoUrl(data.archivo_url || r2Uploaded?.archivoUrl || null);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error inesperado';
@@ -146,8 +190,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         variant: 'danger'
       });
     } finally {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
+      if (timer1) clearTimeout(timer1);
+      if (timer2) clearTimeout(timer2);
       setIsProcessing(false);
       setProcessingStep('');
     }
@@ -170,9 +214,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Error al guardar');
+      const { data, errorMessage } = await parseApiResponseSafe<{ mensaje?: string; error?: string }>(res);
+      if (!res.ok || !data) {
+        throw new Error(errorMessage || 'Error al guardar');
       }
 
       setSaveSuccessMsg(data.mensaje || '¡Manifiesto guardado correctamente!');
@@ -490,7 +534,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               Arrastra o selecciona el PDF o fotos del Manifiesto TIB
             </h3>
             <p style={{ margin: 0, color: '#64748b', fontSize: '13.5px', maxWidth: '520px' }}>
-              Admite PDFs escaneados de 4 a 6 páginas, o fotografías de las hojas. El motor enderezará automáticamente la orientación y segmentará las columnas.
+              Admite PDFs escaneados multipágina (hasta 50 MB) o fotografías de las hojas. El motor enderezará automáticamente la orientación y segmentará las columnas.
             </p>
           </div>
 

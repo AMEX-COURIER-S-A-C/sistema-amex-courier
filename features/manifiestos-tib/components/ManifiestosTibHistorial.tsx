@@ -25,6 +25,11 @@ import * as XLSX from 'xlsx';
 import PdfViewerModal from '@/components/modals/PdfViewerModal';
 import { getR2ViewUrl } from '@/lib/r2/client';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
+import {
+  DIRECT_UPLOAD_FALLBACK_MAX_BYTES,
+  parseApiResponseSafe,
+  uploadManifestFileDirectToR2,
+} from '../services/manifestUpload';
 
 export interface SavedManifest {
   id: string;
@@ -107,25 +112,60 @@ export default function ManifiestosTibHistorial({
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
+  const uploadAttachPdfRequest = async (manifestId: string, fileToUpload: File) => {
+    let r2Uploaded: { key: string; contentType: string; archivoUrl: string } | null = null;
+    try {
+      r2Uploaded = await uploadManifestFileDirectToR2(fileToUpload);
+    } catch (r2Err) {
+      if (fileToUpload.size > DIRECT_UPLOAD_FALLBACK_MAX_BYTES) {
+        throw r2Err;
+      }
+      console.warn('[ManifiestosTibHistorial] Fallback FormData para adjuntar <= 4 MB:', r2Err);
+    }
+
+    let res: Response;
+    if (r2Uploaded) {
+      res = await fetch('/api/manifiestos-tib/adjuntar-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: manifestId,
+          r2Key: r2Uploaded.key,
+          filename: fileToUpload.name,
+        }),
+      });
+    } else {
+      const formData = new FormData();
+      formData.append('id', manifestId);
+      formData.append('file', fileToUpload);
+      res = await fetch('/api/manifiestos-tib/adjuntar-pdf', {
+        method: 'POST',
+        body: formData,
+      });
+    }
+
+    const { data, errorMessage } = await parseApiResponseSafe<{
+      archivo_url?: string;
+      archivo_nombre?: string;
+      error?: string;
+    }>(res);
+
+    if (!res.ok || !data) {
+      throw new Error(errorMessage || 'Error al adjuntar archivo');
+    }
+    return data;
+  };
+
   const handleAttachScanForManifest = async (fileToUpload: File) => {
     if (!manifestToAttachScan) return;
     setIsUploadingScanFile(true);
     try {
-      const formData = new FormData();
-      formData.append('id', manifestToAttachScan.id);
-      formData.append('file', fileToUpload);
-
-      const res = await fetch('/api/manifiestos-tib/adjuntar-pdf', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al adjuntar archivo');
+      const data = await uploadAttachPdfRequest(manifestToAttachScan.id, fileToUpload);
 
       const updatedManifest: SavedManifest = {
         ...manifestToAttachScan,
-        archivo_url: data.archivo_url,
-        archivo_nombre: data.archivo_nombre,
+        archivo_url: data.archivo_url || null,
+        archivo_nombre: data.archivo_nombre || fileToUpload.name,
       };
 
       // Actualizar estado local
@@ -159,16 +199,7 @@ export default function ManifiestosTibHistorial({
     const fileToUpload = e.target.files[0];
     setIsUploadingScan(true);
     try {
-      const formData = new FormData();
-      formData.append('id', manifestDetail.manifiesto.id);
-      formData.append('file', fileToUpload);
-
-      const res = await fetch('/api/manifiestos-tib/adjuntar-pdf', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al adjuntar archivo');
+      const data = await uploadAttachPdfRequest(manifestDetail.manifiesto.id, fileToUpload);
 
       await alertDialog({
         title: 'Archivo adjuntado',
@@ -182,8 +213,8 @@ export default function ManifiestosTibHistorial({
               ...prev,
               manifiesto: {
                 ...prev.manifiesto,
-                archivo_url: data.archivo_url,
-                archivo_nombre: data.archivo_nombre,
+                archivo_url: data.archivo_url || null,
+                archivo_nombre: data.archivo_nombre || fileToUpload.name,
               },
             }
           : null
