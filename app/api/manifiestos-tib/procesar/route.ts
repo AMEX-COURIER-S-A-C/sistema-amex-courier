@@ -6,11 +6,17 @@ import { getFileFromR2, R2_ROOT_FOLDER, uploadFileToR2 } from '@/lib/r2/client';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
 import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
+import {
+  checkVpsEngineHealth,
+  createR2PresignedReadUrl,
+  getManifestEngineHeaders,
+  getManifestEngineUrl,
+  VPS_JOB_CREATE_TIMEOUT_MS,
+} from '@/lib/manifiestos-tib/vpsEngine';
 
-export const maxDuration = 300; // 5 minutos para documentos escaneados largos (15-30+ páginas)
+export const maxDuration = 300; // 5 minutos para contingencia de documentos escaneados largos
 
-const VPS_HEALTH_TIMEOUT_MS = 2_500; // Fail-fast si el VPS está caído o inalcanzable
-const VPS_MAX_TIMEOUT_MS = 60_000; // Margen amplio para el VPS sin comprometer el plan B
+const VPS_MAX_TIMEOUT_MS = 90_000; // Margen para fallback síncrono VPS legacy
 const OPENAI_PAGE_CONCURRENCY = 6; // Procesar hasta 6 páginas en paralelo en el plan B
 const ALLOWED_R2_PREFIX = `${R2_ROOT_FOLDER}/manifiestos-tib/`;
 
@@ -140,22 +146,6 @@ async function detectAndDeskew(buffer: Buffer): Promise<Buffer> {
 }
 
 /**
- * Comprueba en ≤2.5s si el motor del VPS responde (evita quemar 90s si el VPS está caído o bloqueado).
- */
-async function isVpsEngineReachable(engineUrl: string): Promise<boolean> {
-  try {
-    await fetch(`${engineUrl}/health`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(VPS_HEALTH_TIMEOUT_MS),
-    });
-    // Cualquier respuesta HTTP (200/404) confirma conectividad de red al puerto del motor
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Ejecuta tareas asíncronas con concurrencia acotada preservando el orden exacto de resultados.
  */
 async function mapWithConcurrency<T, R>(
@@ -185,6 +175,9 @@ export async function POST(req: NextRequest) {
     }
 
     const reqContentType = req.headers.get('content-type') || '';
+    const engineUrl = getManifestEngineUrl();
+    const vpsHealth = await checkVpsEngineHealth(engineUrl);
+
     let fileBuffer: Buffer;
     let fileName: string;
     let fileMimeType: string;
@@ -202,6 +195,50 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Clave R2 inválida o fuera del directorio permitido.' }, { status: 400 });
       }
 
+      fileName = String(body.filename || r2Key.split('/').pop() || 'manifiesto.pdf').trim();
+      fileMimeType = String(body.contentType || 'application/pdf').trim();
+      const archivoUrl = `/api/storage/file?key=${encodeURIComponent(r2Key)}`;
+
+      // RUTA ÓPTIMA v3: Descarga directa R2 -> VPS con job asíncrono y 0 MB pasando por Vercel
+      if (vpsHealth.reachable && vpsHealth.isV3Async) {
+        try {
+          const presignedReadUrl = await createR2PresignedReadUrl(r2Key, 900);
+          const jobRes = await fetch(`${engineUrl}/jobs/manifest`, {
+            method: 'POST',
+            headers: getManifestEngineHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              download_url: presignedReadUrl,
+              filename: fileName,
+              content_type: fileMimeType,
+              r2_key: r2Key,
+            }),
+            signal: AbortSignal.timeout(VPS_JOB_CREATE_TIMEOUT_MS),
+          });
+
+          if (jobRes.ok) {
+            const jobData = (await jobRes.json()) as { job_id?: string; status?: string; message?: string };
+            if (jobData.job_id) {
+              return NextResponse.json({
+                success: true,
+                async: true,
+                jobId: jobData.job_id,
+                status: jobData.status || 'queued',
+                message: jobData.message || 'Job iniciado en VPS Híbrido v3...',
+                archivo: fileName,
+                archivo_url: archivoUrl,
+                motor: 'vps_hybrid_v3_async',
+              });
+            }
+          } else {
+            const errTxt = await jobRes.text().catch(() => '');
+            console.warn(`[VPS v3 Job Warning]: HTTP ${jobRes.status} al crear job R2->VPS: ${errTxt.slice(0, 200)}`);
+          }
+        } catch (jobErr) {
+          console.warn('[VPS v3 Job Warning]: Falló creación de job asíncrono R2->VPS, continuando a contingencia:', jobErr);
+        }
+      }
+
+      // Contingencia: descargar desde R2 a Vercel solo si el VPS v3 no aceptó el job directo
       const r2Obj = await getFileFromR2(r2Key);
       if (!r2Obj.Body) {
         return NextResponse.json({ error: 'No se encontró el archivo subido en la nube (R2).' }, { status: 404 });
@@ -209,10 +246,8 @@ export async function POST(req: NextRequest) {
 
       const bytes = await r2Obj.Body.transformToByteArray();
       fileBuffer = Buffer.from(bytes);
-      fileName = String(body.filename || r2Key.split('/').pop() || 'manifiesto.pdf').trim();
       fileMimeType = String(body.contentType || r2Obj.ContentType || 'application/pdf').trim();
-      // Ya está almacenado en R2: reutilizamos directamente su URL proxy sin duplicar subida
-      r2UploadPromise = Promise.resolve(`/api/storage/file?key=${encodeURIComponent(r2Key)}`);
+      r2UploadPromise = Promise.resolve(archivoUrl);
     } else {
       // Modo legacy multipart/form-data (archivos pequeños <= 4 MB o pruebas directas)
       const formData = await req.formData();
@@ -241,6 +276,41 @@ export async function POST(req: NextRequest) {
           return null;
         }
       })();
+
+      // Si el VPS v3 está disponible, también despachamos como job asíncrono con progreso real
+      if (vpsHealth.reachable && vpsHealth.isV3Async) {
+        try {
+          const pythonFormData = new FormData();
+          const blob = new Blob([new Uint8Array(fileBuffer)], { type: fileMimeType });
+          pythonFormData.append('file', blob, fileName);
+
+          const jobRes = await fetch(`${engineUrl}/jobs/manifest-upload`, {
+            method: 'POST',
+            headers: getManifestEngineHeaders(),
+            body: pythonFormData,
+            signal: AbortSignal.timeout(VPS_JOB_CREATE_TIMEOUT_MS),
+          });
+
+          if (jobRes.ok) {
+            const jobData = (await jobRes.json()) as { job_id?: string; status?: string; message?: string };
+            if (jobData.job_id) {
+              const archivoUrl = await r2UploadPromise;
+              return NextResponse.json({
+                success: true,
+                async: true,
+                jobId: jobData.job_id,
+                status: jobData.status || 'queued',
+                message: jobData.message || 'Job iniciado en VPS Híbrido v3...',
+                archivo: fileName,
+                archivo_url: archivoUrl,
+                motor: 'vps_hybrid_v3_async',
+              });
+            }
+          }
+        } catch (jobErr) {
+          console.warn('[VPS v3 Multipart Job Warning]:', jobErr);
+        }
+      }
     }
 
     const isPdf = fileMimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf');
@@ -249,22 +319,18 @@ export async function POST(req: NextRequest) {
     const extractedPdfJpegs = isPdf ? extractJpegsFromPdfBuffer(fileBuffer) : [];
     const estimatedPages = Math.max(1, isPdf ? extractedPdfJpegs.length || 1 : 1);
 
-    // 1. Intentar procesar en el motor forense de alta resolución del VPS (con fail-fast y timeout acotado)
-    const vpsHost = process.env.VPS_HOST || '2.25.89.222';
-    const engineUrl = process.env.MANIFEST_ENGINE_URL || `http://${vpsHost}:8000`;
-
-    const vpsReachable = await isVpsEngineReachable(engineUrl);
-    if (vpsReachable) {
+    // 1. Intentar modo síncrono del VPS si responde pero no soportó job asíncrono
+    if (vpsHealth.reachable && !vpsHealth.isV3Async) {
       try {
         const pythonFormData = new FormData();
         const blob = new Blob([new Uint8Array(fileBuffer)], { type: fileMimeType });
         pythonFormData.append('file', blob, fileName);
 
-        // Timeout adaptativo acotado (máx. 60s) para garantizar margen holgado al plan B dentro de maxDuration=300s
         const vpsTimeoutMs = Math.min(VPS_MAX_TIMEOUT_MS, 15_000 + estimatedPages * 3_000);
 
         const pyRes = await fetch(`${engineUrl}/process-manifest-hd`, {
           method: 'POST',
+          headers: getManifestEngineHeaders(),
           body: pythonFormData,
           signal: AbortSignal.timeout(vpsTimeoutMs),
         });
@@ -273,27 +339,32 @@ export async function POST(req: NextRequest) {
           const pyData = await pyRes.json();
           const encabezado = pyData.encabezado || {};
           const filas = Array.isArray(pyData.filas) ? pyData.filas : [];
-          const archivoUrl = await r2UploadPromise;
-          const cuadre = reconcileManifestCuadre(encabezado, filas, {
-            engineSuffix: 'con Consenso Doble Pasada',
-          });
+          // Guard contra falsos HTTP 200 vacíos de motores legacy (ej. 429 silencioso)
+          if (filas.length > 0) {
+            const archivoUrl = await r2UploadPromise;
+            const cuadre = reconcileManifestCuadre(encabezado, filas, {
+              engineSuffix: 'con Motor VPS',
+            });
 
-          return NextResponse.json({
-            success: true,
-            archivo: fileName,
-            archivo_url: archivoUrl,
-            motor: 'vps_dualpass_consensus_gpt61_sol',
-            total_paginas: pyData.total_paginas || estimatedPages,
-            encabezado,
-            cuadre,
-            filas,
-          });
+            return NextResponse.json({
+              success: true,
+              archivo: fileName,
+              archivo_url: archivoUrl,
+              motor: pyData.motor || 'vps_hybrid_sync',
+              total_paginas: pyData.total_paginas || estimatedPages,
+              encabezado,
+              cuadre,
+              filas,
+              telemetria: pyData.telemetria || null,
+            });
+          }
+          console.warn('[VPS Manifest Engine Warning]: VPS devolvió 0 filas; conmutando a plan B.');
         }
       } catch (pyErr) {
         console.warn('[VPS Manifest Engine Warning]: Falló motor VPS, conmutando a motor paralelo Vercel/OpenAI:', pyErr);
       }
-    } else {
-      console.warn(`[VPS Manifest Engine Warning]: Motor VPS (${engineUrl}) no respondió al health-check en ${VPS_HEALTH_TIMEOUT_MS}ms; usando motor paralelo directo.`);
+    } else if (!vpsHealth.reachable) {
+      console.warn(`[VPS Manifest Engine Warning]: Motor VPS (${engineUrl}) no respondió al health-check; usando motor paralelo directo.`);
     }
 
     // 2. Motor de Contingencia Inteligente Paralelo (Soporta PDF multipágina e imágenes)

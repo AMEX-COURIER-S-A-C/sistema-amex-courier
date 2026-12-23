@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   FileText,
   UploadCloud,
@@ -68,6 +68,49 @@ interface ManifestRow {
   pagina?: number;
   arbitrado?: boolean;
   consenso_directo?: boolean;
+  fuente?: string;
+  confianza?: number;
+  dudoso?: boolean;
+}
+
+interface DuplicateWrEntry {
+  wr: string;
+  veces: number;
+  paginas: number[];
+}
+
+interface PageTelemetryEntry {
+  pagina: number;
+  fuente: string;
+  filas: number;
+  wrs: number;
+  confianza_promedio: number;
+  inclinacion_grados: number;
+  dudosos: number;
+  alerta?: string | null;
+}
+
+interface ManifestTelemetry {
+  tiempo_ms: number;
+  paginas_totales: number;
+  paginas_ocr_local: number;
+  paginas_rescate_openai: number;
+  paginas_rescate_gemini: number;
+  ahorro_ia_pct: number;
+  openai_estado?: string;
+  gemini_estado?: string;
+  wrs_duplicados?: DuplicateWrEntry[];
+  alertas?: string[];
+  paginas?: PageTelemetryEntry[];
+  memoria_rss_mb?: number;
+}
+
+interface LiveJobProgressStats {
+  currentPage: number;
+  totalPages: number;
+  ocrLocalPages: number;
+  aiRescuePages: number;
+  wrsExtracted: number;
 }
 
 export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: () => Promise<void> }) {
@@ -80,13 +123,23 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
   const [encabezado, setEncabezado] = useState<HeaderData | null>(null);
   const [cuadre, setCuadre] = useState<ReconciliationData | null>(null);
   const [filas, setFilas] = useState<ManifestRow[]>([]);
-  const [filterType, setFilterType] = useState<'ALL' | 'MULTI' | 'EMPTY'>('ALL');
+  const [telemetria, setTelemetria] = useState<ManifestTelemetry | null>(null);
+  const [liveStats, setLiveStats] = useState<LiveJobProgressStats | null>(null);
+  const [filterType, setFilterType] = useState<'ALL' | 'MULTI' | 'EMPTY' | 'SUSPECT'>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [archivoUrl, setArchivoUrl] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -95,6 +148,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
       setEncabezado(null);
       setCuadre(null);
       setFilas([]);
+      setTelemetria(null);
+      setLiveStats(null);
       setSaveSuccessMsg(null);
     }
   };
@@ -104,19 +159,18 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
     setIsProcessing(true);
     setProcessingStage(1);
-    setProcessingPercent(8);
+    setProcessingPercent(6);
     setProcessingStep('Paso 1/3: Subiendo archivo directamente a la nube (0%)...');
+    setLiveStats(null);
+    setTelemetria(null);
     setSaveSuccessMsg(null);
-
-    let timer1: ReturnType<typeof setTimeout> | null = null;
-    let timer2: ReturnType<typeof setTimeout> | null = null;
 
     try {
       // 1. Subida directa navegador -> Cloudflare R2 (evita el límite de 4.5 MB de Vercel)
       let r2Uploaded: { key: string; contentType: string; archivoUrl: string } | null = null;
       try {
         r2Uploaded = await uploadManifestFileDirectToR2(file, (pct) => {
-          setProcessingPercent(Math.max(8, Math.round(8 + pct * 0.14)));
+          setProcessingPercent(Math.max(6, Math.round(6 + pct * 0.14)));
           setProcessingStep(`Paso 1/3: Subiendo archivo directamente a la nube (${pct}%)...`);
         });
       } catch (r2Err) {
@@ -126,21 +180,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         console.warn('[ManifiestosTibTab] Fallback a FormData para archivo <= 4 MB:', r2Err);
       }
 
-      setProcessingStage(2);
-      setProcessingPercent(25);
-      setProcessingStep('Paso 2/3: Extrayendo páginas, corrigiendo inclinación óptica y leyendo WRs...');
-
-      timer1 = setTimeout(() => {
-        setProcessingStage(2);
-        setProcessingPercent(52);
-        setProcessingStep('Paso 2/3: Pasada 1 — Extracción inicial estructurada con IA multipágina...');
-      }, 4500);
-
-      timer2 = setTimeout(() => {
-        setProcessingStage(3);
-        setProcessingPercent(80);
-        setProcessingStep('Paso 3/3: Pasada 2 — Auditoría forense de matriz de puntos (0/8, 1/4, 1/7) y consenso...');
-      }, 12000);
+      setProcessingStage(1);
+      setProcessingPercent(22);
+      setProcessingStep('Paso 1/3: Enviando orden directa R2 → VPS Híbrido v3...');
 
       let res: Response;
       if (r2Uploaded) {
@@ -163,9 +205,12 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
       }
 
       const { data, errorMessage } = await parseApiResponseSafe<{
-        encabezado: HeaderData;
-        cuadre: ReconciliationData;
+        async?: boolean;
+        jobId?: string;
+        encabezado?: HeaderData;
+        cuadre?: ReconciliationData;
         filas?: ManifestRow[];
+        telemetria?: ManifestTelemetry | null;
         archivo_url?: string | null;
         error?: string;
       }>(res);
@@ -174,13 +219,125 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         throw new Error(errorMessage || 'Error al procesar el archivo');
       }
 
+      const resolvedArchivoUrl = data.archivo_url || r2Uploaded?.archivoUrl || null;
+
+      // Modo asíncrono VPS v3: polling real página por página sin timeouts
+      if (data.async && data.jobId) {
+        const jobId = data.jobId;
+        let consecutiveErrors = 0;
+        const maxPollDurationMs = 15 * 60 * 1000; // Hasta 15 min para PDFs masivos (50+ págs)
+        const startedAt = Date.now();
+
+        let finalResult: {
+          encabezado: HeaderData;
+          cuadre: ReconciliationData;
+          filas?: ManifestRow[];
+          telemetria?: ManifestTelemetry | null;
+        } | null = null;
+
+        while (isMountedRef.current) {
+          if (Date.now() - startedAt > maxPollDurationMs) {
+            throw new Error('Tiempo máximo de espera superado para el job en el VPS.');
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 1150));
+          if (!isMountedRef.current) return;
+
+          const pollRes = await fetch(`/api/manifiestos-tib/job/${encodeURIComponent(jobId)}`, {
+            method: 'GET',
+            cache: 'no-store',
+          });
+
+          const { data: pollData, errorMessage: pollErr } = await parseApiResponseSafe<{
+            status?: string;
+            stage?: number;
+            current_page?: number;
+            total_pages?: number;
+            percent?: number;
+            message?: string;
+            stats?: {
+              ocr_local_pages?: number;
+              ai_rescue_openai_pages?: number;
+              ai_rescue_gemini_pages?: number;
+              wrs_extracted?: number;
+            };
+            result?: {
+              encabezado: HeaderData;
+              cuadre: ReconciliationData;
+              filas?: ManifestRow[];
+              telemetria?: ManifestTelemetry | null;
+            } | null;
+            error?: string | null;
+          }>(pollRes);
+
+          if (!pollRes.ok || !pollData) {
+            consecutiveErrors++;
+            if (pollRes.status === 404 || consecutiveErrors >= 5) {
+              throw new Error(pollErr || 'Se perdió la conexión con el motor VPS.');
+            }
+            continue;
+          }
+
+          consecutiveErrors = 0;
+          const stageNum = pollData.stage === 3 ? 3 : pollData.stage === 2 ? 2 : 1;
+          setProcessingStage(stageNum);
+
+          // Mapear 0..100 del VPS al rango 22..100 de la barra total
+          const vpsPct = Math.max(0, Math.min(100, Number(pollData.percent || 0)));
+          setProcessingPercent(Math.min(99, Math.round(22 + vpsPct * 0.77)));
+          if (pollData.message) {
+            setProcessingStep(pollData.message);
+          }
+
+          if (pollData.stats || pollData.total_pages) {
+            setLiveStats({
+              currentPage: Number(pollData.current_page || 0),
+              totalPages: Number(pollData.total_pages || 0),
+              ocrLocalPages: Number(pollData.stats?.ocr_local_pages || 0),
+              aiRescuePages:
+                Number(pollData.stats?.ai_rescue_openai_pages || 0) +
+                Number(pollData.stats?.ai_rescue_gemini_pages || 0),
+              wrsExtracted: Number(pollData.stats?.wrs_extracted || 0),
+            });
+          }
+
+          if (pollData.status === 'failed') {
+            throw new Error(pollData.error || 'El motor VPS reportó un error al procesar el documento.');
+          }
+
+          if (pollData.status === 'completed' && pollData.result) {
+            finalResult = pollData.result;
+            break;
+          }
+        }
+
+        if (!isMountedRef.current || !finalResult) return;
+
+        setProcessingPercent(100);
+        setProcessingStep('✓ Extracción híbrida completada y conciliada.');
+        setEncabezado(finalResult.encabezado);
+        setCuadre(finalResult.cuadre);
+        setFilas(finalResult.filas || []);
+        setTelemetria(finalResult.telemetria || null);
+        if (resolvedArchivoUrl) {
+          setArchivoUrl(resolvedArchivoUrl);
+        }
+        return;
+      }
+
+      // Respuesta síncrona directa (Plan B contingencia o motor legacy)
+      if (!data.encabezado || !data.cuadre) {
+        throw new Error('La respuesta del servidor no incluyó encabezado ni cuadre.');
+      }
+
       setProcessingPercent(100);
-      setProcessingStep('✓ Consenso 100% verificado y tabla conciliada.');
+      setProcessingStep('✓ Extracción completada y tabla conciliada.');
       setEncabezado(data.encabezado);
       setCuadre(data.cuadre);
       setFilas(data.filas || []);
-      if (data.archivo_url || r2Uploaded?.archivoUrl) {
-        setArchivoUrl(data.archivo_url || r2Uploaded?.archivoUrl || null);
+      setTelemetria(data.telemetria || null);
+      if (resolvedArchivoUrl) {
+        setArchivoUrl(resolvedArchivoUrl);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error inesperado';
@@ -190,10 +347,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         variant: 'danger'
       });
     } finally {
-      if (timer1) clearTimeout(timer1);
-      if (timer2) clearTimeout(timer2);
-      setIsProcessing(false);
-      setProcessingStep('');
+      if (isMountedRef.current) {
+        setIsProcessing(false);
+        setProcessingStep('');
+      }
     }
   };
 
@@ -256,11 +413,20 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
     XLSX.writeFile(workbook, fileName);
   };
 
+  // Conjunto rápido de WRs duplicados para resaltado
+  const duplicateWrSet = new Set(
+    (telemetria?.wrs_duplicados || []).map((d) => d.wr)
+  );
+  const suspectRowCount = filas.filter(
+    (f) => Boolean(f.dudoso) || (f.wrs || []).some((w) => duplicateWrSet.has(w))
+  ).length;
+
   // Filtrado de filas
   const filteredRows = filas.filter((f) => {
     const wrs = f.wrs || [];
     if (filterType === 'MULTI' && wrs.length <= 1) return false;
     if (filterType === 'EMPTY' && wrs.length > 0) return false;
+    if (filterType === 'SUSPECT' && !f.dudoso && !wrs.some((w) => duplicateWrSet.has(w))) return false;
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -630,7 +796,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   }}
                 >
                   <span style={{ background: processingStage >= 1 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>1</span>
-                  <span>1. Óptica HD & Deskew</span>
+                  <span>1. Nube R2 → VPS</span>
                 </div>
 
                 <div
@@ -648,7 +814,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   }}
                 >
                   <span style={{ background: processingStage >= 2 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>2</span>
-                  <span>2. Pasada 1 (Extracción)</span>
+                  <span>2. OCR Local ($0) + Deskew</span>
                 </div>
 
                 <div
@@ -666,7 +832,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   }}
                 >
                   <span style={{ background: processingStage >= 3 ? '#22c55e' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>3</span>
-                  <span>3. Pasada 2 (Consenso IA)</span>
+                  <span>3. Rescate Multi-IA & Cuadre</span>
                 </div>
               </div>
 
@@ -681,13 +847,32 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                 />
               </div>
 
-              <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+              <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px', gap: '12px', flexWrap: 'wrap' }}>
                 <span style={{ color: '#0f172a', fontWeight: 600 }}>
                   <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px', color: '#3b82f6' }}></i>
                   {processingStep}
                 </span>
                 <span style={{ fontWeight: 800, color: '#64748b' }}>{processingPercent}%</span>
               </div>
+
+              {liveStats && liveStats.totalPages > 0 && (
+                <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', fontSize: '11.5px', fontWeight: 700 }}>
+                  <span style={{ background: '#eff6ff', color: '#1d4ed8', padding: '4px 10px', borderRadius: '999px', border: '1px solid #bfdbfe' }}>
+                    📄 Página {liveStats.currentPage}/{liveStats.totalPages}
+                  </span>
+                  <span style={{ background: '#f5f3ff', color: '#6d28d9', padding: '4px 10px', borderRadius: '999px', border: '1px solid #ddd6fe' }}>
+                    📦 {liveStats.wrsExtracted} WRs extraídos
+                  </span>
+                  <span style={{ background: '#ecfdf5', color: '#047857', padding: '4px 10px', borderRadius: '999px', border: '1px solid #a7f3d0' }}>
+                    ⚡ {liveStats.ocrLocalPages} OCR local ($0)
+                  </span>
+                  {liveStats.aiRescuePages > 0 && (
+                    <span style={{ background: '#fffbeb', color: '#b45309', padding: '4px 10px', borderRadius: '999px', border: '1px solid #fde68a' }}>
+                      🤖 {liveStats.aiRescuePages} Rescate IA
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -816,6 +1001,71 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             </div>
           </div>
 
+          {/* Panel de Telemetría del Motor Híbrido VPS v3 */}
+          {telemetria && (
+            <div
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '14px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                  <span>⚙️ Telemetría VPS Híbrido v3</span>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>
+                    • {(telemetria.tiempo_ms / 1000).toFixed(1)}s • {telemetria.paginas_totales} pág.
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '11.5px', fontWeight: 800 }}>
+                  <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 10px', borderRadius: '999px' }}>
+                    ⚡ OCR Local ($0): {telemetria.paginas_ocr_local}/{telemetria.paginas_totales} ({telemetria.ahorro_ia_pct}% ahorro IA)
+                  </span>
+                  {telemetria.paginas_rescate_openai > 0 && (
+                    <span style={{ background: '#dbeafe', color: '#1d4ed8', padding: '3px 10px', borderRadius: '999px' }}>
+                      🤖 Rescate OpenAI: {telemetria.paginas_rescate_openai} pág.
+                    </span>
+                  )}
+                  {telemetria.paginas_rescate_gemini > 0 && (
+                    <span style={{ background: '#f3e8ff', color: '#7e22ce', padding: '3px 10px', borderRadius: '999px' }}>
+                      ✨ Rescate Gemini: {telemetria.paginas_rescate_gemini} pág.
+                    </span>
+                  )}
+                  {(telemetria.wrs_duplicados?.length || 0) > 0 && (
+                    <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '3px 10px', borderRadius: '999px' }}>
+                      ⚠️ {telemetria.wrs_duplicados?.length} WR duplicado(s)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {telemetria.alertas && telemetria.alertas.length > 0 && (
+                <div
+                  style={{
+                    background: '#fffbeb',
+                    border: '1px solid #fde68a',
+                    borderRadius: '8px',
+                    padding: '10px 12px',
+                    fontSize: '12px',
+                    color: '#92400e',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px',
+                  }}
+                >
+                  <strong style={{ fontSize: '11.5px', textTransform: 'uppercase' }}>Alertas & Trazabilidad por Página:</strong>
+                  {telemetria.alertas.map((alerta, idx) => (
+                    <div key={idx}>• {alerta}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Opciones y Barra de Filtros */}
           <div
             style={{
@@ -897,6 +1147,24 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                 >
                   Sin WR ({filas.filter((f) => (f.wrs || []).length === 0).length})
                 </button>
+                {suspectRowCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterType('SUSPECT')}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #fbbf24',
+                      background: filterType === 'SUSPECT' ? '#d97706' : '#fffbeb',
+                      color: filterType === 'SUSPECT' ? '#ffffff' : '#92400e',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Revisar ({suspectRowCount})
+                  </button>
+                )}
               </div>
             </div>
 
@@ -907,7 +1175,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   setCuadre(null);
                   setEncabezado(null);
                   setFilas([]);
+                  setTelemetria(null);
+                  setLiveStats(null);
                   setFile(null);
+                  setFilterType('ALL');
                 }}
                 style={{
                   background: '#f1f5f9',
@@ -951,10 +1222,15 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                         }}
                       >
                         <td style={{ padding: '10px 16px', color: '#94a3b8', fontWeight: 700 }}>
-                          {idx + 1}
+                          <div>{idx + 1}</div>
+                          {row.pagina && (
+                            <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>
+                              Pág. {row.pagina}
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding: '10px 16px', fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
-                          {row.guia}
+                          {row.guia || <span style={{ color: '#94a3b8', fontWeight: 600 }}>—</span>}
                         </td>
                         <td style={{ padding: '10px 16px' }}>
                           <span
@@ -977,23 +1253,27 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                         <td style={{ padding: '10px 16px' }}>
                           {wrCount > 0 ? (
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                              {row.wrs.map((wr, wIdx) => (
-                                <span
-                                  key={wIdx}
-                                  style={{
-                                    fontFamily: 'monospace',
-                                    fontWeight: 700,
-                                    fontSize: '12px',
-                                    padding: '2px 8px',
-                                    borderRadius: '6px',
-                                    background: '#eff6ff',
-                                    color: '#1d4ed8',
-                                    border: '1px solid #bfdbfe'
-                                  }}
-                                >
-                                  {wr}
-                                </span>
-                              ))}
+                              {row.wrs.map((wr, wIdx) => {
+                                const isDup = duplicateWrSet.has(wr);
+                                return (
+                                  <span
+                                    key={wIdx}
+                                    title={isDup ? 'WR repetido en el manifiesto' : undefined}
+                                    style={{
+                                      fontFamily: 'monospace',
+                                      fontWeight: 700,
+                                      fontSize: '12px',
+                                      padding: '2px 8px',
+                                      borderRadius: '6px',
+                                      background: isDup ? '#fef2f2' : row.dudoso ? '#fffbeb' : '#eff6ff',
+                                      color: isDup ? '#b91c1c' : row.dudoso ? '#b45309' : '#1d4ed8',
+                                      border: `1px solid ${isDup ? '#fca5a5' : row.dudoso ? '#fcd34d' : '#bfdbfe'}`
+                                    }}
+                                  >
+                                    {wr}{isDup ? ' ⚠️' : ''}
+                                  </span>
+                                );
+                              })}
                             </div>
                           ) : (
                             <span style={{ color: '#dc2626', fontWeight: 700, fontStyle: 'italic' }}>
