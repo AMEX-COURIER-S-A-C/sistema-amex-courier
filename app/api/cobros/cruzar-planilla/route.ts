@@ -81,7 +81,7 @@ export interface FilaResultadoCobro {
   wrsEncontrados: number;
   totalWrsFila: number;
   /** Detalle individual por cada WR dentro de la celda */
-  detalles: Array<TibItem & { wr: string; encontrado: boolean }>;
+  detalles: Array<TibItem & { wr: string; encontrado: boolean; origDetalleIndex?: number }>;
 }
 
 function limpiar(v: unknown): string {

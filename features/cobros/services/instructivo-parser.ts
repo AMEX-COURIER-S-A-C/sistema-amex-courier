@@ -1,5 +1,9 @@
 import readXlsxFile, { type SheetData } from 'read-excel-file/browser';
-import { extractAndNormalizeWrsFromCell, type NormalizedWrDetail } from './wr-matching';
+import {
+  detectDuplicateWrs,
+  extractAndNormalizeWrsFromCell,
+  type NormalizedWrDetail,
+} from './wr-matching';
 
 export interface InstructivoFila {
   filaOriginal: number;
@@ -36,6 +40,10 @@ export interface InstructivoParseResult {
   filas: InstructivoFila[];
   /** Lista consolidada de WRs únicos para búsquedas masivas e índices */
   wrsUnicos: string[];
+  /** Códigos WR normalizados que aparecen 2 o más veces dentro del instructivo */
+  wrsRepetidos: string[];
+  /** Cantidad de apariciones excedentes (2ª, 3ª, ...) de WRs repetidos */
+  totalOcurrenciasRepetidasExtra: number;
 }
 
 function aTexto(v: unknown): string {
@@ -167,6 +175,8 @@ export async function parseInstructivo(buffer: ArrayBuffer, fileName: string): P
     throw new Error('No se encontraron registros de WR en el instructivo de embarque.');
   }
 
+  const duplicateReport = detectDuplicateWrs(filas);
+
   return {
     fileName,
     headerRow: headerRow + 1,
@@ -175,5 +185,7 @@ export async function parseInstructivo(buffer: ArrayBuffer, fileName: string): P
     celdasMultiWR,
     filas,
     wrsUnicos: Array.from(wrsUnicosSet),
+    wrsRepetidos: duplicateReport.grupos.map((g) => g.wr),
+    totalOcurrenciasRepetidasExtra: duplicateReport.totalOcurrenciasExtra,
   };
 }

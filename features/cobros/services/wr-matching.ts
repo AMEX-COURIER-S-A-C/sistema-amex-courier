@@ -7,6 +7,8 @@ export interface GrupoDetalleItem {
   tipo: string;
   peso: number | null;
   encontrado: boolean;
+  /** Índice original dentro de la celda Multi-WR del instructivo (preservado al promover a Cobro). */
+  origDetalleIndex?: number;
 }
 
 export interface GrupoDetalleClasificado extends GrupoDetalleItem {
@@ -350,7 +352,7 @@ export function classifyMultiWrGroup(
 ): MultiWrGroupClassification {
   const rawDetalles = getGroupDetailsList(f);
 
-  const detalles: GrupoDetalleClasificado[] = rawDetalles.map((d) => {
+  const detalles: GrupoDetalleClasificado[] = rawDetalles.map((d, origDetalleIndex) => {
     const consignatarioTib = normalizeClientNameKey(d.cliente || (rawDetalles.length === 1 ? f.cliente : ''));
     const clientKey = resolveEffectiveBillingClientKey(consignatarioTib, resolveBillingName);
     const validKey = isValidClientKey(clientKey);
@@ -360,6 +362,7 @@ export function classifyMultiWrGroup(
     const matchesSimple = isSimple || isPortal || isRepeatedMulti;
     return {
       ...d,
+      origDetalleIndex: d.origDetalleIndex ?? origDetalleIndex,
       consignatarioTib,
       clientKey,
       matchesSimple,
@@ -637,4 +640,353 @@ export function updateMultiWrDetail(
   };
   recalculateRowFromDetails(nextRow);
   return nextRow;
+}
+
+// =========================================================================
+// Detección de WRs repetidos y deduplicación para hojas de Cobro
+// =========================================================================
+
+export interface DuplicateWrInputRow {
+  filaOriginal: number;
+  wr?: string;
+  rawWr?: string;
+  wrs?: string[];
+  esMultiWr?: boolean;
+  consignatario?: string;
+  cliente?: string;
+  detalles?: Array<{ wr: string; cliente?: string }>;
+}
+
+export interface DuplicateWrOccurrence {
+  /** Código WR normalizado (ej: "WR000453115") */
+  wr: string;
+  filaOriginal: number;
+  detalleIndex: number;
+  /** 1 para la primera aparición, 2 para la segunda, etc. */
+  occurrenceNumber: number;
+  totalOccurrences: number;
+  esMultiWr: boolean;
+  /** True si este mismo WR se repite más de una vez dentro de la misma fila/celda */
+  intraCelda: boolean;
+  /** Otras filas del instructivo (distintas a filaOriginal) donde también aparece este WR */
+  otrasFilas: number[];
+  /** True cuando el WR tiene 2 o más apariciones en total */
+  esRepetido: boolean;
+}
+
+export interface DuplicateWrGroup {
+  wr: string;
+  totalOcurrencias: number;
+  filasOriginales: number[];
+  tieneRepetidoIntraCelda: boolean;
+  soloIntraCelda: boolean;
+  ocurrencias: Array<{
+    filaOriginal: number;
+    detalleIndex: number;
+    occurrenceNumber: number;
+    esMultiWr: boolean;
+    cliente: string;
+  }>;
+}
+
+export interface DuplicateWrReport {
+  totalWrsUnicosRepetidos: number;
+  totalOcurrenciasExtra: number;
+  grupos: DuplicateWrGroup[];
+  byWr: Map<string, DuplicateWrGroup>;
+  byOccurrenceKey: Map<string, DuplicateWrOccurrence>;
+  affectedFilasOriginales: Set<number>;
+}
+
+export function makeWrOccurrenceKey(filaOriginal: number, detalleIndex = 0): string {
+  return `${filaOriginal}::${detalleIndex}`;
+}
+
+function getNormalizedWrTokensForRow(
+  row: DuplicateWrInputRow
+): Array<{ wr: string; detalleIndex: number; cliente: string; esMultiWr: boolean }> {
+  const rowCliente = normalizeClientNameKey(row.cliente || row.consignatario || '');
+
+  if (Array.isArray(row.detalles) && row.detalles.length > 0) {
+    const esMulti = Boolean(row.esMultiWr) || row.detalles.length > 1;
+    return row.detalles
+      .map((d, idx) => ({
+        wr: normalizeInstructivoWrToken(d.wr),
+        detalleIndex: idx,
+        cliente: normalizeClientNameKey(d.cliente || rowCliente),
+        esMultiWr: esMulti,
+      }))
+      .filter((t) => Boolean(t.wr));
+  }
+
+  if (Array.isArray(row.wrs) && row.wrs.length > 0) {
+    const esMulti = Boolean(row.esMultiWr) || row.wrs.length > 1;
+    return row.wrs
+      .map((w, idx) => ({
+        wr: normalizeInstructivoWrToken(w),
+        detalleIndex: idx,
+        cliente: rowCliente,
+        esMultiWr: esMulti,
+      }))
+      .filter((t) => Boolean(t.wr));
+  }
+
+  const rawText = row.wr || row.rawWr || '';
+  const extracted = extractAndNormalizeWrsFromCell(rawText).wrs;
+  const esMulti = Boolean(row.esMultiWr) || extracted.length > 1;
+  return extracted
+    .map((w, idx) => ({
+      wr: normalizeInstructivoWrToken(w),
+      detalleIndex: idx,
+      cliente: rowCliente,
+      esMultiWr: esMulti,
+    }))
+    .filter((t) => Boolean(t.wr));
+}
+
+/**
+ * Detecta todos los códigos WR repetidos comparando por código WR normalizado:
+ * - Entre filas distintas (simple/simple, simple/multi-WR, multi-WR/multi-WR)
+ * - Dentro de la misma celda multi-WR (ej: "WR0001-WR0001")
+ *
+ * No modifica ni elimina ninguna fila.
+ */
+export function detectDuplicateWrs(rows: ReadonlyArray<DuplicateWrInputRow>): DuplicateWrReport {
+  const orderedRows = rows
+    .map((row, inputIndex) => ({ row, inputIndex }))
+    .sort((a, b) => {
+      const fa = Number.isFinite(a.row.filaOriginal) ? a.row.filaOriginal : Number.MAX_SAFE_INTEGER;
+      const fb = Number.isFinite(b.row.filaOriginal) ? b.row.filaOriginal : Number.MAX_SAFE_INTEGER;
+      if (fa !== fb) return fa - fb;
+      return a.inputIndex - b.inputIndex;
+    });
+
+  const occMap = new Map<
+    string,
+    Array<{ filaOriginal: number; detalleIndex: number; esMultiWr: boolean; cliente: string }>
+  >();
+
+  for (const { row } of orderedRows) {
+    const tokens = getNormalizedWrTokensForRow(row);
+    for (const token of tokens) {
+      const list = occMap.get(token.wr);
+      const entry = {
+        filaOriginal: row.filaOriginal,
+        detalleIndex: token.detalleIndex,
+        esMultiWr: token.esMultiWr,
+        cliente: token.cliente,
+      };
+      if (list) list.push(entry);
+      else occMap.set(token.wr, [entry]);
+    }
+  }
+
+  const grupos: DuplicateWrGroup[] = [];
+  const byWr = new Map<string, DuplicateWrGroup>();
+  const byOccurrenceKey = new Map<string, DuplicateWrOccurrence>();
+  const affectedFilasOriginales = new Set<number>();
+  let totalOcurrenciasExtra = 0;
+
+  for (const [wr, list] of occMap.entries()) {
+    if (list.length < 2) continue;
+
+    const filasUnicasSet = new Set<number>(list.map((e) => e.filaOriginal));
+    const filasOriginales = Array.from(filasUnicasSet).sort((a, b) => a - b);
+
+    const countByFila = new Map<number, number>();
+    for (const e of list) {
+      countByFila.set(e.filaOriginal, (countByFila.get(e.filaOriginal) || 0) + 1);
+    }
+    const tieneRepetidoIntraCelda = Array.from(countByFila.values()).some((c) => c >= 2);
+    const soloIntraCelda = filasOriginales.length === 1 && tieneRepetidoIntraCelda;
+
+    const ocurrencias = list.map((e, idx) => {
+      const occurrenceNumber = idx + 1;
+      const otrasFilas = filasOriginales.filter((f) => f !== e.filaOriginal);
+      const intraCelda = (countByFila.get(e.filaOriginal) || 0) >= 2;
+      affectedFilasOriginales.add(e.filaOriginal);
+
+      const occ: DuplicateWrOccurrence = {
+        wr,
+        filaOriginal: e.filaOriginal,
+        detalleIndex: e.detalleIndex,
+        occurrenceNumber,
+        totalOccurrences: list.length,
+        esMultiWr: e.esMultiWr,
+        intraCelda,
+        otrasFilas,
+        esRepetido: true,
+      };
+      byOccurrenceKey.set(makeWrOccurrenceKey(e.filaOriginal, e.detalleIndex), occ);
+
+      return {
+        filaOriginal: e.filaOriginal,
+        detalleIndex: e.detalleIndex,
+        occurrenceNumber,
+        esMultiWr: e.esMultiWr,
+        cliente: e.cliente,
+      };
+    });
+
+    const grupo: DuplicateWrGroup = {
+      wr,
+      totalOcurrencias: list.length,
+      filasOriginales,
+      tieneRepetidoIntraCelda,
+      soloIntraCelda,
+      ocurrencias,
+    };
+    grupos.push(grupo);
+    byWr.set(wr, grupo);
+    totalOcurrenciasExtra += list.length - 1;
+  }
+
+  grupos.sort((a, b) => {
+    const fa = a.filasOriginales[0] ?? Number.MAX_SAFE_INTEGER;
+    const fb = b.filasOriginales[0] ?? Number.MAX_SAFE_INTEGER;
+    if (fa !== fb) return fa - fb;
+    return a.wr.localeCompare(b.wr);
+  });
+
+  return {
+    totalWrsUnicosRepetidos: grupos.length,
+    totalOcurrenciasExtra,
+    grupos,
+    byWr,
+    byOccurrenceKey,
+    affectedFilasOriginales,
+  };
+}
+
+/**
+ * Formatea una nota concisa de auditoría para una ocurrencia de WR repetido.
+ */
+export function formatDuplicateWrNote(
+  occ: DuplicateWrOccurrence,
+  cobroStatus: 'kept' | 'omitted' | 'ineligible' = 'omitted'
+): string {
+  const otrasLabel =
+    occ.otrasFilas.length > 0
+      ? `fila${occ.otrasFilas.length > 1 ? 's' : ''} ${occ.otrasFilas.join(', ')}`
+      : '';
+  const whereParts: string[] = [];
+  if (occ.intraCelda) whereParts.push('repetido en esta misma celda');
+  if (otrasLabel) whereParts.push(`también en ${otrasLabel}`);
+  const whereSuffix = whereParts.length > 0 ? ` (${whereParts.join(' · ')})` : '';
+
+  if (cobroStatus === 'kept') {
+    if (occ.occurrenceNumber === 1) {
+      return `⚠ WR REPETIDO 1ª de ${occ.totalOccurrences}${whereSuffix} · Pasa a Cobro`;
+    }
+    return `⚠ WR REPETIDO #${occ.occurrenceNumber} de ${occ.totalOccurrences}${whereSuffix} · 1ª elegible en Cobro`;
+  }
+  if (cobroStatus === 'ineligible') {
+    return `⚠ WR REPETIDO #${occ.occurrenceNumber} de ${occ.totalOccurrences}${whereSuffix} · No pasa a Cobro (pendiente)`;
+  }
+  return `⚠ WR REPETIDO #${occ.occurrenceNumber} de ${occ.totalOccurrences}${whereSuffix} · Omitido en Cobro`;
+}
+
+export interface DeduplicateBillingResult {
+  rows: FilaResultadoCobro[];
+  keptOccurrenceKeys: Set<string>;
+  omittedOccurrenceKeys: Set<string>;
+  omittedWrCount: number;
+}
+
+/**
+ * Deduplica las filas elegibles para COBRO DD.MM y COBRO CONSOLIDADO por WR normalizado:
+ * - Evalúa en orden original del instructivo (`filaOriginal`, y de izquierda a derecha en Multi-WR).
+ * - Conserva únicamente la 1ª ocurrencia elegible de cada WR.
+ * - Si una fila Multi-WR elegible contiene algún WR ya cobrado (o repetido dentro de la misma celda),
+ *   elimina solo ese(os) WR(s) y recalcula peso, tracking, tipo y código WR con los restantes
+ *   (omitiendo la fila completa si no queda ningún WR).
+ */
+export function deduplicateBillingRowsByWr(
+  filasParaCobros: ReadonlyArray<FilaResultadoCobro>
+): DeduplicateBillingResult {
+  const ordered = filasParaCobros
+    .map((row, idx) => ({ row, idx }))
+    .sort((a, b) => {
+      const fa = Number.isFinite(a.row.filaOriginal) ? a.row.filaOriginal : Number.MAX_SAFE_INTEGER;
+      const fb = Number.isFinite(b.row.filaOriginal) ? b.row.filaOriginal : Number.MAX_SAFE_INTEGER;
+      if (fa !== fb) return fa - fb;
+      return a.idx - b.idx;
+    });
+
+  const seenWrs = new Set<string>();
+  const keptOccurrenceKeys = new Set<string>();
+  const omittedOccurrenceKeys = new Set<string>();
+  const rows: FilaResultadoCobro[] = [];
+  let omittedWrCount = 0;
+
+  for (const { row } of ordered) {
+    const rawDetalles =
+      Array.isArray(row.detalles) && row.detalles.length > 0 ? row.detalles : null;
+    const isMultiInput =
+      Boolean(row.esMultiWr) ||
+      (Array.isArray(row.wrs) && row.wrs.length > 1) ||
+      Boolean(rawDetalles && rawDetalles.length > 1);
+
+    if (!isMultiInput) {
+      const singleWrRaw = rawDetalles?.[0]?.wr || row.wrs?.[0] || row.wr;
+      const normWr = normalizeInstructivoWrToken(singleWrRaw);
+      const origIdx = rawDetalles?.[0]?.origDetalleIndex ?? 0;
+      const occKey = makeWrOccurrenceKey(row.filaOriginal, origIdx);
+
+      if (normWr && seenWrs.has(normWr)) {
+        omittedOccurrenceKeys.add(occKey);
+        omittedWrCount++;
+        continue;
+      }
+      if (normWr) seenWrs.add(normWr);
+      keptOccurrenceKeys.add(occKey);
+      rows.push(row);
+      continue;
+    }
+
+    const baseDetalles: GrupoDetalleClasificado[] = getGroupDetailsList(row).map((d, fallbackIdx) => {
+      const consignatarioTib = normalizeClientNameKey(
+        (d as Partial<GrupoDetalleClasificado>).consignatarioTib || d.cliente || row.consignatarioTib || row.cliente
+      );
+      return {
+        ...d,
+        origDetalleIndex: d.origDetalleIndex ?? fallbackIdx,
+        consignatarioTib,
+        clientKey: normalizeClientNameKey(row.cliente) || consignatarioTib,
+        matchesSimple: true,
+      };
+    });
+
+    const keptItems: GrupoDetalleClasificado[] = [];
+    for (const d of baseDetalles) {
+      const normWr = normalizeInstructivoWrToken(d.wr);
+      const occKey = makeWrOccurrenceKey(row.filaOriginal, d.origDetalleIndex ?? 0);
+      if (normWr && seenWrs.has(normWr)) {
+        omittedOccurrenceKeys.add(occKey);
+        omittedWrCount++;
+        continue;
+      }
+      if (normWr) seenWrs.add(normWr);
+      keptOccurrenceKeys.add(occKey);
+      keptItems.push(d);
+    }
+
+    if (keptItems.length === 0) {
+      continue;
+    }
+    if (keptItems.length === baseDetalles.length) {
+      rows.push(row);
+      continue;
+    }
+
+    const clientKey = normalizeClientNameKey(row.cliente) || keptItems[0].clientKey;
+    rows.push(buildCombinedRowFromDetails(row, clientKey, keptItems));
+  }
+
+  return {
+    rows,
+    keptOccurrenceKeys,
+    omittedOccurrenceKeys,
+    omittedWrCount,
+  };
 }

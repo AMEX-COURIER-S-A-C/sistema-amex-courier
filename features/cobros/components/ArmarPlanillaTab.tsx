@@ -25,8 +25,13 @@ import {
   buildRecurringHomogeneousGroupClientKeySet,
   buildSimpleClientKeySet,
   classifyMultiWrGroup,
+  deduplicateBillingRowsByWr,
+  detectDuplicateWrs,
   extractMissingWrCodes,
+  formatDuplicateWrNote,
   isGroupedWrRow,
+  makeWrOccurrenceKey,
+  normalizeClientNameKey,
   resolveEffectiveBillingClientKey,
   updateMultiWrDetail,
   updateSimpleRow,
@@ -35,7 +40,7 @@ import type { FuenteTibOpcion } from '@/app/api/cobros/ultimo-enviado/route';
 import type { PortalCuentasApiResponse } from '@/app/api/cobros/portal-cuentas/route';
 
 type Fase = 'idle' | 'cruzando' | 'listo';
-type FiltroEstado = 'todos' | 'portal' | 'multi' | 'sin-match';
+type FiltroEstado = 'todos' | 'portal' | 'multi' | 'sin-match' | 'repetidos';
 
 interface UltimoCruceMeta {
   vpsProcesado: boolean;
@@ -313,6 +318,41 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
     [recurringGroupClientKeys, isPortalMatchFn]
   );
 
+  const instructivoDuplicates = useMemo(
+    () => (instructivo ? detectDuplicateWrs(instructivo.filas) : null),
+    [instructivo]
+  );
+
+  const cruceDuplicates = useMemo(() => detectDuplicateWrs(filas), [filas]);
+
+  const billingDedup = useMemo(() => {
+    const simples = filas.filter((f) => !isGroupedWrRow(f));
+    const grupos = filas.filter((f) => isGroupedWrRow(f));
+
+    const simplesParaCobros: FilaResultadoCobro[] = simples.map((f) => {
+      const consignatarioTib = normalizeClientNameKey(f.consignatarioTib || f.cliente) || 'SIN NOMBRE';
+      const cuentaEfectiva =
+        resolveEffectiveBillingClientKey(consignatarioTib, resolveBillingName) || consignatarioTib;
+      return {
+        ...f,
+        cliente: cuentaEfectiva,
+        consignatarioTib,
+      };
+    });
+
+    const promovidas: FilaResultadoCobro[] = [];
+    for (const g of grupos) {
+      const cls = classifyMultiWrGroup(g, simplesClientKeys, resolveBillingName, multiWrClassifyOptions);
+      if (cls.status === 'full-match' && cls.combinedBillingRow) {
+        promovidas.push(cls.combinedBillingRow);
+      } else if (cls.status === 'partial-match' && cls.extractedBillingRows.length > 0) {
+        promovidas.push(...cls.extractedBillingRows);
+      }
+    }
+
+    return deduplicateBillingRowsByWr([...simplesParaCobros, ...promovidas]);
+  }, [filas, simplesClientKeys, resolveBillingName, multiWrClassifyOptions]);
+
   const getRowPortalMatches = useCallback(
     (f: FilaResultadoCobro): PortalCuentaMatch[] => {
       if (portalIndex.totalCuentas === 0) return [];
@@ -354,6 +394,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
     }
     const totalWrs = filas.reduce((s, f) => s + (f.totalWrsFila || 1), 0);
     const conPortal = filas.filter((f) => getRowPortalMatches(f).length > 0).length;
+    const repetidosCount = filas.filter((f) => cruceDuplicates.affectedFilasOriginales.has(f.filaOriginal)).length;
 
     return {
       totalFilas: filas.length,
@@ -363,16 +404,18 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       multiCount,
       gruposMovidosCompletos,
       gruposParciales,
+      repetidosCount,
       clientes: clientes.size,
       peso: Math.round(pesoAcumulado * 100) / 100,
     };
-  }, [filas, simplesClientKeys, resolveBillingName, multiWrClassifyOptions, getRowPortalMatches]);
+  }, [filas, simplesClientKeys, resolveBillingName, multiWrClassifyOptions, getRowPortalMatches, cruceDuplicates]);
 
   const filasFiltradas = useMemo(() => {
     return filas.filter((f) => {
       if (filtro === 'portal' && getRowPortalMatches(f).length === 0) return false;
       if (filtro === 'multi' && !f.esMultiWr) return false;
       if (filtro === 'sin-match' && f.encontrado) return false;
+      if (filtro === 'repetidos' && !cruceDuplicates.affectedFilasOriginales.has(f.filaOriginal)) return false;
 
       if (!busqueda) return true;
       const q = busqueda.toLowerCase().trim();
@@ -395,7 +438,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
         detalleMatch
       );
     });
-  }, [filas, filtro, busqueda, getRowPortalMatches]);
+  }, [filas, filtro, busqueda, getRowPortalMatches, cruceDuplicates]);
 
   const inputCell: React.CSSProperties = {
     width: '100%',
@@ -787,6 +830,83 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 {instructivo.celdasMultiWR} celdas agrupadas (multi-WR sin separar)
               </span>
             )}
+            {instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#f3e8ff',
+                  color: '#6b21a8',
+                  border: '1px solid #d8b4fe',
+                  padding: '2px 8px',
+                  borderRadius: '6px',
+                  fontWeight: 800,
+                }}
+              >
+                <AlertTriangle style={{ width: '14px', height: '14px' }} />
+                {instructivoDuplicates.totalWrsUnicosRepetidos}{' '}
+                {instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? 'WR repetido' : 'WRs repetidos'} (
+                {instructivoDuplicates.totalOcurrenciasExtra} extra)
+              </span>
+            )}
+          </div>
+        )}
+
+        {instructivo && instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
+          <div
+            style={{
+              background: '#faf5ff',
+              border: '1px solid #d8b4fe',
+              borderRadius: '10px',
+              padding: '12px 14px',
+              fontSize: '12.5px',
+              color: '#581c87',
+            }}
+          >
+            <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <AlertTriangle style={{ width: '15px', height: '15px', color: '#7c3aed', flexShrink: 0 }} />
+              <span>
+                Se detectaron {instructivoDuplicates.totalWrsUnicosRepetidos}{' '}
+                {instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? 'código WR repetido' : 'códigos WR repetidos'} en el archivo (
+                {instructivoDuplicates.totalOcurrenciasExtra}{' '}
+                {instructivoDuplicates.totalOcurrenciasExtra === 1 ? 'repetición extra' : 'repeticiones extras'})
+              </span>
+            </div>
+            <div style={{ marginTop: '4px', fontSize: '12px', color: '#6b21a8' }}>
+              El cruce y la hoja <strong>Cruce Planilla</strong> conservarán todas las filas sin eliminar ninguna. En{' '}
+              <strong>COBRO DD.MM</strong> y <strong>COBRO CONSOLIDADO</strong> solo pasará la 1ª ocurrencia elegible de cada WR.
+            </div>
+            <div
+              style={{
+                marginTop: '8px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '6px',
+              }}
+            >
+              {instructivoDuplicates.grupos.map((g) => (
+                <span
+                  key={g.wr}
+                  style={{
+                    fontFamily: 'monospace',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    background: '#f3e8ff',
+                    border: '1px solid #c4b5fd',
+                    color: '#581c87',
+                    padding: '3px 8px',
+                    borderRadius: '6px',
+                  }}
+                >
+                  {g.wr} ({g.totalOcurrencias}x ·{' '}
+                  {g.soloIntraCelda
+                    ? `fila ${g.filasOriginales[0]} intra-celda`
+                    : `filas ${g.filasOriginales.join(', ')}${g.tieneRepetidoIntraCelda ? ' + intra-celda' : ''}`}
+                  )
+                </span>
+              ))}
+            </div>
           </div>
         )}
 
@@ -874,6 +994,60 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
             }}
           >
             {sinMatch.join(' · ')}
+          </div>
+        </div>
+      )}
+
+      {/* Alerta de WRs repetidos tras el cruce */}
+      {fase === 'listo' && cruceDuplicates.totalWrsUnicosRepetidos > 0 && (
+        <div
+          style={{
+            background: '#faf5ff',
+            border: '1px solid #c4b5fd',
+            borderRadius: '12px',
+            padding: '14px 18px',
+            fontSize: '13px',
+            color: '#581c87',
+          }}
+        >
+          <strong>
+            <AlertTriangle style={{ width: '15px', height: '15px', display: 'inline', verticalAlign: '-2px', color: '#7c3aed' }} />{' '}
+            {cruceDuplicates.totalWrsUnicosRepetidos}{' '}
+            {cruceDuplicates.totalWrsUnicosRepetidos === 1 ? 'WR repetido detectado' : 'WRs repetidos detectados'} (
+            {cruceDuplicates.totalOcurrenciasExtra}{' '}
+            {cruceDuplicates.totalOcurrenciasExtra === 1 ? 'ocurrencia extra' : 'ocurrencias extras'})
+          </strong>{' '}
+          — Todas las filas se mantienen en <strong>Cruce Planilla</strong> resaltadas en lila. En{' '}
+          <strong>COBRO DD.MM</strong> y <strong>COBRO CONSOLIDADO</strong> solo pasa la 1ª ocurrencia elegible (
+          {billingDedup.omittedWrCount} omitida{billingDedup.omittedWrCount === 1 ? '' : 's'}):
+          <div
+            style={{
+              marginTop: '8px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px',
+            }}
+          >
+            {cruceDuplicates.grupos.map((g) => (
+              <span
+                key={g.wr}
+                style={{
+                  fontFamily: 'monospace',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  background: '#f3e8ff',
+                  border: '1px solid #d8b4fe',
+                  color: '#581c87',
+                  padding: '4px 9px',
+                  borderRadius: '6px',
+                }}
+              >
+                {g.wr} · {g.totalOcurrencias}x ·{' '}
+                {g.soloIntraCelda
+                  ? `fila ${g.filasOriginales[0]} (intra-celda)`
+                  : `filas ${g.filasOriginales.join(', ')}${g.tieneRepetidoIntraCelda ? ' + intra-celda' : ''}`}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -1005,8 +1179,13 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   { key: 'portal', label: `Con Cuenta Portal (${stats.conPortal})` },
                   { key: 'multi', label: `Agrupados Multi-WR (${stats.multiCount})` },
                   { key: 'sin-match', label: `Sin Match (${Math.max(0, stats.totalFilas - stats.conMatch)})` },
+                  { key: 'repetidos', label: `Repetidos (${stats.repetidosCount})` },
                 ] as Array<{ key: FiltroEstado; label: string }>
-              ).map((tab) => (
+              ).map((tab) => {
+                const isActive = filtro === tab.key;
+                const isDupTab = tab.key === 'repetidos';
+                const hasDup = stats.repetidosCount > 0;
+                return (
                 <button
                   key={tab.key}
                   type="button"
@@ -1017,14 +1196,33 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    border: filtro === tab.key ? '1px solid #059669' : '1px solid #e2e8f0',
-                    background: filtro === tab.key ? '#ecfdf5' : '#ffffff',
-                    color: filtro === tab.key ? '#047857' : '#64748b',
+                    border: isActive
+                      ? isDupTab
+                        ? '1px solid #7c3aed'
+                        : '1px solid #059669'
+                      : isDupTab && hasDup
+                        ? '1px solid #d8b4fe'
+                        : '1px solid #e2e8f0',
+                    background: isActive
+                      ? isDupTab
+                        ? '#f3e8ff'
+                        : '#ecfdf5'
+                      : isDupTab && hasDup
+                        ? '#faf5ff'
+                        : '#ffffff',
+                    color: isActive
+                      ? isDupTab
+                        ? '#6b21a8'
+                        : '#047857'
+                      : isDupTab && hasDup
+                        ? '#7e22ce'
+                        : '#64748b',
                   }}
                 >
                   {tab.label}
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -1117,6 +1315,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                       const cls = classifyMultiWrGroup(f, simplesClientKeys, resolveBillingName, multiWrClassifyOptions);
                       const detallesList = cls.detalles;
                       const cantPaquetes = detallesList.length;
+                      const groupDupCount = detallesList.filter((d, i) =>
+                        cruceDuplicates.byOccurrenceKey.has(makeWrOccurrenceKey(f.filaOriginal, d.origDetalleIndex ?? i))
+                      ).length;
                       const fullMatchUiStatus =
                         cls.promotionReason === 'portal-account'
                           ? '✓ Pasado a Cobro · Cuenta Portal (1 fila combinada)'
@@ -1219,6 +1420,25 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                   >
                                     {cantPaquetes} paquetes agrupados
                                   </span>
+                                  {groupDupCount > 0 && (
+                                    <span
+                                      style={{
+                                        background: '#f3e8ff',
+                                        color: '#6b21a8',
+                                        border: '1px solid #c4b5fd',
+                                        borderRadius: '12px',
+                                        padding: '1px 8px',
+                                        fontSize: '11px',
+                                        fontWeight: 800,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                      }}
+                                    >
+                                      <AlertTriangle style={{ width: '11px', height: '11px' }} />
+                                      {groupDupCount} {groupDupCount === 1 ? 'WR repetido' : 'WRs repetidos'}
+                                    </span>
+                                  )}
                                 </div>
                                 <div>
                                   <span style={{ fontSize: '11.5px', color: groupUiPalette.statusColor, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1253,14 +1473,29 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                   : '';
                             const trackingInputVal = d.tracking === '-' ? '' : (d.tracking || '');
 
-                            const rowBg =
-                              cls.status === 'full-match'
+                            const childOccKey = makeWrOccurrenceKey(f.filaOriginal, d.origDetalleIndex ?? dIdx);
+                            const childDupOcc = cruceDuplicates.byOccurrenceKey.get(childOccKey);
+                            const isChildDup = Boolean(childDupOcc);
+                            const childDupCobroStatus: 'kept' | 'omitted' | 'ineligible' =
+                              billingDedup.keptOccurrenceKeys.has(childOccKey)
+                                ? 'kept'
+                                : billingDedup.omittedOccurrenceKeys.has(childOccKey)
+                                  ? 'omitted'
+                                  : 'ineligible';
+                            const childDupTitle = childDupOcc
+                              ? formatDuplicateWrNote(childDupOcc, childDupCobroStatus)
+                              : '';
+
+                            const rowBg = isChildDup
+                              ? '#faf5ff'
+                              : cls.status === 'full-match'
                                 ? '#f0fdf4'
                                 : cls.status === 'partial-match'
                                   ? (d.matchesSimple ? '#dcfce7' : '#fee2e2')
                                   : '#fffdf5';
-                            const wrChipStyle =
-                              cls.status === 'full-match' || (cls.status === 'partial-match' && d.matchesSimple)
+                            const wrChipStyle = isChildDup
+                              ? { background: '#f3e8ff', border: '1px solid #a855f7', color: '#581c87' }
+                              : cls.status === 'full-match' || (cls.status === 'partial-match' && d.matchesSimple)
                                 ? { background: '#bbf7d0', border: '1px solid #86efac', color: '#14532d' }
                                 : cls.status === 'partial-match'
                                   ? { background: '#fecaca', border: '1px solid #fca5a5', color: '#7f1d1d' }
@@ -1336,9 +1571,34 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                   </div>
                                 </td>
                                 <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 800 }}>
-                                  <span style={{ ...wrChipStyle, padding: '2px 6px', borderRadius: '4px' }}>
-                                    {d.wr}
-                                  </span>
+                                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
+                                    <span style={{ ...wrChipStyle, padding: '2px 6px', borderRadius: '4px' }}>
+                                      {d.wr}
+                                    </span>
+                                    {childDupOcc && (
+                                      <span
+                                        title={childDupTitle}
+                                        style={{
+                                          fontFamily: 'inherit',
+                                          fontSize: '10px',
+                                          fontWeight: 800,
+                                          color: '#6b21a8',
+                                          background: '#e9d5ff',
+                                          border: '1px solid #c4b5fd',
+                                          borderRadius: '4px',
+                                          padding: '1px 5px',
+                                        }}
+                                      >
+                                        {childDupCobroStatus === 'kept'
+                                          ? childDupOcc.occurrenceNumber === 1
+                                            ? `1ª de ${childDupOcc.totalOccurrences} · Pasa a Cobro`
+                                            : `#${childDupOcc.occurrenceNumber} de ${childDupOcc.totalOccurrences} · 1ª elegible`
+                                          : childDupCobroStatus === 'ineligible'
+                                            ? `#${childDupOcc.occurrenceNumber} de ${childDupOcc.totalOccurrences} · Pendiente`
+                                            : `#${childDupOcc.occurrenceNumber} de ${childDupOcc.totalOccurrences} · Omitido en Cobro`}
+                                      </span>
+                                    )}
+                                  </div>
                                 </td>
                                 <td style={{ padding: '5px 8px' }}>
                                   <input
@@ -1376,12 +1636,18 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                     {d.tipo || 'CAJA'}
                                   </span>
                                 </td>
-                                <td style={{ padding: '6px 10px', fontSize: '11px', fontWeight: 700, color: d.matchesSimple ? '#166534' : cls.status === 'partial-match' ? '#991b1b' : '#64748b' }}>
-                                  {cls.status === 'full-match' || (cls.status === 'partial-match' && d.matchesSimple)
-                                    ? '✓ Pasado a Cobro'
-                                    : cls.status === 'partial-match'
-                                      ? '⚠ Pendiente'
-                                      : (f.observaciones || '—')}
+                                <td style={{ padding: '6px 10px', fontSize: '11px', fontWeight: 700, color: isChildDup ? '#6b21a8' : d.matchesSimple ? '#166534' : cls.status === 'partial-match' ? '#991b1b' : '#64748b' }}>
+                                  {isChildDup
+                                    ? childDupCobroStatus === 'omitted'
+                                      ? '⚠ Omitido en Cobro (repetido)'
+                                      : childDupCobroStatus === 'kept'
+                                        ? '✓ Pasa a Cobro (1ª elegible)'
+                                        : '⚠ Repetido (pendiente)'
+                                    : cls.status === 'full-match' || (cls.status === 'partial-match' && d.matchesSimple)
+                                      ? '✓ Pasado a Cobro'
+                                      : cls.status === 'partial-match'
+                                        ? '⚠ Pendiente'
+                                        : (f.observaciones || '—')}
                                 </td>
                               </tr>
                             );
@@ -1410,16 +1676,32 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                       );
                     }
 
+                    const simpleOccKey = makeWrOccurrenceKey(f.filaOriginal, 0);
+                    const simpleDupOcc = cruceDuplicates.byOccurrenceKey.get(simpleOccKey);
+                    const isSimpleDup = Boolean(simpleDupOcc);
+                    const simpleDupCobroStatus: 'kept' | 'omitted' | 'ineligible' =
+                      billingDedup.keptOccurrenceKeys.has(simpleOccKey)
+                        ? 'kept'
+                        : billingDedup.omittedOccurrenceKeys.has(simpleOccKey)
+                          ? 'omitted'
+                          : 'ineligible';
+                    const simpleDupTitle = simpleDupOcc
+                      ? formatDuplicateWrNote(simpleDupOcc, simpleDupCobroStatus)
+                      : '';
+
                     return (
                       <tr
                         key={`${f.filaOriginal ?? idx}-${f.wr}`}
                         style={{
-                          background: f.encontrado
-                            ? idx % 2 === 0
-                              ? '#ffffff'
-                              : '#f8fafc'
-                            : '#fef2f2',
+                          background: isSimpleDup
+                            ? '#faf5ff'
+                            : f.encontrado
+                              ? idx % 2 === 0
+                                ? '#ffffff'
+                                : '#f8fafc'
+                              : '#fef2f2',
                           borderBottom: '1px solid #f1f5f9',
+                          borderLeft: isSimpleDup ? '3px solid #7c3aed' : undefined,
                         }}
                       >
                         <td style={{ padding: '8px 10px', color: '#94a3b8', fontSize: '11px', textAlign: 'center' }}>
@@ -1470,8 +1752,33 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
 
                         {/* Celda WR (Exacta del instructivo, sin desglosar) */}
                         <td style={{ padding: '8px 10px', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontWeight: 800, color: '#1e293b' }}>{f.wr}</span>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
+                            <span style={{ fontWeight: 800, color: isSimpleDup ? '#6b21a8' : '#1e293b' }}>{f.wr}</span>
+                            {simpleDupOcc && (
+                              <span
+                                title={simpleDupTitle}
+                                style={{
+                                  fontFamily: 'inherit',
+                                  fontSize: '10px',
+                                  fontWeight: 800,
+                                  color: '#6b21a8',
+                                  background: '#e9d5ff',
+                                  border: '1px solid #c4b5fd',
+                                  borderRadius: '4px',
+                                  padding: '1px 6px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px',
+                                }}
+                              >
+                                <AlertTriangle style={{ width: '10px', height: '10px' }} />
+                                {simpleDupCobroStatus === 'kept'
+                                  ? simpleDupOcc.occurrenceNumber === 1
+                                    ? `1ª de ${simpleDupOcc.totalOccurrences} · Pasa a Cobro`
+                                    : `#${simpleDupOcc.occurrenceNumber} de ${simpleDupOcc.totalOccurrences} · 1ª elegible`
+                                  : `#${simpleDupOcc.occurrenceNumber} de ${simpleDupOcc.totalOccurrences} · Omitido en Cobro`}
+                              </span>
+                            )}
                           </div>
                         </td>
 

@@ -6,12 +6,18 @@ import {
   buildSimpleClientKeySet,
   classifyMultiWrGroup,
   cleanTrackingValue,
+  deduplicateBillingRowsByWr,
+  detectDuplicateWrs,
+  formatDuplicateWrNote,
   formatWrNormalizationNote,
   getRowNormalizedWrs,
   isGroupedWrRow,
+  makeWrOccurrenceKey,
   normalizeClientNameKey,
   normalizeInstructivoWrToken,
   resolveEffectiveBillingClientKey,
+  type DeduplicateBillingResult,
+  type DuplicateWrReport,
   type MultiWrGroupClassification,
   type WrNormalizationReason,
 } from './wr-matching';
@@ -146,6 +152,159 @@ function appendNormalizationAuditSection(
         value: `${motivoLabel} · ${estadoLabel}`,
         type: String,
         textColor: row.encontrado ? '#0369A1' : '#991B1B',
+        rightBorderStyle: 'medium' as const,
+      },
+    ]);
+  }
+}
+
+function appendDuplicateAuditSection(
+  dataCruce: SheetData,
+  duplicateReport: DuplicateWrReport,
+  billingDedup: DeduplicateBillingResult
+): void {
+  if (duplicateReport.grupos.length === 0) return;
+
+  dataCruce.push([]);
+  dataCruce.push([]);
+  dataCruce.push([]);
+
+  dataCruce.push([
+    {
+      value: `AVISO DE WRS REPETIDOS EN EL INSTRUCTIVO (${duplicateReport.totalWrsUnicosRepetidos} ${duplicateReport.totalWrsUnicosRepetidos === 1 ? 'CÓDIGO' : 'CÓDIGOS'} · ${duplicateReport.totalOcurrenciasExtra} ${duplicateReport.totalOcurrenciasExtra === 1 ? 'REPETICIÓN EXTRA' : 'REPETICIONES EXTRAS'})`,
+      columnSpan: 6,
+      fontWeight: 'bold' as const,
+      fontSize: 10.5,
+      textColor: '#581C87',
+      backgroundColor: '#E9D5FF',
+      align: 'left' as const,
+      alignVertical: 'center' as const,
+      height: 22,
+      borderColor: '#7C3AED',
+      borderStyle: 'thin' as const,
+      topBorderStyle: 'medium' as const,
+      leftBorderStyle: 'medium' as const,
+      rightBorderStyle: 'medium' as const,
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
+
+  const headerStyle = {
+    fontWeight: 'bold' as const,
+    fontSize: 9.5,
+    backgroundColor: '#7C3AED',
+    textColor: '#FFFFFF',
+    align: 'center' as const,
+    alignVertical: 'center' as const,
+    borderColor: '#6D28D9',
+    borderStyle: 'thin' as const,
+    height: 20,
+  };
+
+  dataCruce.push([
+    { ...headerStyle, value: 'WR NORMALIZADO', type: String, leftBorderStyle: 'medium' as const },
+    { ...headerStyle, value: 'REPETICIONES', type: String },
+    { ...headerStyle, value: 'FILAS INSTRUCTIVO', type: String },
+    { ...headerStyle, value: 'CLIENTE(S) TIB', type: String },
+    { ...headerStyle, value: 'TIPO DE REPETICIÓN', type: String },
+    { ...headerStyle, value: 'ACCIÓN EN COBRO', type: String, rightBorderStyle: 'medium' as const },
+  ]);
+
+  for (let i = 0; i < duplicateReport.grupos.length; i++) {
+    const g = duplicateReport.grupos[i];
+    const isLast = i === duplicateReport.grupos.length - 1;
+    const bg = i % 2 === 0 ? '#FAF5FF' : '#FFFFFF';
+
+    const clientesUnicos = Array.from(new Set(g.ocurrencias.map((o) => o.cliente).filter(Boolean)));
+    const tieneSimple = g.ocurrencias.some((o) => !o.esMultiWr);
+    const tieneMulti = g.ocurrencias.some((o) => o.esMultiWr);
+
+    let tipoLabel = 'Entre filas';
+    if (g.soloIntraCelda) {
+      tipoLabel = 'Intra-celda (misma fila)';
+    } else if (tieneSimple && tieneMulti) {
+      tipoLabel = g.tieneRepetidoIntraCelda ? 'Simple + Multi-WR (e intra-celda)' : 'Simple + Multi-WR';
+    } else if (tieneMulti) {
+      tipoLabel = g.tieneRepetidoIntraCelda ? 'Multi-WR (e intra-celda)' : 'Entre Multi-WR';
+    }
+
+    const keptFilas = g.ocurrencias
+      .filter((o) => billingDedup.keptOccurrenceKeys.has(makeWrOccurrenceKey(o.filaOriginal, o.detalleIndex)))
+      .map((o) => o.filaOriginal);
+    const omittedFilas = g.ocurrencias
+      .filter((o) => billingDedup.omittedOccurrenceKeys.has(makeWrOccurrenceKey(o.filaOriginal, o.detalleIndex)))
+      .map((o) => o.filaOriginal);
+
+    const accionParts: string[] = [];
+    if (keptFilas.length > 0) {
+      accionParts.push(`Pasa fila ${keptFilas[0]}`);
+    } else {
+      accionParts.push('Ninguna elegible para Cobro');
+    }
+    if (omittedFilas.length > 0) {
+      const uniqOmitted = Array.from(new Set(omittedFilas));
+      accionParts.push(
+        `Omitida${omittedFilas.length > 1 ? 's' : ''}: ${omittedFilas.length} (fila${uniqOmitted.length > 1 ? 's' : ''} ${uniqOmitted.join(', ')})`
+      );
+    }
+
+    const cellBase = {
+      backgroundColor: bg,
+      borderColor: '#7C3AED',
+      borderStyle: 'thin' as const,
+      ...(isLast ? { bottomBorderStyle: 'medium' as const } : {}),
+      alignVertical: 'center' as const,
+      height: 19,
+    };
+
+    dataCruce.push([
+      {
+        ...cellBase,
+        value: g.wr,
+        type: String,
+        align: 'center' as const,
+        fontWeight: 'bold' as const,
+        textColor: '#6B21A8',
+        leftBorderStyle: 'medium' as const,
+      },
+      {
+        ...cellBase,
+        value: `${g.totalOcurrencias}x`,
+        type: String,
+        align: 'center' as const,
+        fontWeight: 'bold' as const,
+        textColor: '#7E22CE',
+      },
+      {
+        ...cellBase,
+        value: g.filasOriginales.join(', '),
+        type: String,
+        align: 'center' as const,
+        fontWeight: 'bold' as const,
+      },
+      {
+        ...cellBase,
+        value: clientesUnicos.join(' / ') || 'SIN NOMBRE',
+        type: String,
+        wrap: true,
+      },
+      {
+        ...cellBase,
+        value: tipoLabel,
+        type: String,
+        align: 'center' as const,
+      },
+      {
+        ...cellBase,
+        value: accionParts.join(' · '),
+        type: String,
+        textColor: '#581C87',
+        fontWeight: 'bold' as const,
+        wrap: true,
         rightBorderStyle: 'medium' as const,
       },
     ]);
@@ -490,7 +649,10 @@ export function generarHojasPlanillaCobros(
     };
   });
 
-  const filasParaCobros: FilaResultadoCobro[] = [...filasSimplesParaCobros, ...filasPromovidasACobros];
+  const filasParaCobrosRaw: FilaResultadoCobro[] = [...filasSimplesParaCobros, ...filasPromovidasACobros];
+  const duplicateReport = detectDuplicateWrs(filas);
+  const billingDedup = deduplicateBillingRowsByWr(filasParaCobrosRaw);
+  const filasParaCobros: FilaResultadoCobro[] = billingDedup.rows;
 
   // =========================================================================
   // HOJA 1: "Cruce Planilla" (Referencia completa con agrupados al final)
@@ -541,6 +703,31 @@ export function generarHojasPlanillaCobros(
           ],
         ]
       : []),
+    ...(duplicateReport.totalWrsUnicosRepetidos > 0
+      ? [
+          [
+            {
+              value: `⚠ AVISO DE WRS REPETIDOS: ${duplicateReport.totalWrsUnicosRepetidos} ${duplicateReport.totalWrsUnicosRepetidos === 1 ? 'código WR' : 'códigos WR'} se repiten (${duplicateReport.totalOcurrenciasExtra} ${duplicateReport.totalOcurrenciasExtra === 1 ? 'ocurrencia extra' : 'ocurrencias extras'}) — Esta hoja conserva TODAS las filas en lila para revisión del operador; en COBRO DD.MM y COBRO CONSOLIDADO solo pasa la 1ª ocurrencia elegible (omitida${billingDedup.omittedWrCount === 1 ? '' : 's'}: ${billingDedup.omittedWrCount})`,
+              columnSpan: 6,
+              fontWeight: 'bold' as const,
+              fontSize: 9.5,
+              textColor: '#581C87',
+              backgroundColor: '#F3E8FF',
+              align: 'left' as const,
+              alignVertical: 'center' as const,
+              wrap: true,
+              height: 24,
+              borderColor: '#7C3AED',
+              borderStyle: 'thin' as const,
+            },
+            null,
+            null,
+            null,
+            null,
+            null,
+          ],
+        ]
+      : []),
     [],
     headerRowCruce,
   ];
@@ -566,44 +753,63 @@ export function generarHojasPlanillaCobros(
       });
     }
 
+    const simpleOccKey = makeWrOccurrenceKey(it.filaOriginal, 0);
+    const dupOcc = duplicateReport.byOccurrenceKey.get(simpleOccKey);
+    const isDuplicate = Boolean(dupOcc);
+    const dupCobroStatus: 'kept' | 'omitted' | 'ineligible' = billingDedup.keptOccurrenceKeys.has(simpleOccKey)
+      ? 'kept'
+      : billingDedup.omittedOccurrenceKeys.has(simpleOccKey)
+        ? 'omitted'
+        : 'ineligible';
+    const dupNote = dupOcc ? formatDuplicateWrNote(dupOcc, dupCobroStatus) : '';
+
     const normNote = formatWrNormalizationNote(normItems);
     const portalMatch = resolvePortalMatch(nombreCliente);
     const portalNote = portalMatch ? `Cuenta Portal: ${portalMatch.nombreCuenta}` : '';
-    const obsParts = [it.observaciones || '', portalNote, normNote].filter(Boolean);
+    const obsParts = [it.observaciones || '', portalNote, normNote, dupNote].filter(Boolean);
     const obsValue = obsParts.join(' · ');
 
-    const simpleNormStyle = isNormalized
+    const rowHighlightStyle = isDuplicate
       ? {
-          backgroundColor: '#E0F2FE',
-          borderColor: '#7DD3FC',
+          backgroundColor: '#F3E8FF',
+          borderColor: '#A855F7',
           borderStyle: 'thin' as const,
           alignVertical: 'center' as const,
         }
-      : {};
+      : isNormalized
+        ? {
+            backgroundColor: '#E0F2FE',
+            borderColor: '#7DD3FC',
+            borderStyle: 'thin' as const,
+            alignVertical: 'center' as const,
+          }
+        : {};
+    const hasHighlight = isDuplicate || isNormalized;
+    const accentTextColor = isDuplicate ? '#6B21A8' : '#0369A1';
 
     dataCruce.push([
-      { ...simpleNormStyle, value: nombreCliente, type: String },
-      { ...simpleNormStyle, ...pesoVal },
+      { ...rowHighlightStyle, value: nombreCliente, type: String },
+      { ...rowHighlightStyle, ...pesoVal },
       {
-        ...simpleNormStyle,
+        ...rowHighlightStyle,
         value: it.wr || '',
         type: String,
-        ...(isNormalized ? { fontWeight: 'bold' as const, textColor: '#0369A1' } : {}),
+        ...(hasHighlight ? { fontWeight: 'bold' as const, textColor: accentTextColor } : {}),
       },
       it.tracking
-        ? { ...simpleNormStyle, value: it.tracking, type: String }
-        : (isNormalized ? { ...simpleNormStyle } : null),
+        ? { ...rowHighlightStyle, value: it.tracking, type: String }
+        : (hasHighlight ? { ...rowHighlightStyle } : null),
       it.tipo
-        ? { ...simpleNormStyle, value: it.tipo, type: String }
-        : (isNormalized ? { ...simpleNormStyle } : null),
+        ? { ...rowHighlightStyle, value: it.tipo, type: String }
+        : (hasHighlight ? { ...rowHighlightStyle } : null),
       obsValue
         ? {
-            ...simpleNormStyle,
+            ...rowHighlightStyle,
             value: obsValue,
             type: String,
-            ...(isNormalized ? { fontWeight: 'bold' as const, textColor: '#0369A1', wrap: true } : {}),
+            ...(hasHighlight ? { fontWeight: 'bold' as const, textColor: accentTextColor, wrap: true } : {}),
           }
-        : (isNormalized ? { ...simpleNormStyle } : null),
+        : (hasHighlight ? { ...rowHighlightStyle } : null),
     ]);
   }
 
@@ -741,20 +947,36 @@ export function generarHojasPlanillaCobros(
           pesoVal = { value: '—', type: String };
         }
 
-        const rowBg =
-          cls.status === 'partial-match'
+        const childOccKey = makeWrOccurrenceKey(it.filaOriginal, d.origDetalleIndex ?? i);
+        const childDupOcc = duplicateReport.byOccurrenceKey.get(childOccKey);
+        const isChildDuplicate = Boolean(childDupOcc);
+        const childDupCobroStatus: 'kept' | 'omitted' | 'ineligible' = billingDedup.keptOccurrenceKeys.has(childOccKey)
+          ? 'kept'
+          : billingDedup.omittedOccurrenceKeys.has(childOccKey)
+            ? 'omitted'
+            : 'ineligible';
+        const childDupNote = childDupOcc ? formatDuplicateWrNote(childDupOcc, childDupCobroStatus) : '';
+
+        const rowBg = isChildDuplicate
+          ? '#F3E8FF'
+          : cls.status === 'partial-match'
             ? (d.matchesSimple ? '#DCFCE7' : '#FEE2E2')
             : groupPalette.rowBg;
-        const rowTextColor =
-          cls.status === 'partial-match'
+        const rowTextColor = isChildDuplicate
+          ? '#6B21A8'
+          : cls.status === 'partial-match'
             ? (d.matchesSimple ? '#166534' : '#991B1B')
             : undefined;
         const baseObsNote =
           cls.status === 'full-match'
-            ? (it.observaciones ? `${it.observaciones} · ✓ Pasado a Cobro` : '✓ Pasado a Cobro')
+            ? (it.observaciones
+                ? `${it.observaciones} · ${childDupCobroStatus === 'omitted' ? 'Omitido en Cobro (repetido)' : '✓ Pasado a Cobro'}`
+                : (childDupCobroStatus === 'omitted' ? 'Omitido en Cobro (repetido)' : '✓ Pasado a Cobro'))
             : cls.status === 'partial-match'
               ? (d.matchesSimple
-                  ? (it.observaciones ? `${it.observaciones} · ✓ PASADO A COBRO` : '✓ PASADO A COBRO')
+                  ? (it.observaciones
+                      ? `${it.observaciones} · ${childDupCobroStatus === 'omitted' ? 'Omitido en Cobro (repetido)' : '✓ PASADO A COBRO'}`
+                      : (childDupCobroStatus === 'omitted' ? 'Omitido en Cobro (repetido)' : '✓ PASADO A COBRO'))
                   : (it.observaciones ? `${it.observaciones} · ⚠ PENDIENTE (SIN WR SIMPLE)` : '⚠ PENDIENTE (SIN WR SIMPLE)'))
               : (it.observaciones || '');
         const childPortalMatch = resolvePortalMatch(nombreCliente);
@@ -762,7 +984,7 @@ export function generarHojasPlanillaCobros(
         const childNormText = childNormItem
           ? `WR original: ${childNormItem.original} → ${childNormItem.normalizado}`
           : '';
-        const obsNote = [baseObsNote, childPortalNote, childNormText].filter(Boolean).join(' · ');
+        const obsNote = [baseObsNote, childPortalNote, childNormText, childDupNote].filter(Boolean).join(' · ');
 
         const baseStyle = {
           backgroundColor: rowBg,
@@ -787,7 +1009,11 @@ export function generarHojasPlanillaCobros(
             ...pesoVal,
             align: 'center' as const,
             fontWeight: 'bold' as const,
-            textColor: cls.status === 'partial-match' && !d.matchesSimple ? '#991B1B' : '#047857',
+            textColor: isChildDuplicate
+              ? '#6B21A8'
+              : cls.status === 'partial-match' && !d.matchesSimple
+                ? '#991B1B'
+                : '#047857',
           },
           // Col 2: CODIGO WAREHOUSE
           {
@@ -817,7 +1043,7 @@ export function generarHojasPlanillaCobros(
             ...baseStyle,
             value: obsNote,
             type: String,
-            ...(childNormItem ? { wrap: true } : {}),
+            ...(childNormItem || isChildDuplicate ? { wrap: true } : {}),
             ...(rowTextColor ? { textColor: rowTextColor, fontWeight: 'bold' as const } : {}),
             rightBorderStyle: 'medium' as const,
           },
@@ -897,6 +1123,9 @@ export function generarHojasPlanillaCobros(
 
   // Tabla detallada de auditoría de WRs normalizados al final de Cruce Planilla
   appendNormalizationAuditSection(dataCruce, normalizationAuditRows, totalNormRows);
+
+  // Tabla detallada de auditoría de WRs repetidos al final de Cruce Planilla
+  appendDuplicateAuditSection(dataCruce, duplicateReport, billingDedup);
 
   // =========================================================================
   // HOJA 2: "Plantilla Cobros" (TAL CUAL como archivo COBRO 22.09)

@@ -4,8 +4,11 @@ import { generarHojasPlanillaCobros, type FilaResultadoCobro } from '@/features/
 import {
   buildSimpleClientKeySet,
   classifyMultiWrGroup,
+  deduplicateBillingRowsByWr,
+  detectDuplicateWrs,
   extractAndNormalizeWrsFromCell,
   extractMissingWrCodes,
+  makeWrOccurrenceKey,
   normalizeClientNameKey,
   orderMultiStateSourceKeys,
   recalculateRowFromDetails,
@@ -1113,5 +1116,232 @@ describe('Módulo 4: Cobros — Exportación de Planilla Excel (Sin Merge & Cent
     const cruceText = JSON.stringify(dataCruce);
     expect(cruceText).toContain('PASADO A COBRO (CUENTA PORTAL)');
     expect(cruceText).toContain('PASADO A COBRO (REPETIDO 2+ WRs)');
+  });
+
+  it('detecta WRs repetidos normalizados entre filas (simple/simple, simple/multi-WR) e intra-celda', () => {
+    const report = detectDuplicateWrs([
+      { filaOriginal: 2, rawWr: '453115', wrs: ['WR000453115'], esMultiWr: false, consignatario: 'ANA PEREZ' },
+      { filaOriginal: 5, rawWr: 'WR000453115', wrs: ['WR000453115'], esMultiWr: false, consignatario: 'ANA PEREZ' },
+      {
+        filaOriginal: 8,
+        rawWr: 'WR000900001 - WR000900001',
+        wrs: ['WR000900001', 'WR000900001'],
+        esMultiWr: true,
+        consignatario: 'LUIS DIAZ',
+      },
+      {
+        filaOriginal: 12,
+        rawWr: 'WR000453115 / WR000777777',
+        wrs: ['WR000453115', 'WR000777777'],
+        esMultiWr: true,
+        consignatario: 'ANA PEREZ',
+      },
+    ]);
+
+    expect(report.totalWrsUnicosRepetidos).toBe(2);
+    expect(report.totalOcurrenciasExtra).toBe(3); // WR000453115 (+2) + WR000900001 (+1)
+    expect(Array.from(report.affectedFilasOriginales).sort((a, b) => a - b)).toEqual([2, 5, 8, 12]);
+
+    const g453 = report.byWr.get('WR000453115')!;
+    expect(g453.totalOcurrencias).toBe(3);
+    expect(g453.filasOriginales).toEqual([2, 5, 12]);
+    expect(g453.soloIntraCelda).toBe(false);
+
+    const g900 = report.byWr.get('WR000900001')!;
+    expect(g900.totalOcurrencias).toBe(2);
+    expect(g900.filasOriginales).toEqual([8]);
+    expect(g900.tieneRepetidoIntraCelda).toBe(true);
+    expect(g900.soloIntraCelda).toBe(true);
+
+    const occ1 = report.byOccurrenceKey.get(makeWrOccurrenceKey(2, 0))!;
+    expect(occ1.occurrenceNumber).toBe(1);
+    expect(occ1.otrasFilas).toEqual([5, 12]);
+    const occ3 = report.byOccurrenceKey.get(makeWrOccurrenceKey(12, 0))!;
+    expect(occ3.occurrenceNumber).toBe(3);
+  });
+
+  it('en Cruce Planilla conserva todas las filas con aviso lila, mientras COBRO DD.MM y COBRO CONSOLIDADO conservan solo la 1ª ocurrencia elegible (recalculando Multi-WR)', () => {
+    const makeSimple = (
+      filaOriginal: number,
+      cliente: string,
+      wr: string,
+      peso: number,
+      tracking: string,
+      extra?: Partial<FilaResultadoCobro>
+    ): FilaResultadoCobro => ({
+      filaOriginal,
+      wr,
+      wrs: [wr],
+      esMultiWr: false,
+      delimiter: '',
+      cliente,
+      pesoTotal: peso,
+      pesoFormateado: peso.toFixed(2),
+      tracking,
+      tipo: 'CAJA',
+      observaciones: '',
+      descripcion: '',
+      dni: '',
+      encontrado: true,
+      matchParcial: false,
+      wrsEncontrados: 1,
+      totalWrsFila: 1,
+      detalles: [{ wr, cliente, tracking, tipo: 'CAJA', peso, encontrado: true }],
+      ...extra,
+    });
+
+    const makeGroup = (
+      filaOriginal: number,
+      rawWr: string,
+      items: Array<{ wr: string; cliente: string; peso: number; tracking: string }>
+    ): FilaResultadoCobro => {
+      const total = Math.round(items.reduce((s, x) => s + x.peso, 0) * 100) / 100;
+      return {
+        filaOriginal,
+        wr: rawWr,
+        wrs: items.map((x) => x.wr),
+        esMultiWr: true,
+        delimiter: ' / ',
+        cliente: items.map((x) => x.cliente).join(' / '),
+        pesoTotal: total,
+        pesoFormateado: items.map((x) => x.peso.toFixed(2)).join(' / '),
+        tracking: items.map((x) => x.tracking).join(' / '),
+        tipo: 'CAJA',
+        observaciones: '',
+        descripcion: '',
+        dni: '',
+        encontrado: true,
+        matchParcial: false,
+        wrsEncontrados: items.length,
+        totalWrsFila: items.length,
+        detalles: items.map((x) => ({ ...x, tipo: 'CAJA', encontrado: true })),
+      };
+    };
+
+    const filas: FilaResultadoCobro[] = [
+      // Caso 1: Pending multi-WR en fila 5 con WR000999001 (ningún cliente tiene WR simple) -> NO califica para Cobro
+      makeGroup(5, 'WR000999001 / WR000999002', [
+        { wr: 'WR000999001', cliente: 'DESCONOCIDO PENDIENTE', peso: 1.0, tracking: 'PEND1' },
+        { wr: 'WR000999002', cliente: 'DESCONOCIDO B', peso: 1.0, tracking: 'PEND2' },
+      ]),
+      // Caso 2: Simple WR000100001 en fila 10 (1ª ocurrencia elegible) — además normalizado
+      makeSimple(10, 'CLIENTE ALFA', 'WR000100001', 2.0, 'T1', {
+        wrOriginal: '100001',
+        wrsNormalizados: [{ original: '100001', normalizado: 'WR000100001', motivo: 'sin-prefijo' }],
+      }),
+      // Caso 1 (cont): Simple WR000999001 en fila 12 (distinto cliente) -> 1ª elegible en Cobro (fila 5 era pendiente)
+      makeSimple(12, 'CLIENTE GAMA', 'WR000999001', 1.5, 'T999'),
+      // Caso 2 (cont): Simple repetido WR000100001 en fila 14 -> omitido en Cobro
+      makeSimple(14, 'CLIENTE ALFA', 'WR000100001', 2.0, 'T1-DUP'),
+      // Caso 3: Multi-WR elegible en fila 20 con WR000100001 (repetido) + WR000100002 (nuevo) -> recalcula solo a WR000100002 (3.25 kg)
+      makeGroup(20, 'WR000100001 / WR000100002', [
+        { wr: 'WR000100001', cliente: 'CLIENTE ALFA', peso: 2.0, tracking: 'T1-GRP' },
+        { wr: 'WR000100002', cliente: 'CLIENTE ALFA', peso: 3.25, tracking: 'T2-OK' },
+      ]),
+      // Caso 4: Intra-celda repetido elegible WR000500005 / WR000500005 en fila 25 -> queda solo 1x (4.00 kg)
+      makeGroup(25, 'WR000500005 / WR000500005', [
+        { wr: 'WR000500005', cliente: 'CLIENTE BETA', peso: 4.0, tracking: 'TB1' },
+        { wr: 'WR000500005', cliente: 'CLIENTE BETA', peso: 4.0, tracking: 'TB1' },
+      ]),
+    ];
+
+    const { dataCruce, dataCobros, dataCobroConsolidado } = generarHojasPlanillaCobros(
+      filas,
+      'PLANILLA COBROS 23.12.xlsx'
+    );
+
+    // 1. Cruce Planilla conserva TODO y agrega banner lila + nota + tabla resumen
+    const cruceStr = JSON.stringify(dataCruce);
+    expect(cruceStr).toContain('AVISO DE WRS REPETIDOS:');
+    expect(cruceStr).toContain('AVISO DE WRS REPETIDOS EN EL INSTRUCTIVO');
+    expect(cruceStr).toContain('WR original: 100001 → WR000100001'); // preserva nota de normalización
+    expect(cruceStr).toContain('Omitido en Cobro');
+    expect(cruceStr).toContain('#F3E8FF'); // resaltado lila
+    expect(cruceStr).toContain('T1-DUP'); // la fila repetida sigue intacta en Cruce Planilla
+
+    // 2. COBRO CONSOLIDADO deduplicado en orden de filaOriginal entre elegibles:
+    // fila 10: WR000100001 (2.00)
+    // fila 12: WR000999001 (1.50)  <- entró porque fila 5 era pendiente!
+    // fila 14: omitida
+    // fila 20: WR000100002 (3.25)  <- WR000100001 quitado y recalculado!
+    // fila 25: WR000500005 (4.00)  <- intra-celda deduplicado!
+    const consolidadoRows = dataCobroConsolidado.slice(1, -1) as CellObject[][];
+    expect(consolidadoRows).toHaveLength(4);
+    expect(consolidadoRows.map((r) => [r[0]?.value ?? null, r[2].value, r[4].value, r[5].value])).toEqual([
+      ['CLIENTE ALFA', 2.0, 'WR000100001', 'T1'],
+      [null, 3.25, 'WR000100002', 'T2-OK'],
+      ['CLIENTE GAMA', 1.5, 'WR000999001', 'T999'],
+      ['CLIENTE BETA', 4.0, 'WR000500005', 'TB1'],
+    ]);
+
+    // 3. COBRO DD.MM tampoco contiene el duplicado T1-DUP ni doble WR000500005
+    const cobrosStr = JSON.stringify(dataCobros);
+    expect(cobrosStr).not.toContain('T1-DUP');
+    expect(cobrosStr).not.toContain('T1-GRP');
+    expect(cobrosStr).toContain('WR000100002');
+    expect(cobrosStr).toContain('T2-OK');
+    expect(cobrosStr).toContain('WR000999001');
+    const wr5Matches = cobrosStr.match(/WR000500005/g) || [];
+    expect(wr5Matches).toHaveLength(1);
+  });
+
+  it('deduplicateBillingRowsByWr omite la fila Multi-WR completa cuando todos sus WRs ya se cobraron antes', () => {
+    const simple1: FilaResultadoCobro = {
+      filaOriginal: 1,
+      wr: 'WR000111111',
+      wrs: ['WR000111111'],
+      esMultiWr: false,
+      delimiter: '',
+      cliente: 'C1',
+      pesoTotal: 1,
+      pesoFormateado: '1.00',
+      tracking: 'A',
+      tipo: 'CAJA',
+      observaciones: '',
+      descripcion: '',
+      dni: '',
+      encontrado: true,
+      matchParcial: false,
+      wrsEncontrados: 1,
+      totalWrsFila: 1,
+      detalles: [{ wr: 'WR000111111', cliente: 'C1', tracking: 'A', tipo: 'CAJA', peso: 1, encontrado: true }],
+    };
+    const simple2: FilaResultadoCobro = { ...simple1, filaOriginal: 2, wr: 'WR000222222', wrs: ['WR000222222'], tracking: 'B', detalles: [{ wr: 'WR000222222', cliente: 'C1', tracking: 'B', tipo: 'CAJA', peso: 1, encontrado: true }] };
+    const multiAllDup: FilaResultadoCobro = {
+      ...simple1,
+      filaOriginal: 3,
+      wr: 'WR000111111 / WR000222222',
+      wrs: ['WR000111111', 'WR000222222'],
+      esMultiWr: true,
+      delimiter: ' / ',
+      pesoTotal: 2,
+      detalles: [
+        { wr: 'WR000111111', cliente: 'C1', tracking: 'A', tipo: 'CAJA', peso: 1, encontrado: true, origDetalleIndex: 0 },
+        { wr: 'WR000222222', cliente: 'C1', tracking: 'B', tipo: 'CAJA', peso: 1, encontrado: true, origDetalleIndex: 1 },
+      ],
+    };
+
+    const res = deduplicateBillingRowsByWr([simple1, simple2, multiAllDup]);
+    expect(res.rows).toHaveLength(2);
+    expect(res.omittedWrCount).toBe(2);
+    expect(res.omittedOccurrenceKeys.has('3::0')).toBe(true);
+    expect(res.omittedOccurrenceKeys.has('3::1')).toBe(true);
+  });
+
+  it('parseInstructivo informa wrsRepetidos y totalOcurrenciasRepetidasExtra al leer el archivo .xlsx', async () => {
+    const { default: writeXlsxFileNode } = await import('write-excel-file/node');
+    const sheetData = [
+      [{ value: 'WR' }, { value: 'CONSIGNATARIO' }],
+      [{ value: '453115' }, { value: 'ANA' }],
+      [{ value: 'WR000453115' }, { value: 'ANA' }],
+      [{ value: 'WR000123456-WR000123456' }, { value: 'LUIS' }],
+    ];
+    const buffer = await writeXlsxFileNode(sheetData).toBuffer();
+    const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
+
+    const parsed = await parseInstructivo(arrayBuffer, 'INSTRUCTIVO PRUEBA.xlsx');
+    expect(parsed.wrsRepetidos).toEqual(['WR000453115', 'WR000123456']);
+    expect(parsed.totalOcurrenciasRepetidasExtra).toBe(2);
+    expect(parsed.totalFilas).toBe(3); // No se elimina ninguna fila
   });
 });
