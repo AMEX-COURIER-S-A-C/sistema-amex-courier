@@ -15,6 +15,7 @@ export async function GET() {
     const { data, error } = await admin
       .from('clientes')
       .select('*')
+      .is('eliminado_en', null)
       .order('creado_en', { ascending: false });
 
     if (error) {
@@ -55,10 +56,11 @@ export async function POST(req: Request) {
     const admin = getSupabaseAdmin();
     const nombreNormalizado = String(nombre).trim().toUpperCase();
 
-    // Verificar si el cliente ya existe por nombre
+    // Verificar si el cliente ya existe por nombre (entre registros activos)
     const { data: existing } = await admin
       .from('clientes')
       .select('id, nombre')
+      .is('eliminado_en', null)
       .ilike('nombre', nombreNormalizado)
       .limit(1);
 

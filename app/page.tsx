@@ -19,6 +19,7 @@ import { getLoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { AuthTransitionCurtain } from '@/components/themes/AuthTransitionCurtain';
 import TopSyncBar from '@/components/ui/TopSyncBar';
 import SessionExpiryBanner from '@/components/ui/SessionExpiryBanner';
+import { useGlobalActivityAndPresence } from '@/features/auditoria/hooks/useGlobalActivityAndPresence';
 
 const NewClientModal = dynamic(() => import('@/components/modals/NewClientModal'), { ssr: false });
 const NewPackageModal = dynamic(() => import('@/components/modals/NewPackageModal'), { ssr: false });
@@ -55,6 +56,19 @@ export default function DashboardPage() {
     refreshSession,
     sessionExpiryWarning,
   } = useDashboardSession();
+
+  // Telemetría asíncrona 0 ms + Presencia en Vivo (Radar 14.1)
+  useGlobalActivityAndPresence(
+    currentUser
+      ? {
+          id: currentUser.id,
+          email: currentUser.email,
+          nombre: currentUser.nombre,
+          rol: currentUser.rol,
+        }
+      : null,
+    activeTab
+  );
 
   // Redirección reactiva: Si el usuario entra a una pestaña no permitida, llevarlo al primer módulo autorizado
   useEffect(() => {

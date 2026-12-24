@@ -565,8 +565,154 @@ export const sheetsService = {
     if (error) throw error;
   },
 
-  async deleteItems(itemIds: string[]): Promise<void> {
+  /**
+   * Guarda un snapshot recuperable en `papelera_lotes_datos` antes de borrar filas
+   * dentro de una hoja abierta de AMEX Excel (`hojas_cotejo_items`).
+   */
+  async snapshotAndDeleteItems(
+    hojaId: string,
+    itemIds: string[],
+    meta?: { titulo?: string; operatorName?: string; motivo?: string }
+  ): Promise<string | null> {
+    if (!itemIds || itemIds.length === 0) return null;
+
+    let snapshotId: string | null = null;
+    try {
+      const { data: rowsToBackup } = await supabase
+        .from('hojas_cotejo_items')
+        .select('*')
+        .in('id', itemIds);
+
+      if (rowsToBackup && rowsToBackup.length > 0) {
+        let userId: string | null = null;
+        let userEmail: string | null = null;
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          userId = sessionData?.session?.user?.id || null;
+          userEmail = sessionData?.session?.user?.email || null;
+        } catch {
+          // continuar sin bloquear
+        }
+
+        const sampleCodes = rowsToBackup
+          .map(r => String(r.codigo_wr || r.tracking || '').trim())
+          .filter(Boolean)
+          .slice(0, 12);
+
+        const { data: snap } = await supabase
+          .from('papelera_lotes_datos')
+          .insert({
+            modulo: 'AMEX_EXCEL',
+            tabla_origen: 'hojas_cotejo_items',
+            contenedor_id: hojaId,
+            contenedor_titulo: meta?.titulo || 'Hoja de Cotejo',
+            cantidad_filas: rowsToBackup.length,
+            muestra_codigos: sampleCodes,
+            filas_snapshot: rowsToBackup,
+            eliminado_por: userId,
+            eliminado_por_nombre: meta?.operatorName || 'Operador AMEX',
+            usuario_email: userEmail,
+            motivo: meta?.motivo || 'Filas eliminadas dentro de AMEX Excel'
+          })
+          .select('id')
+          .single();
+
+        snapshotId = snap?.id || null;
+      }
+    } catch (snapErr) {
+      console.warn('[sheetsService] No se pudo crear snapshot previo al borrado:', snapErr);
+    }
+
+    const { error } = await supabase
+      .from('hojas_cotejo_items')
+      .delete()
+      .in('id', itemIds);
+    if (error) throw error;
+    return snapshotId;
+  },
+
+  async snapshotAndClearAllItems(
+    hojaId: string,
+    meta?: { titulo?: string; operatorName?: string; motivo?: string }
+  ): Promise<string | null> {
+    if (!hojaId) return null;
+    let snapshotId: string | null = null;
+    try {
+      const { data: rowsToBackup } = await supabase
+        .from('hojas_cotejo_items')
+        .select('*')
+        .eq('hoja_id', hojaId);
+
+      if (rowsToBackup && rowsToBackup.length > 0) {
+        let userId: string | null = null;
+        let userEmail: string | null = null;
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          userId = sessionData?.session?.user?.id || null;
+          userEmail = sessionData?.session?.user?.email || null;
+        } catch {
+          // continuar sin bloquear
+        }
+
+        const sampleCodes = rowsToBackup
+          .map(r => String(r.codigo_wr || r.tracking || '').trim())
+          .filter(Boolean)
+          .slice(0, 12);
+
+        const { data: snap } = await supabase
+          .from('papelera_lotes_datos')
+          .insert({
+            modulo: 'AMEX_EXCEL',
+            tabla_origen: 'hojas_cotejo_items',
+            contenedor_id: hojaId,
+            contenedor_titulo: meta?.titulo || 'Hoja WR Lookup',
+            cantidad_filas: rowsToBackup.length,
+            muestra_codigos: sampleCodes,
+            filas_snapshot: rowsToBackup,
+            eliminado_por: userId,
+            eliminado_por_nombre: meta?.operatorName || 'Operador AMEX',
+            usuario_email: userEmail,
+            motivo: meta?.motivo || 'Limpieza completa de filas en AMEX Excel'
+          })
+          .select('id')
+          .single();
+
+        snapshotId = snap?.id || null;
+      }
+    } catch (snapErr) {
+      console.warn('[sheetsService] No se pudo crear snapshot previo a limpieza:', snapErr);
+    }
+
+    const { error } = await supabase
+      .from('hojas_cotejo_items')
+      .delete()
+      .eq('hoja_id', hojaId);
+    if (error) throw error;
+    return snapshotId;
+  },
+
+  async deleteItems(itemIds: string[], meta?: { hojaId?: string; titulo?: string; operatorName?: string }): Promise<void> {
     if (!itemIds || itemIds.length === 0) return;
+    if (meta?.hojaId) {
+      await this.snapshotAndDeleteItems(meta.hojaId, itemIds, meta);
+      return;
+    }
+    // Respaldar aunque no se pase hojaId
+    let resolvedHojaId = '';
+    try {
+      const { data: firstRow } = await supabase
+        .from('hojas_cotejo_items')
+        .select('hoja_id')
+        .in('id', itemIds.slice(0, 1))
+        .maybeSingle();
+      resolvedHojaId = firstRow?.hoja_id || '';
+    } catch {
+      resolvedHojaId = '';
+    }
+    if (resolvedHojaId) {
+      await this.snapshotAndDeleteItems(resolvedHojaId, itemIds, meta);
+      return;
+    }
     const { error } = await supabase
       .from('hojas_cotejo_items')
       .delete()

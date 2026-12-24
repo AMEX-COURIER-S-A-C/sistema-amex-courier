@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { authorizeUser } from '@/lib/auth/guards';
+import { authorizeUser, getUserDisplayName } from '@/lib/auth/guards';
 
 export async function DELETE(req: NextRequest) {
   try {
@@ -17,18 +17,35 @@ export async function DELETE(req: NextRequest) {
     }
 
     const admin = getSupabaseAdmin();
+    const operatorName = getUserDisplayName(auth.user);
+    const nowIso = new Date().toISOString();
 
-    // Eliminar de manifiestos_tib (el ON DELETE CASCADE elimina automáticamente los detalles)
-    const { error } = await admin.from('manifiestos_tib').delete().eq('id', id);
+    // Soft Delete: mover manifiesto a la Papelera conservando todos sus detalles y WRs
+    const { data, error } = await admin
+      .from('manifiestos_tib')
+      .update({
+        eliminado_en: nowIso,
+        eliminado_por: auth.user.id,
+        eliminado_por_nombre: operatorName,
+        motivo_eliminacion: 'Movido a la papelera desde 17.3 Historial Manifiestos TIB',
+      })
+      .eq('id', id)
+      .is('eliminado_en', null)
+      .select('id')
+      .maybeSingle();
 
     if (error) {
-      console.error('Error al eliminar manifiesto:', error);
+      console.error('Error al mover manifiesto a papelera:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    if (!data) {
+      return NextResponse.json({ error: 'Manifiesto no encontrado o ya está en la papelera.' }, { status: 404 });
     }
 
     return NextResponse.json({
       success: true,
-      mensaje: 'Manifiesto eliminado correctamente.',
+      mensaje: 'Manifiesto movido a la papelera. Puedes restaurarlo en 1 clic desde 14. Auditoría & Gobernanza.',
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error al eliminar manifiesto';

@@ -10,6 +10,10 @@ import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import { TableSkeleton } from '@/components/ui/Skeleton';
+import {
+  LIVE_PRESENCE_CHANNEL,
+  type OnlineOperatorPresence,
+} from '../hooks/useGlobalActivityAndPresence';
 import '../styles/auditoria-mobile.css';
 
 interface AuditRecord {
@@ -19,49 +23,186 @@ interface AuditRecord {
   usuario_email: string;
   modulo: string;
   accion: string;
+  categoria?: string;
+  severidad?: string;
+  tabla_afectada?: string | null;
   registro_id: string | null;
   detalles: string | null;
   valores_anteriores: Record<string, unknown> | null;
   valores_nuevos: Record<string, unknown> | null;
   ip_origen: string | null;
+  user_agent?: string | null;
+  es_lote?: boolean;
+  cantidad_afectada?: number;
   creado_en: string;
+  _from_r2_archive?: boolean;
+}
+
+interface TrashItem {
+  id: string;
+  modulo: string;
+  moduloLabel: string;
+  titulo: string;
+  detalle: string;
+  eliminadoEn: string;
+  eliminadoPor: string;
+  motivo: string;
+  esLote?: boolean;
+  cantidadFilas?: number;
+}
+
+interface ProductivityUserRow {
+  usuario_id: string;
+  usuario_nombre: string;
+  usuario_email: string;
+  segundos_activos: number;
+  sesiones_count: number;
+  acciones_totales: number;
+  creaciones_count: number;
+  ediciones_count: number;
+  eliminaciones_count: number;
+  busquedas_count: number;
+  exportaciones_count: number;
+  impresiones_count: number;
+  escaneos_count: number;
+  ultimo_modulo: string;
+  ultimo_dispositivo: string;
+  ultima_ip: string;
+  ultima_actividad_en: string;
+  modulos_segundos: Record<string, number>;
+}
+
+type GovernanceTab = 'radar' | 'forense' | 'papelera' | 'productividad' | 'kardex';
+
+function formatActiveDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m`;
+  return `${s}s`;
+}
+
+function getSeverityStyle(severidad?: string) {
+  switch (String(severidad || 'INFO').toUpperCase()) {
+    case 'CRITICA':
+      return { bg: '#fef2f2', color: '#991b1b', border: '#fca5a5', label: 'CRÍTICA' };
+    case 'ALTA':
+      return { bg: '#fff7ed', color: '#9a3412', border: '#fdba74', label: 'ALTA' };
+    case 'MEDIA':
+      return { bg: '#fefce8', color: '#854d0e', border: '#fde047', label: 'MEDIA' };
+    default:
+      return { bg: '#f8fafc', color: '#475569', border: '#cbd5e1', label: 'INFO' };
+  }
 }
 
 export default function AuditoriaTab() {
-  const [activeSubTab, setActiveSubTab] = useState<'forense' | 'kardex'>('forense');
+  const [activeSubTab, setActiveSubTab] = useState<GovernanceTab>('forense');
 
-  // Logs Forenses de Sistema
+  // 14.1 Radar en Vivo (Presencia Realtime sin impacto en disco)
+  const [onlineUsers, setOnlineUsers] = useState<OnlineOperatorPresence[]>([]);
+
+  // 14.2 Timeline Forense Universal
   const [logs, setLogs] = useState<AuditRecord[]>([]);
+  const [includedR2Archive, setIncludedR2Archive] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [filterModulo, setFilterModulo] = useState<string>('TODOS');
   const [filterAccion, setFilterAccion] = useState<string>('TODOS');
+  const [filterSeveridad, setFilterSeveridad] = useState<string>('TODOS');
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Bitácora de Movimientos y Custodia WMS (Kardex)
+  // 14.3 Papelera Centralizada Universal
+  const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
+  const [isLoadingTrash, setIsLoadingTrash] = useState(false);
+  const [trashFilterModulo, setTrashFilterModulo] = useState<string>('TODOS');
+  const [trashSearch, setTrashSearch] = useState<string>('');
+  const [actingTrashId, setActingTrashId] = useState<string | null>(null);
+
+  // 14.4 Productividad por Usuario
+  const [prodRows, setProdRows] = useState<ProductivityUserRow[]>([]);
+  const [prodDays, setProdDays] = useState<number>(7);
+  const [isLoadingProd, setIsLoadingProd] = useState(false);
+
+  // Kardex WMS
   const [kardexList, setKardexList] = useState<MovimientoKardex[]>([]);
   const [kardexSearch, setKardexSearch] = useState('');
   const [kardexTypeFilter, setKardexTypeFilter] = useState('ALL');
   const [isLoadingKardex, setIsLoadingKardex] = useState(false);
 
+  // Alertas de Riesgo (últimas 24h)
+  const [riskSummary, setRiskSummary] = useState<{ riskCount24h: number; pendingRowSnapshots: number }>({
+    riskCount24h: 0,
+    pendingRowSnapshots: 0,
+  });
+
+  const fetchRiskSummary = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auditoria?view=risk_summary', { cache: 'no-store' });
+      if (!res.ok) return;
+      const payload = await res.json();
+      setRiskSummary({
+        riskCount24h: Number(payload.riskCount24h || 0),
+        pendingRowSnapshots: Number(payload.pendingRowSnapshots || 0),
+      });
+    } catch {
+      // silencioso
+    }
+  }, []);
+
   const fetchAuditLogs = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({ limit: '100' });
+      const params = new URLSearchParams({ view: 'timeline', limit: '150' });
       if (filterModulo !== 'TODOS') params.set('modulo', filterModulo);
       if (filterAccion !== 'TODOS') params.set('accion', filterAccion);
+      if (filterSeveridad !== 'TODOS') params.set('severidad', filterSeveridad);
+      if (filterDateFrom) params.set('dateFrom', filterDateFrom);
+      if (filterDateTo) params.set('dateTo', filterDateTo);
 
       const response = await fetch(`/api/auditoria?${params.toString()}`, { cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'No se pudo consultar la auditoría.');
       setLogs((payload.logs as AuditRecord[]) || []);
+      setIncludedR2Archive(Boolean(payload.includedR2Archive));
     } catch (err) {
       console.warn('Error fetching auditoria_sistema:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [filterModulo, filterAccion]);
+  }, [filterModulo, filterAccion, filterSeveridad, filterDateFrom, filterDateTo]);
+
+  const fetchTrash = useCallback(async () => {
+    setIsLoadingTrash(true);
+    try {
+      const response = await fetch('/api/auditoria?view=trash', { cache: 'no-store' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'No se pudo consultar la papelera centralizada.');
+      setTrashItems((payload.trash as TrashItem[]) || []);
+    } catch (err) {
+      console.warn('Error fetching universal trash:', err);
+    } finally {
+      setIsLoadingTrash(false);
+    }
+  }, []);
+
+  const fetchProductivity = useCallback(async () => {
+    setIsLoadingProd(true);
+    try {
+      const response = await fetch(`/api/auditoria?view=productivity&days=${prodDays}`, { cache: 'no-store' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'No se pudo consultar la productividad.');
+      setProdRows((payload.usuarios as ProductivityUserRow[]) || []);
+    } catch (err) {
+      console.warn('Error fetching productivity:', err);
+    } finally {
+      setIsLoadingProd(false);
+    }
+  }, [prodDays]);
 
   const fetchKardexLogs = useCallback(async () => {
     setIsLoadingKardex(true);
@@ -76,56 +217,122 @@ export default function AuditoriaTab() {
   }, []);
 
   useEffect(() => {
-    fetchAuditLogs();
-  }, [fetchAuditLogs]);
+    void fetchRiskSummary();
+    void fetchAuditLogs();
+  }, [fetchAuditLogs, fetchRiskSummary]);
 
   useEffect(() => {
-    fetchKardexLogs();
+    if (activeSubTab === 'papelera') void fetchTrash();
+    if (activeSubTab === 'productividad') void fetchProductivity();
+  }, [activeSubTab, fetchTrash, fetchProductivity]);
 
+  // Suscripción Realtime a Presencia en Vivo (Radar 14.1)
+  useEffect(() => {
+    const channel = supabase.channel(LIVE_PRESENCE_CHANNEL);
+    const syncState = () => {
+      const state = channel.presenceState<OnlineOperatorPresence>();
+      const flattened: OnlineOperatorPresence[] = [];
+      Object.values(state).forEach((entries) => {
+        if (Array.isArray(entries) && entries.length > 0) {
+          flattened.push(entries[entries.length - 1]);
+        }
+      });
+      flattened.sort((a, b) => a.nombre.localeCompare(b.nombre));
+      setOnlineUsers(flattened);
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, syncState)
+      .on('presence', { event: 'join' }, syncState)
+      .on('presence', { event: 'leave' }, syncState)
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Suscripción Realtime Kardex WMS
+  useEffect(() => {
+    void fetchKardexLogs();
     const kardexChannel = supabase
       .channel('auditoria_kardex_realtime')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'movimientos_kardex' },
-        payload => {
-          const row = payload.new as any;
+        (payload) => {
+          const row = payload.new as Record<string, unknown>;
           if (!row) return;
-          setKardexList(prev => [
+          setKardexList((prev) => [
             {
-              id: row.id,
-              paqueteId: row.paquete_id,
-              codigoPaquete: row.codigo_paquete,
-              consignatario: row.consignatario || '',
-              origenDescripcion: row.origen_descripcion,
-              destinoDescripcion: row.destino_descripcion,
-              tipoMovimiento: row.tipo_movimiento,
-              motivo: row.motivo || '',
-              usuarioOperador: row.usuario_operador || 'Operador AMEX',
-              creadoEn: row.creado_en || new Date().toISOString()
+              id: String(row.id),
+              paqueteId: String(row.paquete_id || ''),
+              codigoPaquete: String(row.codigo_paquete || ''),
+              consignatario: String(row.consignatario || ''),
+              origenDescripcion: String(row.origen_descripcion || ''),
+              destinoDescripcion: String(row.destino_descripcion || ''),
+              tipoMovimiento: String(row.tipo_movimiento || '') as MovimientoKardex['tipoMovimiento'],
+              motivo: String(row.motivo || ''),
+              usuarioOperador: String(row.usuario_operador || 'Operador AMEX'),
+              creadoEn: String(row.creado_en || new Date().toISOString()),
             },
-            ...prev
+            ...prev,
           ]);
         }
       )
       .subscribe();
 
     return () => {
-      supabase.removeChannel(kardexChannel);
+      void supabase.removeChannel(kardexChannel);
     };
   }, [fetchKardexLogs]);
 
-  // Re-sincronización silenciosa tras recuperación de foco/red/Realtime
   useEffect(() => {
     return subscribeModuleResync(() => {
+      void fetchRiskSummary();
       void fetchAuditLogs();
+      if (activeSubTab === 'papelera') void fetchTrash();
+      if (activeSubTab === 'productividad') void fetchProductivity();
       void fetchKardexLogs();
     });
-  }, [fetchAuditLogs, fetchKardexLogs]);
+  }, [activeSubTab, fetchAuditLogs, fetchTrash, fetchProductivity, fetchKardexLogs, fetchRiskSummary]);
 
-  useModuleBackgroundSync((isLoading && logs.length > 0) || (isLoadingKardex && kardexList.length > 0));
+  useModuleBackgroundSync(
+    (isLoading && logs.length > 0) ||
+      (isLoadingTrash && trashItems.length > 0) ||
+      (isLoadingProd && prodRows.length > 0) ||
+      (isLoadingKardex && kardexList.length > 0)
+  );
+
+  const filteredLogs = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    if (!q) return logs;
+    return logs.filter(
+      (item) =>
+        item.usuario_nombre.toLowerCase().includes(q) ||
+        item.usuario_email.toLowerCase().includes(q) ||
+        item.modulo.toLowerCase().includes(q) ||
+        (item.registro_id && item.registro_id.toLowerCase().includes(q)) ||
+        (item.detalles && item.detalles.toLowerCase().includes(q))
+    );
+  }, [logs, searchTerm]);
+
+  const filteredTrash = useMemo(() => {
+    return trashItems.filter((item) => {
+      if (trashFilterModulo !== 'TODOS' && item.modulo !== trashFilterModulo) return false;
+      const q = trashSearch.toLowerCase().trim();
+      if (!q) return true;
+      return (
+        item.titulo.toLowerCase().includes(q) ||
+        item.moduloLabel.toLowerCase().includes(q) ||
+        item.eliminadoPor.toLowerCase().includes(q) ||
+        item.detalle.toLowerCase().includes(q)
+      );
+    });
+  }, [trashItems, trashFilterModulo, trashSearch]);
 
   const filteredKardex = useMemo(() => {
-    return kardexList.filter(k => {
+    return kardexList.filter((k) => {
       const q = kardexSearch.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -139,428 +346,665 @@ export default function AuditoriaTab() {
     });
   }, [kardexList, kardexSearch, kardexTypeFilter]);
 
-  const handleExportKardexExcel = () => {
-    exportKardexToExcel(filteredKardex, 'Bitacora_Movimientos_Custodia_AMEX');
-  };
-
-  // Restaurar registro en 1-clic (Gobernanza de Datos)
-  const handleRestaurar = async (log: AuditRecord) => {
+  const handleRestoreFromTimeline = async (log: AuditRecord) => {
     if (!log.registro_id) {
       await alertDialog({
         title: 'Identificador no disponible',
-        message: 'Este registro no posee un identificador de destino para restaurar.',
-        variant: 'warning'
+        message: 'Este evento no tiene identificador de registro para restaurar.',
+        variant: 'warning',
       });
       return;
     }
-
-    const confirmed = await confirmDialog({
+    const ok = await confirmDialog({
       title: 'Restaurar registro',
-      message: `¿Deseas restaurar este registro (${log.registro_id}) al sistema activo?`,
+      message: `¿Restaurar ${log.registro_id} en ${log.modulo}?`,
       confirmText: 'Sí, restaurar',
-      variant: 'info'
+      variant: 'info',
     });
-    if (!confirmed) {
-      return;
-    }
+    if (!ok) return;
 
     setRestoringId(log.id);
     setStatusMessage(null);
-
     try {
-      const response = await fetch('/api/auditoria', {
+      const res = await fetch('/api/auditoria', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           modulo: log.modulo,
           registro_id: log.registro_id,
-          audit_log_id: log.id
-        })
+          audit_log_id: log.id,
+        }),
       });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'No se pudo restaurar el registro.');
-
-      setStatusMessage({
-        text: `Registro ${log.registro_id} restaurado correctamente. Ya está visible de nuevo en ${log.modulo.toLowerCase()}.`,
-        type: 'success'
-      });
-
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'No se pudo restaurar el registro.');
+      setStatusMessage({ text: `Registro restaurado correctamente en ${log.modulo}.`, type: 'success' });
       await fetchAuditLogs();
+      void fetchRiskSummary();
     } catch (err) {
-      console.error('Error restaurando registro:', err);
       setStatusMessage({
-        text: 'Ocurrió un error al restaurar el registro. Consulta la consola.',
-        type: 'error'
+        text: err instanceof Error ? err.message : 'Error restaurando el registro.',
+        type: 'error',
       });
     } finally {
       setRestoringId(null);
     }
   };
 
-  const filteredLogs = logs.filter(item => {
-    if (!searchTerm.trim()) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      item.usuario_nombre.toLowerCase().includes(term) ||
-      item.usuario_email.toLowerCase().includes(term) ||
-      (item.registro_id && item.registro_id.toLowerCase().includes(term)) ||
-      (item.detalles && item.detalles.toLowerCase().includes(term))
-    );
+  const handleRestoreTrashItem = async (item: TrashItem) => {
+    const ok = await confirmDialog({
+      title: 'Restaurar desde Papelera',
+      message: `¿Deseas restaurar "${item.titulo}" a ${item.moduloLabel}?`,
+      confirmText: 'Restaurar ahora',
+      variant: 'info',
+    });
+    if (!ok) return;
+
+    setActingTrashId(item.id);
+    setStatusMessage(null);
+    try {
+      const res = await fetch('/api/auditoria', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modulo: item.modulo,
+          registro_id: item.id,
+          audit_log_id: `trash-ui-${item.id}`,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'No se pudo restaurar.');
+      setTrashItems((prev) => prev.filter((t) => !(t.id === item.id && t.modulo === item.modulo)));
+      setStatusMessage({
+        text: `✓ "${item.titulo}" restaurado correctamente en ${item.moduloLabel}.`,
+        type: 'success',
+      });
+      void fetchRiskSummary();
+    } catch (err) {
+      setStatusMessage({
+        text: err instanceof Error ? err.message : 'Error restaurando desde papelera.',
+        type: 'error',
+      });
+    } finally {
+      setActingTrashId(null);
+    }
+  };
+
+  const handlePermanentDeleteTrashItem = async (item: TrashItem) => {
+    const ok = await confirmDialog({
+      title: 'Eliminar DEFINITIVAMENTE',
+      message: `Esta acción NO se puede deshacer. ¿Eliminar definitivamente "${item.titulo}" de la Papelera?`,
+      confirmText: 'Sí, eliminar para siempre',
+      variant: 'danger',
+    });
+    if (!ok) return;
+
+    setActingTrashId(item.id);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(
+        `/api/auditoria?modulo=${encodeURIComponent(item.modulo)}&id=${encodeURIComponent(item.id)}`,
+        { method: 'DELETE' }
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'No se pudo eliminar definitivamente.');
+      setTrashItems((prev) => prev.filter((t) => !(t.id === item.id && t.modulo === item.modulo)));
+      setStatusMessage({ text: `Eliminado definitivamente: "${item.titulo}".`, type: 'success' });
+      void fetchRiskSummary();
+    } catch (err) {
+      setStatusMessage({
+        text: err instanceof Error ? err.message : 'Error eliminando definitivamente.',
+        type: 'error',
+      });
+    } finally {
+      setActingTrashId(null);
+    }
+  };
+
+  const handleRefreshActive = () => {
+    void fetchRiskSummary();
+    if (activeSubTab === 'forense') void fetchAuditLogs();
+    if (activeSubTab === 'papelera') void fetchTrash();
+    if (activeSubTab === 'productividad') void fetchProductivity();
+    if (activeSubTab === 'kardex') void fetchKardexLogs();
+  };
+
+  const tabButtonStyle = (id: GovernanceTab, activeBg: string) => ({
+    padding: '9px 14px',
+    borderRadius: '10px',
+    border: activeSubTab === id ? 'none' : '1px solid #e2e8f0',
+    background: activeSubTab === id ? activeBg : '#ffffff',
+    color: activeSubTab === id ? '#ffffff' : '#475569',
+    fontWeight: 800,
+    fontSize: '12.5px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '7px',
+    boxShadow: activeSubTab === id ? '0 3px 8px rgba(15,23,42,0.16)' : 'none',
+    whiteSpace: 'nowrap' as const,
   });
 
   return (
-    <div className="auditoria-shell" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
-      {/* Header del Panel */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
+    <div className="auditoria-shell" style={{ padding: '20px 24px', maxWidth: '1460px', margin: '0 auto', color: '#1e293b' }}>
+      {/* Header Ejecutivo */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ background: '#fef3c7', padding: '8px', borderRadius: '10px', color: '#d97706', display: 'flex' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ background: '#fef3c7', padding: '9px', borderRadius: '10px', color: '#d97706', display: 'flex' }}>
               <i className="fa-solid fa-shield-halved" style={{ fontSize: '20px' }}></i>
             </span>
             <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-              14. Auditoría, Gobernanza & Custodia
+              14. Centro de Auditoría & Gobernanza 360°
             </h1>
+            {riskSummary.riskCount24h > 0 && (
+              <span
+                style={{
+                  background: '#fef2f2',
+                  color: '#b91c1c',
+                  border: '1px solid #fca5a5',
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  fontSize: '11.5px',
+                  fontWeight: 900,
+                }}
+              >
+                ⚠️ {riskSummary.riskCount24h} alerta(s) 24h
+              </span>
+            )}
           </div>
           <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b' }}>
-            Registro cronológico inmutable de cambios de sistema, restauración de datos y cadena de custodia física WMS.
+            Radar en vivo, trazabilidad forense con comparador Antes/Después, Papelera Universal de todos los módulos y productividad real por operador.
           </p>
         </div>
 
-        {activeSubTab === 'forense' && (
-          <button
-            onClick={fetchAuditLogs}
-            disabled={isLoading}
-            style={{
-              background: '#ffffff',
-              border: '1.5px solid #cbd5e1',
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontWeight: 700,
-              fontSize: '13px',
-              color: '#334155',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-            }}
-          >
-            <i className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`}></i>
-            Refrescar Timeline
-          </button>
-        )}
-      </div>
-
-      {/* Subpestañas de Auditoría */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
         <button
           type="button"
-          onClick={() => setActiveSubTab('forense')}
+          onClick={handleRefreshActive}
           style={{
-            background: activeSubTab === 'forense' ? '#2563eb' : '#ffffff',
-            color: activeSubTab === 'forense' ? '#ffffff' : '#475569',
-            border: activeSubTab === 'forense' ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
-            fontWeight: 800,
+            background: '#ffffff',
+            border: '1.5px solid #cbd5e1',
+            padding: '8px 14px',
+            borderRadius: '8px',
+            fontWeight: 700,
             fontSize: '12.5px',
+            color: '#334155',
+            cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '8px',
-            height: '36px',
-            padding: '0 16px',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            boxShadow: activeSubTab === 'forense' ? '0 2px 6px rgba(37,99,235,0.25)' : 'none'
+            gap: '7px',
           }}
         >
-          <i className="fa-solid fa-shield-halved" />
-          <span>1. Gobernanza & Cambios de Sistema</span>
-          <span style={{
-            background: activeSubTab === 'forense' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-            color: activeSubTab === 'forense' ? '#ffffff' : '#475569',
-            fontSize: '11px',
-            padding: '1px 7px',
-            borderRadius: '999px',
-            fontWeight: 800
-          }}>
-            {logs.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('kardex')}
-          style={{
-            background: activeSubTab === 'kardex' ? '#0f766e' : '#ffffff',
-            color: activeSubTab === 'kardex' ? '#ffffff' : '#475569',
-            border: activeSubTab === 'kardex' ? '1px solid #115e59' : '1px solid #cbd5e1',
-            fontWeight: 800,
-            fontSize: '12.5px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            height: '36px',
-            padding: '0 16px',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            boxShadow: activeSubTab === 'kardex' ? '0 2px 6px rgba(15,118,110,0.25)' : 'none'
-          }}
-        >
-          <i className="fa-solid fa-clock-rotate-left" />
-          <span>2. Bitácora de Movimientos y Custodia (Kardex)</span>
-          <span style={{
-            background: activeSubTab === 'kardex' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-            color: activeSubTab === 'kardex' ? '#ffffff' : '#475569',
-            fontSize: '11px',
-            padding: '1px 7px',
-            borderRadius: '999px',
-            fontWeight: 800
-          }}>
-            {kardexList.length}
-          </span>
+          <i className="fa-solid fa-arrows-rotate"></i>
+          Actualizar
         </button>
       </div>
 
-      {/* VISTA 1: Gobernanza & Cambios de Sistema Forense */}
+      {/* Selector de Sub-Centros */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+        <button type="button" onClick={() => setActiveSubTab('radar')} style={tabButtonStyle('radar', '#059669')}>
+          <i className="fa-solid fa-tower-broadcast"></i>
+          14.1 Radar en Vivo ({onlineUsers.length})
+        </button>
+        <button type="button" onClick={() => setActiveSubTab('forense')} style={tabButtonStyle('forense', '#0f172a')}>
+          <i className="fa-solid fa-timeline"></i>
+          14.2 Timeline Forense
+        </button>
+        <button type="button" onClick={() => setActiveSubTab('papelera')} style={tabButtonStyle('papelera', '#dc2626')}>
+          <i className="fa-solid fa-trash-arrow-up"></i>
+          14.3 Papelera Universal
+          {riskSummary.pendingRowSnapshots > 0 && (
+            <span style={{ background: 'rgba(255,255,255,0.22)', padding: '1px 6px', borderRadius: '999px', fontSize: '11px' }}>
+              +{riskSummary.pendingRowSnapshots} lotes
+            </span>
+          )}
+        </button>
+        <button type="button" onClick={() => setActiveSubTab('productividad')} style={tabButtonStyle('productividad', '#2563eb')}>
+          <i className="fa-solid fa-chart-column"></i>
+          14.4 Productividad
+        </button>
+        <button type="button" onClick={() => setActiveSubTab('kardex')} style={tabButtonStyle('kardex', '#7c3aed')}>
+          <i className="fa-solid fa-boxes-stacked"></i>
+          Kardex WMS
+        </button>
+      </div>
+
+      {statusMessage && (
+        <div
+          style={{
+            marginBottom: '14px',
+            padding: '10px 14px',
+            borderRadius: '10px',
+            fontWeight: 700,
+            fontSize: '13px',
+            background: statusMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
+            color: statusMessage.type === 'success' ? '#065f46' : '#991b1b',
+            border: `1px solid ${statusMessage.type === 'success' ? '#6ee7b7' : '#fca5a5'}`,
+          }}
+        >
+          {statusMessage.text}
+        </div>
+      )}
+
+      {/* ==================== 14.1 RADAR EN VIVO ==================== */}
+      {activeSubTab === 'radar' && (
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>
+              🟢 Operadores conectados ahora mismo ({onlineUsers.length})
+            </h2>
+            <span style={{ fontSize: '12px', color: '#64748b' }}>
+              Sincronizado por Supabase Realtime Presence (0 escrituras en disco por latido)
+            </span>
+          </div>
+
+          {onlineUsers.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '36px', color: '#64748b', fontSize: '13px' }}>
+              Aún no se detectan otros operadores conectados en este canal.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '12px' }}>
+              {onlineUsers.map((u) => (
+                <div
+                  key={`${u.userId}-${u.tabId}`}
+                  style={{
+                    border: '1px solid #d1fae5',
+                    background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%)',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <strong style={{ fontSize: '14px', color: '#0f172a' }}>{u.nombre}</strong>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, background: '#10b981', color: '#fff', padding: '2px 8px', borderRadius: '999px' }}>
+                      ONLINE
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#1d4ed8', marginTop: '4px' }}>
+                    📍 Módulo actual: {u.modulo}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    💻 {u.dispositivo} • Rol: {u.rol}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================== 14.2 TIMELINE FORENSE UNIVERSAL ==================== */}
       {activeSubTab === 'forense' && (
-        <>
-          {statusMessage && (
-            <div
-              style={{
-                padding: '12px 18px',
-                borderRadius: '8px',
-                marginBottom: '20px',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                background: statusMessage.type === 'success' ? '#f0fdf4' : '#fef2f2',
-                border: `1.5px solid ${statusMessage.type === 'success' ? '#86efac' : '#fca5a5'}`,
-                color: statusMessage.type === 'success' ? '#166534' : '#991b1b',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px'
-              }}
-            >
-              <i className={`fa-solid ${statusMessage.type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}`}></i>
-              {statusMessage.text}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <input
+              type="text"
+              placeholder="Buscar usuario, WR, detalle o ID..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{ flex: '1 1 220px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+            />
+            <select value={filterModulo} onChange={(e) => setFilterModulo(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700 }}>
+              <option value="TODOS">Todos los Módulos</option>
+              <option value="AMEX_EXCEL">AMEX Excel</option>
+              <option value="INVENTARIO">Inventario</option>
+              <option value="COBROS">Cobros</option>
+              <option value="CLIENTES">Clientes</option>
+              <option value="ESCANER">Escáner</option>
+              <option value="ROTULOS">Rótulos</option>
+              <option value="BOLETAS_SHALOM">Boletas Shalom</option>
+              <option value="FORMATO_ENTREGA">Formato Entrega</option>
+              <option value="INVOICES_USA">Invoices USA</option>
+              <option value="USUARIOS">Usuarios & Permisos</option>
+              <option value="DESPACHO_RUTAS">Rutas & Despacho</option>
+              <option value="MANIFIESTOS_TIB">Manifiestos TIB</option>
+            </select>
+            <select value={filterAccion} onChange={(e) => setFilterAccion(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700 }}>
+              <option value="TODOS">Todas las Acciones</option>
+              <option value="LOGIN">Login / Sesión</option>
+              <option value="VER_MODULO">Ver Módulo</option>
+              <option value="BUSCAR">Buscar</option>
+              <option value="CREAR">Crear</option>
+              <option value="EDITAR">Editar</option>
+              <option value="PEGAR_LOTE">Pegar Lote Excel</option>
+              <option value="LIMPIAR_FILAS">Limpiar Filas Excel</option>
+              <option value="ELIMINAR_SOFT">Enviado a Papelera</option>
+              <option value="RESTAURAR">Restaurar</option>
+              <option value="ELIMINAR_DEFINITIVO">Borrado Definitivo</option>
+              <option value="EXPORTAR">Exportar</option>
+              <option value="IMPRIMIR">Imprimir</option>
+            </select>
+            <select value={filterSeveridad} onChange={(e) => setFilterSeveridad(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700 }}>
+              <option value="TODOS">Toda Severidad</option>
+              <option value="CRITICA">Crítica</option>
+              <option value="ALTA">Alta</option>
+              <option value="MEDIA">Media</option>
+              <option value="INFO">Info</option>
+            </select>
+            <input type="date" value={filterDateFrom} onChange={(e) => setFilterDateFrom(e.target.value)} title="Desde fecha (lee archivo frío R2 si >60 días)" style={{ padding: '7px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+            <input type="date" value={filterDateTo} onChange={(e) => setFilterDateTo(e.target.value)} title="Hasta fecha" style={{ padding: '7px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+          </div>
+
+          {includedR2Archive && (
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}>
+              ❄️ Esta vista incluye eventos antiguos leídos de forma transparente desde el archivo comprimido en Cloudflare R2.
             </div>
           )}
 
-          {/* Barra de Filtros */}
-          <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          padding: '16px 20px',
-          border: '1px solid #e2e8f0',
-          display: 'flex',
-          gap: '16px',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          marginBottom: '20px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-        }}
-      >
-        <div style={{ flex: '1', minWidth: '220px' }}>
-          <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', marginBottom: '6px' }}>
-            Buscar por usuario, ID o detalle
-          </label>
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Filtrar por texto..."
-            style={{
-              width: '100%',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: '1px solid #cbd5e1',
-              fontSize: '13px'
-            }}
-          />
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', marginBottom: '6px' }}>
-            Módulo
-          </label>
-          <select
-            value={filterModulo}
-            onChange={e => setFilterModulo(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: '1px solid #cbd5e1',
-              fontSize: '13px',
-              background: '#ffffff',
-              fontWeight: 600
-            }}
-          >
-            <option value="TODOS">Todos los módulos</option>
-            <option value="INVENTARIO">Inventario</option>
-            <option value="COBROS">Cobros</option>
-            <option value="SHALOM">Boletas Shalom</option>
-            <option value="ESCANER">Escáner</option>
-            <option value="CLIENTES">Clientes</option>
-          </select>
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', marginBottom: '6px' }}>
-            Acción
-          </label>
-          <select
-            value={filterAccion}
-            onChange={e => setFilterAccion(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: '1px solid #cbd5e1',
-              fontSize: '13px',
-              background: '#ffffff',
-              fontWeight: 600
-            }}
-          >
-            <option value="TODOS">Todas las acciones</option>
-            <option value="CREAR">CREAR</option>
-            <option value="EDITAR">EDITAR</option>
-            <option value="ELIMINAR_SOFT">ELIMINAR (Soft Delete)</option>
-            <option value="RESTAURAR">RESTAURAR</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Tabla de Eventos */}
-      <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-          <thead>
-            <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
-              <th style={{ padding: '14px 18px' }}>Fecha & Hora</th>
-              <th style={{ padding: '14px 18px' }}>Usuario</th>
-              <th style={{ padding: '14px 18px' }}>Módulo</th>
-              <th style={{ padding: '14px 18px' }}>Acción</th>
-              <th style={{ padding: '14px 18px' }}>Registro Afectado</th>
-              <th style={{ padding: '14px 18px' }}>Detalles / Motivo</th>
-              <th style={{ padding: '14px 18px', textAlign: 'center' }}>Gobernanza</th>
-            </tr>
-          </thead>
-          <tbody>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
             {isLoading && logs.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ padding: '12px' }}>
-                  <TableSkeleton rows={6} columns={6} showHeader={false} />
-                </td>
-              </tr>
-            ) : filteredLogs.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
-                  No se encontraron eventos registrados para este filtro.
-                </td>
-              </tr>
+              <div style={{ padding: '20px' }}><TableSkeleton rows={6} /></div>
             ) : (
-              filteredLogs.map(log => {
-                const isSoftDeleted = log.accion === 'ELIMINAR_SOFT';
-                const isRestoringThis = restoringId === log.id;
-
-                let badgeColor = '#e2e8f0';
-                let badgeTextColor = '#334155';
-                if (log.accion === 'CREAR') {
-                  badgeColor = '#dcfce7';
-                  badgeTextColor = '#15803d';
-                } else if (log.accion === 'EDITAR') {
-                  badgeColor = '#dbeafe';
-                  badgeTextColor = '#1d4ed8';
-                } else if (log.accion === 'ELIMINAR_SOFT') {
-                  badgeColor = '#fee2e2';
-                  badgeTextColor = '#b91c1c';
-                } else if (log.accion === 'RESTAURAR') {
-                  badgeColor = '#fef3c7';
-                  badgeTextColor = '#b45309';
-                }
-
-                return (
-                  <tr key={log.id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.1s ease' }}>
-                    <td style={{ padding: '14px 18px', whiteSpace: 'nowrap', color: '#64748b', fontSize: '12px' }}>
-                      {new Date(log.creado_en).toLocaleString('es-PE')}
-                    </td>
-                    <td style={{ padding: '14px 18px' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{log.usuario_nombre}</div>
-                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>{log.usuario_email}</div>
-                    </td>
-                    <td style={{ padding: '14px 18px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, padding: '3px 8px', borderRadius: '4px', background: '#f1f5f9', color: '#475569' }}>
-                        {log.modulo}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 18px' }}>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          background: badgeColor,
-                          color: badgeTextColor
-                        }}
-                      >
-                        {log.accion}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 18px', fontFamily: 'monospace', fontSize: '12px', color: '#334155' }}>
-                      {log.registro_id || '—'}
-                    </td>
-                    <td style={{ padding: '14px 18px', color: '#475569', maxWidth: '320px', wordBreak: 'break-word' }}>
-                      {log.detalles || 'Sin observaciones'}
-                    </td>
-                    <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                      {isSoftDeleted ? (
-                        <button
-                          onClick={() => handleRestaurar(log)}
-                          disabled={isRestoringThis}
-                          style={{
-                            background: '#10b981',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontWeight: 700,
-                            fontSize: '12px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            boxShadow: '0 2px 4px rgba(16, 185, 129, 0.25)'
-                          }}
-                        >
-                          <i className={`fa-solid fa-rotate-left ${isRestoringThis ? 'fa-spin' : ''}`}></i>
-                          Restaurar
-                        </button>
-                      ) : (
-                        <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                  <thead>
+                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                      <th style={{ padding: '11px 14px' }}>Fecha / Hora</th>
+                      <th style={{ padding: '11px 14px' }}>Operador</th>
+                      <th style={{ padding: '11px 14px' }}>Módulo / Acción</th>
+                      <th style={{ padding: '11px 14px' }}>Riesgo</th>
+                      <th style={{ padding: '11px 14px' }}>Detalle</th>
+                      <th style={{ padding: '11px 14px', textAlign: 'right' }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredLogs.map((log) => {
+                      const sev = getSeverityStyle(log.severidad);
+                      const isExpanded = expandedLogId === log.id;
+                      const hasDiff = Boolean(log.valores_anteriores || log.valores_nuevos);
+                      return (
+                        <React.Fragment key={log.id}>
+                          <tr style={{ borderBottom: '1px solid #f1f5f9', background: log._from_r2_archive ? '#f8fafc' : '#ffffff' }}>
+                            <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#475569', fontSize: '12px' }}>
+                              {new Date(log.creado_en).toLocaleString('es-PE')}
+                              {log._from_r2_archive && (
+                                <div style={{ fontSize: '10px', color: '#2563eb', fontWeight: 800 }}>❄️ Archivo R2</div>
+                              )}
+                            </td>
+                            <td style={{ padding: '10px 14px' }}>
+                              <div style={{ fontWeight: 800, color: '#0f172a' }}>{log.usuario_nombre}</div>
+                              <div style={{ fontSize: '11px', color: '#64748b' }}>
+                                {log.usuario_email} {log.ip_origen ? `• ${log.ip_origen}` : ''}
+                              </div>
+                            </td>
+                            <td style={{ padding: '10px 14px' }}>
+                              <div style={{ fontWeight: 800, color: '#1e293b' }}>{log.modulo}</div>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb' }}>{log.accion}</span>
+                            </td>
+                            <td style={{ padding: '10px 14px' }}>
+                              <span style={{ background: sev.bg, color: sev.color, border: `1px solid ${sev.border}`, padding: '2px 8px', borderRadius: '999px', fontSize: '10.5px', fontWeight: 900 }}>
+                                {sev.label}
+                              </span>
+                            </td>
+                            <td style={{ padding: '10px 14px', maxWidth: '380px', color: '#334155' }}>
+                              {log.detalles || log.registro_id || '—'}
+                            </td>
+                            <td style={{ padding: '10px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              {hasDiff && (
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                                  style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer', marginRight: '6px' }}
+                                >
+                                  {isExpanded ? 'Ocultar Diff' : 'Antes/Después'}
+                                </button>
+                              )}
+                              {log.accion === 'ELIMINAR_SOFT' && log.registro_id && !log._from_r2_archive && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRestoreFromTimeline(log)}
+                                  disabled={restoringId === log.id}
+                                  style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                                >
+                                  {restoringId === log.id ? '...' : 'Restaurar'}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                          {isExpanded && (
+                            <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                              <td colSpan={6} style={{ padding: '12px 16px' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px' }}>
+                                    <div style={{ fontSize: '11px', fontWeight: 900, color: '#991b1b', marginBottom: '6px' }}>VALORES ANTERIORES</div>
+                                    <pre style={{ margin: 0, fontSize: '11px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#7f1d1d' }}>
+                                      {JSON.stringify(log.valores_anteriores || {}, null, 2)}
+                                    </pre>
+                                  </div>
+                                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '10px' }}>
+                                    <div style={{ fontSize: '11px', fontWeight: 900, color: '#166534', marginBottom: '6px' }}>VALORES NUEVOS</div>
+                                    <pre style={{ margin: 0, fontSize: '11px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#14532d' }}>
+                                      {JSON.stringify(log.valores_nuevos || {}, null, 2)}
+                                    </pre>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                    {filteredLogs.length === 0 && (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: '#64748b' }}>
+                          No hay eventos registrados con esos filtros.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             )}
-          </tbody>
-        </table>
-      </div>
-    </>
-  )}
+          </div>
+        </div>
+      )}
 
-  {/* VISTA 2: Bitácora de Movimientos y Custodia WMS (Kardex) */}
-  {activeSubTab === 'kardex' && (
-    <KardexView
-      kardexList={kardexList}
-      filteredKardex={filteredKardex}
-      kardexSearch={kardexSearch}
-      setKardexSearch={setKardexSearch}
-      kardexTypeFilter={kardexTypeFilter}
-      setKardexTypeFilter={setKardexTypeFilter}
-      isLoadingKardex={isLoadingKardex}
-      onRefreshKardex={fetchKardexLogs}
-      onExportExcel={handleExportKardexExcel}
-    />
-  )}
-</div>
+      {/* ==================== 14.3 PAPELERA CENTRALIZADA UNIVERSAL ==================== */}
+      {activeSubTab === 'papelera' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <input
+              type="text"
+              placeholder="Buscar en papelera de todos los módulos..."
+              value={trashSearch}
+              onChange={(e) => setTrashSearch(e.target.value)}
+              style={{ flex: '1 1 240px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+            />
+            <select value={trashFilterModulo} onChange={(e) => setTrashFilterModulo(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', fontWeight: 700 }}>
+              <option value="TODOS">Todos los Módulos ({trashItems.length})</option>
+              <option value="AMEX_EXCEL">2. AMEX Excel (Hojas)</option>
+              <option value="AMEX_EXCEL_LOTE">2. AMEX Excel (Filas Borradas)</option>
+              <option value="INVENTARIO">3. Inventario (Paquetes)</option>
+              <option value="ESTANTERIAS">3. Estanterías</option>
+              <option value="COBROS">4. Cobros</option>
+              <option value="CLIENTES">5. Clientes</option>
+              <option value="ROTULOS">8. Rótulos</option>
+              <option value="BOLETAS_SHALOM">9. Boletas Shalom</option>
+              <option value="FORMATO_ENTREGA">10. Formato de Entrega</option>
+              <option value="INVOICES_USA">11. Invoices USA</option>
+              <option value="DESPACHO_RUTAS">16. Rutas & Despacho</option>
+              <option value="MANIFIESTOS_TIB">17. Manifiestos TIB</option>
+            </select>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {isLoadingTrash && trashItems.length === 0 ? (
+              <div style={{ padding: '20px' }}><TableSkeleton rows={5} /></div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                  <thead>
+                    <tr style={{ background: '#fef2f2', borderBottom: '1px solid #fecaca', color: '#991b1b', fontWeight: 800 }}>
+                      <th style={{ padding: '11px 14px' }}>Módulo</th>
+                      <th style={{ padding: '11px 14px' }}>Registro / Lote</th>
+                      <th style={{ padding: '11px 14px' }}>Eliminado Por</th>
+                      <th style={{ padding: '11px 14px' }}>Fecha</th>
+                      <th style={{ padding: '11px 14px', textAlign: 'right' }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTrash.map((item) => (
+                      <tr key={`${item.modulo}-${item.id}`} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 14px', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                          {item.moduloLabel}
+                        </td>
+                        <td style={{ padding: '10px 14px' }}>
+                          <div style={{ fontWeight: 800, color: '#0f172a' }}>{item.titulo}</div>
+                          <div style={{ fontSize: '11.5px', color: '#64748b' }}>{item.detalle}</div>
+                        </td>
+                        <td style={{ padding: '10px 14px', color: '#334155' }}>
+                          <div>{item.eliminadoPor}</div>
+                          <div style={{ fontSize: '11px', color: '#94a3b8' }}>{item.motivo}</div>
+                        </td>
+                        <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: '#64748b' }}>
+                          {new Date(item.eliminadoEn).toLocaleString('es-PE')}
+                        </td>
+                        <td style={{ padding: '10px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            disabled={actingTrashId === item.id}
+                            onClick={() => void handleRestoreTrashItem(item)}
+                            style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', marginRight: '6px' }}
+                          >
+                            Restaurar 1-Clic
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actingTrashId === item.id}
+                            onClick={() => void handlePermanentDeleteTrashItem(item)}
+                            style={{ background: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', padding: '6px 10px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}
+                          >
+                            Borrar Definitivo
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredTrash.length === 0 && (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                          La Papelera Universal está vacía. ¡Todos los módulos protegidos!
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 14.4 PRODUCTIVIDAD POR USUARIO ==================== */}
+      {activeSubTab === 'productividad' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 16px', flexWrap: 'wrap', gap: '10px' }}>
+            <strong style={{ fontSize: '14px', color: '#0f172a' }}>
+              📊 Rendimiento & Tiempo Activo Real por Operador (se pausa tras 60s inactivo)
+            </strong>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[1, 7, 30].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setProdDays(d)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: prodDays === d ? '#2563eb' : '#f8fafc',
+                    color: prodDays === d ? '#fff' : '#334155',
+                    fontWeight: 800,
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {d === 1 ? 'Hoy' : `${d} días`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {isLoadingProd && prodRows.length === 0 ? (
+              <div style={{ padding: '20px' }}><TableSkeleton rows={5} /></div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                  <thead>
+                    <tr style={{ background: '#eff6ff', borderBottom: '1px solid #bfdbfe', color: '#1e3a8a', fontWeight: 800 }}>
+                      <th style={{ padding: '11px 14px' }}>Operador</th>
+                      <th style={{ padding: '11px 14px' }}>Tiempo Activo</th>
+                      <th style={{ padding: '11px 14px' }}>Sesiones</th>
+                      <th style={{ padding: '11px 14px' }}>Acciones</th>
+                      <th style={{ padding: '11px 14px' }}>Creados</th>
+                      <th style={{ padding: '11px 14px' }}>Editados</th>
+                      <th style={{ padding: '11px 14px' }}>Papelera</th>
+                      <th style={{ padding: '11px 14px' }}>Búsquedas</th>
+                      <th style={{ padding: '11px 14px' }}>Export./Imp.</th>
+                      <th style={{ padding: '11px 14px' }}>Último Módulo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prodRows.map((u) => (
+                      <tr key={u.usuario_email} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 14px' }}>
+                          <div style={{ fontWeight: 800, color: '#0f172a' }}>{u.usuario_nombre}</div>
+                          <div style={{ fontSize: '11px', color: '#64748b' }}>
+                            {u.usuario_email} • {u.ultimo_dispositivo}
+                          </div>
+                        </td>
+                        <td style={{ padding: '10px 14px', fontWeight: 900, color: '#059669' }}>
+                          {formatActiveDuration(u.segundos_activos)}
+                        </td>
+                        <td style={{ padding: '10px 14px' }}>{u.sesiones_count}</td>
+                        <td style={{ padding: '10px 14px', fontWeight: 800 }}>{u.acciones_totales}</td>
+                        <td style={{ padding: '10px 14px', color: '#15803d', fontWeight: 700 }}>{u.creaciones_count}</td>
+                        <td style={{ padding: '10px 14px', color: '#1d4ed8', fontWeight: 700 }}>{u.ediciones_count}</td>
+                        <td style={{ padding: '10px 14px', color: u.eliminaciones_count > 5 ? '#dc2626' : '#64748b', fontWeight: 700 }}>
+                          {u.eliminaciones_count}
+                        </td>
+                        <td style={{ padding: '10px 14px' }}>{u.busquedas_count}</td>
+                        <td style={{ padding: '10px 14px' }}>
+                          {u.exportaciones_count} / {u.impresiones_count}
+                        </td>
+                        <td style={{ padding: '10px 14px', fontSize: '11.5px', color: '#475569' }}>
+                          <div><strong>{u.ultimo_modulo}</strong></div>
+                          <div>{u.ultima_actividad_en ? new Date(u.ultima_actividad_en).toLocaleString('es-PE') : '—'}</div>
+                        </td>
+                      </tr>
+                    ))}
+                    {prodRows.length === 0 && (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: 'center', padding: '28px', color: '#64748b' }}>
+                          Aún no hay métricas acumuladas para este período (se empiezan a sumar automáticamente desde ahora).
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== KARDEX WMS ==================== */}
+      {activeSubTab === 'kardex' && (
+        <KardexView
+          kardexList={kardexList}
+          filteredKardex={filteredKardex}
+          kardexSearch={kardexSearch}
+          setKardexSearch={setKardexSearch}
+          kardexTypeFilter={kardexTypeFilter}
+          setKardexTypeFilter={setKardexTypeFilter}
+          isLoadingKardex={isLoadingKardex}
+          onRefreshKardex={fetchKardexLogs}
+          onExportExcel={() => exportKardexToExcel(filteredKardex, 'Bitacora_Movimientos_Custodia_AMEX')}
+        />
+      )}
+    </div>
   );
 }

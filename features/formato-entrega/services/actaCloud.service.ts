@@ -82,6 +82,7 @@ export const ActaCloudService = {
       const { data, error } = await supabase
         .from('actas_entrega_historial')
         .select('*')
+        .is('eliminado_en', null)
         .order('creado_en', { ascending: false })
         .limit(limit);
 
@@ -149,18 +150,26 @@ export const ActaCloudService = {
   },
 
   /**
-   * Elimina un acta del historial permanente
+   * Mueve un acta del historial a la Papelera (Soft Delete)
    */
-  async deleteActaFromCloud(actaId: string): Promise<boolean> {
+  async deleteActaFromCloud(actaId: string, operatorName?: string): Promise<boolean> {
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData?.session?.user?.id || null;
       const { error } = await supabase
         .from('actas_entrega_historial')
-        .delete()
-        .eq('id', actaId);
+        .update({
+          eliminado_en: new Date().toISOString(),
+          eliminado_por: userId,
+          eliminado_por_nombre: operatorName || 'Operador AMEX',
+          motivo_eliminacion: 'Movido a la papelera desde 10. Formato de Entrega'
+        })
+        .eq('id', actaId)
+        .is('eliminado_en', null);
 
       return !error;
     } catch (err) {
-      console.warn('[ActaCloudService] Error al eliminar acta:', err);
+      console.warn('[ActaCloudService] Error al mover acta a papelera:', err);
       return false;
     }
   }

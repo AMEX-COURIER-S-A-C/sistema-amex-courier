@@ -32,10 +32,11 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 2. Consulta principal de manifiestos
+    // 2. Consulta principal de manifiestos activos (excluye Papelera)
     let query = admin
       .from('manifiestos_tib')
       .select('*')
+      .is('eliminado_en', null)
       .order('creado_en', { ascending: false });
 
     if (modalidad && modalidad !== 'TODAS') {
@@ -69,10 +70,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // 3. Obtener estadísticas globales para los KPIs
+    // 3. Obtener estadísticas globales para los KPIs (solo manifiestos activos)
     const { data: allStats, error: statsErr } = await admin
       .from('manifiestos_tib')
-      .select('guias_extraidas, paquetes_extraidos, es_cuadre_perfecto');
+      .select('guias_extraidas, paquetes_extraidos, es_cuadre_perfecto')
+      .is('eliminado_en', null);
 
     let totalManifiestos = 0;
     let totalGuias = 0;

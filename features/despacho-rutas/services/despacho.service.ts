@@ -17,6 +17,7 @@ export class DespachoService {
     let query = supabase
       .from('despachos_rutas')
       .select('*')
+      .is('eliminado_en', null)
       .order('creado_en', { ascending: false });
 
     if (fecha) {
@@ -40,6 +41,7 @@ export class DespachoService {
       .from('despachos_rutas')
       .select('*')
       .eq('id', rutaId)
+      .is('eliminado_en', null)
       .single();
 
     if (rutaErr || !rutaData) {
@@ -171,14 +173,27 @@ export class DespachoService {
   /**
    * Elimina una ruta completa y sus paradas en cascada
    */
-  async eliminarRuta(rutaId: string): Promise<void> {
+  async eliminarRuta(rutaId: string, operatorName?: string, motivo?: string): Promise<void> {
+    let userId: string | null = null;
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      userId = sessionData?.session?.user?.id || null;
+    } catch {
+      userId = null;
+    }
     const { error } = await supabase
       .from('despachos_rutas')
-      .delete()
-      .eq('id', rutaId);
+      .update({
+        eliminado_en: new Date().toISOString(),
+        eliminado_por: userId,
+        eliminado_por_nombre: operatorName || 'Operador AMEX',
+        motivo_eliminacion: motivo || 'Movido a la papelera desde 16. Rutas & Despacho Chofer'
+      })
+      .eq('id', rutaId)
+      .is('eliminado_en', null);
 
     if (error) {
-      console.error('Error eliminando ruta:', error);
+      console.error('Error moviendo ruta a la papelera:', error);
       throw error;
     }
   }

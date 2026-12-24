@@ -43,11 +43,12 @@ export const inventoryService = {
     }));
   },
 
-  // Posiciones de estantería
+  // Posiciones de estantería activas (excluye Papelera)
   async getPosiciones(): Promise<EstanteriaPosicion[]> {
     const { data } = await supabase
       .from('estanterias_posiciones')
       .select('*')
+      .is('eliminado_en', null)
       .order('codigo_posicion', { ascending: true });
 
     if (!data) return [];
@@ -752,9 +753,26 @@ export const inventoryService = {
       .eq('id', id);
   },
 
-  // Eliminar posición
-  async deletePosition(id: string): Promise<void> {
-    await supabase.from('estanterias_posiciones').delete().eq('id', id);
+  // Mover posición de estantería a la Papelera (Soft Delete)
+  async deletePosition(id: string, operatorName?: string): Promise<void> {
+    let userId: string | null = null;
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      userId = sessionData?.session?.user?.id || null;
+    } catch {
+      userId = null;
+    }
+    const { error } = await supabase
+      .from('estanterias_posiciones')
+      .update({
+        eliminado_en: new Date().toISOString(),
+        eliminado_por: userId,
+        eliminado_por_nombre: operatorName || 'Operador AMEX',
+        motivo_eliminacion: 'Movido a la papelera desde Configuración de Estanterías'
+      })
+      .eq('id', id)
+      .is('eliminado_en', null);
+    if (error) throw error;
   },
 
   // Consulta Server-Side de Paquetes en Almacén bajo demanda (sin límites de 1,000)

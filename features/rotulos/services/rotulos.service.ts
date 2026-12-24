@@ -264,6 +264,7 @@ export const RotulosService = {
       let query = supabase
         .from('rotulos_historial')
         .select('*')
+        .is('eliminado_en', null)
         .order('creado_en', { ascending: false })
         .limit(filters?.limit || 100);
 

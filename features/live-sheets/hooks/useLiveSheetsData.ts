@@ -635,8 +635,11 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
 
       setItems([]);
       try {
-        const { supabase } = await import('@/lib/supabase/client');
-        await supabase.from('hojas_cotejo_items').delete().eq('hoja_id', activeHojaId);
+        await sheetsService.snapshotAndClearAllItems(activeHojaId, {
+          titulo: docTitle || 'Hoja WR Lookup',
+          operatorName,
+          motivo: 'Limpieza de códigos WR en hoja WR_LOOKUP'
+        });
       } catch (err) {
         console.error('Error clearing WR lookup items:', err);
       }

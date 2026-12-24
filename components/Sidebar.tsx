@@ -77,7 +77,23 @@ function Sidebar({
         }}
       >
         <i className={icon} style={{ width: '18px', textAlign: 'center', color: isActive ? '#38bdf8' : '#94a3b8' }}></i>
-        <span>{label}</span>
+        <span style={{ flex: 1 }}>{label}</span>
+        {tab === 'auditoria' && isAdmin && riskCount24h > 0 && (
+          <span
+            title={`${riskCount24h} evento(s) de riesgo en las últimas 24h`}
+            style={{
+              background: '#ef4444',
+              color: '#ffffff',
+              fontSize: '10px',
+              fontWeight: 900,
+              padding: '1px 6px',
+              borderRadius: '999px',
+              lineHeight: '15px',
+            }}
+          >
+            {riskCount24h > 99 ? '99+' : riskCount24h}
+          </span>
+        )}
       </div>
     );
   };
@@ -130,6 +146,29 @@ function Sidebar({
     currentUser?.isAdmin ||
     ['admin', 'administrador'].includes(String(currentUser?.rol || '').trim().toLowerCase())
   );
+
+  const [riskCount24h, setRiskCount24h] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    const loadRisk = async () => {
+      try {
+        const res = await fetch('/api/auditoria?view=risk_summary', { cache: 'no-store' });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (active) setRiskCount24h(Number(data.riskCount24h || 0));
+      } catch {
+        // silencioso
+      }
+    };
+    void loadRisk();
+    const timer = setInterval(() => void loadRisk(), 120_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [isAdmin]);
 
   return (
     <nav

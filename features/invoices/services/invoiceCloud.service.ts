@@ -82,6 +82,7 @@ export const InvoiceCloudService = {
       const { data, error } = await supabase
         .from('invoices_historial')
         .select('*')
+        .is('eliminado_en', null)
         .order('creado_en', { ascending: false })
         .limit(limit);
 
@@ -150,19 +151,29 @@ export const InvoiceCloudService = {
   },
 
   /**
-   * Elimina una factura del historial permanente
+   * Mueve una factura del historial a la Papelera (Soft Delete)
    */
-  async deleteInvoiceFromCloud(invoiceIdOrNumber: string): Promise<boolean> {
+  async deleteInvoiceFromCloud(invoiceIdOrNumber: string, operatorName?: string): Promise<boolean> {
     try {
-      // Intenta borrar por id uuid o por invoice_number
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData?.session?.user?.id || null;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(invoiceIdOrNumber);
+      const filterColumn = isUuid ? 'id' : 'invoice_number';
+
       const { error } = await supabase
         .from('invoices_historial')
-        .delete()
-        .or(`id.eq.${invoiceIdOrNumber},invoice_number.eq.${invoiceIdOrNumber}`);
+        .update({
+          eliminado_en: new Date().toISOString(),
+          eliminado_por: userId,
+          eliminado_por_nombre: operatorName || 'Operador AMEX',
+          motivo_eliminacion: 'Movido a la papelera desde 11. Facturas / Invoices USA'
+        })
+        .eq(filterColumn, invoiceIdOrNumber)
+        .is('eliminado_en', null);
 
       return !error;
     } catch (err) {
-      console.warn('[InvoiceCloudService] Error al eliminar factura:', err);
+      console.warn('[InvoiceCloudService] Error al mover factura a papelera:', err);
       return false;
     }
   }
