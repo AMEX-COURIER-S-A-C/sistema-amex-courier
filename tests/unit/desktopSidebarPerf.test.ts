@@ -38,7 +38,7 @@ describe('Desktop Sidebar Hover & FPS Performance Guard', () => {
     expect(OPEN_HOVER_DELAY_MS).toBeGreaterThanOrEqual(50);
     expect(CLOSE_HOVER_DELAY_MS).toBeGreaterThanOrEqual(180);
 
-    expect(shellSrc).toContain('desktop-sidebar-edge-tab ${isDesktopSidebarPeeking ? \'is-peeking\' : \'\'}');
+    expect(shellSrc).toContain('isDesktopPeeking={isDesktopSidebarPeeking}');
     expect(pageSrc).not.toContain('isDesktopSidebarPeeking');
     expect(tabContentSrc).toContain('memo(DashboardTabContent)');
     expect(sidebarSrc).toContain('React.memo(Sidebar)');

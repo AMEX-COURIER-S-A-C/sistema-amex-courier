@@ -16,6 +16,14 @@ import {
   isSessionRevoked,
 } from '@/lib/auth/constants';
 
+
+function stripCacheBustSearch(url: URL): string {
+  const params = new URLSearchParams(url.search);
+  params.delete('_amex_v');
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
 export async function proxy(request: NextRequest) {
   // Obtener x-request-id existente o generar un identificador único para trazabilidad distribuida
   const existingRequestId = request.headers.get('x-request-id');
@@ -195,7 +203,7 @@ export async function proxy(request: NextRequest) {
     const errorCode = revoked ? 'permissions-updated' : 'session-expired';
     const expiredUrl = new URL(`/login?error=${errorCode}`, request.url);
     if (pathname !== '/' && !isLoginPage) {
-      expiredUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
+      expiredUrl.searchParams.set('next', `${pathname}${stripCacheBustSearch(request.nextUrl)}`);
     }
 
     const errorMsg = revoked
@@ -258,7 +266,7 @@ export async function proxy(request: NextRequest) {
     }
 
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
+    loginUrl.searchParams.set('next', `${pathname}${stripCacheBustSearch(request.nextUrl)}`);
     return setRequestIdHeader(NextResponse.redirect(loginUrl));
   }
 

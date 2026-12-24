@@ -91,6 +91,7 @@ describe('Cloud-First Synchronization Services (Módulos 10, 11 y 6.1)', () => {
     it('obtiene el historial permanente de actas', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockOrder = vi.fn().mockReturnThis();
+      const mockIs = vi.fn().mockReturnThis();
       const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
@@ -107,6 +108,7 @@ describe('Cloud-First Synchronization Services (Módulos 10, 11 y 6.1)', () => {
 
       (supabase.from as any).mockReturnValue({
         select: mockSelect,
+        is: mockIs,
         order: mockOrder,
         limit: mockLimit
       });

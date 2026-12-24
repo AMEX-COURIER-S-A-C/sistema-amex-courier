@@ -158,8 +158,18 @@ export default function VersionGuard() {
   const handleReloadNow = useCallback(() => {
     if (isReloading) return;
     setIsReloading(true);
-    // Un clic manual SIEMPRE fuerza recarga real con cache-buster (nunca se bloquea ni se ignora)
-    performHardReload(remoteBuildId);
+    // Avisar a los módulos para que guarden cambios pendientes y dar un respiro corto antes de recargar
+    try {
+      window.dispatchEvent(new Event('amex:before-reload'));
+    } catch {
+      // Silencioso
+    }
+    window.setTimeout(() => {
+      // Un clic manual SIEMPRE fuerza recarga real con cache-buster (nunca se bloquea ni se ignora)
+      performHardReload(remoteBuildId);
+    }, 500);
+    // Si la recarga no ocurre (red caída), liberar el botón para poder reintentar
+    window.setTimeout(() => setIsReloading(false), 15_000);
   }, [isReloading, remoteBuildId]);
 
   useEffect(() => {
