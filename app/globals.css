@@ -688,6 +688,9 @@ input[type="number"],
     margin-right: 2px;
   }
 
+  .header-menu-btn .hm-icon-mobile { display: none; }
+  .header-menu-btn .hm-icon-desktop { display: inline-block; }
+
   .header-menu-btn.is-peeking {
     background: rgba(56, 189, 248, 0.22);
     border-color: rgba(56, 189, 248, 0.6);
@@ -2750,3 +2753,6 @@ html.amex-overlay-open .main-content {
   }
 }
 
+@media (max-width: 768px) {
+  .header-menu-btn .hm-icon-desktop { display: none; }
+}

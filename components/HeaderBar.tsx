@@ -162,7 +162,14 @@ function HeaderBar({
           aria-label={isSidebarCollapsed ? 'Abrir menú de módulos' : 'Cerrar menú de módulos'}
           aria-expanded={!isSidebarCollapsed}
         >
-          <i className={`fa-solid ${isSidebarCollapsed ? 'fa-bars' : 'fa-xmark'}`} aria-hidden="true" />
+          <i
+            className={`fa-solid hm-icon-mobile ${isSidebarCollapsed ? 'fa-bars' : 'fa-xmark'}`}
+            aria-hidden="true"
+          />
+          <i
+            className={`fa-solid hm-icon-desktop ${isDesktopPeeking || isDesktopPinned ? 'fa-xmark' : 'fa-bars'}`}
+            aria-hidden="true"
+          />
         </button>
 
         <button
