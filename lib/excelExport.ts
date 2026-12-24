@@ -126,6 +126,7 @@ export function exportPaquetesToExcel(paquetes: Paquete[], filenamePrefix = 'Inv
         : p.tipoEntrega)
       : (p.estadoAmex === 'entregado' ? 'Presencial' : 'Pendiente'),
     'Detalle / Agencia': p.detalleEntrega || '',
+    'Registrado': formatFechaModificado(p.creadoEn),
     'Modificado': formatFechaModificado(p.actualizadoEn || p.creadoEn),
     'Estado TIB': mapEstadoTibLabel(p.estadoTib || p.estadoEntrega),
     'Posición WMS': p.posicionEstante || (p.anaquel && p.piso ? `${p.anaquel}-${p.piso}` : 'REC'),
@@ -133,8 +134,8 @@ export function exportPaquetesToExcel(paquetes: Paquete[], filenamePrefix = 'Inv
       ? 'Entregado'
       : 'Almacén Central Lince',
     'Usuario que Ingresó (Email)': p.usuarioEmail || '',
-    'Descripción del Paquete': p.descripcion || '',
-    'Fecha de Registro': p.creadoEn ? new Date(p.creadoEn).toLocaleString('es-PE') : ''
+    'Descripción del Paquete': p.descripcion || ''
+
   }));
 
   const dateStr = new Date().toISOString().slice(0, 10);

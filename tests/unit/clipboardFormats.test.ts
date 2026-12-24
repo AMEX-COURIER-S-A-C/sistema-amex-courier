@@ -72,11 +72,13 @@ describe('clipboardFormats utilities', () => {
     expect(res).toContain('A2-P3');
   });
 
-  it('formats full table TSV with header', () => {
+  it('formats full table TSV with header including Registrado and Modificado', () => {
     const res = formatFullTableTsv(mockPackages);
     const lines = res.split('\n');
     expect(lines[0]).toContain('Guía WR\tTracking\tCliente / Consignatario');
+    expect(lines[0]).toContain('Registrado\tModificado');
     expect(lines[1]).toContain('WR000476345\tUUS6A10880941526200\tAMEX LUISA CASTILLO');
+    expect(lines[1]).toMatch(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}\t\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/);
   });
 
   it('formats 3 columns (client, WR, location)', () => {

@@ -104,6 +104,8 @@ describe('Inventory Date Filter Utilities', () => {
     expect(getDateFilterSummary({ type: 'CUSTOM_RANGE', startDate: '2026-10-01', endDate: '2026-10-08' })).toBe(
       '2026-10-01 al 2026-10-08'
     );
+    expect(getDateFilterSummary({ type: 'TODAY', field: 'modificado' })).toBe('Modificado · Hoy');
+    expect(getDateFilterSummary({ type: 'ALL', field: 'modificado' })).toBe('Todas las fechas');
   });
 
   it('resolveDateFilterRange converts filter state into valid ISO SQL boundaries', () => {

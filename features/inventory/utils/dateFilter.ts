@@ -17,6 +17,7 @@ export const MONTH_NAMES = [
 
 export const initialDateFilter: DateFilterState = {
   type: 'ALL',
+  field: 'registrado',
   exactDate: '',
   month: new Date().getMonth() + 1,
   year: new Date().getFullYear(),
@@ -121,41 +122,42 @@ export function isPackageInDateFilter(
  * Devuelve una etiqueta legible del filtro de fecha actual.
  */
 export function getDateFilterSummary(filter: DateFilterState): string {
+  const prefix = filter.field === 'modificado' && filter.type !== 'ALL' ? 'Modificado · ' : '';
   switch (filter.type) {
     case 'ALL':
       return 'Todas las fechas';
     case 'TODAY':
-      return 'Hoy';
+      return `${prefix}Hoy`;
     case 'YESTERDAY':
-      return 'Ayer';
+      return `${prefix}Ayer`;
     case 'LAST_7_DAYS':
-      return 'Últimos 7 días';
+      return `${prefix}Últimos 7 días`;
     case 'THIS_MONTH':
-      return 'Este Mes';
+      return `${prefix}Este Mes`;
     case 'LAST_MONTH':
-      return 'Mes Pasado';
+      return `${prefix}Mes Pasado`;
     case 'THIS_YEAR':
-      return 'Este Año';
+      return `${prefix}Este Año`;
     case 'EXACT_DAY':
-      return filter.exactDate ? `Día: ${filter.exactDate}` : 'Día Específico';
+      return `${prefix}${filter.exactDate ? `Día: ${filter.exactDate}` : 'Día Específico'}`;
     case 'MONTH_YEAR': {
       const mIdx = (filter.month || 1) - 1;
       const mName = MONTH_NAMES[mIdx] || '';
-      return `${mName} ${filter.year || ''}`;
+      return `${prefix}${mName} ${filter.year || ''}`;
     }
     case 'YEAR':
-      return `Año ${filter.year || ''}`;
+      return `${prefix}Año ${filter.year || ''}`;
     case 'CUSTOM_RANGE':
       if (filter.startDate && filter.endDate) {
-        return `${filter.startDate} al ${filter.endDate}`;
+        return `${prefix}${filter.startDate} al ${filter.endDate}`;
       } else if (filter.startDate) {
-        return `Desde ${filter.startDate}`;
+        return `${prefix}Desde ${filter.startDate}`;
       } else if (filter.endDate) {
-        return `Hasta ${filter.endDate}`;
+        return `${prefix}Hasta ${filter.endDate}`;
       }
-      return 'Rango Personalizado';
+      return `${prefix}Rango Personalizado`;
     default:
-      return 'Filtro de Fecha';
+      return `${prefix}Filtro de Fecha`;
   }
 }
 

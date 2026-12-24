@@ -1,4 +1,5 @@
 import { Paquete } from '@/types';
+import { formatFechaModificado } from '@/lib/excelExport';
 
 /**
  * Copia texto al portapapeles con fallback robusto para navegadores móviles
@@ -128,7 +129,8 @@ export function formatFullTableTsv(packages: Paquete[]): string {
     'Peso (Kg)',
     'Ubicación',
     'Estado AMEX',
-    'Fecha'
+    'Registrado',
+    'Modificado'
   ];
 
   const rows = packages.map(p =>
@@ -140,7 +142,8 @@ export function formatFullTableTsv(packages: Paquete[]): string {
       p.pesoKg != null ? String(p.pesoKg) : '0',
       p.posicionEstante || p.ubicacionActual || '',
       p.estadoAmex || '',
-      p.creadoEn || ''
+      formatFechaModificado(p.creadoEn),
+      formatFechaModificado(p.actualizadoEn || p.creadoEn)
     ]
       .map(cell => String(cell).replace(/\t|\n|\r/g, ' '))
       .join('\t')

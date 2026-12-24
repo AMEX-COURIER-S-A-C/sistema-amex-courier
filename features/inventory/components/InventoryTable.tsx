@@ -2,12 +2,16 @@
 
 import React, { useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Boxes,
   Camera,
   Edit3
 } from 'lucide-react';
 import ConfirmDeliveryModal from '../modals/ConfirmDeliveryModal';
 import { Paquete } from '@/types';
+import { InventorySortField, InventorySortDirection } from '../types';
 import { hasRealTibPhotoUrl, isTibNoImageSentinel } from '@/lib/tib/cargoSystemHelpers';
 import { formatFechaModificadoParts } from '@/lib/excelExport';
 import { confirmDialog } from '@/lib/dialog';
@@ -36,6 +40,9 @@ export interface InventoryTableProps {
   pageSize: number;
   setPageSize: (size: number) => void;
   totalPages: number;
+  sortField?: InventorySortField;
+  sortDirection?: InventorySortDirection;
+  onToggleSort?: (field: InventorySortField) => void;
 }
 
 export default function InventoryTable({
@@ -59,10 +66,77 @@ export default function InventoryTable({
   setCurrentPage,
   pageSize,
   setPageSize,
-  totalPages
+  totalPages,
+  sortField = 'registrado',
+  sortDirection = 'desc',
+  onToggleSort
 }: InventoryTableProps) {
   const [deliveryModalPkg, setDeliveryModalPkg] = useState<Paquete | null>(null);
   const total = totalCount !== undefined ? totalCount : filteredPaquetes.length;
+
+  const renderSortHeader = (field: InventorySortField, label: string) => {
+    const isActive = sortField === field;
+    const Icon = isActive ? (sortDirection === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <button
+        type="button"
+        onClick={() => onToggleSort?.(field)}
+        title={
+          isActive
+            ? `Ordenado por ${label} (${sortDirection === 'desc' ? 'más reciente primero' : 'más antiguo primero'}). Clic para invertir.`
+            : `Ordenar por ${label}`
+        }
+        style={{
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          margin: 0,
+          cursor: onToggleSort ? 'pointer' : 'default',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          fontWeight: 700,
+          fontSize: 'inherit',
+          color: isActive ? '#1d4ed8' : '#334155',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        <span>{label}</span>
+        <Icon style={{ width: '12px', height: '12px', opacity: isActive ? 1 : 0.45 }} />
+      </button>
+    );
+  };
+
+  const renderTimestampCell = (isoValue?: string | null) => {
+    const parts = formatFechaModificadoParts(isoValue);
+    if (!parts) {
+      return <span style={{ color: '#94a3b8' }}>—</span>;
+    }
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+        <span
+          style={{
+            fontSize: '11.5px',
+            fontWeight: 700,
+            color: '#1e293b',
+            fontFamily: 'monospace'
+          }}
+        >
+          {parts.fecha}
+        </span>
+        <span
+          style={{
+            fontSize: '10.5px',
+            fontWeight: 600,
+            color: '#64748b',
+            fontFamily: 'monospace'
+          }}
+        >
+          {parts.hora}
+        </span>
+      </div>
+    );
+  };
 
   const renderPagination = (position: 'top' | 'bottom') => {
     if (filteredPaquetes.length === 0) return null;
@@ -151,7 +225,7 @@ export default function InventoryTable({
       <div
         className="inv-table-scroll-container overflow-x-auto"
       >
-        <table className="w-full min-w-[960px] border-collapse text-xs text-left">
+        <table className="w-full min-w-[1060px] border-collapse text-xs text-left">
           <thead className="sticky top-0 bg-slate-50 z-10 shadow-xs">
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
               <th className="py-2.5 px-3.5 w-10">
@@ -169,14 +243,19 @@ export default function InventoryTable({
               <th className="py-2.5 px-3.5">Ubicación</th>
               <th className="py-2.5 px-3.5">Estado AMEX</th>
               <th className="py-2.5 px-3.5 whitespace-nowrap">Tipo Entrega</th>
-              <th className="py-2.5 px-3.5 whitespace-nowrap">Modificado</th>
+              <th className="py-2.5 px-3.5 whitespace-nowrap">
+                {renderSortHeader('registrado', 'Registrado')}
+              </th>
+              <th className="py-2.5 px-3.5 whitespace-nowrap">
+                {renderSortHeader('modificado', 'Modificado')}
+              </th>
               <th className="py-2.5 px-3.5 text-center">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {filteredPaquetes.length === 0 ? (
               <tr>
-                <td colSpan={11} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                <td colSpan={12} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
                   <Boxes style={{ width: '40px', height: '40px', margin: '0 auto 8px auto', color: '#cbd5e1' }} />
                   <div style={{ fontWeight: 800, color: '#64748b' }}>
                     No se encontraron paquetes con los filtros seleccionados
@@ -547,38 +626,14 @@ export default function InventoryTable({
                       )}
                     </td>
 
-                    {/* MODIFICADO (Fecha y Hora idéntico a TIB: DD/MM/AAAA HH:mm:ss) */}
+                    {/* REGISTRADO (Fecha permanente de ingreso al almacén, idéntico a TIB: DD/MM/AAAA HH:mm:ss) */}
                     <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
-                      {(() => {
-                        const modParts = formatFechaModificadoParts(pkg.actualizadoEn || pkg.creadoEn);
-                        if (!modParts) {
-                          return <span style={{ color: '#94a3b8' }}>—</span>;
-                        }
-                        return (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                            <span
-                              style={{
-                                fontSize: '11.5px',
-                                fontWeight: 700,
-                                color: '#1e293b',
-                                fontFamily: 'monospace'
-                              }}
-                            >
-                              {modParts.fecha}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: '10.5px',
-                                fontWeight: 600,
-                                color: '#64748b',
-                                fontFamily: 'monospace'
-                              }}
-                            >
-                              {modParts.hora}
-                            </span>
-                          </div>
-                        );
-                      })()}
+                      {renderTimestampCell(pkg.creadoEn)}
+                    </td>
+
+                    {/* MODIFICADO (Fecha y Hora de última modificación, idéntico a TIB: DD/MM/AAAA HH:mm:ss) */}
+                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                      {renderTimestampCell(pkg.actualizadoEn || pkg.creadoEn)}
                     </td>
                     <td style={{ padding: '8px 12px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                       <RowActionsDropdown

@@ -487,10 +487,33 @@ export default function InventoryFilterBar({
                 transition: 'all 0.15s ease'
               }}
             >
-              {/* Etiqueta e Icono */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              {/* Etiqueta, Icono y Campo de Fecha (Registrado / Modificado) */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                <span style={{ fontWeight: 800, color: '#1e293b' }}>Fecha de Ingreso:</span>
+                <span style={{ fontWeight: 800, color: '#1e293b' }}>Fecha:</span>
+                <select
+                  value={dateFilter.field || 'registrado'}
+                  onChange={e =>
+                    setDateFilter(prev => ({
+                      ...prev,
+                      field: e.target.value === 'modificado' ? 'modificado' : 'registrado'
+                    }))
+                  }
+                  title="Elige si deseas filtrar por fecha de Registrado o de Modificado"
+                  style={{
+                    padding: '5px 8px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontWeight: 700,
+                    fontSize: '11.5px',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="registrado">Registrado</option>
+                  <option value="modificado">Modificado</option>
+                </select>
               </div>
 
               {/* Selector de Modo / Preset */}

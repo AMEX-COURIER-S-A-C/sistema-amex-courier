@@ -22,7 +22,14 @@ import { confirmDialog, alertDialog, promptDialog } from '@/lib/dialog';
 import { toast } from '@/lib/toast';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { inventoryService } from '../services/inventory.service';
-import { BatchShelfData, SinglePositionData, TransferFormData, DateFilterState } from '../types';
+import {
+  BatchShelfData,
+  SinglePositionData,
+  TransferFormData,
+  DateFilterState,
+  InventorySortField,
+  InventorySortDirection
+} from '../types';
 import { initialDateFilter, isPackageInDateFilter, resolveDateFilterRange } from '../utils/dateFilter';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
 
@@ -53,6 +60,22 @@ export function useInventoryData({
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilterState>(initialDateFilter);
   const resetDateFilter = useCallback(() => setDateFilter(initialDateFilter), []);
+
+  // Ordenamiento (por defecto: REGISTRADO más reciente primero, igual que TIB)
+  const [sortField, setSortField] = useState<InventorySortField>('registrado');
+  const [sortDirection, setSortDirection] = useState<InventorySortDirection>('desc');
+
+  const handleToggleSort = useCallback((field: InventorySortField) => {
+    setSortField(prevField => {
+      if (prevField === field) {
+        setSortDirection(prevDir => (prevDir === 'desc' ? 'asc' : 'desc'));
+        return prevField;
+      }
+      setSortDirection('desc');
+      return field;
+    });
+    setCurrentPage(1);
+  }, []);
 
   // Paginación reactiva
   const [pageSize, setPageSize] = useState<number>(50);
@@ -282,12 +305,27 @@ export function useInventoryData({
         if (p.estadoTib !== statusFilter && p.estadoEntrega !== statusFilter) return false;
       }
 
-      // 11. Filtro Fecha
+      // 11. Filtro Fecha (Registrado o Modificado)
       if (hasDate) {
-        if (!isPackageInDateFilter(p.creadoEn, dateFilter)) return false;
+        const targetDate =
+          dateFilter.field === 'modificado'
+            ? (p.actualizadoEn || p.creadoEn)
+            : p.creadoEn;
+        if (!isPackageInDateFilter(targetDate, dateFilter)) return false;
       }
 
       return true;
+    }).sort((a, b) => {
+      const rawA = sortField === 'modificado' ? (a.actualizadoEn || a.creadoEn) : a.creadoEn;
+      const rawB = sortField === 'modificado' ? (b.actualizadoEn || b.creadoEn) : b.creadoEn;
+      const timeA = rawA ? new Date(rawA).getTime() : NaN;
+      const timeB = rawB ? new Date(rawB).getTime() : NaN;
+      const validA = !Number.isNaN(timeA);
+      const validB = !Number.isNaN(timeB);
+      if (!validA && !validB) return 0;
+      if (!validA) return 1;
+      if (!validB) return -1;
+      return sortDirection === 'asc' ? timeA - timeB : timeB - timeA;
     });
   }, [
     paquetes,
@@ -300,8 +338,26 @@ export function useInventoryData({
     packageTypeFilter,
     statusFilter,
     dateFilter,
+    sortField,
+    sortDirection,
     recentlyDeliveredIds
   ]);
+
+  const sortedServerPaquetes = useMemo(() => {
+    if (serverPaquetes.length <= 1) return serverPaquetes;
+    return [...serverPaquetes].sort((a, b) => {
+      const rawA = sortField === 'modificado' ? (a.actualizadoEn || a.creadoEn) : a.creadoEn;
+      const rawB = sortField === 'modificado' ? (b.actualizadoEn || b.creadoEn) : b.creadoEn;
+      const timeA = rawA ? new Date(rawA).getTime() : NaN;
+      const timeB = rawB ? new Date(rawB).getTime() : NaN;
+      const validA = !Number.isNaN(timeA);
+      const validB = !Number.isNaN(timeB);
+      if (!validA && !validB) return 0;
+      if (!validA) return 1;
+      if (!validB) return -1;
+      return sortDirection === 'asc' ? timeA - timeB : timeB - timeA;
+    });
+  }, [serverPaquetes, sortField, sortDirection]);
 
   const hasClientPaquetes = Boolean(paquetes && paquetes.length > 0);
 
@@ -314,8 +370,8 @@ export function useInventoryData({
     if (hasClientPaquetes) {
       return clientFilteredPaquetes;
     }
-    return serverPaquetes;
-  }, [hasClientPaquetes, clientFilteredPaquetes, serverPaquetes]);
+    return sortedServerPaquetes;
+  }, [hasClientPaquetes, clientFilteredPaquetes, sortedServerPaquetes]);
 
   // Lista paginada reactiva para la tabla activa (50 por página con 0ms de retardo)
   const paginatedPaquetes = useMemo(() => {
@@ -323,8 +379,8 @@ export function useInventoryData({
       const startIndex = (currentPage - 1) * pageSize;
       return clientFilteredPaquetes.slice(startIndex, startIndex + pageSize);
     }
-    return serverPaquetes;
-  }, [hasClientPaquetes, clientFilteredPaquetes, currentPage, pageSize, serverPaquetes]);
+    return sortedServerPaquetes;
+  }, [hasClientPaquetes, clientFilteredPaquetes, currentPage, pageSize, sortedServerPaquetes]);
 
   // Búsqueda y Estadísticas Server-Side con PostgreSQL RPC + GIN Trigram
   const requestIdRef = useRef(0);
@@ -1228,6 +1284,11 @@ export function useInventoryData({
     dateFilter,
     setDateFilter,
     resetDateFilter,
+
+    // Ordenamiento Registrado / Modificado
+    sortField,
+    sortDirection,
+    handleToggleSort,
 
     // Paginación
     pageSize,

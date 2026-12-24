@@ -50,8 +50,14 @@ export type DateFilterType =
   | 'YEAR'
   | 'CUSTOM_RANGE';
 
+export type DateFilterField = 'registrado' | 'modificado';
+
+export type InventorySortField = 'registrado' | 'modificado';
+export type InventorySortDirection = 'asc' | 'desc';
+
 export interface DateFilterState {
   type: DateFilterType;
+  field?: DateFilterField;
   exactDate?: string; // YYYY-MM-DD
   month?: number; // 1-12
   year?: number; // YYYY

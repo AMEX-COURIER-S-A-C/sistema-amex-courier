@@ -66,6 +66,9 @@ export default function InventoryTab({
     dateFilter,
     setDateFilter,
     resetDateFilter,
+    sortField,
+    sortDirection,
+    handleToggleSort,
 
     // Paginación & Server-Side Search
     pageSize,
@@ -341,6 +344,9 @@ export default function InventoryTab({
         pageSize={pageSize}
         setPageSize={setPageSize}
         totalPages={totalPages}
+        sortField={sortField}
+        sortDirection={sortDirection}
+        onToggleSort={handleToggleSort}
       />
 
       {/* Modales de Gestión de Inventario */}
