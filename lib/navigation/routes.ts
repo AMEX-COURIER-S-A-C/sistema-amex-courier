@@ -25,13 +25,18 @@ export const TAB_TO_PATH: Record<string, string> = {
   'admin-usuarios': '/admin-usuarios',
   'despacho-rutas': '/despacho-rutas',
   'manifiestos-tib': '/manifiestos-tib',
-  'configuracion': '/configuracion'
+  'configuracion': '/configuracion',
+  'herramientas': '/herramientas'
 };
 
 export const PATH_TO_TAB: Record<string, string> = {
   '/configuracion': 'configuracion',
   '/config': 'configuracion',
   '/configuracion-general': 'configuracion',
+  '/herramientas': 'herramientas',
+  '/tools': 'herramientas',
+  '/separador-wr': 'herramientas',
+  '/separador-wrs': 'herramientas',
   '/auditoria': 'auditoria',
   '/dashboard': 'dashboard',
   '/amex-excel': 'live-sheets',
@@ -201,7 +206,9 @@ export function migrateLegacyHash(hash: string): string | null {
     'boletas-shalom': '/boletas-shalom',
     'shalom': '/boletas-shalom',
     'admin-usuarios': '/admin-usuarios',
-    'usuarios': '/admin-usuarios'
+    'usuarios': '/admin-usuarios',
+    'herramientas': '/herramientas',
+    'separador-wr': '/herramientas'
   };
 
   return tabMap[raw] || null;

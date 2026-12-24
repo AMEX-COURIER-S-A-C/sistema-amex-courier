@@ -61,7 +61,7 @@ describe('Control de Acceso y Permisos por Módulo (lib/navigation/registry.ts)'
   };
 
   describe('hasModuleAccess — Validación para Administradores', () => {
-    it('el administrador debe tener acceso irrestricto a todos los 18 módulos del sistema', () => {
+    it('el administrador debe tener acceso irrestricto a todos los 19 módulos del sistema', () => {
       SYSTEM_MODULES.forEach(module => {
         expect(hasModuleAccess(adminUser, module.tabId)).toBe(true);
       });
@@ -95,7 +95,7 @@ describe('Control de Acceso y Permisos por Módulo (lib/navigation/registry.ts)'
       expect(hasModuleAccess(angelUser, 'dashboard')).toBe(true);
     });
 
-    it('Angel NO debe tener acceso a los 13 módulos operativos no asignados', () => {
+    it('Angel NO debe tener acceso a los 14 módulos operativos no asignados', () => {
       const tabsBloqueados = [
         'live-sheets',
         'fico-cobros',
@@ -109,12 +109,22 @@ describe('Control de Acceso y Permisos por Módulo (lib/navigation/registry.ts)'
         'admin-usuarios',
         'despacho-rutas',
         'manifiestos-tib',
-        'configuracion'
+        'configuracion',
+        'herramientas'
       ];
 
       tabsBloqueados.forEach(tabId => {
         expect(hasModuleAccess(angelUser, tabId)).toBe(false);
       });
+    });
+
+    it('debe otorgar acceso a 19. Herramientas cuando el permiso herramientas está activo', () => {
+      const toolUser = {
+        nombre: 'Operador Herramientas',
+        rol: 'Operador',
+        permisos: { herramientas: true }
+      };
+      expect(hasModuleAccess(toolUser, 'herramientas')).toBe(true);
     });
 
     it('debe otorgar acceso a 17. Manifiestos TIB cuando el permiso manifiestos_tib está activo', () => {

@@ -11,10 +11,10 @@ import { tabToPath, pathToTab, migrateLegacyHash } from '@/lib/navigation/routes
 
 describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
   describe('Registro Central de Módulos (lib/navigation/registry.ts)', () => {
-    it('debe contener los 18 módulos del sistema configurados con números correlativos', () => {
-      expect(SYSTEM_MODULES.length).toBe(18);
+    it('debe contener los 19 módulos del sistema configurados con números correlativos', () => {
+      expect(SYSTEM_MODULES.length).toBe(19);
       const numbers = SYSTEM_MODULES.map(m => m.number);
-      expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+      expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 
       const despachoMod = getModuleByTabId('despacho-rutas');
       expect(despachoMod).toBeDefined();
@@ -36,6 +36,12 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(configMod).toBeDefined();
       expect(configMod?.number).toBe(18);
       expect(configMod?.path).toBe('/configuracion');
+
+      const herramientasMod = getModuleByTabId('herramientas');
+      expect(herramientasMod).toBeDefined();
+      expect(herramientasMod?.number).toBe(19);
+      expect(herramientasMod?.path).toBe('/herramientas');
+      expect(herramientasMod?.permissionKey).toBe('herramientas');
     });
 
     it('el Módulo 4 (Cobros) debe contener los 2 submódulos operativos (Cobros y Armar Planilla)', () => {
@@ -108,6 +114,8 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(pathToTab('/escaner')).toEqual({ tab: 'mobile-scanner' });
       expect(pathToTab('/despacho-rutas')).toEqual({ tab: 'despacho-rutas' });
       expect(pathToTab('/rutas')).toEqual({ tab: 'despacho-rutas' });
+      expect(pathToTab('/herramientas')).toEqual({ tab: 'herramientas' });
+      expect(pathToTab('/separador-wr')).toEqual({ tab: 'herramientas' });
     });
 
     it('pathToTab debe extraer dinámicamente el código de libro en rutas de Amex Excel', () => {
@@ -129,6 +137,7 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(migrateLegacyHash('#scanner-masivo')).toBe('/escaner/masivo');
       expect(migrateLegacyHash('#slotting')).toBe('/escaner/asignar');
       expect(migrateLegacyHash('#cobros')).toBe('/cobros');
+      expect(migrateLegacyHash('#herramientas')).toBe('/herramientas');
       expect(migrateLegacyHash('#d/EXCEL999')).toBe('/amex-excel/d/EXCEL999');
       expect(migrateLegacyHash('')).toBeNull();
     });

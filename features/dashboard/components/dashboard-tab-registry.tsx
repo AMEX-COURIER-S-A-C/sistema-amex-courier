@@ -10,6 +10,7 @@ import {
   DirectorioClientesSkeleton,
   DniMatrixSkeleton,
   FormatoEntregaSkeleton,
+  HerramientasSkeleton,
   InfoAmexSkeleton,
   InventarioJobsSkeleton,
   InvoicesSkeleton,
@@ -114,4 +115,9 @@ export const ManifiestosTibTab = dynamic(
 export const ConfiguracionTab = dynamic(
   () => import('@/features/configuracion/components/ConfiguracionTab'),
   { ssr: false, loading: () => <ConfiguracionSkeleton /> }
+);
+
+export const HerramientasTab = dynamic(
+  () => import('@/features/herramientas/components/HerramientasTab'),
+  { ssr: false, loading: () => <HerramientasSkeleton /> }
 );

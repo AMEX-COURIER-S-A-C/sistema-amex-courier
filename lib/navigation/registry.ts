@@ -351,6 +351,18 @@ export const SYSTEM_MODULES: ModuleMetadata[] = [
     allowedRoles: ['ADMIN', 'SUPER_ADMIN', 'ADMINISTRADOR'],
     permissionKey: 'configuracion',
     permissionAliases: ['configuracion-general', 'config']
+  },
+  {
+    id: 'herramientas',
+    tabId: 'herramientas',
+    number: 19,
+    label: '19. Herramientas',
+    shortLabel: 'Herramientas',
+    path: '/herramientas',
+    icon: 'fa-solid fa-screwdriver-wrench',
+    category: 'sistema',
+    permissionKey: 'herramientas',
+    permissionAliases: ['tools', 'separador-wr', 'separador-wrs']
   }
 ];
 

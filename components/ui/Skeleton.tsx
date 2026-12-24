@@ -1051,6 +1051,40 @@ export function ConfiguracionSkeleton() {
 }
 
 /**
+ * 19. SKELETON: HERRAMIENTAS
+ */
+export function HerramientasSkeleton() {
+  return (
+    <div className="skeleton-module-pad" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+      <div style={{ background: '#0f172a', borderRadius: '16px', padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Skeleton width="44px" height="44px" borderRadius="12px" theme="dark" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <Skeleton width="230px" height="22px" borderRadius="6px" theme="dark" />
+            <Skeleton width="300px" height="12px" theme="dark" />
+          </div>
+        </div>
+        <Skeleton width="160px" height="26px" borderRadius="999px" theme="dark" />
+      </div>
+      <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <Skeleton width="220px" height="36px" borderRadius="8px" />
+        <Skeleton width="200px" height="36px" borderRadius="8px" />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
+        <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <Skeleton width="180px" height="16px" />
+          <Skeleton width="100%" height="260px" borderRadius="10px" />
+        </div>
+        <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <Skeleton width="200px" height="16px" />
+          <Skeleton width="100%" height="260px" borderRadius="10px" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Enrutador inteligente de Skeletons: renderiza el skeleton exacto según el tab o submódulo activo
  */
 export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: string }) {
@@ -1105,6 +1139,8 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
       return <ManifiestosTibSkeleton />;
     case 'configuracion':
       return <ConfiguracionSkeleton />;
+    case 'herramientas':
+      return <HerramientasSkeleton />;
     default:
       return <DashboardSkeleton />;
   }

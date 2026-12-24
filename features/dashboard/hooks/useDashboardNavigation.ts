@@ -34,7 +34,8 @@ export const VALID_DASHBOARD_TABS = [
   'admin-usuarios',
   'despacho-rutas',
   'manifiestos-tib',
-  'configuracion'
+  'configuracion',
+  'herramientas'
 ] as const;
 
 export type DashboardTabId = (typeof VALID_DASHBOARD_TABS)[number];

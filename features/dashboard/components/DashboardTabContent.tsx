@@ -23,6 +23,7 @@ import {
   DniMatrixTab,
   DashboardTab,
   FormatoEntregaTab,
+  HerramientasTab,
   InfoAmexTab,
   InventarioJobsTab,
   InvoicesTab,
@@ -248,6 +249,7 @@ function DashboardTabContent({
           onNavigateTab={onNavigateTab}
         />
       )}
+      {activeTab === 'herramientas' && <HerramientasTab />}
     </div>
   );
 }

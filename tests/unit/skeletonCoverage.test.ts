@@ -10,7 +10,7 @@ import {
 
 const ROOT = process.cwd();
 
-describe('Cobertura de Skeletons Reales y Responsivos en los 18 Módulos', () => {
+describe('Cobertura de Skeletons Reales y Responsivos en los 19 Módulos', () => {
   const skeletonSource = readFileSync(join(ROOT, 'components', 'ui', 'Skeleton.tsx'), 'utf8');
   const registrySource = readFileSync(
     join(ROOT, 'features', 'dashboard', 'components', 'dashboard-tab-registry.tsx'),
@@ -18,7 +18,7 @@ describe('Cobertura de Skeletons Reales y Responsivos en los 18 Módulos', () =>
   );
   const pageSource = readFileSync(join(ROOT, 'app', 'page.tsx'), 'utf8');
 
-  it('cubre los 18 módulos y todos los submódulos en PageSkeleton sin caer en default', () => {
+  it('cubre los 19 módulos y todos los submódulos en PageSkeleton sin caer en default', () => {
     const allTabIds = [
       ...SYSTEM_MODULES.map((m) => m.tabId),
       ...SCANNER_SUBMODULES.map((s) => s.tabId),
@@ -44,6 +44,7 @@ describe('Cobertura de Skeletons Reales y Responsivos en los 18 Módulos', () =>
       'DespachoRutasSkeleton',
       'ManifiestosTibSkeleton',
       'ConfiguracionSkeleton',
+      'HerramientasSkeleton',
     ];
 
     for (const name of dedicatedSkeletons) {

@@ -407,6 +407,7 @@ function Sidebar({
           {hasModuleAccess(currentUser, 'despacho-rutas') && navItem('despacho-rutas', 'fa-solid fa-route', '16. Rutas & Despacho Chofer')}
           {hasModuleAccess(currentUser, 'manifiestos-tib') && navItem('manifiestos-tib', 'fa-solid fa-file-invoice', '17. Manifiestos TIB')}
           {hasModuleAccess(currentUser, 'configuracion') && navItem('configuracion', 'fa-solid fa-gears', '18. Configuración General')}
+          {hasModuleAccess(currentUser, 'herramientas') && navItem('herramientas', 'fa-solid fa-screwdriver-wrench', '19. Herramientas')}
 
           {currentUser && !hasAnyAccess && (
             <div style={{ padding: '24px 14px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>

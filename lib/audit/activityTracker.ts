@@ -77,6 +77,7 @@ export function formatModuleName(tabId: string): string {
     'manifiestos-tib-miami': 'MANIFIESTOS_TIB',
     'manifiestos-tib-historial': 'MANIFIESTOS_TIB',
     configuracion: 'CONFIGURACION',
+    herramientas: 'HERRAMIENTAS',
   };
   return map[key] || key.toUpperCase().replace(/-/g, '_');
 }

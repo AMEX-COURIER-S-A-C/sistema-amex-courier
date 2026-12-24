@@ -51,6 +51,7 @@ const MODULE_COLORS: Record<string, string> = {
   despacho_rutas: '#0284c7',
   manifiestos_tib: '#0891b2',
   configuracion: '#475569',
+  herramientas: '#0ea5e9',
 };
 
 const MODULOS = SYSTEM_MODULES.map((m) => ({
