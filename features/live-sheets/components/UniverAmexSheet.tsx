@@ -283,6 +283,7 @@ export default function UniverAmexSheet({
   const pendingExternalSyncRef = useRef<boolean>(false);
   const [cloudSyncDoneTick, setCloudSyncDoneTick] = useState(0);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const withProgrammaticValue = (fn: () => void) => {
     programmaticValueDepthRef.current += 1;
@@ -366,6 +367,7 @@ export default function UniverAmexSheet({
   useEffect(() => {
     const hostEl = hostRef.current;
     if (!hostEl || !activeHojaId) return;
+    setSyncError(null);
 
     const currentMode = templateModeRef.current;
     const isBlankMode = currentMode === 'BLANK';
@@ -1717,9 +1719,15 @@ export default function UniverAmexSheet({
                 });
               }
             }
+            setSyncError(null);
           })
           .catch(err => {
             console.error('[UniverAmexSheet] Error en cola de sincronización:', err);
+            const rawMsg =
+              err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+                ? err.message
+                : String(err || 'Error desconocido al guardar');
+            setSyncError(rawMsg.slice(0, 160));
           })
           .finally(() => {
             inFlightDbOpsRef.current = Math.max(0, inFlightDbOpsRef.current - 1);
@@ -1903,7 +1911,51 @@ export default function UniverAmexSheet({
           </span>
         </div>
       )}
-      {(isLoadingItems || isSyncingCloud) && (
+      {syncError && (
+        <div
+          role="alert"
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 16,
+            zIndex: 50,
+            maxWidth: '420px',
+            background: 'rgba(185, 28, 28, 0.96)',
+            color: '#fef2f2',
+            fontSize: '12px',
+            fontWeight: 600,
+            padding: '8px 12px',
+            borderRadius: '10px',
+            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.28)',
+            border: '1px solid rgba(254, 202, 202, 0.45)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '8px'
+          }}
+        >
+          <span style={{ lineHeight: 1.35 }}>
+            No se pudo guardar en la nube: {syncError}. No cierres esta pestaña hasta que vuelva a guardar.
+          </span>
+          <button
+            type="button"
+            onClick={() => setSyncError(null)}
+            aria-label="Cerrar aviso de error"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#fecaca',
+              cursor: 'pointer',
+              fontSize: '14px',
+              lineHeight: 1,
+              padding: '0 2px',
+              flexShrink: 0
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {!syncError && (isLoadingItems || isSyncingCloud) && (
         <div
           style={{
             position: 'absolute',
