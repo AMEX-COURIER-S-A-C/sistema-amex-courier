@@ -684,7 +684,14 @@ input[type="number"],
   }
 
   .header-menu-btn {
-    display: none !important;
+    display: inline-flex !important;
+    margin-right: 2px;
+  }
+
+  .header-menu-btn.is-peeking {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.6);
+    color: #ffffff;
   }
 
   .app-container {

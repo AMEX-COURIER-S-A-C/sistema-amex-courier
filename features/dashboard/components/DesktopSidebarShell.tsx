@@ -239,25 +239,12 @@ export default function DesktopSidebarShell({
         onLogout={onLogout}
         onNavigateHome={handleNavigateHome}
         onNavigateToConfig={handleNavigateToConfig}
+        isDesktopPinned={isDesktopSidebarPinned}
+        isDesktopPeeking={isDesktopSidebarPeeking}
+        onDesktopMenuEnter={handleDesktopEdgeTabEnter}
+        onDesktopMenuLeave={handleDesktopEdgeTabLeave}
+        onDesktopMenuClick={isDesktopSidebarPinned ? handleToggleDesktopPin : handleDesktopEdgeTabClick}
       />
-
-      {/* Pestaña visual discreta en PC: permanece montada durante el peek para evitar cortes de hover */}
-      {!isDesktopSidebarPinned && (
-        <button
-          type="button"
-          className={`desktop-sidebar-edge-tab ${isDesktopSidebarPeeking ? 'is-peeking' : ''}`}
-          onMouseEnter={handleDesktopEdgeTabEnter}
-          onMouseLeave={handleDesktopEdgeTabLeave}
-          onClick={handleDesktopEdgeTabClick}
-          tabIndex={isDesktopSidebarPeeking ? -1 : 0}
-          aria-hidden={isDesktopSidebarPeeking}
-          title="Abrir menú de módulos (Ctrl+B para fijar)"
-          aria-label="Abrir menú de módulos"
-        >
-          <span className="desktop-sidebar-edge-tab__grip" aria-hidden="true" />
-          <i className="fa-solid fa-chevron-right desktop-sidebar-edge-tab__icon" aria-hidden="true" />
-        </button>
-      )}
 
       <div className="app-container">
         <Sidebar

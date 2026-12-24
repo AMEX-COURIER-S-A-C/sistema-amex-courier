@@ -19,6 +19,11 @@ interface HeaderBarProps {
   onLogout?: () => void;
   onNavigateHome?: () => void;
   onNavigateToConfig?: () => void;
+  isDesktopPinned?: boolean;
+  isDesktopPeeking?: boolean;
+  onDesktopMenuEnter?: () => void;
+  onDesktopMenuLeave?: () => void;
+  onDesktopMenuClick?: () => void;
 }
 
 const PORTAL_CLIENTES_URL = 'https://clientes.sistemaamexcourier.online';
@@ -61,6 +66,11 @@ function HeaderBar({
   onLogout,
   onNavigateHome,
   onNavigateToConfig,
+  isDesktopPinned = false,
+  isDesktopPeeking = false,
+  onDesktopMenuEnter,
+  onDesktopMenuLeave,
+  onDesktopMenuClick,
 }: HeaderBarProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -138,8 +148,17 @@ function HeaderBar({
       <div className="sap-brand header-bar-brand">
         <button
           type="button"
-          className={`header-menu-btn ${!isSidebarCollapsed ? 'is-mobile-open' : ''}`}
-          onClick={onToggleSidebar}
+          className={`header-menu-btn ${!isSidebarCollapsed ? 'is-mobile-open' : ''} ${isDesktopPinned ? 'is-pinned' : ''} ${isDesktopPeeking ? 'is-peeking' : ''}`}
+          onMouseEnter={onDesktopMenuEnter}
+          onMouseLeave={onDesktopMenuLeave}
+          title="Menú de módulos (Ctrl+B para fijar)"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.innerWidth > 768 && onDesktopMenuClick) {
+              onDesktopMenuClick();
+            } else {
+              onToggleSidebar();
+            }
+          }}
           aria-label={isSidebarCollapsed ? 'Abrir menú de módulos' : 'Cerrar menú de módulos'}
           aria-expanded={!isSidebarCollapsed}
         >
