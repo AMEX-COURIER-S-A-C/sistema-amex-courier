@@ -144,7 +144,6 @@ describe('DNI Matrix Export Utils', () => {
     const modalFiles = [
       'features/dni-matrix/modals/DniConfigModal.tsx',
       'features/dni-matrix/modals/DniCropModal.tsx',
-      'features/dni-matrix/modals/DniLinkClientModal.tsx',
       'features/dni-matrix/modals/DniPdfConverterModal.tsx',
       'features/dni-matrix/modals/DniPreviewModal.tsx',
       'features/dni-matrix/modals/DniZoomModal.tsx',

@@ -1,0 +1,498 @@
+/* ============================================================================
+ * MÓDULO 01 — PANEL OPERATIVO (AMEX Corporate Precision)
+ * Cabina compacta de alta precisión: cabecera plana, KPIs reales tabulares,
+ * tira continua MIA→LIM y vista 2 columnas (Prioridades + Tabla en Vivo).
+ * ============================================================================ */
+
+.ops-canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  background: var(--amex-canvas, #f6f7f9);
+  padding: 18px 22px 48px;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+/* 1. Cabecera plana (sin tarjeta) */
+.ops-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--amex-border, #e2e6ed);
+}
+
+.ops-header__left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ops-header__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--amex-ink, #0f172a);
+}
+
+.ops-header__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--amex-ink-muted, #64748b);
+}
+
+.ops-header__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 2. Banda de KPIs dividida por líneas de 1px (sin 4 cajas infladas) */
+.ops-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--amex-surface, #ffffff);
+  border: 1px solid var(--amex-border, #e2e6ed);
+  border-radius: var(--amex-radius-card, 8px);
+  overflow: hidden;
+}
+
+.ops-kpi-cell {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-right: 1px solid var(--amex-border, #e2e6ed);
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.ops-kpi-cell:last-child {
+  border-right: none;
+}
+
+.ops-kpi-cell:hover {
+  background: var(--amex-canvas, #f6f7f9);
+}
+
+.ops-kpi-cell__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amex-ink-muted, #64748b);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ops-kpi-cell__value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ops-kpi-cell__value {
+  font-family: var(--amex-font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--amex-ink, #0f172a);
+  line-height: 1.15;
+}
+
+.ops-kpi-cell__unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--amex-ink-muted, #64748b);
+}
+
+.ops-kpi-cell__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--amex-ink-muted, #64748b);
+  flex-wrap: wrap;
+}
+
+.ops-kpi-cell__foot strong {
+  color: var(--amex-ink, #0f172a);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Tira continua de flujo logístico (Freight Ledger Strip) */
+.ops-pipeline-strip {
+  display: flex;
+  flex-direction: column;
+  background: var(--amex-surface, #ffffff);
+  border: 1px solid var(--amex-border, #e2e6ed);
+  border-radius: var(--amex-radius-card, 8px);
+  overflow: hidden;
+}
+
+.ops-pipeline-strip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--amex-border-subtle, #edf0f5);
+  background: #fafbfc;
+}
+
+.ops-pipeline-strip__title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amex-ink-secondary, #475569);
+}
+
+.ops-pipeline-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ops-stage-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 14px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--amex-border-subtle, #edf0f5);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.ops-stage-btn:last-child {
+  border-right: none;
+}
+
+.ops-stage-btn:hover {
+  background: var(--amex-canvas, #f6f7f9);
+}
+
+.ops-stage-btn.is-active {
+  background: var(--amex-brand-subtle, #eff6ff);
+  box-shadow: inset 0 -2px 0 var(--amex-brand, #1e40af);
+}
+
+.ops-stage-btn__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ops-stage-btn__step {
+  font-family: var(--amex-font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--amex-ink-faint, #94a3b8);
+}
+
+.ops-stage-btn__metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.ops-stage-btn__count {
+  font-family: var(--amex-font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--amex-ink, #0f172a);
+  line-height: 1.1;
+}
+
+.ops-stage-btn__pct {
+  font-family: var(--amex-font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  color: var(--amex-ink-muted, #64748b);
+}
+
+.ops-stage-btn__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amex-ink-secondary, #475569);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ops-stage-btn__bar {
+  width: 100%;
+  height: 2px;
+  background: var(--amex-surface-subtle, #f1f3f6);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.ops-stage-btn__bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* 4. Grilla principal 2 columnas (28% Prioridades / 72% Tabla en vivo) */
+.ops-main-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 31%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ops-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--amex-border, #e2e6ed);
+  background: #fafbfc;
+  flex-wrap: wrap;
+}
+
+.ops-panel-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--amex-ink, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+
+.ops-task-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ops-task-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--amex-border-subtle, #edf0f5);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.ops-task-item:last-child {
+  border-bottom: none;
+}
+
+.ops-task-item:hover {
+  background: var(--amex-canvas, #f6f7f9);
+}
+
+.ops-task-item__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.ops-task-item__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--amex-ink, #0f172a);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ops-task-item__desc {
+  font-size: 11.5px;
+  color: var(--amex-ink-muted, #64748b);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.ops-task-item__count {
+  font-family: var(--amex-font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--amex-ink, #0f172a);
+  background: var(--amex-surface-subtle, #f1f3f6);
+  border: 1px solid var(--amex-border, #e2e6ed);
+  border-radius: 4px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+/* Tabla compacta en vivo */
+.ops-stream-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ops-search-input {
+  height: 28px;
+  padding: 0 10px 0 28px;
+  border-radius: 6px;
+  border: 1px solid var(--amex-border-strong, #cbd2df);
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--amex-ink, #0f172a);
+  width: 210px;
+  outline: none;
+}
+
+.ops-search-input:focus {
+  border-color: var(--amex-brand, #1e40af);
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.ops-table th {
+  height: 32px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amex-ink-muted, #64748b);
+  background: var(--amex-canvas, #f6f7f9);
+  border-bottom: 1px solid var(--amex-border, #e2e6ed);
+  white-space: nowrap;
+}
+
+.ops-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--amex-border-subtle, #edf0f5);
+  color: var(--amex-ink, #0f172a);
+  vertical-align: middle;
+}
+
+.ops-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ops-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+/* 5. Fila analítica secundaria (compacta y colapsable visualmente) */
+.ops-analytics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+  .ops-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-kpi-cell:nth-child(2) {
+    border-right: none;
+  }
+  .ops-kpi-cell:nth-child(1),
+  .ops-kpi-cell:nth-child(2) {
+    border-bottom: 1px solid var(--amex-border, #e2e6ed);
+  }
+  .ops-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .ops-canvas {
+    padding: 12px 12px 48px;
+    gap: 12px;
+  }
+  .ops-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+  .ops-kpi-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--amex-border, #e2e6ed);
+  }
+  .ops-kpi-cell:last-child {
+    border-bottom: none;
+  }
+  .ops-pipeline-row {
+    grid-template-columns: 1fr;
+  }
+  .ops-stage-btn {
+    border-bottom: 1px solid var(--amex-border-subtle, #edf0f5);
+  }
+  .ops-search-input {
+    width: 100%;
+  }
+  .ops-analytics-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* OperatorHubTab — Tema Claro Corporativo */
+.op-hub-canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  background: var(--amex-canvas, #f6f7f9);
+  padding: 20px 24px 48px;
+  gap: 16px;
+  box-sizing: border-box;
+  color: var(--amex-ink, #0f172a);
+}
+
+.op-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.op-hub-card {
+  background: var(--amex-surface, #ffffff);
+  border: 1px solid var(--amex-border, #e2e6ed);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.12s ease;
+}
+
+.op-hub-card:hover {
+  border-color: var(--amex-border-strong, #cbd2df);
+}

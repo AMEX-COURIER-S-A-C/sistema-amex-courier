@@ -18,8 +18,8 @@ import {
 import { evaluatePasswordStrength } from '@/features/auth/hooks/useLoginAuth';
 
 describe('seasonalConfig (Edición Navideña)', () => {
-  it('activa el tema christmas por defecto y entrega tokens válidos sin residuos de Halloween', () => {
-    expect(ACTIVE_LOGIN_THEME).toBe('christmas');
+  it('activa el tema corporativo sobrio (default) y conserva tokens válidos para el fallback christmas', () => {
+    expect(ACTIVE_LOGIN_THEME).toBe('default');
 
     const christmas = getLoginThemeTokens('christmas');
     expect(christmas.id).toBe('christmas');

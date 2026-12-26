@@ -592,52 +592,108 @@ export default function ScannerTab({
   }, [paquetes, liveSearchQuery]);
 
   return (
-    <div className="scanner-shell" style={{ width: '100%', maxWidth: '100%', margin: 0, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
-      
-      {/* NAVEGACIÓN RÁPIDA DE SUBMÓDULOS 6.1 - 6.5 */}
-      <div className="scanner-submodules-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-        {[
-          { id: 'slotting', label: '6.1 📦 Asignar Anaquel' },
-          { id: 'lookup', label: '6.2 🔍 Localizar 360°' },
-          { id: 'delivery', label: '6.3 🚚 Despachar & Reparto' },
-          { id: 'relocate', label: '6.4 🔄 Reasignar Ubicación' },
-          { id: 'masivo', label: '6.5 📋 Asignación Masiva' },
-        ].map(item => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => handleSelectSubmodule(item.id as any)}
+    <div className="scanner-shell amex-page-canvas">
+      {/* Cabecera plana + selector segmentado 06.1 - 06.5 */}
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px 16px',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
             style={{
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontSize: '12px',
-              fontWeight: currentSub === item.id ? 800 : 600,
-              background: currentSub === item.id ? '#0f172a' : '#ffffff',
-              color: currentSub === item.id ? '#ffffff' : '#475569',
-              border: currentSub === item.id ? '1px solid #0f172a' : '1px solid #cbd5e1',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              fontSize: 16,
+              fontWeight: 700,
+              color: '#0f172a',
+              margin: 0,
+              letterSpacing: '-0.015em',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
             }}
           >
-            {item.label}
-          </button>
-        ))}
-      </div>
+            <span>Escáner de Códigos</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>06</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Lectura QR/barras, slotting, consulta 360° y despacho
+          </span>
+        </div>
 
+        <div className="scanner-submodules-bar amex-segmented" role="tablist" aria-label="Submódulos de escáner" style={{ flexWrap: 'wrap' }}>
+          {[
+            { id: 'slotting', code: '06.1', label: 'Asignar Anaquel' },
+            { id: 'lookup', code: '06.2', label: 'Localizar 360°' },
+            { id: 'delivery', code: '06.3', label: 'Despachar' },
+            { id: 'relocate', code: '06.4', label: 'Reasignar' },
+            { id: 'masivo', code: '06.5', label: 'Masivo' },
+          ].map(item => {
+            const isActive = currentSub === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelectSubmodule(item.id as 'slotting' | 'lookup' | 'delivery' | 'relocate' | 'masivo')}
+                className={`amex-segmented-btn ${isActive ? 'is-active' : ''}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 28 }}
+              >
+                <span className="amex-mono" style={{ fontSize: 10, color: isActive ? '#1e40af' : '#94a3b8' }}>
+                  {item.code}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
 
       {/* NOTIFICACIÓN FLOTANTE */}
       {syncNotification && (
-        <div style={{ background: '#dcfce7', border: '1px solid #86efac', color: '#166534', padding: '12px 16px', borderRadius: '10px', fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(22,163,74,0.15)' }}>
-          <CheckCircle2 className="w-5 h-5 text-green-600" />
+        <div
+          style={{
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#15803d',
+            padding: '10px 14px',
+            borderRadius: 6,
+            fontWeight: 600,
+            fontSize: 12.5,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <CheckCircle2 size={16} strokeWidth={1.75} />
           <span>{syncNotification}</span>
         </div>
       )}
 
       {/* ALERTA FUERA DE LÍNEA */}
       {!isOnline && (
-        <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e', padding: '10px 14px', borderRadius: '10px', fontWeight: 700, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 2px 6px rgba(180,83,9,0.1)' }}>
-          <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-          <span>📡 <strong>Modo Fuera de Línea:</strong> Sin conexión a Internet detectada. Tus lecturas se guardan localmente en tu equipo con total seguridad.</span>
+        <div
+          style={{
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            color: '#b45309',
+            padding: '10px 14px',
+            borderRadius: 6,
+            fontWeight: 500,
+            fontSize: 12.5,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <AlertTriangle size={15} strokeWidth={1.75} />
+          <span><strong>Sin conexión:</strong> tus lecturas se guardan localmente en este equipo.</span>
         </div>
       )}
 

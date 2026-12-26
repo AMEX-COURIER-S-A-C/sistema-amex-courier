@@ -14,24 +14,24 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_MAP: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
-    'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs focus:ring-blue-500 border border-transparent',
+    'bg-[#1e40af] hover:bg-[#1e3a8a] active:bg-[#172554] text-white border border-[#1e40af] focus:ring-[#1e40af]/25',
   secondary:
-    'bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
+    'bg-[#f1f3f6] hover:bg-[#e5e9f0] active:bg-[#d8dee9] text-[#0f172a] border border-[#e2e6ed] focus:ring-[#1e40af]/20',
   outline:
-    'bg-transparent hover:bg-slate-50 active:bg-slate-100 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700',
+    'bg-white hover:bg-[#f6f7f9] active:bg-[#edf0f5] text-[#0f172a] border border-[#cbd2df] focus:ring-[#1e40af]/20',
   danger:
-    'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-xs focus:ring-rose-500 border border-transparent',
+    'bg-[#b91c1c] hover:bg-[#991b1b] active:bg-[#7f1d1d] text-white border border-[#b91c1c] focus:ring-[#b91c1c]/25',
   success:
-    'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs focus:ring-emerald-500 border border-transparent',
+    'bg-[#15803d] hover:bg-[#166534] active:bg-[#14532d] text-white border border-[#15803d] focus:ring-[#15803d]/25',
   ghost:
-    'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-transparent'
+    'bg-transparent hover:bg-[#f1f3f6] text-[#475569] hover:text-[#0f172a] border border-transparent focus:ring-[#1e40af]/20'
 };
 
 const SIZE_MAP: Record<NonNullable<ButtonProps['size']>, string> = {
-  xs: 'px-2 py-1 text-xs gap-1.5 rounded-md font-medium',
-  sm: 'px-3 py-1.5 text-xs gap-2 rounded-lg font-semibold',
-  md: 'px-4 py-2 text-sm gap-2 rounded-lg font-semibold',
-  lg: 'px-5 py-2.5 text-base gap-2.5 rounded-xl font-bold'
+  xs: 'h-7 px-2 text-xs gap-1 rounded-[5px] font-medium',
+  sm: 'h-8 px-3 text-[12.5px] gap-1.5 rounded-[6px] font-semibold',
+  md: 'h-9 px-3.5 text-[13px] gap-2 rounded-[6px] font-semibold',
+  lg: 'h-10 px-4 text-sm gap-2 rounded-[6px] font-semibold'
 };
 
 export default function Button({
@@ -51,12 +51,12 @@ export default function Button({
 
   return (
     <button
-      className={`${touchClass} inline-flex items-center justify-center transition-all duration-150 select-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
+      className={`${touchClass} inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 select-none cursor-pointer focus:outline-hidden focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
       disabled={isDisabled}
       {...props}
     >
       {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-current" />
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-current" />
       ) : (
         leftIcon && <span className="shrink-0">{leftIcon}</span>
       )}

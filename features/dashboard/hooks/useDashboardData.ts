@@ -29,12 +29,26 @@ import {
   type SyncTriggerReason,
 } from '@/lib/sync/dataSyncBus';
 
+const PAQUETES_COLUMNS =
+  'id, numero_recibo_bodega, tracking, tipo_empaque, nombre_consignatario, descripcion, peso_kg, ubicacion_actual, anaquel, piso, posicion_estante, estado_tib, estado_amex, tib_imagen_url, tib_ticket_pdf_url, tipo_entrega, detalle_entrega, usuario_email, creado_por, creado_en, actualizado_en, eliminado_en';
+
+const CONSIGNATARIOS_TIB_COLUMNS =
+  'id, nombre, iclient, total_paquetes, recibidos, enviados, entregados, creado_en, actualizado_en';
+
+const ENTREGAS_COLUMNS =
+  'id, codigo_entrega, tipo_entrega, cliente_id, cliente_nombre, cliente_documento, receptor_nombre, receptor_documento, receptor_parentesco, operador_asignado, estado, total_paquetes, paquetes_data, fotos_evidencia, notas, creado_en, entregado_en';
+
+const COBROS_COLUMNS =
+  'id, codigo_cobro, cliente_id, cliente_nombre, cliente_telefono, monto, moneda, metodo_pago, numero_operacion, fecha_operacion, voucher_url, voucher_key, paquetes_wrs, estado, registrado_por, validado_por, notas, creado_en, validado_en, eliminado_en';
+
 function mapCliente(row: Record<string, unknown>): Cliente {
+  const iclient = row.iclient ? String(row.iclient).trim() : '';
+  const docLegacy = row.documento_identidad ? String(row.documento_identidad).trim() : '';
   return {
     id: String(row.id),
     nombre: String(row.nombre || ''),
     apellido: String(row.apellido || ''),
-    documentoIdentidad: String(row.documento_identidad || ''),
+    documentoIdentidad: docLegacy || (iclient ? `#${iclient}` : ''),
     telefono: String(row.telefono || ''),
     email: String(row.email || ''),
     departamento: String(row.departamento || 'LIMA'),
@@ -69,13 +83,13 @@ function mapPaquete(row: Record<string, unknown>): Paquete {
     piso: String(row.piso || piso),
     posicionEstante: posicion,
     metodoEntrega: 'CarroAmexDomicilio',
-    estadoTib: ((row.estado_tib || row.estado_entrega) as TipoEstadoTib) || 'EnAlmacen',
-    estadoEntrega: ((row.estado_tib || row.estado_entrega) as TipoEstadoEntrega) || 'EnAlmacen',
+    estadoTib: (row.estado_tib as TipoEstadoTib) || 'EnAlmacen',
+    estadoEntrega: (row.estado_tib as TipoEstadoEntrega) || 'EnAlmacen',
     estadoAmex: (row.estado_amex === 'recibido' ? 'en_almacen' : ((row.estado_amex as TipoEstadoAmex) || 'en_almacen')),
     facturaPdfUrl: '',
     tibImagenUrl: row.tib_imagen_url ? String(row.tib_imagen_url) : undefined,
     tibTicketPdfUrl: row.tib_ticket_pdf_url ? String(row.tib_ticket_pdf_url) : undefined,
-    tipoEntrega: (row.tipo_entrega as any) || (row.estado_amex === 'entregado' ? 'Presencial' : undefined),
+    tipoEntrega: (row.tipo_entrega as Paquete['tipoEntrega']) || (row.estado_amex === 'entregado' ? 'Presencial' : undefined),
     detalleEntrega: row.detalle_entrega ? String(row.detalle_entrega) : undefined,
     usuarioEmail: String(row.usuario_email || ''),
     creadoPor: row.creado_por ? String(row.creado_por) : undefined,
@@ -144,13 +158,37 @@ export function useDashboardData(
     while (true) {
       const { data, error } = await supabase
         .from('paquetes')
-        .select('*')
+        .select(PAQUETES_COLUMNS)
         .is('eliminado_en', null)
         .order('creado_en', { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);
 
       if (error) {
         console.warn('Error en paginación de paquetes Supabase:', error);
+        break;
+      }
+      if (!data || data.length === 0) break;
+      allRows.push(...(data as Record<string, unknown>[]));
+      if (data.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
+    }
+    return allRows;
+  }
+
+  async function fetchAllConsignatariosTibChunks(): Promise<Record<string, unknown>[]> {
+    const PAGE_SIZE = 1000;
+    let offset = 0;
+    const allRows: Record<string, unknown>[] = [];
+    while (true) {
+      const { data, error } = await supabase
+        .from('amex_consignatarios_tib')
+        .select(CONSIGNATARIOS_TIB_COLUMNS)
+        .order('total_paquetes', { ascending: false })
+        .order('nombre', { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+
+      if (error) {
+        console.warn('Error en paginación de amex_consignatarios_tib:', error);
         break;
       }
       if (!data || data.length === 0) break;
@@ -173,21 +211,19 @@ export function useDashboardData(
     const run = (async () => {
       try {
         setIsGlobalRefreshing(true);
-        const [clientesRes, paquetesRows, entregasRes, cobrosRes] = await Promise.all([
-          supabase.from('clientes').select('*').order('creado_en', { ascending: false }),
+        const [clientesRows, paquetesRows, entregasRes, cobrosRes] = await Promise.all([
+          fetchAllConsignatariosTibChunks(),
           fetchAllPaquetesChunks(),
-          supabase.from('entregas_ordenes').select('*').order('creado_en', { ascending: false }),
+          supabase.from('entregas_ordenes').select(ENTREGAS_COLUMNS).order('creado_en', { ascending: false }),
           supabase
             .from('cobros_vouchers')
-            .select('*')
+            .select(COBROS_COLUMNS)
             .is('eliminado_en', null)
             .order('creado_en', { ascending: false })
         ]);
 
-        let clientesData: Record<string, unknown>[] = [];
-        if (clientesRes.data && clientesRes.data.length > 0) {
-          clientesData = clientesRes.data as Record<string, unknown>[];
-        } else {
+        let clientesData: Record<string, unknown>[] = clientesRows;
+        if (clientesData.length === 0) {
           try {
             const apiRes = await fetch('/api/clientes', { cache: 'no-store' });
             if (apiRes.ok) {
@@ -256,7 +292,7 @@ export function useDashboardData(
               (async () => {
                 const { data, error } = await supabase
                   .from('paquetes')
-                  .select('*')
+                  .select(PAQUETES_COLUMNS)
                   .or(
                     `actualizado_en.gte.${sinceIso},creado_en.gte.${sinceIso},eliminado_en.gte.${sinceIso}`
                   )
@@ -282,10 +318,10 @@ export function useDashboardData(
             tasks.push(
               (async () => {
                 const { data, error } = await supabase
-                  .from('clientes')
-                  .select('*')
+                  .from('amex_consignatarios_tib')
+                  .select(CONSIGNATARIOS_TIB_COLUMNS)
                   .or(`actualizado_en.gte.${sinceIso},creado_en.gte.${sinceIso}`)
-                  .order('creado_en', { ascending: false })
+                  .order('total_paquetes', { ascending: false })
                   .limit(500);
 
                 if (error) {
@@ -308,7 +344,7 @@ export function useDashboardData(
               (async () => {
                 const { data } = await supabase
                   .from('entregas_ordenes')
-                  .select('*')
+                  .select(ENTREGAS_COLUMNS)
                   .gte('creado_en', sinceIso)
                   .order('creado_en', { ascending: false })
                   .limit(300);
@@ -329,7 +365,7 @@ export function useDashboardData(
               (async () => {
                 const { data } = await supabase
                   .from('cobros_vouchers')
-                  .select('*')
+                  .select(COBROS_COLUMNS)
                   .or(`creado_en.gte.${sinceIso},eliminado_en.gte.${sinceIso}`)
                   .order('creado_en', { ascending: false })
                   .limit(300);
@@ -510,7 +546,7 @@ export function useDashboardData(
           setPaquetes((previous) => previous.filter((item) => item.id !== oldRecord.id));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'amex_consignatarios_tib' }, (payload) => {
         if (payload.eventType === 'INSERT') {
           const cliente = mapRealtimeCliente(payload.new as Record<string, unknown>);
           setClientes((previous) =>
@@ -525,20 +561,20 @@ export function useDashboardData(
           );
         } else if (payload.eventType === 'DELETE') {
           const oldRecord = payload.old as Record<string, unknown>;
-          setClientes((previous) => previous.filter((item) => item.id !== oldRecord.id));
+          setClientes((previous) => previous.filter((item) => item.id !== String(oldRecord.id)));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'entregas_ordenes' }, async () => {
         const { data } = await supabase
           .from('entregas_ordenes')
-          .select('*')
+          .select(ENTREGAS_COLUMNS)
           .order('creado_en', { ascending: false });
         if (data) setEntregas(data as OrdenEntrega[]);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cobros_vouchers' }, async () => {
         const { data } = await supabase
           .from('cobros_vouchers')
-          .select('*')
+          .select(COBROS_COLUMNS)
           .is('eliminado_en', null)
           .order('creado_en', { ascending: false });
         if (data) setCobros(data as CobroVoucher[]);

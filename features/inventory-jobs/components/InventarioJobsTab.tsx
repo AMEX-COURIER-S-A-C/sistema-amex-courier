@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@/lib/dialog';
 import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
@@ -280,175 +281,76 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
     : 0;
 
   return (
-    <div className="inventory-jobs-shell" style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '6px' }}>
-      {/* CABECERA DEL MÓDULO */}
-      <div
+    <div className="inventory-jobs-shell amex-page-canvas">
+      {/* Cabecera plana corporativa */}
+      <header
         style={{
-          background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-          border: '1px solid #e2e8f0',
-          borderRadius: '16px',
-          padding: '20px 24px',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '16px',
+          gap: '10px 16px',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-              color: '#ffffff',
-              display: 'flex',
+              margin: 0,
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: '#0f172a',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '22px',
-              boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
+              gap: 8,
             }}
           >
-            <i className="fa-solid fa-cloud-arrow-up"></i>
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a' }}>
-                13. Subir Archivos TIB
-              </h1>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  background: '#e0f2fe',
-                  color: '#0369a1',
-                }}
-              >
-                Carga de Reportes
-              </span>
-            </div>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
-              Sube y mantén al día los 3 reportes oficiales TIB en la nube. El cruce con paquetes se ejecuta desde el Módulo de Inventario o Cobros.
-            </p>
-          </div>
+            <span>Subir Archivos TIB</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>13</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            3 reportes oficiales en la nube (Entregado, Enviado, Recibido)
+          </span>
         </div>
 
-        {/* ESTADO GENERAL Y BOTÓN DE ACTUALIZACIÓN */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '10px',
-              padding: '8px 14px',
-              fontSize: '12.5px',
-            }}
-          >
-            <i className="fa-regular fa-calendar" style={{ color: '#64748b' }}></i>
-            <span style={{ color: '#475569' }}>Fecha Operativa:</span>
-            <strong style={{ color: '#0f172a', fontWeight: 800 }}>
-              {tibState?.fecha || 'Hoy'}
-            </strong>
-            {tibState?.isToday && (
-              <span
-                style={{
-                  background: '#dcfce7',
-                  color: '#15803d',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                }}
-              >
-                Hoy
-              </span>
-            )}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="amex-status-tag amex-mono" style={{ fontSize: 11 }}>
+            {tibState?.fecha || 'Hoy'}
+          </span>
 
-          <div
-            style={{
-              padding: '8px 14px',
-              borderRadius: '10px',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background:
-                totalFilesPresent === 3
-                  ? '#dcfce7'
-                  : totalFilesPresent > 0
-                  ? '#fef3c7'
-                  : '#f1f5f9',
-              color:
-                totalFilesPresent === 3
-                  ? '#15803d'
-                  : totalFilesPresent > 0
-                  ? '#b45309'
-                  : '#64748b',
-              border: `1px solid ${
-                totalFilesPresent === 3
-                  ? '#86efac'
-                  : totalFilesPresent > 0
-                  ? '#fde68a'
-                  : '#cbd5e1'
-              }`,
-            }}
-          >
-            <i
-              className={
-                totalFilesPresent === 3
-                  ? 'fa-solid fa-circle-check'
-                  : totalFilesPresent > 0
-                  ? 'fa-solid fa-clock'
-                  : 'fa-solid fa-circle-info'
-              }
-            ></i>
-            <span>
-              {totalFilesPresent === 3
-                ? 'Reportes Completos (3/3 listos)'
+          <span
+            className={`amex-status-tag ${
+              totalFilesPresent === 3
+                ? 'amex-status-tag--ok'
                 : totalFilesPresent > 0
-                ? `Carga parcial (${totalFilesPresent}/3)`
-                : 'Sin archivos cargados'}
-            </span>
-          </div>
+                  ? 'amex-status-tag--amber'
+                  : ''
+            }`}
+          >
+            <span
+              className="amex-dot"
+              style={{
+                background:
+                  totalFilesPresent === 3 ? '#15803d' : totalFilesPresent > 0 ? '#b45309' : '#64748b',
+              }}
+            />
+            <span>{totalFilesPresent}/3 cargados</span>
+          </span>
 
           <button
             type="button"
             onClick={() => void loadTibState()}
             disabled={isLoading}
+            className="amex-btn"
             title="Recargar estado desde el servidor"
-            style={{
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              color: '#334155',
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.15s ease',
-            }}
           >
-            <i
-              className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`}
-              style={{ color: '#0284c7' }}
-            ></i>
+            <AppIcon className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`} />
             <span>Actualizar</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* ALERTAS DE ERROR O ÉXITO */}
       {error && (
@@ -468,7 +370,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <i className="fa-solid fa-circle-exclamation" style={{ fontSize: '16px' }}></i>
+            <AppIcon className="fa-solid fa-circle-exclamation" style={{ fontSize: '16px' }} />
             <span>{error}</span>
           </div>
           <button
@@ -482,7 +384,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               fontSize: '14px',
             }}
           >
-            <i className="fa-solid fa-xmark"></i>
+            <AppIcon className="fa-solid fa-xmark" />
           </button>
         </div>
       )}
@@ -505,7 +407,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <i className="fa-solid fa-circle-check" style={{ fontSize: '16px' }}></i>
+            <AppIcon className="fa-solid fa-circle-check" style={{ fontSize: '16px' }} />
             <span>{successNotice}</span>
           </div>
           <button
@@ -519,7 +421,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               fontSize: '14px',
             }}
           >
-            <i className="fa-solid fa-xmark"></i>
+            <AppIcon className="fa-solid fa-xmark" />
           </button>
         </div>
       )}
@@ -630,7 +532,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                         gap: '4px',
                       }}
                     >
-                      <i className="fa-solid fa-circle-check"></i> Activo
+                      <AppIcon className="fa-solid fa-circle-check" /> Activo
                     </span>
                   ) : (
                     <span
@@ -646,7 +548,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                         gap: '4px',
                       }}
                     >
-                      <i className="fa-solid fa-circle-dot"></i> Pendiente
+                      <AppIcon className="fa-solid fa-circle-dot" /> Pendiente
                     </span>
                   )}
                 </div>
@@ -685,7 +587,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                       }}
                       title={fileData.nombre_archivo}
                     >
-                      <i className="fa-solid fa-file-excel" style={{ color: '#16a34a', flexShrink: 0 }}></i>
+                      <AppIcon className="fa-solid fa-file-excel" style={{ color: '#16a34a', flexShrink: 0 }} />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {fileData.nombre_archivo}
                       </span>
@@ -717,7 +619,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     }}
                   >
                     <span>
-                      <i className="fa-regular fa-clock"></i>{' '}
+                      <AppIcon className="fa-regular fa-clock" />{' '}
                       {fileData.subido_en
                         ? new Date(fileData.subido_en).toLocaleDateString([], {
                             day: '2-digit',
@@ -733,7 +635,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     </span>
                     {fileData.subido_por_nombre && (
                       <span title="Usuario que subió el reporte">
-                        <i className="fa-regular fa-user"></i> {fileData.subido_por_nombre}
+                        <AppIcon className="fa-regular fa-user" /> {fileData.subido_por_nombre}
                       </span>
                     )}
                   </div>
@@ -754,7 +656,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     color: '#64748b',
                   }}
                 >
-                  <i className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '26px', color: '#94a3b8' }}></i>
+                  <AppIcon className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '26px', color: '#94a3b8' }} />
                   <div>
                     <strong style={{ fontSize: '12.5px', color: '#334155', display: 'block' }}>
                       Arrastra tu archivo aquí
@@ -771,7 +673,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>
                     <span>
-                      <i className="fa-solid fa-spinner fa-spin"></i> Subiendo a la nube (R2)...
+                      <AppIcon className="fa-solid fa-spinner fa-spin" /> Subiendo a la nube (R2)...
                     </span>
                     <span>{pct}%</span>
                   </div>
@@ -817,7 +719,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <i className={isUp ? 'fa-solid fa-spinner fa-spin' : fileData ? 'fa-solid fa-arrows-rotate' : 'fa-solid fa-arrow-up-from-bracket'}></i>
+                  <AppIcon className={isUp ? 'fa-solid fa-spinner fa-spin' : fileData ? 'fa-solid fa-arrows-rotate' : 'fa-solid fa-arrow-up-from-bracket'} />
                   <span>
                     {isUp
                       ? `Subiendo ${pct}%...`
@@ -858,7 +760,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <i className={isDel ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash-can'}></i>
+                    <AppIcon className={isDel ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash-can'} />
                   </button>
                 )}
               </div>
@@ -893,7 +795,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               fontSize: '17px',
             }}
           >
-            <i className="fa-solid fa-bolt"></i>
+            <AppIcon className="fa-solid fa-bolt" />
           </div>
           <div>
             <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0f172a' }}>
@@ -967,9 +869,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 transition: 'all 0.15s ease',
               }}
             >
-              <i className="fa-solid fa-boxes-stacked"></i>
+              <AppIcon className="fa-solid fa-boxes-stacked" />
               <span>Ir a Módulo 3: Inventario</span>
-              <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }}></i>
+              <AppIcon className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} />
             </button>
           </div>
 
@@ -1027,9 +929,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 transition: 'all 0.15s ease',
               }}
             >
-              <i className="fa-solid fa-hand-holding-dollar"></i>
+              <AppIcon className="fa-solid fa-hand-holding-dollar" />
               <span>Ir a Módulo 4: Cobros</span>
-              <i className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }}></i>
+              <AppIcon className="fa-solid fa-arrow-right" style={{ fontSize: '11px' }} />
             </button>
           </div>
         </div>
@@ -1053,15 +955,15 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <i className="fa-solid fa-circle-check" style={{ color: '#16a34a' }}></i>
+            <AppIcon className="fa-solid fa-circle-check" style={{ color: '#16a34a' }} />
             Formato requerido: <strong>.xlsx (Excel)</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <i className="fa-solid fa-weight-scale" style={{ color: '#0284c7' }}></i>
+            <AppIcon className="fa-solid fa-weight-scale" style={{ color: '#0284c7' }} />
             Tamaño máximo: <strong>100 MB por archivo</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <i className="fa-solid fa-shield-halved" style={{ color: '#8b5cf6' }}></i>
+            <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#8b5cf6' }} />
             Almacenamiento seguro en Cloudflare R2
           </span>
         </div>

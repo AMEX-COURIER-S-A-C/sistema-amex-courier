@@ -14,7 +14,7 @@
  */
 export type LoginSeasonTheme = 'default' | 'christmas';
 
-export const ACTIVE_LOGIN_THEME: LoginSeasonTheme = 'christmas';
+export const ACTIVE_LOGIN_THEME: LoginSeasonTheme = 'default';
 
 export const SNOW_PREFERENCE_STORAGE_KEY = 'amex_login_snow_enabled';
 export const REMEMBERED_EMAIL_STORAGE_KEY = 'amex_login_remembered_email';
@@ -106,42 +106,36 @@ export function getLoginThemeTokens(
   return {
     id: 'default',
     isChristmas: false,
-    pageBackground:
-      'radial-gradient(circle at 18% 18%, rgba(245, 158, 11, 0.08) 0%, transparent 45%), radial-gradient(circle at 82% 80%, rgba(37, 99, 235, 0.14) 0%, transparent 52%), linear-gradient(160deg, #060912 0%, #0d1527 55%, #070b15 100%)',
-    curtainOverlayBackground:
-      'linear-gradient(180deg, rgba(6, 9, 18, 0.94) 0%, rgba(13, 21, 39, 0.96) 100%)',
-    cardBackground:
-      'linear-gradient(168deg, rgba(15, 23, 42, 0.95) 0%, rgba(10, 15, 29, 0.97) 100%)',
-    cardBorder: '1px solid rgba(255, 255, 255, 0.1)',
-    cardTopHighlight:
-      'linear-gradient(90deg, transparent 10%, rgba(245, 183, 49, 0.35) 50%, transparent 90%)',
-    cardShadow:
-      '0 30px 70px -15px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(245, 158, 11, 0.08)',
-    badgeBackground: 'rgba(245, 158, 11, 0.11)',
-    badgeBorder: '1px solid rgba(245, 158, 11, 0.3)',
-    badgeColor: '#fbbf24',
+    pageBackground: '#f6f7f9',
+    curtainOverlayBackground: 'rgba(246, 247, 249, 0.96)',
+    cardBackground: '#ffffff',
+    cardBorder: '1px solid #e2e6ed',
+    cardTopHighlight: 'transparent',
+    cardShadow: '0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04)',
+    badgeBackground: '#f1f5f9',
+    badgeBorder: '1px solid #e2e8f0',
+    badgeColor: '#475569',
     badgeIcon: 'fa-solid fa-plane-departure',
     badgeText: 'ERP LOGÍSTICO • MIA ↔ LIM',
-    logoBoxBackground:
-      'linear-gradient(145deg, rgba(11, 18, 34, 0.95) 0%, rgba(6, 10, 20, 0.98) 100%)',
-    logoBoxBorder: '1px solid rgba(245, 158, 11, 0.24)',
-    logoDropShadow: 'drop-shadow(0 4px 14px rgba(245, 158, 11, 0.22))',
-    portalLabelColor: '#38bdf8',
+    logoBoxBackground: '#0f172a',
+    logoBoxBorder: '1px solid #1e293b',
+    logoDropShadow: 'none',
+    portalLabelColor: '#1e40af',
     portalIcon: 'fa-solid fa-shield-halved',
-    inputBackground: 'rgba(6, 10, 20, 0.84)',
-    inputBorder: 'rgba(148, 163, 184, 0.18)',
-    inputFocusBorder: '#f5b731',
-    inputFocusShadow: '0 0 0 3px rgba(245, 183, 49, 0.16)',
-    accentLinkColor: '#fbbf24',
-    accentLinkHoverColor: '#fde68a',
-    submitBtnBackground: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-    submitBtnBorder: '1px solid rgba(56, 189, 248, 0.28)',
-    submitBtnShadow: '0 10px 22px -6px rgba(37, 99, 235, 0.52)',
-    submitBtnHoverShadow: '0 14px 28px -6px rgba(37, 99, 235, 0.65)',
+    inputBackground: '#ffffff',
+    inputBorder: '#cbd2df',
+    inputFocusBorder: '#1e40af',
+    inputFocusShadow: '0 0 0 2px rgba(30, 64, 175, 0.16)',
+    accentLinkColor: '#1e40af',
+    accentLinkHoverColor: '#1e3a8a',
+    submitBtnBackground: '#1e40af',
+    submitBtnBorder: '1px solid #1e40af',
+    submitBtnShadow: 'none',
+    submitBtnHoverShadow: '0 2px 6px rgba(30, 64, 175, 0.25)',
     submitBtnTextColor: '#ffffff',
-    progressGradient: 'linear-gradient(90deg, #2563eb, #f59e0b)',
-    spinnerColor: '#f59e0b',
-    logoutShieldColor: '#38bdf8',
+    progressGradient: '#1e40af',
+    spinnerColor: '#1e40af',
+    logoutShieldColor: '#1e40af',
   };
 }
 

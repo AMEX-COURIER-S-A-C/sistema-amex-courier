@@ -1,7 +1,11 @@
 import { Paquete, Cliente, OrdenEntrega, CobroVoucher } from '@/types';
 
 export type TimeFilter = 'ALL' | 'TODAY' | 'WEEK' | 'MONTH';
-export type PackageStatusFilter = 'ALL' | 'LINCE' | 'EN_RUTA' | 'ENTREGADO' | 'PENDIENTE_PAGO';
+export type PackageStatusFilter =
+  | 'ALL'
+  | 'LINCE'
+  | 'REZAGADOS'
+  | 'ENTREGADO';
 
 export interface DailyTaskItem {
   id: string;
@@ -13,7 +17,8 @@ export interface DailyTaskItem {
   urgency: 'critical' | 'warning' | 'info' | 'success';
   icon: string;
   targetTab: string;
-  targetParams?: any;
+  targetParams?: Record<string, unknown>;
+  statusFilterKey?: PackageStatusFilter;
   actionLabel: string;
 }
 
@@ -22,17 +27,7 @@ export interface ShelfCapacityStat {
   name: string;
   zone: string;
   count: number;
-  capacity: number;
-  percentage: number;
-  color: string;
-  status: 'normal' | 'optimal' | 'warning' | 'full';
-}
-
-export interface PaymentMethodStat {
-  method: string;
-  label: string;
-  count: number;
-  totalSoles: number;
+  weightKg: number;
   percentage: number;
   color: string;
 }
@@ -41,6 +36,7 @@ export interface DeliveryChannelStat {
   channel: string;
   label: string;
   count: number;
+  weightKg: number;
   percentage: number;
   color: string;
 }
@@ -60,6 +56,7 @@ export interface PipelineStageStat {
   sublabel: string;
   count: number;
   percentage: number;
+  pctReferenceLabel?: string;
   color: string;
   badge?: string;
   targetTab?: string;
@@ -72,45 +69,34 @@ export interface DailyActivityDataPoint {
   shortLabel: string;
   ingresos: number;
   entregas: number;
-  recaudacionSoles: number;
 }
 
 export interface ExecutiveKpis {
-  // Finanzas
-  totalCobradoSoles: number;
-  totalCobradoDolares: number;
-  totalPendienteSoles: number;
-  totalPendienteDolares: number;
-  tasaCobranzaPorcentaje: number;
-  totalVouchers: number;
-  vouchersValidadosCount: number;
-  vouchersPendientesCount: number;
-
-  // Carga e Inventario
+  // Carga e Inventario (Custodia real Lince + período)
   totalPaquetes: number;
+  ingresosEnPeriodo: number;
   paquetesEnLince: number;
-  paquetesEnRuta: number;
   paquetesEntregados: number;
   paquetesSinUbicar: number;
   totalPesoKgLince: number;
   pesoPromedioKg: number;
 
-  // Clientes & Entrega
+  // Excepciones reales y Cumplimiento
+  paquetesRezagadosCount: number;
+  pesoRezagadosKg: number;
+  tasaEntregaPorcentaje: number;
+
+  // Consignatarios TIB
   totalClientes: number;
   clientesConPaquetesActivos: number;
-  tasaEntregaPorcentaje: number;
-  ordenesMostradorActivas: number;
-  ordenesMostradorListas: number;
-  paquetesRezagadosCount: number;
-  paquetesListosDespachoCount: number;
 }
 
 export interface DashboardTabProps {
   paquetes: Paquete[];
   clientes: Cliente[];
-  entregas: OrdenEntrega[];
-  cobros: CobroVoucher[];
-  onNavigateTab: (tabId: string, extra?: any) => void;
+  entregas?: OrdenEntrega[];
+  cobros?: CobroVoucher[];
+  onNavigateTab: (tabId: string, extra?: unknown) => void;
   onNewPackage: () => void;
   onPrintLabel: (pkg: Paquete) => void;
   onViewPdf: (url: string) => void;

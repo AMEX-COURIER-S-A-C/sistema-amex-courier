@@ -6,8 +6,8 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className = '', containerClassName = '', children, ...props }, ref) => (
-    <div className={`w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs ${containerClassName}`}>
-      <table ref={ref} className={`w-full caption-bottom text-xs text-left border-collapse ${className}`} {...props}>
+    <div className={`w-full overflow-x-auto rounded-[8px] border border-[#e2e6ed] bg-white ${containerClassName}`}>
+      <table ref={ref} className={`w-full caption-bottom text-[12.5px] text-left border-collapse ${className}`} {...props}>
         {children}
       </table>
     </div>
@@ -19,7 +19,7 @@ export const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className = '', ...props }, ref) => (
-  <thead ref={ref} className={`bg-slate-50 border-b border-slate-200 text-slate-700 font-bold ${className}`} {...props} />
+  <thead ref={ref} className={`bg-[#f6f7f9] border-b border-[#e2e6ed] text-[#475569] font-semibold ${className}`} {...props} />
 ));
 TableHeader.displayName = 'TableHeader';
 
@@ -27,7 +27,7 @@ export const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className = '', ...props }, ref) => (
-  <tbody ref={ref} className={`divide-y divide-slate-100 ${className}`} {...props} />
+  <tbody ref={ref} className={`divide-y divide-[#edf0f5] ${className}`} {...props} />
 ));
 TableBody.displayName = 'TableBody';
 
@@ -35,7 +35,7 @@ export const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className = '', ...props }, ref) => (
-  <tfoot ref={ref} className={`bg-slate-50 font-medium text-slate-600 border-t border-slate-200 ${className}`} {...props} />
+  <tfoot ref={ref} className={`bg-[#f6f7f9] font-medium text-[#475569] border-t border-[#e2e6ed] ${className}`} {...props} />
 ));
 TableFooter.displayName = 'TableFooter';
 
@@ -45,7 +45,7 @@ export const TableRow = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <tr
     ref={ref}
-    className={`transition-colors hover:bg-slate-50/80 data-[state=selected]:bg-slate-100 ${className}`}
+    className={`transition-colors hover:bg-[#f6f7f9] data-[state=selected]:bg-[#eff6ff] ${className}`}
     {...props}
   />
 ));
@@ -57,7 +57,7 @@ export const TableHead = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <th
     ref={ref}
-    className={`h-10 px-3 text-left align-middle font-bold text-slate-600 [&:has([role=checkbox])]:pr-0 ${className}`}
+    className={`h-9 px-3 text-left align-middle text-[11px] font-semibold uppercase tracking-[0.04em] text-[#475569] whitespace-nowrap [&:has([role=checkbox])]:pr-0 ${className}`}
     {...props}
   />
 ));
@@ -69,7 +69,7 @@ export const TableCell = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <td
     ref={ref}
-    className={`p-3 align-middle text-slate-800 [&:has([role=checkbox])]:pr-0 ${className}`}
+    className={`px-3 py-2 align-middle text-[#0f172a] [&:has([role=checkbox])]:pr-0 ${className}`}
     {...props}
   />
 ));

@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
 import { InvoiceData } from '../types';
 import {
@@ -23,7 +24,7 @@ export function InvoiceDocumentPreview({ data }: InvoiceDocumentPreviewProps) {
       {/* Barra de estado / encabezado de la hoja */}
       <div className="invoice-preview-toolbar no-print">
         <span className="invoice-preview-badge">
-          <i className="fa-solid fa-file-lines text-sky-400"></i> Vista Previa A4 / Letter (Idéntico al Word)
+          <AppIcon className="fa-solid fa-file-lines text-sky-400" /> Vista Previa A4 / Letter (Idéntico al Word)
         </span>
         <span className="invoice-preview-info">
           N° {data.invoiceNumber || 'S/N'} • {data.items?.length || 0} ítems • {formattedAmount}

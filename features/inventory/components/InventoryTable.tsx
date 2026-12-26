@@ -12,9 +12,8 @@ import {
 import ConfirmDeliveryModal from '../modals/ConfirmDeliveryModal';
 import { Paquete } from '@/types';
 import { InventorySortField, InventorySortDirection } from '../types';
-import { hasRealTibPhotoUrl, isTibNoImageSentinel } from '@/lib/tib/cargoSystemHelpers';
+import { hasRealTibPhotoUrl, isTibNoImageSentinel, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
 import { formatFechaModificadoParts } from '@/lib/excelExport';
-import { confirmDialog } from '@/lib/dialog';
 import RowActionsDropdown from './RowActionsDropdown';
 import '../styles/inventory.css';
 
@@ -113,25 +112,11 @@ export default function InventoryTable({
       return <span style={{ color: '#94a3b8' }}>—</span>;
     }
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-        <span
-          style={{
-            fontSize: '11.5px',
-            fontWeight: 700,
-            color: '#1e293b',
-            fontFamily: 'monospace'
-          }}
-        >
+      <div className="flex flex-col gap-0.5">
+        <span className="amex-mono text-[11.5px] font-medium text-[#0f172a]">
           {parts.fecha}
         </span>
-        <span
-          style={{
-            fontSize: '10.5px',
-            fontWeight: 600,
-            color: '#64748b',
-            fontFamily: 'monospace'
-          }}
-        >
+        <span className="amex-mono text-[10.5px] text-[#64748b]">
           {parts.hora}
         </span>
       </div>
@@ -143,44 +128,28 @@ export default function InventoryTable({
 
     return (
       <div
-        style={{
-          padding: '10px 16px',
-          background: '#f8fafc',
-          borderBottom: position === 'top' ? '1px solid #e2e8f0' : undefined,
-          borderTop: position === 'bottom' ? '1px solid #e2e8f0' : undefined,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
-          fontSize: '12px'
-        }}
+        className={`flex flex-wrap items-center justify-between gap-2.5 bg-[#fafbfc] px-3.5 py-2 text-[12px] ${
+          position === 'top' ? 'border-b border-[#e2e6ed]' : 'border-t border-[#e2e6ed]'
+        }`}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+        <div className="flex items-center gap-2 text-[#64748b]">
           <span>
-            Mostrando <b>{total > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b> -{' '}
-            <b>{Math.min(currentPage * pageSize, total)}</b> de{' '}
-            <b>{total}</b> paquetes
+            Mostrando <b className="amex-mono text-[#0f172a]">{total > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b>–
+            <b className="amex-mono text-[#0f172a]">{Math.min(currentPage * pageSize, total)}</b> de{' '}
+            <b className="amex-mono text-[#0f172a]">{total}</b>
           </span>
 
-          <span style={{ color: '#cbd5e1' }}>•</span>
+          <span className="text-[#cbd2df]">|</span>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span>Por página:</span>
+          <label className="flex items-center gap-1.5">
+            <span>Filas:</span>
             <select
               value={pageSize}
               onChange={e => {
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              style={{
-                padding: '2px 6px',
-                borderRadius: '4px',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                fontSize: '12px',
-                fontWeight: 700
-              }}
+              className="amex-mono rounded-[5px] border border-[#cbd2df] bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-[#0f172a]"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
@@ -195,12 +164,13 @@ export default function InventoryTable({
             type="button"
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-1 rounded-md border text-xs font-bold transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed bg-white text-slate-800 hover:bg-slate-50 border-slate-300 cursor-pointer"
+            className="amex-btn"
+            style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
           >
             Anterior
           </button>
 
-          <span className="px-2.5 py-1 font-extrabold text-blue-600 text-xs">
+          <span className="amex-mono px-2 text-[11.5px] font-semibold text-[#0f172a]">
             {currentPage} / {totalPages}
           </span>
 
@@ -208,7 +178,8 @@ export default function InventoryTable({
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            className="px-3 py-1 rounded-md border text-xs font-bold transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed bg-white text-slate-800 hover:bg-slate-50 border-slate-300 cursor-pointer"
+            className="amex-btn"
+            style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
           >
             Siguiente
           </button>
@@ -218,38 +189,35 @@ export default function InventoryTable({
   };
 
   return (
-    <div className="w-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-      {/* Paginación Superior */}
+    <div className="w-full overflow-hidden rounded-[8px] border border-[#e2e6ed] bg-white">
       {renderPagination('top')}
 
-      <div
-        className="inv-table-scroll-container overflow-x-auto"
-      >
-        <table className="w-full min-w-[1060px] border-collapse text-xs text-left">
-          <thead className="sticky top-0 bg-slate-50 z-10 shadow-xs">
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
-              <th className="py-2.5 px-3.5 w-10">
+      <div className="inv-table-scroll-container overflow-x-auto">
+        <table className="w-full min-w-[1060px] border-collapse text-left text-[12px]">
+          <thead className="sticky top-0 z-10 bg-[#f6f7f9]">
+            <tr className="border-b border-[#e2e6ed] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#475569]">
+              <th className="w-10 px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={selectedIds.length > 0 && selectedIds.length === filteredPaquetes.length}
                   onChange={onSelectAll}
                 />
               </th>
-              <th className="py-2.5 px-3.5">Guía WR</th>
-              <th className="py-2.5 px-3.5">Tracking</th>
-              <th className="py-2.5 px-3.5">Cliente</th>
-              <th className="py-2.5 px-3.5 whitespace-nowrap">Tipo de Caja</th>
-              <th className="py-2.5 px-3.5">Peso</th>
-              <th className="py-2.5 px-3.5">Ubicación</th>
-              <th className="py-2.5 px-3.5">Estado AMEX</th>
-              <th className="py-2.5 px-3.5 whitespace-nowrap">Tipo Entrega</th>
-              <th className="py-2.5 px-3.5 whitespace-nowrap">
+              <th className="px-3 py-2.5 whitespace-nowrap">Guía WR</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Tracking</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Cliente</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Empaque</th>
+              <th className="px-3 py-2.5 whitespace-nowrap text-right">Peso</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Ubicación</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Estado AMEX</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Tipo Entrega</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">
                 {renderSortHeader('registrado', 'Registrado')}
               </th>
-              <th className="py-2.5 px-3.5 whitespace-nowrap">
+              <th className="px-3 py-2.5 whitespace-nowrap">
                 {renderSortHeader('modificado', 'Modificado')}
               </th>
-              <th className="py-2.5 px-3.5 text-center">Acciones</th>
+              <th className="px-3 py-2.5 text-center whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -310,37 +278,49 @@ export default function InventoryTable({
                           {pkg.numeroReciboBodega}
                         </div>
                         {onOpenTibImage && (() => {
-                          const hasRealFoto = hasRealTibPhotoUrl(pkg.tibImagenUrl);
+                          const photoCount = splitPhotoUrls(pkg.tibImagenUrl).length;
+                          const hasRealFoto = photoCount > 0 || hasRealTibPhotoUrl(pkg.tibImagenUrl);
                           const isNoImage = isTibNoImageSentinel(pkg.tibImagenUrl);
+                          const label =
+                            photoCount > 1
+                              ? `Ver fotos (${photoCount})`
+                              : hasRealFoto
+                                ? 'Ver imagen'
+                                : isNoImage
+                                  ? 'Sin foto'
+                                  : 'Consultar';
                           return (
                             <button
                               type="button"
                               title={
-                                hasRealFoto
-                                  ? 'Ver Foto TIB (Guardada)'
-                                  : isNoImage
-                                    ? 'Sin foto en TIB (clic para ver ticket o re-consultar)'
-                                    : 'Consultar Foto de Bodega TIB'
+                                photoCount > 1
+                                  ? `Ver galería de ${photoCount} fotos de recepción`
+                                  : hasRealFoto
+                                    ? 'Ver imagen de recepción'
+                                    : isNoImage
+                                      ? 'Sin fotografía registrada en Miami (clic para re-consultar)'
+                                      : 'Consultar fotografía de recepción'
                               }
                               onClick={() => onOpenTibImage(pkg)}
                               style={{
                                 background: hasRealFoto ? '#eff6ff' : '#f8fafc',
                                 border: hasRealFoto ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                                color: hasRealFoto ? '#2563eb' : isNoImage ? '#94a3b8' : '#64748b',
-                                padding: '2px 6px',
-                                borderRadius: '5px',
+                                color: hasRealFoto ? '#1e40af' : isNoImage ? '#94a3b8' : '#64748b',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '3px',
-                                fontSize: '10px',
+                                gap: '4px',
+                                fontSize: '11px',
                                 fontWeight: 700,
-                                boxShadow: hasRealFoto ? '0 1px 2px rgba(37,99,235,0.08)' : 'none',
-                                transition: 'all 0.15s ease'
+                                whiteSpace: 'nowrap',
+                                boxShadow: hasRealFoto ? '0 1px 2px rgba(30,64,175,0.08)' : 'none',
+                                transition: 'background-color 0.15s ease, border-color 0.15s ease'
                               }}
                             >
-                              <Camera style={{ width: '11px', height: '11px' }} />
-                              <span>{hasRealFoto ? 'Foto' : isNoImage ? 'Sin foto' : 'Ver'}</span>
+                              <Camera style={{ width: '12px', height: '12px', flexShrink: 0 }} aria-hidden="true" />
+                              <span>{label}</span>
                             </button>
                           );
                         })()}
@@ -358,246 +338,110 @@ export default function InventoryTable({
                         {pkg.tracking || ''}
                       </div>
                     </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ fontWeight: 800, color: '#2563eb' }}>
+                    <td className="px-3 py-2">
+                      <div className="font-semibold text-[#0f172a]">
                         {pkg.nombreConsignatario || ''}
                       </div>
                     </td>
-                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       {(() => {
                         const rawTipo = (pkg.tipoEmpaque || 'CAJA').trim().toUpperCase();
-                        let bg = '#eff6ff';
-                        let text = '#1d4ed8';
-                        let border = '#bfdbfe';
-                        let icon = '📦';
-
-                        if (rawTipo.includes('CAJA')) {
-                          bg = '#fef3c7';
-                          text = '#92400e';
-                          border = '#fde68a';
-                          icon = '📦';
-                        } else if (rawTipo.includes('SOBRE')) {
-                          bg = '#e0e7ff';
-                          text = '#3730a3';
-                          border = '#c7d2fe';
-                          icon = '✉️';
-                        } else if (rawTipo.includes('BOLSA')) {
-                          bg = '#ecfdf5';
-                          text = '#065f46';
-                          border = '#a7f3d0';
-                          icon = '🛍️';
-                        } else if (rawTipo.includes('SACA')) {
-                          bg = '#f3e8ff';
-                          text = '#6b21a8';
-                          border = '#e9d5ff';
-                          icon = '👜';
-                        }
-
                         return (
                           <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              fontSize: '11px',
-                              fontWeight: 800,
-                              background: bg,
-                              color: text,
-                              border: `1px solid ${border}`,
-                              textTransform: 'uppercase'
-                            }}
+                            className="amex-status-tag"
+                            style={{ fontSize: 10.5, textTransform: 'uppercase' }}
                             title={pkg.descripcion || `Tipo de empaque: ${rawTipo}`}
                           >
-                            <span>{icon}</span>
-                            <span>{rawTipo}</span>
+                            {rawTipo}
                           </span>
                         );
                       })()}
                     </td>
-                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
-                      <div style={{ fontWeight: 800, color: '#0f172a' }}>
-                        {pkg.pesoKg !== null && pkg.pesoKg !== undefined && Number(pkg.pesoKg) > 0 ? Number(pkg.pesoKg).toFixed(2) : ''}
-                      </div>
+                    <td className="px-3 py-2 whitespace-nowrap text-right">
+                      <span className="amex-mono font-semibold text-[#0f172a]">
+                        {pkg.pesoKg !== null && pkg.pesoKg !== undefined && Number(pkg.pesoKg) > 0 ? Number(pkg.pesoKg).toFixed(2) : '—'}
+                      </span>
                     </td>
-                    <td style={{ padding: '10px 14px' }}>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       <span
-                        style={{
-                          fontFamily: 'monospace',
-                          fontWeight: 900,
-                          fontSize: '12px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          background: pos.startsWith('REC') ? '#fef3c7' : '#eff6ff',
-                          color: pos.startsWith('REC') ? '#b45309' : '#1d4ed8',
-                          border: pos.startsWith('REC') ? '1px solid #fde68a' : '1px solid #bfdbfe'
-                        }}
+                        className={`amex-status-tag amex-mono ${
+                          pos.startsWith('REC') ? 'amex-status-tag--amber' : 'amex-status-tag--info'
+                        }`}
                       >
                         {pos}
                       </span>
                     </td>
                     {/* ESTADO AMEX (Operativo Interno) */}
-                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       {isDelivering ? (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            padding: '3px 9px',
-                            borderRadius: '6px',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            textTransform: 'uppercase',
-                            background: '#ecfdf5',
-                            color: '#047857',
-                            border: '1px solid #a7f3d0'
-                          }}
-                        >
-                          <span className="w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                          ENTREGANDO...
+                        <span className="amex-status-tag amex-status-tag--ok">
+                          <span className="w-2.5 h-2.5 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
+                          Entregando...
+                        </span>
+                      ) : isRecentlyDelivered || pkg.estadoAmex === 'entregado' ? (
+                        <span className="amex-status-tag amex-status-tag--ok">
+                          <span className="amex-dot" style={{ background: '#15803d' }} />
+                          Entregado
+                        </span>
+                      ) : pkg.estadoAmex === 'en_ruta' ? (
+                        <span className="amex-status-tag amex-status-tag--info">
+                          <span className="amex-dot" style={{ background: '#1e40af' }} />
+                          En ruta
+                        </span>
+                      ) : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo' ? (
+                        <span className="amex-status-tag">
+                          <span className="amex-dot" style={{ background: '#475569' }} />
+                          En almacén
                         </span>
                       ) : (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            padding: '3px 9px',
-                            borderRadius: '6px',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            textTransform: 'uppercase',
-                            background:
-                              isRecentlyDelivered || pkg.estadoAmex === 'entregado'
-                                ? '#dcfce7'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
-                                ? '#e0e7ff'
-                                : pkg.estadoAmex === 'en_ruta'
-                                ? '#f3e8ff'
-                                : '#f1f5f9',
-                            color:
-                              isRecentlyDelivered || pkg.estadoAmex === 'entregado'
-                                ? '#15803d'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
-                                ? '#3730a3'
-                                : pkg.estadoAmex === 'en_ruta'
-                                ? '#6b21a8'
-                                : '#475569',
-                            border:
-                              isRecentlyDelivered || pkg.estadoAmex === 'entregado'
-                                ? '1px solid #86efac'
-                                : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
-                                ? '1px solid #c7d2fe'
-                                : pkg.estadoAmex === 'en_ruta'
-                                ? '1px solid #e9d5ff'
-                                : '1px solid #e2e8f0',
-                            boxShadow: isRecentlyDelivered ? '0 0 10px rgba(34, 197, 94, 0.45)' : 'none',
-                            transition: 'all 0.3s ease'
-                          }}
-                        >
-                          {isRecentlyDelivered || pkg.estadoAmex === 'entregado'
-                            ? '✅ ENTREGADO'
-                            : pkg.estadoAmex === 'en_almacen' || pkg.estadoAmex === 'recibido' || pkg.estadoAmex === 'listo_recojo'
-                            ? '📦 EN ALMACÉN'
-                            : pkg.estadoAmex === 'en_ruta'
-                            ? '🚚 EN RUTA'
-                            : (pkg.estadoAmex || 'EN ALMACÉN').toUpperCase()}
+                        <span className="amex-status-tag">
+                          {(pkg.estadoAmex || 'En almacén').replaceAll('_', ' ')}
                         </span>
                       )}
                     </td>
 
-                    {/* TIPO DE ENTREGA (Modalidad: Presencial, Agencia, Domicilio, Motorizado) */}
-                    <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                    {/* TIPO DE ENTREGA */}
+                    <td className="px-3 py-2 whitespace-nowrap">
                       {isRecentlyDelivered || pkg.estadoAmex === 'entregado' ? (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <div className="inline-flex items-center gap-1.5">
                           {(() => {
                             const tipo = pkg.tipoEntrega || 'Presencial';
                             if (tipo === 'Agencia') {
                               return (
                                 <span
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    fontSize: '11px',
-                                    fontWeight: 800,
-                                    background: '#fffbeb',
-                                    color: '#b45309',
-                                    border: '1px solid #fde68a'
-                                  }}
+                                  className="amex-status-tag amex-status-tag--amber"
                                   title={pkg.detalleEntrega ? `Agencia: ${pkg.detalleEntrega}` : 'Agencia Externa'}
                                 >
-                                  <span>📦</span>
-                                  <span>{pkg.detalleEntrega || 'Agencia'}</span>
+                                  {pkg.detalleEntrega || 'Agencia'}
                                 </span>
                               );
                             }
                             if (tipo === 'Domicilio') {
                               return (
                                 <span
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    fontSize: '11px',
-                                    fontWeight: 800,
-                                    background: '#f0fdf4',
-                                    color: '#15803d',
-                                    border: '1px solid #bbf7d0'
-                                  }}
+                                  className="amex-status-tag amex-status-tag--ok"
                                   title="Entrega con Móvil/Carro AMEX a Domicilio"
                                 >
-                                  <span>🚐</span>
-                                  <span>A Domicilio</span>
+                                  A domicilio
                                 </span>
                               );
                             }
                             if (tipo === 'Motorizado o Carro' || tipo === 'Motorizado') {
                               return (
                                 <span
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    fontSize: '11px',
-                                    fontWeight: 800,
-                                    background: '#faf5ff',
-                                    color: '#7e22ce',
-                                    border: '1px solid #e9d5ff'
-                                  }}
+                                  className="amex-status-tag"
                                   title={`Motorizado o carro contratado por el cliente${pkg.detalleEntrega ? ': ' + pkg.detalleEntrega : ''}`}
                                 >
-                                  <span>🛵</span>
-                                  <span>Motorizado / Carro</span>
+                                  Motorizado / Carro
                                 </span>
                               );
                             }
                             return (
                               <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  fontSize: '11px',
-                                  fontWeight: 800,
-                                  background: '#eff6ff',
-                                  color: '#1d4ed8',
-                                  border: '1px solid #bfdbfe'
-                                }}
+                                className="amex-status-tag amex-status-tag--info"
                                 title="Retiro presencial en mostrador Lince"
                               >
-                                <span>🏢</span>
-                                <span>Presencial</span>
+                                Presencial
                               </span>
                             );
                           })()}
@@ -605,24 +449,13 @@ export default function InventoryTable({
                             type="button"
                             title="Modificar modalidad de entrega"
                             onClick={() => setDeliveryModalPkg(pkg)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#94a3b8',
-                              cursor: 'pointer',
-                              padding: '2px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              borderRadius: '4px'
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = '#3b82f6')}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+                            className="inline-flex items-center rounded-[4px] p-1 text-[#94a3b8] hover:bg-[#f1f3f6] hover:text-[#1e40af]"
                           >
-                            <Edit3 style={{ width: '12px', height: '12px' }} />
+                            <Edit3 style={{ width: 12, height: 12 }} />
                           </button>
                         </div>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '13px', fontWeight: 600 }}>—</span>
+                        <span className="text-[#94a3b8]">—</span>
                       )}
                     </td>
 

@@ -138,20 +138,19 @@ export default function InventoryFilterBar({
     <div
       style={{
         background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: '10px',
-        padding: '10px 14px',
+        border: '1px solid var(--amex-border, #e2e6ed)',
+        borderRadius: 8,
+        padding: '8px 12px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+        gap: 8,
       }}
     >
       {/* Fila Principal de Búsqueda y Filtros Rápidos */}
       <div
         style={{
           display: 'flex',
-          gap: '10px',
+          gap: 8,
           flexWrap: 'wrap',
           alignItems: 'center'
         }}
@@ -161,19 +160,20 @@ export default function InventoryFilterBar({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '6px',
-            flex: '1 1 340px',
-            minWidth: '280px'
+            gap: 6,
+            flex: '1 1 320px',
+            minWidth: 240
           }}
         >
           <div style={{ position: 'relative', flex: 1 }}>
             <Search
               style={{
                 position: 'absolute',
-                left: '11px',
-                top: '9px',
-                width: '15px',
-                height: '15px',
+                left: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                width: 14,
+                height: 14,
                 color: '#94a3b8',
                 pointerEvents: 'none'
               }}
@@ -186,13 +186,14 @@ export default function InventoryFilterBar({
               onKeyDown={handleKeyDown}
               style={{
                 width: '100%',
-                padding: '7px 32px 7px 34px',
-                borderRadius: '7px',
-                border: '1px solid #cbd5e1',
-                fontSize: '12.5px',
-                background: '#f8fafc',
+                height: 32,
+                padding: '0 30px 0 32px',
+                borderRadius: 6,
+                border: '1px solid var(--amex-border-strong, #cbd2df)',
+                fontSize: 12.5,
+                color: '#0f172a',
+                background: '#ffffff',
                 outline: 'none',
-                transition: 'all 0.15s ease'
               }}
             />
             {localSearch && (
@@ -201,18 +202,20 @@ export default function InventoryFilterBar({
                 onClick={handleClearSearch}
                 style={{
                   position: 'absolute',
-                  right: '8px',
-                  top: '7px',
+                  right: 6,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
                   color: '#94a3b8',
                   cursor: 'pointer',
-                  padding: '2px',
-                  borderRadius: '4px'
+                  padding: 2,
+                  borderRadius: 4,
+                  display: 'inline-flex',
                 }}
                 title="Borrar texto y restaurar lista"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -220,26 +223,10 @@ export default function InventoryFilterBar({
           <button
             type="button"
             onClick={handleCommitSearch}
-            style={{
-              background: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '7px',
-              padding: '7px 14px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 1px 2px rgba(37,99,235,0.2)',
-              transition: 'background 0.15s ease',
-              whiteSpace: 'nowrap',
-              height: '33px'
-            }}
+            className="amex-btn amex-btn--primary"
             title="Presiona Enter o haz clic para buscar"
           >
-            <Search className="w-3.5 h-3.5" />
+            <Search size={13} strokeWidth={2} />
             <span>Buscar</span>
           </button>
         </div>
@@ -248,35 +235,31 @@ export default function InventoryFilterBar({
         <button
           type="button"
           onClick={() => setShowAdvanced(prev => !prev)}
-          className="btn"
-          style={{
-            background: showAdvanced || activeSecondaryCount > 0 ? '#eff6ff' : '#ffffff',
-            border: showAdvanced || activeSecondaryCount > 0 ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-            color: showAdvanced || activeSecondaryCount > 0 ? '#1d4ed8' : '#475569',
-            fontSize: '12px',
-            fontWeight: 700,
-            padding: '7px 12px',
-            borderRadius: '7px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            cursor: 'pointer',
-            height: '33px',
-            whiteSpace: 'nowrap'
-          }}
+          className="amex-btn"
+          style={
+            showAdvanced || activeSecondaryCount > 0
+              ? {
+                  background: '#eff6ff',
+                  borderColor: '#bfdbfe',
+                  color: '#1e40af',
+                }
+              : undefined
+          }
           title={showAdvanced ? 'Ocultar barra de filtros desplegables' : 'Mostrar barra de filtros desplegables'}
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>{showAdvanced ? 'Ocultar Filtros' : 'Filtros'}</span>
+          <SlidersHorizontal size={13} strokeWidth={1.75} />
+          <span>{showAdvanced ? 'Ocultar filtros' : 'Filtros'}</span>
           {activeSecondaryCount > 0 && (
             <span
+              className="amex-mono"
               style={{
-                background: '#2563eb',
+                background: '#1e40af',
                 color: '#ffffff',
-                fontSize: '10px',
-                fontWeight: 800,
-                padding: '0 5px',
-                borderRadius: '999px'
+                fontSize: 10,
+                fontWeight: 600,
+                padding: '1px 5px',
+                borderRadius: 4,
+                lineHeight: 1.3,
               }}
             >
               {activeSecondaryCount}

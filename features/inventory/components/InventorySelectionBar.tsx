@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowRightLeft, Truck, Trash2, X, CheckSquare, Camera, Check, Loader2 } from 'lucide-react';
+import { ArrowRightLeft, Truck, Trash2, X, Camera, Check, Loader2 } from 'lucide-react';
 
 export interface InventorySelectionBarProps {
   selectedCount: number;
@@ -29,70 +29,65 @@ export default function InventorySelectionBar({
       className="inv-floating-bar"
       style={{
         position: 'fixed',
-        bottom: '24px',
+        bottom: 20,
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 50,
         background: '#0f172a',
         color: '#ffffff',
-        borderRadius: '12px',
-        padding: '10px 18px',
-        boxShadow: '0 20px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.2)',
+        borderRadius: 8,
+        padding: '8px 12px',
+        boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.35)',
         display: 'flex',
         alignItems: 'center',
-        gap: '12px',
-        animation: 'slideUp 0.2s ease-out',
-        border: '1px solid #334155'
+        gap: 10,
+        border: '1px solid #334155',
+        flexWrap: 'wrap',
+        maxWidth: 'calc(100vw - 24px)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingRight: '8px', borderRight: '1px solid #334155' }}>
-        <CheckSquare className="w-4 h-4 text-blue-400" />
-        <span style={{ fontSize: '13px', fontWeight: 800 }}>
-          {selectedCount} <span style={{ fontWeight: 500, color: '#94a3b8' }}>seleccionados</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingRight: 10, borderRight: '1px solid #334155' }}>
+        <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: '#ffffff' }}>
+          {selectedCount}
         </span>
+        <span style={{ fontSize: 12, color: '#94a3b8' }}>seleccionados</span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         {onCopyImage && (
           <button
             type="button"
             onClick={onCopyImage}
             disabled={copyStatus === 'copying'}
             style={{
-              background: copyStatus === 'copied' ? '#059669' : '#10b981',
-              border: 'none',
-              color: '#ffffff',
-              borderRadius: '7px',
-              padding: '6px 12px',
-              fontSize: '12px',
-              fontWeight: 700,
-              display: 'flex',
+              height: 28,
+              background: copyStatus === 'copied' ? '#15803d' : '#1e293b',
+              border: '1px solid #334155',
+              color: '#f8fafc',
+              borderRadius: 5,
+              padding: '0 10px',
+              fontSize: 12,
+              fontWeight: 600,
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: 6,
               cursor: copyStatus === 'copying' ? 'wait' : 'pointer',
-              transition: 'all 0.15s ease'
-            }}
-            onMouseEnter={e => {
-              if (copyStatus !== 'copied') e.currentTarget.style.background = '#059669';
-            }}
-            onMouseLeave={e => {
-              if (copyStatus !== 'copied') e.currentTarget.style.background = '#10b981';
             }}
             title="Copiar tabla de paquetes seleccionados como imagen para WhatsApp"
           >
             {copyStatus === 'copying' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+              <Loader2 size={13} className="animate-spin" />
             ) : copyStatus === 'copied' ? (
-              <Check className="w-3.5 h-3.5 text-white" />
+              <Check size={13} />
             ) : (
-              <Camera className="w-3.5 h-3.5 text-white" />
+              <Camera size={13} />
             )}
             <span>
               {copyStatus === 'copying'
                 ? 'Generando...'
                 : copyStatus === 'copied'
-                ? '¡Copiado!'
-                : 'Copiar Imagen (WhatsApp)'}
+                ? 'Copiado'
+                : 'Imagen WhatsApp'}
             </span>
           </button>
         )}
@@ -101,47 +96,43 @@ export default function InventorySelectionBar({
           type="button"
           onClick={onOpenBatchStatusModal}
           style={{
-            background: '#2563eb',
-            border: 'none',
+            height: 28,
+            background: '#1e40af',
+            border: '1px solid #1e40af',
             color: '#ffffff',
-            borderRadius: '7px',
-            padding: '6px 12px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
+            borderRadius: 5,
+            padding: '0 10px',
+            fontSize: 12,
+            fontWeight: 600,
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: 6,
             cursor: 'pointer',
-            transition: 'background 0.15s ease'
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = '#1d4ed8')}
-          onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
         >
-          <Truck className="w-3.5 h-3.5 text-amber-300" />
-          <span>Cambiar Estado AMEX</span>
+          <Truck size={13} />
+          <span>Estado AMEX</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenTransferModal}
           style={{
-            background: '#334155',
-            border: 'none',
-            color: '#ffffff',
-            borderRadius: '7px',
-            padding: '6px 12px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
+            height: 28,
+            background: '#1e293b',
+            border: '1px solid #334155',
+            color: '#f8fafc',
+            borderRadius: 5,
+            padding: '0 10px',
+            fontSize: 12,
+            fontWeight: 600,
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: 6,
             cursor: 'pointer',
-            transition: 'background 0.15s ease'
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = '#475569')}
-          onMouseLeave={e => (e.currentTarget.style.background = '#334155')}
         >
-          <ArrowRightLeft className="w-3.5 h-3.5 text-blue-400" />
+          <ArrowRightLeft size={13} />
           <span>Reubicar</span>
         </button>
 
@@ -149,24 +140,23 @@ export default function InventorySelectionBar({
           type="button"
           onClick={onBatchDelete}
           style={{
-            background: '#dc2626',
-            border: 'none',
+            height: 28,
+            background: '#991b1b',
+            border: '1px solid #b91c1c',
             color: '#ffffff',
-            borderRadius: '7px',
-            padding: '6px 12px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
+            borderRadius: 5,
+            padding: '0 10px',
+            fontSize: 12,
+            fontWeight: 600,
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: 6,
             cursor: 'pointer',
-            transition: 'background 0.15s ease'
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = '#b91c1c')}
-          onMouseLeave={e => (e.currentTarget.style.background = '#dc2626')}
+          title="Enviar a papelera (Soft Delete)"
         >
-          <Trash2 className="w-3.5 h-3.5" />
-          <span title="Enviar a papelera (Soft Delete)">Papelera</span>
+          <Trash2 size={13} />
+          <span>Papelera</span>
         </button>
       </div>
 
@@ -177,20 +167,16 @@ export default function InventorySelectionBar({
           background: 'transparent',
           border: 'none',
           color: '#94a3b8',
-          borderRadius: '6px',
-          padding: '4px 6px',
-          fontSize: '12px',
+          borderRadius: 4,
+          padding: 4,
           cursor: 'pointer',
-          display: 'flex',
+          display: 'inline-flex',
           alignItems: 'center',
-          gap: '4px',
-          marginLeft: '4px'
         }}
-        onMouseEnter={e => (e.currentTarget.style.color = '#ffffff')}
-        onMouseLeave={e => (e.currentTarget.style.color = '#94a3b8')}
         title="Desmarcar todos"
+        aria-label="Desmarcar todos"
       >
-        <X className="w-4 h-4" />
+        <X size={14} />
       </button>
     </div>
   );

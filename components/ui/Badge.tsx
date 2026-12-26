@@ -3,28 +3,28 @@ import React from 'react';
 export interface BadgeProps {
   children: React.ReactNode;
   variant?: 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'purple';
-  status?: string; // Optional auto-detection based on ERP status string
+  status?: string;
   size?: 'sm' | 'md';
   dot?: boolean;
   className?: string;
 }
 
 const VARIANT_MAP: Record<NonNullable<BadgeProps['variant']>, string> = {
-  slate: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-  blue: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
-  green: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-  amber: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-  red: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-  purple: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'
+  slate: 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]',
+  blue: 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]',
+  green: 'bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]',
+  amber: 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]',
+  red: 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]',
+  purple: 'bg-[#f5f3ff] text-[#6d28d9] border-[#ddd6fe]'
 };
 
 const DOT_MAP: Record<NonNullable<BadgeProps['variant']>, string> = {
-  slate: 'bg-slate-400',
-  blue: 'bg-blue-500',
-  green: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  red: 'bg-rose-500',
-  purple: 'bg-purple-500'
+  slate: 'bg-[#64748b]',
+  blue: 'bg-[#1d4ed8]',
+  green: 'bg-[#15803d]',
+  amber: 'bg-[#b45309]',
+  red: 'bg-[#b91c1c]',
+  purple: 'bg-[#6d28d9]'
 };
 
 function getVariantFromStatus(status?: string): NonNullable<BadgeProps['variant']> {
@@ -55,12 +55,11 @@ export default function Badge({
   className = ''
 }: BadgeProps) {
   const resolvedVariant = variant || (status ? getVariantFromStatus(status) : 'slate');
-
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px] font-semibold gap-1.5' : 'px-2.5 py-1 text-xs font-bold gap-2';
+  const sizeClasses = size === 'sm' ? 'px-1.5 py-0.5 text-[11px] font-semibold gap-1.5' : 'px-2 py-0.5 text-xs font-semibold gap-1.5';
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border leading-none shrink-0 ${VARIANT_MAP[resolvedVariant]} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center rounded-[4px] border leading-tight shrink-0 ${VARIANT_MAP[resolvedVariant]} ${sizeClasses} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${DOT_MAP[resolvedVariant]}`} />}
       {children}

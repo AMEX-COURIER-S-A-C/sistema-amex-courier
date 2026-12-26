@@ -1,4 +1,5 @@
 import React from 'react';
+import { ZoomIn, RotateCw } from 'lucide-react';
 import { ZoomImageState } from '../types';
 
 interface DniZoomModalProps {
@@ -24,35 +25,36 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
       style={{ zIndex: 1500 }}
     >
       <div
-        className="zoom-lightbox-card"
+        className="zoom-lightbox-card dni-zoom-card"
         onClick={(e) => e.stopPropagation()}
         style={{
           maxWidth: '94vw',
           maxHeight: '94vh',
           width: '880px',
-          background: '#07090e',
-          border: '1px solid var(--border-medium)',
-          borderRadius: 'var(--radius-lg)',
+          background: '#ffffff',
+          border: '1px solid #cbd2df',
+          borderRadius: '10px',
           padding: '16px',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.9)'
+          boxShadow: '0 20px 48px -12px rgba(15, 23, 42, 0.28)',
+          color: '#0f172a'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '1.1rem' }}>🔍</span>
-            <h3 style={{ fontSize: '0.95rem', color: '#fff', margin: 0, fontWeight: 700 }}>{zoomImage.title}</h3>
+            <ZoomIn size={18} style={{ color: '#1e40af' }} />
+            <h3 style={{ fontSize: '0.95rem', color: '#0f172a', margin: 0, fontWeight: 700 }}>{zoomImage.title}</h3>
             <span
               style={{
-                fontFamily: 'var(--font-mono)',
+                fontFamily: 'var(--amex-font-mono, monospace)',
                 fontSize: '0.75rem',
                 padding: '2px 8px',
                 borderRadius: '4px',
-                background: currentRot !== 0 ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                color: currentRot !== 0 ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                background: currentRot !== 0 ? '#dbeafe' : '#f1f5f9',
+                color: currentRot !== 0 ? '#1e40af' : '#475569',
                 fontWeight: 700,
-                border: currentRot !== 0 ? '1px solid var(--accent-cyan)' : '1px solid transparent'
+                border: currentRot !== 0 ? '1px solid #93c5fd' : '1px solid #cbd2df'
               }}
             >
               Rotación: {Math.round(displayDeg)}°
@@ -104,9 +106,10 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
                   onClick={() => onRotate(180)}
                   className="action-btn"
                   title="Voltear 180° (de cabeza)"
-                  style={{ width: 'auto', padding: '0 8px', height: '28px', fontSize: '0.75rem', fontWeight: 600 }}
+                  style={{ width: 'auto', padding: '0 8px', height: '28px', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
-                  🔄 180°
+                  <RotateCw size={12} />
+                  <span>180°</span>
                 </button>
               </>
             )}
@@ -117,7 +120,7 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
                 className="action-btn"
                 title="Restablecer a 0°"
                 disabled={currentRot === 0}
-                style={{ width: 'auto', padding: '0 8px', height: '28px', fontSize: '0.75rem', fontWeight: 600, opacity: currentRot === 0 ? 0.4 : 1 }}
+                style={{ width: 'auto', padding: '0 8px', height: '28px', fontSize: '0.75rem', fontWeight: 600, opacity: currentRot === 0 ? 0.45 : 1 }}
               >
                 0° Reset
               </button>
@@ -126,14 +129,7 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
               type="button"
               onClick={onClose}
               className="dni-modal-close-btn"
-              style={{
-                fontSize: '1.3rem',
-                padding: '4px 10px',
-                background: 'transparent',
-                border: 'none',
-                color: '#cbd5e1',
-                cursor: 'pointer'
-              }}
+              title="Cerrar"
             >
               &times;
             </button>
@@ -149,7 +145,8 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
             overflow: 'hidden',
             minHeight: '380px',
             maxHeight: '76vh',
-            background: '#020408',
+            background: '#e9edf2',
+            border: '1px solid #cbd2df',
             borderRadius: '6px',
             position: 'relative'
           }}
@@ -168,9 +165,9 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
             }}
           />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-          <span>💡 Puedes rotar y nivelar la imagen con los botones superiores antes de exportar</span>
-          <span>Presiona Esc o haz clic fuera para cerrar</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '0.74rem', color: '#475569' }}>
+          <span>Puedes rotar y nivelar la imagen con los botones superiores antes de exportar.</span>
+          <span>Presiona Esc o haz clic fuera para cerrar.</span>
         </div>
       </div>
     </div>

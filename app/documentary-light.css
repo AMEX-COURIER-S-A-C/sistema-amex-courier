@@ -1,0 +1,325 @@
+/* ============================================================================
+ * AMEX CORPORATE PRECISION — UNIFICACIÓN CLARA PARA MÓDULOS DOCUMENTALES
+ * Convierte ÚNICAMENTE la interfaz en pantalla (@media screen) de:
+ *   07. Procesador de DNI (.dni-matrix-theme)
+ *   08. Rótulos Agencias (.rotulos-module-wrapper)
+ *   09. Boletas Shalom (.boletas-shalom-theme)
+ *   11. Facturas / Invoices USA (.invoice-wrapper)
+ *   12. Info Imágenes AMEX (.info-amex-container)
+ *
+ * REGLA ESTRICTA: Ninguna hoja A4, vista previa impresa, PDF, DOCX ni
+ * plantilla térmica es alterada. Todo queda aislado dentro de @media screen.
+ * ============================================================================ */
+
+@media screen {
+  /* ── 07. Procesador de DNI ─────────────────────────────────────────────── */
+  .dni-matrix-theme {
+    --bg-main: var(--amex-canvas, #f6f7f9);
+    --bg-panel: var(--amex-surface, #ffffff);
+    --bg-card: var(--amex-surface, #ffffff);
+    --bg-card-hover: var(--amex-surface-subtle, #f1f3f6);
+    --bg-surface: var(--amex-canvas, #f6f7f9);
+
+    --border-subtle: var(--amex-border, #e2e6ed);
+    --border-medium: var(--amex-border-strong, #cbd2df);
+    --border-active: var(--amex-brand, #1e40af);
+
+    --text-primary: var(--amex-ink, #0f172a);
+    --text-secondary: var(--amex-ink-secondary, #475569);
+    --text-muted: var(--amex-ink-muted, #64748b);
+
+    --accent-blue: var(--amex-brand, #1e40af);
+    --accent-cyan: var(--amex-brand, #1e40af);
+    --accent-indigo: var(--amex-brand, #1e40af);
+
+    --shadow-sm: none;
+    --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.1);
+    --shadow-glow: none;
+
+    background-color: var(--amex-canvas, #f6f7f9) !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .dni-matrix-theme .main-workspace,
+  .dni-matrix-theme .left-panel,
+  .dni-matrix-theme .right-panel {
+    background-color: var(--amex-canvas, #f6f7f9);
+    color: var(--amex-ink, #0f172a);
+  }
+
+  .dni-matrix-theme .panel-card,
+  .dni-matrix-theme .slot-editor-panel,
+  .dni-matrix-theme .dni-toolbar,
+  .dni-matrix-theme .slot-card {
+    background-color: var(--amex-surface, #ffffff);
+    border-color: var(--amex-border, #e2e6ed);
+    color: var(--amex-ink, #0f172a);
+    box-shadow: none;
+  }
+
+  /* ── 08. Rótulos Agencias (solo shell y controles; NO .rotulo-sheet / A4) ─ */
+  .main-content.rotulos-mode,
+  .rotulos-module-wrapper {
+    background: var(--amex-canvas, #f6f7f9) !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .rotulos-top-bar {
+    background: var(--amex-surface, #ffffff) !important;
+    border: 1px solid var(--amex-border, #e2e6ed) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  /* ── 09. Boletas Shalom ────────────────────────────────────────────────── */
+  .main-content.boletas-shalom-mode,
+  .boletas-shalom-theme {
+    --bs-bg-main: var(--amex-canvas, #f6f7f9);
+    --bs-bg-panel: var(--amex-surface, #ffffff);
+    --bs-bg-card: var(--amex-surface, #ffffff);
+    --bs-bg-card-hover: var(--amex-surface-subtle, #f1f3f6);
+    --bs-bg-input: var(--amex-surface, #ffffff);
+
+    --bs-border-subtle: var(--amex-border, #e2e6ed);
+    --bs-border-medium: var(--amex-border-strong, #cbd2df);
+    --bs-border-active: var(--amex-brand, #1e40af);
+
+    --bs-text-primary: var(--amex-ink, #0f172a);
+    --bs-text-secondary: var(--amex-ink-secondary, #475569);
+    --bs-text-muted: var(--amex-ink-muted, #64748b);
+
+    --bs-accent-blue: var(--amex-brand, #1e40af);
+    --bs-accent-cyan: var(--amex-brand, #1e40af);
+
+    background: var(--amex-canvas, #f6f7f9) !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .boletas-shalom-theme .shalom-header {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--amex-border, #e2e6ed);
+  }
+
+  /* ── 11. Facturas / Invoices USA (solo panel de control; NO papel A4) ──── */
+  .invoice-wrapper {
+    color: var(--amex-ink, #0f172a);
+  }
+
+  .invoice-control-panel {
+    background: var(--amex-surface, #ffffff) !important;
+    border: 1px solid var(--amex-border, #e2e6ed) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .invoice-control-panel:hover,
+  .invoice-control-panel.is-scroll-active {
+    border-color: var(--amex-border-strong, #cbd2df) !important;
+    box-shadow: none !important;
+  }
+
+  .invoice-panel-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid var(--amex-border, #e2e6ed) !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .invoice-panel-header h2,
+  .invoice-panel-header h3,
+  .invoice-control-panel label {
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  /* ── 12. Info Imágenes AMEX ────────────────────────────────────────────── */
+  .info-amex-container {
+    background: var(--amex-canvas, #f6f7f9);
+    padding: 20px 24px 48px;
+    gap: 16px;
+  }
+
+  .info-amex-header {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--amex-border, #e2e6ed) !important;
+    border-radius: 0 !important;
+    padding: 0 0 14px 0 !important;
+    box-shadow: none !important;
+  }
+
+  .info-amex-header::before {
+    display: none !important;
+  }
+
+  .info-amex-header h1 {
+    color: var(--amex-ink, #0f172a) !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  .info-amex-header p {
+    color: var(--amex-ink-muted, #64748b) !important;
+    font-size: 12px !important;
+  }
+
+  .info-amex-header kbd {
+    background: var(--amex-surface-subtle, #f1f3f6) !important;
+    border: 1px solid var(--amex-border-strong, #cbd2df) !important;
+    color: var(--amex-ink, #0f172a) !important;
+  }
+
+  .info-amex-filter-btn {
+    background: var(--amex-surface, #ffffff) !important;
+    border: 1px solid var(--amex-border-strong, #cbd2df) !important;
+    color: var(--amex-ink-secondary, #475569) !important;
+    border-radius: 6px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+
+  .info-amex-filter-btn.active {
+    background: var(--amex-brand, #1e40af) !important;
+    border-color: var(--amex-brand, #1e40af) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .info-card {
+    background: var(--amex-surface, #ffffff) !important;
+    border: 1px solid var(--amex-border, #e2e6ed) !important;
+    border-radius: 8px !important;
+    color: var(--amex-ink, #0f172a) !important;
+    box-shadow: none !important;
+  }
+
+  .info-card:hover {
+    border-color: var(--amex-border-strong, #cbd2df) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  .info-card-media {
+    background: #e9edf2 !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .info-card-drag-hint {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  .info-card-drag-bottom-banner {
+    background: rgba(15, 23, 42, 0.72) !important;
+    color: #f8fafc !important;
+  }
+
+  .info-card-content {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .info-card-title {
+    color: #0f172a !important;
+  }
+
+  .info-card-desc {
+    color: #475569 !important;
+  }
+
+  .info-card-points {
+    background: #f8fafc !important;
+    border: 1px solid #e2e6ed !important;
+  }
+
+  .info-card-point-item {
+    color: #334155 !important;
+  }
+
+  .info-card-point-item i,
+  .info-card-point-item svg {
+    color: #1e40af !important;
+  }
+
+  .info-action-btn-copy-img {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .info-action-btn-copy-img:hover {
+    background: #166534 !important;
+  }
+
+  .info-action-btn-copy-text {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .info-action-btn-copy-text:hover {
+    background: #dbeafe !important;
+    color: #1e3a8a !important;
+    border-color: #1e40af !important;
+  }
+
+  .info-action-btn-download {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .info-action-btn-download:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  /* ── 19. Herramientas ──────────────────────────────────────────────────── */
+  .herramientas-page {
+    padding: 20px 24px 48px !important;
+    max-width: 100% !important;
+  }
+
+  .herramientas-hero {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--amex-border, #e2e6ed) !important;
+    border-radius: 0 !important;
+    padding: 0 0 12px 0 !important;
+    color: var(--amex-ink, #0f172a) !important;
+    box-shadow: none !important;
+  }
+
+  .herramientas-hero p {
+    color: var(--amex-ink-muted, #64748b) !important;
+    font-size: 12px !important;
+  }
+
+  .herramientas-card {
+    border-color: var(--amex-border, #e2e6ed) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .herramientas-table th {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border-bottom: 1px solid #cbd2df !important;
+  }
+
+  .herramientas-table th.is-wr-col {
+    background: #eff6ff !important;
+    color: #1e40af !important;
+    border-bottom: 1px solid #93c5fd !important;
+  }
+
+  .herramientas-textarea--output {
+    background: #f8fafc !important;
+    border-color: #93c5fd !important;
+  }
+}

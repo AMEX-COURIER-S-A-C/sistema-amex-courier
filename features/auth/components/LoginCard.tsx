@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import type { LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { evaluatePasswordStrength } from '@/features/auth/hooks/useLoginAuth';
@@ -215,14 +216,14 @@ export function LoginCard({
       {/* Alertas de Estado */}
       {errorMessage && (
         <div className="amex-login-alert amex-login-alert--error" role="alert">
-          <i className="fa-solid fa-circle-exclamation" aria-hidden="true" />
+          <AppIcon className="fa-solid fa-circle-exclamation" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {successMessage && (
         <div className="amex-login-alert amex-login-alert--success" role="status">
-          <i className="fa-solid fa-circle-check" aria-hidden="true" />
+          <AppIcon className="fa-solid fa-circle-check" aria-hidden="true" />
           <span>{successMessage}</span>
         </div>
       )}
@@ -230,7 +231,7 @@ export function LoginCard({
       {recoverySent && (
         <div className="amex-login-alert amex-login-alert--info" role="status">
           <div className="amex-login-alert-title">
-            <i className="fa-solid fa-circle-check" aria-hidden="true" />
+            <AppIcon className="fa-solid fa-circle-check" aria-hidden="true" />
             <span>Enlace enviado a tu correo</span>
           </div>
           <p className="amex-login-alert-body">
@@ -251,7 +252,7 @@ export function LoginCard({
               Correo Corporativo
             </label>
             <div className="amex-input-wrap">
-              <i className="fa-solid fa-envelope amex-input-icon" aria-hidden="true" />
+              <AppIcon className="fa-solid fa-envelope amex-input-icon" aria-hidden="true" />
               <input
                 ref={emailInputRef}
                 id="amex-login-email"
@@ -288,7 +289,7 @@ export function LoginCard({
           </div>
 
           <div className="amex-input-wrap">
-            <i className="fa-solid fa-lock amex-input-icon" aria-hidden="true" />
+            <AppIcon className="fa-solid fa-lock amex-input-icon" aria-hidden="true" />
             <input
               ref={passwordInputRef}
               id="amex-login-password"
@@ -319,10 +320,9 @@ export function LoginCard({
               aria-label={isPrimaryVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
               title={isPrimaryVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
             >
-              <i
+              <AppIcon
                 className={isPrimaryVisible ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'}
-                aria-hidden="true"
-              />
+                aria-hidden="true" />
             </button>
           </div>
 
@@ -351,7 +351,7 @@ export function LoginCard({
 
           {isCapsLockOn && (
             <div role="status" className="amex-capslock-badge">
-              <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+              <AppIcon className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
               <span>Bloq Mayús (Caps Lock) está activado</span>
             </div>
           )}
@@ -366,7 +366,7 @@ export function LoginCard({
               className="amex-checkbox"
             />
             <span className="amex-checkbox-box" aria-hidden="true">
-              <i className="fa-solid fa-check" />
+              <AppIcon className="fa-solid fa-check" />
             </span>
             <span className="amex-remember-text">Recordar correo en este equipo</span>
           </label>
@@ -378,7 +378,7 @@ export function LoginCard({
               Confirmar nueva contraseña
             </label>
             <div className="amex-input-wrap">
-              <i className="fa-solid fa-lock amex-input-icon" aria-hidden="true" />
+              <AppIcon className="fa-solid fa-lock amex-input-icon" aria-hidden="true" />
               <input
                 id="amex-login-confirm-password"
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -400,10 +400,9 @@ export function LoginCard({
                 aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                 title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
               >
-                <i
+                <AppIcon
                   className={showConfirmPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'}
-                  aria-hidden="true"
-                />
+                  aria-hidden="true" />
               </button>
             </div>
             {passwordsMismatch && (
@@ -415,17 +414,16 @@ export function LoginCard({
         <button type="submit" disabled={isLoading} className="amex-submit-btn">
           {isLoading ? (
             <>
-              <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
+              <AppIcon className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
               <span>{isRecoveryMode ? 'Guardando...' : 'Validando credenciales...'}</span>
             </>
           ) : (
             <>
-              <i
+              <AppIcon
                 className={
                   isRecoveryMode ? 'fa-solid fa-key' : 'fa-solid fa-arrow-right-to-bracket'
                 }
-                aria-hidden="true"
-              />
+                aria-hidden="true" />
               <span>{isRecoveryMode ? 'Guardar nueva contraseña' : 'Ingresar al Sistema'}</span>
             </>
           )}

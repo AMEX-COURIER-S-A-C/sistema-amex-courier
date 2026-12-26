@@ -180,10 +180,11 @@ export default function DespachoRutasTab() {
           box-sizing: border-box;
         }
         .despacho-header-card {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 14px;
-          padding: 20px 24px;
+          background: transparent;
+          border: none;
+          border-bottom: 1px solid var(--amex-border, #e2e6ed);
+          border-radius: 0;
+          padding: 0 0 12px 0;
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -192,8 +193,9 @@ export default function DespachoRutasTab() {
         }
         .despacho-header-title {
           margin: 0;
-          font-size: 20px;
-          fontWeight: 900;
+          font-size: 16px;
+          font-weight: 700;
+          letter-spacing: -0.015em;
           color: #0f172a;
           display: flex;
           align-items: center;
@@ -847,7 +849,7 @@ export default function DespachoRutasTab() {
           <div className="despacho-header-card">
             <div>
               <h1 className="despacho-header-title">
-                <Truck className="w-6 h-6 text-blue-600 shrink-0" /> 16. Rutas & Despacho Chofer (Última Milla)
+                <span>Rutas &amp; Despacho Chofer</span><span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>16</span>
               </h1>
               <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>
                 Arma los envíos del día sin depender del inventario previo, genera la hoja móvil con WhatsApp y llamadas para el chofer
@@ -878,7 +880,7 @@ export default function DespachoRutasTab() {
               <button
                 onClick={() => setIsBuilderOpen(true)}
                 style={{
-                  background: '#2563eb',
+                  background: '#1e40af',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '8px',
@@ -889,7 +891,7 @@ export default function DespachoRutasTab() {
                   alignItems: 'center',
                   gap: '8px',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 6px rgba(37,99,235,0.3)'
+                  boxShadow: 'none'
                 }}
               >
                 <Plus className="w-4 h-4" /> Armar Nueva Ruta
@@ -1004,7 +1006,7 @@ export default function DespachoRutasTab() {
               <button
                 onClick={() => setIsBuilderOpen(true)}
                 style={{
-                  background: '#2563eb',
+                  background: '#1e40af',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '8px',
@@ -1047,7 +1049,7 @@ export default function DespachoRutasTab() {
                           position: 'absolute',
                           top: '-9px',
                           left: '16px',
-                          background: '#2563eb',
+                          background: '#1e40af',
                           color: '#ffffff',
                           fontSize: '9.5px',
                           fontWeight: 800,

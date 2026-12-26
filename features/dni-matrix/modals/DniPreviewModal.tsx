@@ -31,7 +31,7 @@ export function DniPreviewModal({
       <div className="dni-modal-card dni-modal-large">
         <div className="dni-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h3 style={{ margin: 0, color: '#ffffff' }}>Vista Previa Impresión A4</h3>
+            <h3 style={{ margin: 0, color: '#0f172a' }}>Vista Previa Impresión A4</h3>
             <span className="badge badge-ready">Expediente #{padNum(activeSlotId)}</span>
             <span className="badge badge-partial">
               {DNI_SIZE_PRESETS[printSize]?.widthCm} &times; {DNI_SIZE_PRESETS[printSize]?.heightCm} cm
@@ -41,7 +41,7 @@ export function DniPreviewModal({
             &times;
           </button>
         </div>
-        <div className="dni-modal-body" style={{ textAlign: 'center', background: '#0a0d14', padding: '24px' }}>
+        <div className="dni-modal-body preview-modal-body" style={{ textAlign: 'center', background: '#e2e6ed', padding: '24px' }}>
           <div
             style={{
               display: 'inline-block',
@@ -50,7 +50,7 @@ export function DniPreviewModal({
               width: '320px',
               height: '452px',
               padding: printSize === 'large' ? '16px 14px' : printSize === 'xlarge' ? '14px 10px' : '24px 20px',
-              boxShadow: '0 10px 40px rgba(0,0,0,0.8)',
+              boxShadow: '0 10px 30px rgba(15, 23, 42, 0.22)',
               borderRadius: '4px',
               position: 'relative'
             }}

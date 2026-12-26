@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useEffect, useCallback } from 'react';
 import { SYSTEM_MODULES, ModulePermissionActions } from '@/lib/navigation/registry';
 import { confirmDialog } from '@/lib/dialog';
@@ -353,7 +354,7 @@ function StatCard({
           flexShrink: 0,
         }}
       >
-        <i className={`fa-solid ${icon}`} style={{ color, fontSize: '20px' }} />
+        <AppIcon className={`fa-solid ${icon}`} style={{ color, fontSize: '20px' }} />
       </div>
     </div>
   );
@@ -942,69 +943,35 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
           gap: '16px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
             style={{
-              width: '50px',
-              height: '50px',
-              borderRadius: '14px',
-              background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-              display: 'flex',
+              margin: 0,
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: '#0f172a',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.25)',
-              color: '#ffffff',
-              fontSize: '22px',
+              gap: 8,
             }}
           >
-            <i className="fa-solid fa-user-gear" />
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a' }}>
-                15. Gestión de Usuarios y Roles
-              </h1>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  background: '#e0f2fe',
-                  color: '#0369a1',
-                }}
-              >
-                Seguridad &amp; Accesos
-              </span>
-            </div>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
-              Administra usuarios, contraseñas, roles asignados y permisos de acceso para cada módulo de la plataforma.
-            </p>
-          </div>
+            <span>Gestión de Usuarios</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>15</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Roles, contraseñas y matriz granular de permisos
+          </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            style={{
-              padding: '9px 16px',
-              borderRadius: '10px',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
-              fontWeight: 700,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              fontSize: '12.5px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'all 0.15s ease',
-            }}
+            className="amex-btn"
           >
-            <i className={`fa-solid fa-arrows-rotate ${loading ? 'fa-spin' : ''}`} style={{ color: '#0284c7' }} />
+            <AppIcon className={`fa-solid fa-arrows-rotate ${loading ? 'fa-spin' : ''}`} />
             <span>Actualizar</span>
           </button>
 
@@ -1027,7 +994,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               transition: 'all 0.15s ease',
             }}
           >
-            <i className="fa-solid fa-user-plus" />
+            <AppIcon className="fa-solid fa-user-plus" />
             <span>Nuevo Usuario</span>
           </button>
         </div>
@@ -1049,7 +1016,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             color: toast.ok ? '#15803d' : '#b91c1c',
           }}
         >
-          <i className={`fa-solid ${toast.ok ? 'fa-circle-check' : 'fa-circle-xmark'}`} style={{ fontSize: '16px' }} />
+          <AppIcon className={`fa-solid ${toast.ok ? 'fa-circle-check' : 'fa-circle-xmark'}`} style={{ fontSize: '16px' }} />
           <span>{toast.msg}</span>
           <button
             type="button"
@@ -1140,7 +1107,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             transition: 'all 0.15s ease',
           }}
         >
-          <i className="fa-solid fa-users" />
+          <AppIcon className="fa-solid fa-users" />
           <span>Usuarios del Sistema</span>
           <span
             style={{
@@ -1174,7 +1141,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             transition: 'all 0.15s ease',
           }}
         >
-          <i className="fa-solid fa-shield-halved" />
+          <AppIcon className="fa-solid fa-shield-halved" />
           <span>Roles y Permisos</span>
           <span
             style={{
@@ -1214,7 +1181,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               >
                 {/* Input de Búsqueda */}
                 <div style={{ flex: '1 1 280px', minWidth: '240px', position: 'relative' }}>
-                  <i
+                  <AppIcon
                     className="fa-solid fa-magnifying-glass"
                     style={{
                       position: 'absolute',
@@ -1224,8 +1191,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       color: '#94a3b8',
                       fontSize: '13px',
                       pointerEvents: 'none',
-                    }}
-                  />
+                    }} />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -1260,7 +1226,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         fontSize: '14px',
                       }}
                     >
-                      <i className="fa-solid fa-circle-xmark" />
+                      <AppIcon className="fa-solid fa-circle-xmark" />
                     </button>
                   )}
                 </div>
@@ -1314,10 +1280,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     color: '#64748b',
                   }}
                 >
-                  <i
+                  <AppIcon
                     className="fa-solid fa-users-slash"
-                    style={{ fontSize: '40px', marginBottom: '12px', display: 'block', color: '#cbd5e1' }}
-                  />
+                    style={{ fontSize: '40px', marginBottom: '12px', display: 'block', color: '#cbd5e1' }} />
                   <h4 style={{ margin: '0 0 6px', fontSize: '15px', color: '#334155' }}>
                     No se encontraron usuarios
                   </h4>
@@ -1435,7 +1400,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                     gap: '6px',
                                   }}
                                 >
-                                  <i className="fa-regular fa-envelope" style={{ color: '#94a3b8', fontSize: '12px' }} />
+                                  <AppIcon className="fa-regular fa-envelope" style={{ color: '#94a3b8', fontSize: '12px' }} />
                                   {u.email}
                                 </span>
                               </td>
@@ -1457,10 +1422,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       border: `1px solid ${rStyle.border}`,
                                     }}
                                   >
-                                    <i
+                                    <AppIcon
                                       className={`fa-solid ${u.rol_nombre === 'Administrador' ? 'fa-crown' : 'fa-circle-user'}`}
-                                      style={{ fontSize: '11px' }}
-                                    />
+                                      style={{ fontSize: '11px' }} />
                                     {u.rol_nombre}
                                   </span>
 
@@ -1480,7 +1444,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       }}
                                       title="Matriz de permisos modificada individualmente para este usuario"
                                     >
-                                      <i className="fa-solid fa-sliders" style={{ fontSize: '9px' }} />
+                                      <AppIcon className="fa-solid fa-sliders" style={{ fontSize: '9px' }} />
                                       Personalizado ({countActiveModules(u.permisos)}/18 mód.)
                                     </span>
                                   ) : (
@@ -1499,7 +1463,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       }}
                                       title="Utiliza la plantilla oficial estándar de su rol"
                                     >
-                                      <i className="fa-solid fa-check" style={{ fontSize: '9px', color: '#16a34a' }} />
+                                      <AppIcon className="fa-solid fa-check" style={{ fontSize: '9px', color: '#16a34a' }} />
                                       Plantilla Rol ({countActiveModules(u.permisos)}/18 mód.)
                                     </span>
                                   )}
@@ -1537,7 +1501,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                               {/* ÚLTIMO ACCESO */}
                               <td style={{ padding: '16px 18px', verticalAlign: 'middle' }}>
                                 <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                  <i className="fa-regular fa-clock" style={{ color: '#94a3b8' }} />
+                                  <AppIcon className="fa-regular fa-clock" style={{ color: '#94a3b8' }} />
                                   {formatRelativeDate(u.ultimo_ingreso)}
                                 </span>
                               </td>
@@ -1564,7 +1528,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       transition: 'all 0.15s ease',
                                     }}
                                   >
-                                    <i className="fa-solid fa-pen" />
+                                    <AppIcon className="fa-solid fa-pen" />
                                   </button>
 
                                   <button
@@ -1586,7 +1550,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       transition: 'all 0.15s ease',
                                     }}
                                   >
-                                    <i className="fa-solid fa-envelope" />
+                                    <AppIcon className="fa-solid fa-envelope" />
                                   </button>
 
                                   <button
@@ -1608,7 +1572,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       transition: 'all 0.15s ease',
                                     }}
                                   >
-                                    <i className={`fa-solid ${u.activo ? 'fa-user-slash' : 'fa-user-check'}`} />
+                                    <AppIcon className={`fa-solid ${u.activo ? 'fa-user-slash' : 'fa-user-check'}`} />
                                   </button>
                                 </div>
                               </td>
@@ -1653,7 +1617,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     boxShadow: '0 2px 6px rgba(22, 163, 74, 0.25)',
                   }}
                 >
-                  <i className="fa-solid fa-plus" />
+                  <AppIcon className="fa-solid fa-plus" />
                   <span>Nuevo Rol</span>
                 </button>
               </div>
@@ -1703,7 +1667,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                               boxShadow: '0 4px 10px rgba(0, 0, 0, 0.1)',
                             }}
                           >
-                            <i className="fa-solid fa-shield-halved" />
+                            <AppIcon className="fa-solid fa-shield-halved" />
                           </div>
                           <div>
                             <div style={{ fontWeight: 900, color: '#0f172a', fontSize: '15px' }}>
@@ -1732,7 +1696,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             gap: '6px',
                           }}
                         >
-                          <i className="fa-solid fa-pen" />
+                          <AppIcon className="fa-solid fa-pen" />
                           <span>Editar</span>
                         </button>
                       </div>
@@ -1808,7 +1772,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                 border: `1px solid ${m.color}35`,
                               }}
                             >
-                              <i className={`fa-solid ${m.icon}`} style={{ fontSize: '10px' }} />
+                              <AppIcon className={`fa-solid ${m.icon}`} style={{ fontSize: '10px' }} />
                               {m.label}
                             </span>
                           ))
@@ -1935,7 +1899,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   boxShadow: '0 2px 6px rgba(22, 163, 74, 0.25)',
                 }}
               >
-                <i className={`fa-solid ${savingU ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
+                <AppIcon className={`fa-solid ${savingU ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
                 <span>{savingU ? 'Guardando Permisos...' : editU ? 'Guardar Cambios y Accesos' : 'Crear Usuario con Accesos'}</span>
               </button>
             </>
@@ -1952,7 +1916,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                <i className="fa-solid fa-id-badge" style={{ color: '#2563eb', fontSize: '15px' }} />
+                <AppIcon className="fa-solid fa-id-badge" style={{ color: '#2563eb', fontSize: '15px' }} />
                 <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   1. Perfil y Credenciales de Acceso
                 </h4>
@@ -2127,7 +2091,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           transition: 'all 0.15s ease',
                         }}
                       >
-                        <i className="fa-solid fa-arrows-rotate" style={{ color: '#2563eb' }} />
+                        <AppIcon className="fa-solid fa-arrows-rotate" style={{ color: '#2563eb' }} />
                         <span>Cargar plantilla predeterminada del rol</span>
                       </button>
                     </div>
@@ -2165,7 +2129,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           transition: 'all 0.15s ease',
                         }}
                       >
-                        <i className={`fa-solid ${opt.icon}`} />
+                        <AppIcon className={`fa-solid ${opt.icon}`} />
                         <span>{opt.label}</span>
                       </button>
                     ))}
@@ -2188,7 +2152,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <i className="fa-solid fa-sliders" style={{ color: '#7c3aed', fontSize: '15px' }} />
+                    <AppIcon className="fa-solid fa-sliders" style={{ color: '#7c3aed', fontSize: '15px' }} />
                     <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       2. Permisos Granulares por Módulo ({MODULOS.length} Módulos)
                     </h4>
@@ -2230,7 +2194,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       gap: '5px',
                     }}
                   >
-                    <i className="fa-solid fa-circle-check" />
+                    <AppIcon className="fa-solid fa-circle-check" />
                     <span>Acceso Total (5/5)</span>
                   </button>
 
@@ -2251,7 +2215,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       gap: '5px',
                     }}
                   >
-                    <i className="fa-solid fa-eye" />
+                    <AppIcon className="fa-solid fa-eye" />
                     <span>Solo Lectura</span>
                   </button>
 
@@ -2272,7 +2236,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       gap: '5px',
                     }}
                   >
-                    <i className="fa-solid fa-ban" />
+                    <AppIcon className="fa-solid fa-ban" />
                     <span>Desactivar Todos</span>
                   </button>
                 </div>
@@ -2398,7 +2362,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             transition: 'all 0.15s ease',
                           }}
                         >
-                          {isEnabled && <i className="fa-solid fa-check" style={{ color: '#ffffff', fontSize: '12px' }} />}
+                          {isEnabled && <AppIcon className="fa-solid fa-check" style={{ color: '#ffffff', fontSize: '12px' }} />}
                         </div>
 
                         {/* Icono del Módulo */}
@@ -2417,7 +2381,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             flexShrink: 0,
                           }}
                         >
-                          <i className={`fa-solid ${m.icon}`} />
+                          <AppIcon className={`fa-solid ${m.icon}`} />
                         </div>
 
                         {/* Etiquetas */}
@@ -2449,12 +2413,12 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', fontWeight: 600 }}>
                             {isEnabled ? (
                               <span style={{ color: '#16a34a' }}>
-                                <i className="fa-solid fa-circle-check" style={{ fontSize: '10px', marginRight: '4px' }} />
+                                <AppIcon className="fa-solid fa-circle-check" style={{ fontSize: '10px', marginRight: '4px' }} />
                                 Acceso Habilitado
                               </span>
                             ) : (
                               <span style={{ color: '#94a3b8' }}>
-                                <i className="fa-solid fa-lock" style={{ fontSize: '10px', marginRight: '4px' }} />
+                                <AppIcon className="fa-solid fa-lock" style={{ fontSize: '10px', marginRight: '4px' }} />
                                 Módulo Inactivo
                               </span>
                             )}
@@ -2482,7 +2446,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                               gap: '6px',
                             }}
                           >
-                            <i className="fa-solid fa-plus" style={{ color: '#16a34a' }} />
+                            <AppIcon className="fa-solid fa-plus" style={{ color: '#16a34a' }} />
                             <span>Habilitar Módulo</span>
                           </button>
                         ) : (
@@ -2509,7 +2473,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   border: `1.5px solid ${p.crear ? '#86efac' : '#cbd5e1'}`,
                                 }}
                               >
-                                <i className={`fa-solid ${p.crear ? 'fa-check' : 'fa-plus'}`} style={{ fontSize: '10px' }} />
+                                <AppIcon className={`fa-solid ${p.crear ? 'fa-check' : 'fa-plus'}`} style={{ fontSize: '10px' }} />
                                 <span>Crear</span>
                               </button>
 
@@ -2533,7 +2497,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   border: `1.5px solid ${p.editar ? '#bae6fd' : '#cbd5e1'}`,
                                 }}
                               >
-                                <i className={`fa-solid ${p.editar ? 'fa-check' : 'fa-pen'}`} style={{ fontSize: '10px' }} />
+                                <AppIcon className={`fa-solid ${p.editar ? 'fa-check' : 'fa-pen'}`} style={{ fontSize: '10px' }} />
                                 <span>Editar</span>
                               </button>
 
@@ -2557,7 +2521,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   border: `1.5px solid ${p.eliminar ? '#fca5a5' : '#cbd5e1'}`,
                                 }}
                               >
-                                <i className={`fa-solid ${p.eliminar ? 'fa-check' : 'fa-trash'}`} style={{ fontSize: '10px' }} />
+                                <AppIcon className={`fa-solid ${p.eliminar ? 'fa-check' : 'fa-trash'}`} style={{ fontSize: '10px' }} />
                                 <span>Eliminar</span>
                               </button>
 
@@ -2581,7 +2545,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   border: `1.5px solid ${p.exportar ? '#d8b4fe' : '#cbd5e1'}`,
                                 }}
                               >
-                                <i className={`fa-solid ${p.exportar ? 'fa-check' : 'fa-file-export'}`} style={{ fontSize: '10px' }} />
+                                <AppIcon className={`fa-solid ${p.exportar ? 'fa-check' : 'fa-file-export'}`} style={{ fontSize: '10px' }} />
                                 <span>Exportar</span>
                               </button>
                             </div>
@@ -2688,7 +2652,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
                 }}
               >
-                <i className={`fa-solid ${savingR ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
+                <AppIcon className={`fa-solid ${savingR ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
                 <span>{savingR ? 'Guardando...' : editR ? 'Guardar Cambios' : 'Crear Rol'}</span>
               </button>
             </>
@@ -2844,7 +2808,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           justifyContent: 'center',
                         }}
                       >
-                        {on && <i className="fa-solid fa-check" style={{ fontSize: '10px', color: '#ffffff' }} />}
+                        {on && <AppIcon className="fa-solid fa-check" style={{ fontSize: '10px', color: '#ffffff' }} />}
                       </div>
                       <div
                         style={{
@@ -2858,7 +2822,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           flexShrink: 0,
                         }}
                       >
-                        <i className={`fa-solid ${m.icon}`} style={{ fontSize: '12px', color: m.color }} />
+                        <AppIcon className={`fa-solid ${m.icon}`} style={{ fontSize: '12px', color: m.color }} />
                       </div>
                       <span
                         style={{

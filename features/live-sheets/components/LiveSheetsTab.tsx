@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { soundEffects } from '@/lib/audio/soundEffects';
@@ -132,12 +133,12 @@ export default function LiveSheetsTab({
       <div className="gsheet-mobile-bar">
         {!dismissedLandscapeHint && !isMobileCanvasFullscreen ? (
           <span className="gsheet-mobile-bar__hint">
-            <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
+            <AppIcon className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
             <span>Gira a horizontal para editar celdas más cómodo</span>
           </span>
         ) : (
           <span className="gsheet-mobile-bar__hint">
-            <i className="fa-solid fa-table-cells" aria-hidden="true" />
+            <AppIcon className="fa-solid fa-table-cells" aria-hidden="true" />
             <span>Amex Excel</span>
           </span>
         )}
@@ -147,7 +148,7 @@ export default function LiveSheetsTab({
             className="gsheet-mobile-bar__btn gsheet-mobile-bar__btn--primary"
             onClick={toggleMobileFullscreen}
           >
-            <i className={`fa-solid ${isMobileCanvasFullscreen ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true" />
+            <AppIcon className={`fa-solid ${isMobileCanvasFullscreen ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true" />
             <span>{isMobileCanvasFullscreen ? 'Salir' : 'Pantalla completa'}</span>
           </button>
           {!dismissedLandscapeHint && !isMobileCanvasFullscreen && (

@@ -7,6 +7,7 @@ import {
   formatCargoCanonicalWr,
   mapCargoStatusToTibStatus,
   normalizeCargoPhotoUrls,
+  resolveLegacyTibMediaUrl,
   TIB_STATUS_TO_CARGO_STATUSES,
   type RawCargoWarehouseItem,
 } from '@/lib/tib/cargoSystemHelpers';
@@ -211,8 +212,8 @@ export function normalizeTibWarehouseItem(
     statusPriority: STATUS_PRIORITY[status] || 1,
     rack: String(raw.rack || '').trim(),
     postal: String(raw.postal || '').trim(),
-    fotoUrl: raw.img ? `${TIB_MEDIA_BASE_URL}${String(raw.img).replace(/^\/+/, '')}` : null,
-    ticketUrl: raw.ticket ? `${TIB_MEDIA_BASE_URL}${String(raw.ticket).replace(/^\/+/, '')}` : null,
+    fotoUrl: resolveLegacyTibMediaUrl(raw.img, TIB_MEDIA_BASE_URL),
+    ticketUrl: resolveLegacyTibMediaUrl(raw.ticket, TIB_MEDIA_BASE_URL),
     source: 'tib_v1',
   };
 }

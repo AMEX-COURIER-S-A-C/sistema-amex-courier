@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useState, useCallback } from 'react';
+import { RefreshCw, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 import {
-  Users,
-  Wallet,
-  ArrowRight,
-  UserPlus
-} from 'lucide-react';
-import { useCobrosOperaciones } from '../hooks/useCobrosOperaciones';
-import { DirectorioClientesView } from './DirectorioClientesView';
+  DirectorioClientesView,
+  formatSyncTimestampLima,
+} from './DirectorioClientesView';
 import type { Paquete, Cliente } from '@/types';
 import '../styles/cobros-mobile.css';
 
@@ -21,195 +18,198 @@ interface DirectorioClientesTabProps {
 }
 
 export default function DirectorioClientesTab({
-  paquetes = [],
-  clientes = [],
   initialClientName,
-  onNavigateToCobros,
-  onOpenNewClientModal
 }: DirectorioClientesTabProps) {
-  const {
-    lotes,
-    getResumenCliente360,
-    guardarTarifaCliente,
-    statsActivas
-  } = useCobrosOperaciones();
+  const [totalConsignatarios, setTotalConsignatarios] = useState(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
-  // Nombres únicos de clientes
-  const allClientNames = useMemo(() => {
-    const set = new Set<string>();
-    lotes.forEach((l) => {
-      if (l.clienteNombre) set.add(l.clienteNombre);
-    });
-    // Añadir también de la base de clientes de Supabase si existen
-    clientes.forEach((c) => {
-      if (c.nombre) set.add(c.nombre);
-    });
-    return Array.from(set);
-  }, [lotes, clientes]);
+  const handleCatalogMetaChange = useCallback(
+    (meta: { total: number; lastSyncedAt: string | null }) => {
+      setTotalConsignatarios(meta.total);
+      setLastSyncedAt(meta.lastSyncedAt);
+    },
+    []
+  );
+
+  const handleSyncTib = useCallback(async () => {
+    if (isSyncing) return;
+    setIsSyncing(true);
+    setSyncFeedback(null);
+
+    try {
+      const res = await fetch('/api/directorio-tib/sync', {
+        method: 'POST',
+        cache: 'no-store',
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        syncedCount?: number;
+        durationMs?: number;
+        source?: string;
+        lastSyncedAt?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Error HTTP ${res.status} durante la sincronización.`);
+      }
+
+      const secs = ((data.durationMs || 0) / 1000).toFixed(1);
+      setSyncFeedback({
+        type: 'success',
+        message: `Catálogo sincronizado: ${(data.syncedCount || 0).toLocaleString('es-PE')} consignatarios actualizados en ${secs}s.`,
+      });
+      if (data.lastSyncedAt) {
+        setLastSyncedAt(data.lastSyncedAt);
+      }
+      setSyncTick((t) => t + 1);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'No se pudo sincronizar el catálogo TIB.';
+      setSyncFeedback({ type: 'error', message: msg });
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [isSyncing]);
+
+  const formattedSync = formatSyncTimestampLima(lastSyncedAt);
 
   return (
-    <div
-      className="directorio-clientes-shell"
-      style={{
-        padding: '16px 20px',
-        maxWidth: '100%',
-        width: '100%',
-        margin: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        minWidth: 0,
-        boxSizing: 'border-box'
-      }}
-    >
-      {/* 1. BREADCRUMB */}
-      <div
+    <div className="directorio-clientes-shell amex-page-canvas">
+      {/* Cabecera plana corporativa */}
+      <header
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '8px',
-          fontSize: '11.5px',
-          color: '#64748b',
-          fontWeight: 600,
-          textTransform: 'uppercase'
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px 16px',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
         }}
       >
-        <span>Módulos del Sistema</span> / <span style={{ color: '#2563eb', fontWeight: 800 }}>5. Directorio de Clientes</span>
-      </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
+            style={{
+              fontSize: 16,
+              fontWeight: 700,
+              color: '#0f172a',
+              margin: 0,
+              letterSpacing: '-0.015em',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <span>Directorio de Clientes</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>05</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Catálogo de consignatarios TIB sincronizado
+          </span>
+          {totalConsignatarios > 0 && (
+            <span
+              className="amex-status-tag amex-mono"
+              style={{
+                fontSize: 11,
+                background: '#eff6ff',
+                borderColor: '#bfdbfe',
+                color: '#1e40af',
+                fontWeight: 700,
+              }}
+            >
+              {totalConsignatarios.toLocaleString('es-PE')} consignatarios
+            </span>
+          )}
+        </div>
 
-      {/* 2. HEADER MODERNO CON INTERCONEXIÓN DIRECTA A COBROS */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
-          overflow: 'hidden',
-          width: '100%'
-        }}
-      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {formattedSync && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 11.5,
+                color: '#475569',
+                background: '#ffffff',
+                border: '1px solid #e2e6ed',
+                borderRadius: 6,
+                padding: '4px 9px',
+              }}
+              title="Última sincronización del catálogo TIB (hora Lima)"
+            >
+              <Clock size={12} style={{ color: '#64748b' }} />
+              <span>Sync: {formattedSync}</span>
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleSyncTib()}
+            disabled={isSyncing}
+            className="amex-btn amex-btn--primary"
+          >
+            <RefreshCw size={14} strokeWidth={2} className={isSyncing ? 'animate-spin' : ''} />
+            <span>{isSyncing ? 'Sincronizando TIB...' : 'Sincronizar TIB'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Feedback de sincronización */}
+      {syncFeedback && (
         <div
+          role="status"
           style={{
-            padding: '20px 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '16px'
+            gap: 10,
+            padding: '9px 14px',
+            borderRadius: 8,
+            fontSize: 12.5,
+            fontWeight: 600,
+            background: syncFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
+            border: `1px solid ${syncFeedback.type === 'success' ? '#86efac' : '#fecaca'}`,
+            color: syncFeedback.type === 'success' ? '#14532d' : '#991b1b',
           }}
         >
-          <div>
-            <h1
-              style={{
-                fontSize: '21px',
-                fontWeight: 900,
-                color: '#0f172a',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                margin: 0
-              }}
-            >
-              <span
-                style={{
-                  display: 'inline-flex',
-                  padding: '7px',
-                  background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-                  borderRadius: '12px',
-                  color: '#2563eb',
-                  border: '1px solid #bfdbfe'
-                }}
-              >
-                <Users style={{ width: '22px', height: '22px' }} />
-              </span>
-              Directorio de Clientes
-            </h1>
-            <p style={{ fontSize: '12.5px', color: '#64748b', margin: '4px 0 0 0' }}>
-              Expedientes consolidados, cuentas corporativas y particulares con historial completo de paquetes WR y deudas
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {/* BOTÓN REGISTRAR NUEVO CLIENTE EN DIRECTORIO */}
-            {onOpenNewClientModal && (
-              <button
-                type="button"
-                onClick={onOpenNewClientModal}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 18px',
-                  borderRadius: '10px',
-                  fontWeight: 800,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(37,99,235,0.25)',
-                  transition: 'all 0.15s ease'
-                }}
-                className="hover:opacity-95"
-              >
-                <UserPlus style={{ width: '16px', height: '16px' }} />
-                <span>+ Registrar Nuevo Cliente / Empresa</span>
-              </button>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            {syncFeedback.type === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <AlertCircle size={15} />
             )}
-
-            {/* BOTÓN DE INTERCONEXIÓN RÁPIDA CON MÓDULO DE COBROS */}
-            {onNavigateToCobros && (
-              <button
-                type="button"
-                onClick={() => onNavigateToCobros()}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 18px',
-                  borderRadius: '10px',
-                  fontWeight: 800,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(5,150,105,0.25)',
-                  transition: 'all 0.15s ease'
-                }}
-                className="hover:opacity-90"
-              >
-                <Wallet style={{ width: '16px', height: '16px' }} />
-                <span>Ir a Módulo de Cobros</span>
-                {statsActivas.pendienteUsd > 0 && (
-                  <span
-                    style={{
-                      background: 'rgba(255,255,255,0.25)',
-                      padding: '2px 7px',
-                      borderRadius: '8px',
-                      fontSize: '11px',
-                      fontFamily: 'monospace'
-                    }}
-                  >
-                    Falta: ${statsActivas.pendienteUsd.toFixed(2)}
-                  </span>
-                )}
-                <ArrowRight style={{ width: '14px', height: '14px' }} />
-              </button>
-            )}
-          </div>
+            {syncFeedback.message}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSyncFeedback(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              cursor: 'pointer',
+              fontSize: 12,
+              fontWeight: 700,
+            }}
+          >
+            Cerrar
+          </button>
         </div>
-      </div>
+      )}
 
-      {/* 3. VISTA COMPLETA DEL DIRECTORIO */}
       <DirectorioClientesView
-        getResumenCliente360={getResumenCliente360}
-        allClientNames={allClientNames}
-        paquetes={paquetes}
-        onNavigateToCobros={onNavigateToCobros}
-        guardarTarifaCliente={guardarTarifaCliente}
         initialClientName={initialClientName}
-        clientes={clientes}
+        onCatalogMetaChange={handleCatalogMetaChange}
+        externalSyncTick={syncTick}
+        isSyncingExternal={isSyncing}
+        onRequestSync={() => void handleSyncTib()}
       />
     </div>
   );

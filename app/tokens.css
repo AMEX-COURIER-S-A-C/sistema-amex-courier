@@ -1,0 +1,303 @@
+/* ============================================================================
+ * AMEX CORPORATE PRECISION — DESIGN TOKENS (Tema Claro Corporativo Sobrio)
+ * Inspiración: Linear / Stripe / Flexport — precisión operativa, bordes 1px,
+ * cero gradientes neón, cero sombras pesadas en contenedores estáticos.
+ * ============================================================================ */
+
+:root {
+  /* Superficies */
+  --amex-canvas: #f6f7f9;
+  --amex-surface: #ffffff;
+  --amex-surface-subtle: #f1f3f6;
+  --amex-surface-hover: #edf0f5;
+
+  /* Bordes estructurales */
+  --amex-border: #e2e6ed;
+  --amex-border-strong: #cbd2df;
+  --amex-border-subtle: #edf0f5;
+
+  /* Jerarquía tipográfica (Tinta) */
+  --amex-ink: #0f172a;
+  --amex-ink-secondary: #475569;
+  --amex-ink-muted: #64748b;
+  --amex-ink-faint: #94a3b8;
+
+  /* Marca y acento único */
+  --amex-brand: #1e40af;
+  --amex-brand-hover: #1e3a8a;
+  --amex-brand-subtle: #eff6ff;
+  --amex-brand-border: #bfdbfe;
+
+  /* Estados semánticos sobrios */
+  --amex-ok: #15803d;
+  --amex-ok-bg: #f0fdf4;
+  --amex-ok-border: #bbf7d0;
+
+  --amex-amber: #b45309;
+  --amex-amber-bg: #fffbeb;
+  --amex-amber-border: #fde68a;
+
+  --amex-danger: #b91c1c;
+  --amex-danger-bg: #fef2f2;
+  --amex-danger-border: #fecaca;
+
+  --amex-info: #1d4ed8;
+  --amex-info-bg: #eff6ff;
+  --amex-info-border: #bfdbfe;
+
+  --amex-neutral-bg: #f1f5f9;
+  --amex-neutral-border: #e2e8f0;
+
+  /* Tipografía */
+  --amex-font-sans: var(--font-inter, 'Inter'), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --amex-font-mono: var(--font-jetbrains-mono, 'JetBrains Mono'), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometría contenida */
+  --amex-radius-badge: 4px;
+  --amex-radius-control: 6px;
+  --amex-radius-card: 8px;
+  --amex-radius-modal: 10px;
+
+  /* Elevación (cero sombra en tarjetas estáticas; solo overlays) */
+  --amex-shadow-overlay: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  --amex-shadow-focus: 0 0 0 2px rgba(30, 64, 175, 0.18);
+
+  /* Layout Shell */
+  --amex-header-height: 44px;
+  --amex-sidebar-width: 232px;
+  --amex-sidebar-rail-width: 56px;
+
+  /* Alias legacy para compatibilidad sin ruptura */
+  --sap-shell-bg: var(--amex-surface);
+  --sap-sidebar-bg: var(--amex-surface);
+  --sap-sidebar-hover: var(--amex-surface-subtle);
+  --sap-sidebar-active: var(--amex-brand);
+  --sap-primary: var(--amex-brand);
+  --sap-primary-hover: var(--amex-brand-hover);
+  --sap-accent: var(--amex-brand);
+  --sap-bg: var(--amex-canvas);
+  --sap-card-bg: var(--amex-surface);
+  --sap-text: var(--amex-ink);
+  --sap-text-muted: var(--amex-ink-muted);
+  --sap-border: var(--amex-border);
+  --sap-success: var(--amex-ok);
+  --sap-warning: var(--amex-amber);
+  --sap-danger: var(--amex-danger);
+  --sap-sidebar-width: var(--amex-sidebar-width);
+  --sap-header-height: var(--amex-header-height);
+}
+
+/* Utilidades tipográficas y tabulares del sistema */
+.amex-mono {
+  font-family: var(--amex-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.amex-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contenedor base de página estándar (tema claro corporativo) */
+.amex-page-canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  background: var(--amex-canvas);
+  color: var(--amex-ink);
+  padding: 20px 24px 48px;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .amex-page-canvas {
+    padding: 12px 12px 48px;
+    gap: 12px;
+  }
+}
+
+/* Tarjeta plana estructural (borde 1px, elevación 0) */
+.amex-panel {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+}
+
+/* Badge plano corporativo (radio 4px) */
+.amex-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--amex-radius-badge);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--amex-neutral-border);
+  background: var(--amex-neutral-bg);
+  color: var(--amex-ink-secondary);
+  white-space: nowrap;
+}
+
+.amex-status-tag--ok {
+  background: var(--amex-ok-bg);
+  border-color: var(--amex-ok-border);
+  color: var(--amex-ok);
+}
+
+.amex-status-tag--amber {
+  background: var(--amex-amber-bg);
+  border-color: var(--amex-amber-border);
+  color: var(--amex-amber);
+}
+
+.amex-status-tag--danger {
+  background: var(--amex-danger-bg);
+  border-color: var(--amex-danger-border);
+  color: var(--amex-danger);
+}
+
+.amex-status-tag--info {
+  background: var(--amex-info-bg);
+  border-color: var(--amex-info-border);
+  color: var(--amex-info);
+}
+
+.amex-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Controles segmentados planos */
+.amex-segmented {
+  display: inline-flex;
+  align-items: center;
+  background: var(--amex-surface-subtle);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-control);
+  padding: 2px;
+  gap: 2px;
+}
+
+.amex-segmented-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--amex-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.amex-segmented-btn:hover {
+  color: var(--amex-ink);
+}
+
+.amex-segmented-btn.is-active {
+  background: var(--amex-surface);
+  color: var(--amex-ink);
+  font-weight: 600;
+  border-color: var(--amex-border);
+}
+
+/* Botones corporativos compactos */
+.amex-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--amex-radius-control);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid var(--amex-border-strong);
+  background: var(--amex-surface);
+  color: var(--amex-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.amex-btn:hover:not(:disabled) {
+  background: var(--amex-surface-subtle);
+  border-color: #b4bdd0;
+}
+
+.amex-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.amex-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.amex-btn--primary {
+  background: var(--amex-brand);
+  border-color: var(--amex-brand);
+  color: #ffffff;
+}
+
+.amex-btn--primary:hover:not(:disabled) {
+  background: var(--amex-brand-hover);
+  border-color: var(--amex-brand-hover);
+}
+
+.amex-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--amex-ink-secondary);
+}
+
+.amex-btn--ghost:hover:not(:disabled) {
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink);
+}
+
+.amex-btn--danger-ghost {
+  background: var(--amex-danger-bg);
+  border-color: var(--amex-danger-border);
+  color: var(--amex-danger);
+}
+
+.amex-btn--danger-ghost:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.amex-btn--icon {
+  width: 32px;
+  padding: 0;
+}
+
+/* Transición sutil sin retrasos artificiales */
+@keyframes amexTabFadeIn {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.amex-tab-stage {
+  animation: amexTabFadeIn 0.12s ease-out;
+  width: 100%;
+  min-height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amex-tab-stage {
+    animation: none;
+  }
+}

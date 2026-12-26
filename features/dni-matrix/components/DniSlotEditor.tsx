@@ -210,7 +210,7 @@ export function DniSlotEditor({
         ) : (
           <>
             <div className="ai-btn-left">
-              <span className="ai-robot-icon">🤖</span>
+              <Sparkles size={15} strokeWidth={1.85} />
               <span className="ai-btn-text">Extraer Nombres y DNI con AMEXito</span>
             </div>
             <span className="ai-badge-chip">AMEXito IA</span>

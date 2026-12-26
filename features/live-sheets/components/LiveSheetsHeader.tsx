@@ -123,9 +123,9 @@ export function LiveSheetsHeader({
         gap: '8px',
         padding: '6px 12px',
         background: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
+        borderBottom: '1px solid var(--amex-border, #e2e6ed)',
         flexWrap: 'wrap',
-        minHeight: '48px'
+        minHeight: '44px'
       }}
     >
       {/* Izquierda: Volver al Hub + Título + Operadores en Vivo */}
@@ -135,15 +135,15 @@ export function LiveSheetsHeader({
           onClick={onBackToHub}
           title="Volver a la galería de libros Amex Excel"
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            border: '1px solid var(--amex-border-strong, #cbd2df)',
             cursor: 'pointer',
             padding: '4px 8px',
             borderRadius: '6px',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
-            color: '#334155',
+            color: '#0f172a',
             fontSize: '12px',
             fontWeight: 600
           }}

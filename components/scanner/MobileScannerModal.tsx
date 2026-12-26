@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import {
   CheckCircle2,
@@ -1174,7 +1175,7 @@ export default function MobileScannerModal({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <i className="fa-solid fa-barcode" style={{ color: '#2563eb' }}></i> Escáner Logístico AMEX
+              <AppIcon className="fa-solid fa-barcode" style={{ color: '#2563eb' }} /> Escáner Logístico AMEX
             </h3>
           </div>
         </div>

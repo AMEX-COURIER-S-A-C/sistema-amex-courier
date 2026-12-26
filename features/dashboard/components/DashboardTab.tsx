@@ -10,18 +10,17 @@ import { DailyTasksSection } from './DailyTasksSection';
 import { AnalyticsChartsSection } from './AnalyticsChartsSection';
 import { LivePackagesStream } from './LivePackagesStream';
 import type { DashboardTabProps } from '../types';
+import '../styles/dashboard-precision.css';
 import '../styles/dashboard-mobile.css';
 
 export default function DashboardTab({
   paquetes = [],
   clientes = [],
-  entregas = [],
-  cobros = [],
   onNavigateTab,
   onNewPackage,
   onPrintLabel,
   onViewPdf,
-  onRefreshData
+  onRefreshData,
 }: DashboardTabProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -32,20 +31,18 @@ export default function DashboardTab({
     setPackageFilter,
     searchQuery,
     setSearchQuery,
+    referenceNowMs,
     kpis,
     dailyTasks,
     shelfStats,
-    paymentStats,
     deliveryChannels,
     packageTypes,
     pipelineStages,
     dailyActivity,
-    filteredPaquetes
+    filteredPaquetes,
   } = useDashboardMetrics({
     paquetes,
     clientes,
-    entregas,
-    cobros
   });
 
   const handleRefresh = async () => {
@@ -54,25 +51,13 @@ export default function DashboardTab({
       setIsRefreshing(true);
       await onRefreshData();
     } finally {
-      setTimeout(() => setIsRefreshing(false), 500);
+      window.setTimeout(() => setIsRefreshing(false), 350);
     }
   };
 
   return (
-    <div
-      className="cmd-container"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        minHeight: '100%',
-        background: '#f8fafc',
-        padding: '24px 32px 60px',
-        gap: '24px',
-        boxSizing: 'border-box'
-      }}
-    >
-      {/* 1. CABECERA OPERATIVA: ESTADO DEL SISTEMA & ACCIONES PRINCIPALES */}
+    <div className="ops-canvas">
+      {/* 1. Cabecera plana */}
       <DashboardHeader
         timeFilter={timeFilter}
         onChangeTimeFilter={setTimeFilter}
@@ -82,13 +67,14 @@ export default function DashboardTab({
         onNavigateTab={onNavigateTab}
       />
 
-      {/* 2. GRID DE KPIS OPERATIVOS (CON MÉTRICA REINA EN RATIO 2.5X) */}
+      {/* 2. Banda de 4 KPIs reales con tipografía tabular */}
       <ExecutiveKpiGrid
         kpis={kpis}
+        timeFilter={timeFilter}
         onNavigateTab={onNavigateTab}
       />
 
-      {/* 3. PIPELINE DE FLUJO LOGÍSTICO INTEGRAL (MIAMI -> VUELO -> LINCE -> REPARTO -> ENTREGADO) */}
+      {/* 3. Tira continua de estado operativo real */}
       <LogisticsPipelineSection
         stages={pipelineStages}
         activeFilter={packageFilter}
@@ -96,40 +82,43 @@ export default function DashboardTab({
         onNavigateTab={onNavigateTab}
       />
 
-      {/* 4. GRÁFICO INTERACTIVO DE VELOCIDAD & TENDENCIA DIARIA */}
-      <ActivityVelocityChart
-        data={dailyActivity}
-      />
+      {/* 4. Vista operativa principal 2 columnas (Prioridades + Tabla en vivo) */}
+      <div className="ops-main-grid">
+        <DailyTasksSection
+          tasks={dailyTasks}
+          activeFilter={packageFilter}
+          onSelectFilter={setPackageFilter}
+          onNavigateTab={onNavigateTab}
+        />
 
-      {/* 5. TAREAS OPERATIVAS DIARIAS & PRIORIDADES */}
-      <DailyTasksSection
-        tasks={dailyTasks}
-        onNavigateTab={onNavigateTab}
-      />
+        <LivePackagesStream
+          paquetes={filteredPaquetes}
+          referenceNowMs={referenceNowMs}
+          allPaquetesCount={kpis.totalPaquetes}
+          linceCount={kpis.paquetesEnLince}
+          rezagadosCount={kpis.paquetesRezagadosCount}
+          entregadosCount={kpis.paquetesEntregados}
+          packageFilter={packageFilter}
+          onChangeFilter={setPackageFilter}
+          searchQuery={searchQuery}
+          onChangeSearch={setSearchQuery}
+          onPrintLabel={onPrintLabel}
+          onViewPdf={onViewPdf}
+          onNavigateTab={onNavigateTab}
+        />
+      </div>
 
-      {/* 6. SECCIÓN ANALÍTICA: CAPACIDAD WMS, CANALES & RECAUDACIÓN (CON DONUT CHART) */}
+      {/* 5. Bloque analítico secundario: Actividad diaria + WMS y Entregas/Empaques */}
+      <ActivityVelocityChart data={dailyActivity} />
+
       <AnalyticsChartsSection
         shelfStats={shelfStats}
-        paymentStats={paymentStats}
         deliveryChannels={deliveryChannels}
         packageTypes={packageTypes}
+        totalLinceCount={kpis.paquetesEnLince}
+        totalLinceWeightKg={kpis.totalPesoKgLince}
+        totalDeliveredCount={kpis.paquetesEntregados}
         unslottedCount={kpis.paquetesSinUbicar}
-        onNavigateTab={onNavigateTab}
-      />
-
-      {/* 7. FLUJO OPERATIVO EN VIVO: CONSOLA DE RASTREO WRs */}
-      <LivePackagesStream
-        paquetes={filteredPaquetes}
-        allPaquetesCount={paquetes.length}
-        linceCount={kpis.paquetesEnLince}
-        rutaCount={kpis.paquetesEnRuta}
-        entregadosCount={kpis.paquetesEntregados}
-        packageFilter={packageFilter}
-        onChangeFilter={setPackageFilter}
-        searchQuery={searchQuery}
-        onChangeSearch={setSearchQuery}
-        onPrintLabel={onPrintLabel}
-        onViewPdf={onViewPdf}
         onNavigateTab={onNavigateTab}
       />
     </div>

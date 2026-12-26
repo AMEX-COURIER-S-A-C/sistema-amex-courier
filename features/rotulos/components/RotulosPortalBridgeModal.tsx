@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   PortalBridgeService,
@@ -156,7 +157,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
               className="rotulo-history-icon-circle"
               style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)' }}
             >
-              <i className="fa-solid fa-cloud-arrow-down"></i>
+              <AppIcon className="fa-solid fa-cloud-arrow-down" />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -180,14 +181,14 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
             disabled={isImporting}
             title="Cerrar modal (Esc)"
           >
-            <i className="fa-solid fa-xmark"></i>
+            <AppIcon className="fa-solid fa-xmark" />
           </button>
         </div>
 
         {/* Barra de Filtros y Acciones masivas */}
         <div className="rotulo-history-filters-bar">
           <div className="rotulo-history-search-box">
-            <i className="fa-solid fa-magnifying-glass search-icon"></i>
+            <AppIcon className="fa-solid fa-magnifying-glass search-icon" />
             <input
               type="text"
               className="rotulo-history-search-input"
@@ -203,7 +204,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                 onClick={() => setSearchTerm('')}
                 title="Limpiar búsqueda"
               >
-                <i className="fa-solid fa-circle-xmark"></i>
+                <AppIcon className="fa-solid fa-circle-xmark" />
               </button>
             )}
           </div>
@@ -229,7 +230,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                 onClick={toggleSelectAllFiltered}
                 title="Seleccionar o deseleccionar todos los visibles"
               >
-                <i className={`fa-regular ${allFilteredSelected ? 'fa-square-check' : 'fa-square'}`}></i>
+                <AppIcon className={`fa-regular ${allFilteredSelected ? 'fa-square-check' : 'fa-square'}`} />
                 <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
                   {allFilteredSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
                 </span>
@@ -243,7 +244,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
               disabled={isLoading || isImporting}
               title="Actualizar avisos desde el Portal"
             >
-              <i className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`}></i>
+              <AppIcon className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`} />
             </button>
           </div>
         </div>
@@ -257,8 +258,8 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
             </div>
           ) : errorMsg ? (
             <div className="rotulo-history-empty">
-              <div className="empty-icon-circle" style={{ color: '#f87171' }}>
-                <i className="fa-solid fa-triangle-exclamation"></i>
+              <div className="empty-icon-circle" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca' }}>
+                <AppIcon className="fa-solid fa-triangle-exclamation" />
               </div>
               <h3 className="empty-title">No se pudo conectar con el Portal</h3>
               <p className="empty-desc">{errorMsg}</p>
@@ -266,7 +267,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
           ) : filteredItems.length === 0 ? (
             <div className="rotulo-history-empty">
               <div className="empty-icon-circle">
-                <i className="fa-solid fa-inbox"></i>
+                <AppIcon className="fa-solid fa-inbox" />
               </div>
               <h3 className="empty-title">
                 {onlyUnimported
@@ -330,14 +331,14 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                               letterSpacing: '0.4px',
                               padding: '2px 7px',
                               borderRadius: '6px',
-                              background: s.modalidad === 'AEREO' ? '#0284c7' : 'rgba(226, 232, 240, 0.14)',
-                              color: s.modalidad === 'AEREO' ? '#ffffff' : '#e2e8f0',
+                              color: s.modalidad === 'AEREO' ? '#1e40af' : '#14532d',
+                              background: s.modalidad === 'AEREO' ? '#dbeafe' : '#dcfce7',
                               border: s.modalidad === 'AEREO'
-                                ? '1px solid #38bdf8'
-                                : '1px solid rgba(148, 163, 184, 0.45)',
+                                ? '1px solid #93c5fd'
+                                : '1px solid #86efac',
                             }}
                           >
-                            <i className={`fa-solid ${s.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`}></i>
+                            <AppIcon className={`fa-solid ${s.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`} />
                             {s.modalidad === 'AEREO' ? 'AÉREO' : 'TERRESTRE'}
                           </span>
                         )}
@@ -346,8 +347,9 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                             fontSize: '0.7rem',
                             fontWeight: 800,
                             fontFamily: 'monospace',
-                            color: '#e2e8f0',
-                            background: 'rgba(255,255,255,0.08)',
+                            color: '#334155',
+                            background: '#f1f5f9',
+                            border: '1px solid #cbd2df',
                             padding: '2px 7px',
                             borderRadius: '6px',
                           }}
@@ -360,14 +362,14 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                         {item.importadoErpEn ? (
                           <span
                             className="card-action-badge"
-                            style={{ color: '#38bdf8' }}
+                            style={{ color: '#1e40af' }}
                             title={`Importado por ${item.importadoErpPor || 'AMEX'}`}
                           >
-                            <i className="fa-solid fa-check-double"></i> Ya jalado
+                            <AppIcon className="fa-solid fa-check-double" /> Ya jalado
                           </span>
                         ) : (
-                          <span className="card-action-badge" style={{ color: '#fb923c' }}>
-                            <i className="fa-solid fa-bolt"></i> Nuevo
+                          <span className="card-action-badge" style={{ color: '#c2410c' }}>
+                            <AppIcon className="fa-solid fa-bolt" /> Nuevo
                           </span>
                         )}
                         {timeStr && <span className="card-time">{timeStr}</span>}
@@ -375,8 +377,8 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                     </div>
 
                     <div className="card-main-content">
-                      <div style={{ fontSize: '0.73rem', color: '#94a3b8', fontWeight: 700, marginBottom: '2px' }}>
-                        <i className="fa-solid fa-building-user"></i> Cliente: {item.clienteNombre}
+                      <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 700, marginBottom: '2px' }}>
+                        <AppIcon className="fa-solid fa-building-user" /> Cliente: {item.clienteNombre}
                       </div>
 
                       <h4 className="card-destinatario-name" title={s.nombre}>
@@ -386,39 +388,39 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                       <div className="card-sub-info">
                         {s.dni && (
                           <span className="sub-info-pill">
-                            <i className="fa-regular fa-id-card"></i> {s.dni}
+                            <AppIcon className="fa-regular fa-id-card" /> {s.dni}
                           </span>
                         )}
                         {s.celular && (
                           <span className="sub-info-pill">
-                            <i className="fa-solid fa-phone"></i> {s.celular}
+                            <AppIcon className="fa-solid fa-phone" /> {s.celular}
                           </span>
                         )}
                         {s.destino && (
                           <span className="sub-info-pill destino-pill">
-                            <i className="fa-solid fa-location-dot"></i> {s.destino}
+                            <AppIcon className="fa-solid fa-location-dot" /> {s.destino}
                           </span>
                         )}
                       </div>
 
                       <div className="card-bulto-row">
                         <span className="bulto-text">
-                          <i className="fa-solid fa-boxes-packing"></i> Total est.: {s.totalCajas}{' '}
+                          <AppIcon className="fa-solid fa-boxes-packing" /> Total est.: {s.totalCajas}{' '}
                           {Number(s.totalCajas) === 1 ? 'caja/bulto' : 'cajas/bultos'}
                         </span>
                         {s.siglas && <span className="siglas-badge">[{s.siglas}]</span>}
                       </div>
 
                       {item.referenciaCliente && (
-                        <div style={{ fontSize: '0.72rem', color: '#cbd5e1', marginTop: '4px' }}>
-                          <i className="fa-regular fa-note-sticky"></i> Ref: {item.referenciaCliente}
+                        <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '4px' }}>
+                          <AppIcon className="fa-regular fa-note-sticky" /> Ref: {item.referenciaCliente}
                         </div>
                       )}
                     </div>
 
                     <div className="card-footer-row" style={{ gap: '8px', flexWrap: 'wrap' }}>
                       <span className="operator-signature" title="Validado en Portal por">
-                        <i className="fa-solid fa-user-check"></i>{' '}
+                        <AppIcon className="fa-solid fa-user-check" />{' '}
                         {item.preparadoPorNombre || 'Atención al Cliente'}
                       </span>
 
@@ -429,7 +431,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                           disabled={isImporting}
                           onClick={() => handleImportSingle(item, 'active_slot')}
                           title={`Reemplazar Espacio activo #${activeSlotId}`}
-                          style={{ background: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.2)' }}
+                          style={{ background: '#ffffff', borderColor: '#cbd2df', color: '#0f172a' }}
                         >
                           <span>Espacio #{activeSlotId}</span>
                         </button>
@@ -441,7 +443,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                           title="Colocar en el siguiente espacio libre y marcar como importado"
                           style={{ background: '#ea580c', borderColor: '#f97316', color: '#fff' }}
                         >
-                          <i className="fa-solid fa-plus"></i>
+                          <AppIcon className="fa-solid fa-plus" />
                           <span>Espacio libre</span>
                         </button>
                       </div>
@@ -457,7 +459,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
         <div className="rotulo-history-modal-footer">
           <div className="footer-legend">
             <span>
-              <i className="fa-solid fa-link" style={{ color: '#fb923c' }}></i>{' '}
+              <AppIcon className="fa-solid fa-link" style={{ color: '#fb923c' }} />{' '}
               Puente Portal AMEX ({sourceMode === 'bridge' ? 'API Bridge' : 'Conexión Directa'})
             </span>
           </div>
@@ -477,7 +479,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                   fontSize: '0.82rem',
                 }}
               >
-                <i className={`fa-solid ${isImporting ? 'fa-circle-notch fa-spin' : 'fa-file-import'}`}></i>
+                <AppIcon className={`fa-solid ${isImporting ? 'fa-circle-notch fa-spin' : 'fa-file-import'}`} />
                 <span>
                   {isImporting
                     ? 'Importando...'

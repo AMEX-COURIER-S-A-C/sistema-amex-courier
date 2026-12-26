@@ -274,10 +274,10 @@ function DniCropModalContent({
               <Crop size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#ffffff' }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
                 Recortar y Encuadrar — {cropTarget.title}
               </h3>
-              <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8' }}>
+              <p style={{ margin: 0, fontSize: '0.74rem', color: '#475569' }}>
                 Arrastra las esquinas o usa Auto-encuadrar para eliminar el fondo sobrante
               </p>
             </div>
@@ -398,7 +398,7 @@ function DniCropModalContent({
         </div>
 
         <div className="dni-modal-footer">
-          <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>
+          <span style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>
             Selección: {Math.round(cropRect.width * 100)}% × {Math.round(cropRect.height * 100)}%
           </span>
           <div style={{ display: 'flex', gap: '8px' }}>

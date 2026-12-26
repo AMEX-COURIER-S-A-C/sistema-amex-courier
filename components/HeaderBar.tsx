@@ -2,6 +2,18 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Globe,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
   getModuleByTabId,
   getCobrosSubmoduleByTabId,
   getScannerSubmoduleByTabId,
@@ -28,31 +40,53 @@ interface HeaderBarProps {
 
 const PORTAL_CLIENTES_URL = 'https://clientes.sistemaamexcourier.online';
 
-function resolveActiveModuleInfo(activeTab?: string): { label: string; shortLabel: string; icon: string } | null {
+function padModuleNumber(num?: number): string {
+  if (!num) return '';
+  return String(num).padStart(2, '0');
+}
+
+function resolveActiveModuleInfo(activeTab?: string): { code: string; title: string; shortLabel: string } | null {
   if (!activeTab) return null;
 
   const directModule = getModuleByTabId(activeTab);
   if (directModule) {
-    return { label: directModule.label, shortLabel: directModule.shortLabel, icon: directModule.icon };
+    const cleanTitle = directModule.label.replace(/^\d+\.\s*/, '');
+    return {
+      code: padModuleNumber(directModule.number),
+      title: cleanTitle,
+      shortLabel: directModule.shortLabel,
+    };
   }
 
   if (activeTab === 'clientes-360') {
-    return { label: '5. Clientes 360°', shortLabel: 'Clientes 360°', icon: 'fa-solid fa-address-book' };
+    return { code: '05', title: 'Clientes 360°', shortLabel: 'Clientes' };
   }
 
   const cobrosSub = getCobrosSubmoduleByTabId(activeTab);
   if (cobrosSub) {
-    return { label: `4. Cobros · ${cobrosSub.label}`, shortLabel: cobrosSub.shortLabel, icon: 'fa-solid fa-file-invoice-dollar' };
+    return {
+      code: '04',
+      title: `Cobros / ${cobrosSub.shortLabel}`,
+      shortLabel: cobrosSub.shortLabel,
+    };
   }
 
   const scannerSub = getScannerSubmoduleByTabId(activeTab);
   if (scannerSub) {
-    return { label: `6. Escáner · ${scannerSub.label}`, shortLabel: scannerSub.shortLabel, icon: 'fa-solid fa-barcode' };
+    return {
+      code: '06',
+      title: `Escáner / ${scannerSub.shortLabel}`,
+      shortLabel: scannerSub.shortLabel,
+    };
   }
 
   const manifiestoSub = getManifiestosTibSubmoduleByTabId(activeTab);
   if (manifiestoSub) {
-    return { label: `Manifiestos TIB · ${manifiestoSub.label}`, shortLabel: manifiestoSub.shortLabel, icon: 'fa-solid fa-file-invoice' };
+    return {
+      code: '17',
+      title: `Manifiestos TIB / ${manifiestoSub.shortLabel}`,
+      shortLabel: manifiestoSub.shortLabel,
+    };
   }
 
   return null;
@@ -144,14 +178,13 @@ function HeaderBar({
 
   return (
     <header className="sap-header header-bar-container">
-      {/* Izquierda: Menú ☰ (solo móvil) + Marca AMEX + Módulo actual */}
       <div className="sap-brand header-bar-brand">
         <button
           type="button"
           className={`header-menu-btn ${!isSidebarCollapsed ? 'is-mobile-open' : ''} ${isDesktopPinned ? 'is-pinned' : ''} ${isDesktopPeeking ? 'is-peeking' : ''}`}
           onMouseEnter={onDesktopMenuEnter}
           onMouseLeave={onDesktopMenuLeave}
-          title="Menú de módulos (Ctrl+B para fijar)"
+          title={isDesktopPinned ? 'Contraer menú lateral (Ctrl+B)' : 'Expandir menú lateral (Ctrl+B)'}
           onClick={() => {
             if (typeof window !== 'undefined' && window.innerWidth > 768 && onDesktopMenuClick) {
               onDesktopMenuClick();
@@ -162,14 +195,16 @@ function HeaderBar({
           aria-label={isSidebarCollapsed ? 'Abrir menú de módulos' : 'Cerrar menú de módulos'}
           aria-expanded={!isSidebarCollapsed}
         >
-          <i
-            className={`fa-solid hm-icon-mobile ${isSidebarCollapsed ? 'fa-bars' : 'fa-xmark'}`}
-            aria-hidden="true"
-          />
-          <i
-            className={`fa-solid hm-icon-desktop ${isDesktopPeeking || isDesktopPinned ? 'fa-xmark' : 'fa-bars'}`}
-            aria-hidden="true"
-          />
+          <span className="hm-icon-mobile" aria-hidden="true">
+            {isSidebarCollapsed ? <Menu size={16} strokeWidth={1.9} /> : <X size={16} strokeWidth={1.9} />}
+          </span>
+          <span className="hm-icon-desktop" aria-hidden="true">
+            {isDesktopPinned ? (
+              <PanelLeftClose size={16} strokeWidth={1.75} />
+            ) : (
+              <PanelLeftOpen size={16} strokeWidth={1.75} />
+            )}
+          </span>
         </button>
 
         <button
@@ -195,126 +230,120 @@ function HeaderBar({
 
         {activeModule && (
           <>
-            <div className="header-module-crumb" aria-label={`Módulo actual: ${activeModule.label}`}>
-              <i className="fa-solid fa-chevron-right header-module-crumb__sep" aria-hidden="true" />
+            <div className="header-module-crumb" aria-label={`Módulo actual: ${activeModule.code} ${activeModule.title}`}>
+              <ChevronRight size={13} strokeWidth={1.75} className="header-module-crumb__sep" aria-hidden="true" />
               <span className="header-module-crumb__pill">
-                <i className={activeModule.icon} aria-hidden="true" />
-                <span className="header-module-crumb__label">{activeModule.label}</span>
+                <span className="header-module-crumb__code">{activeModule.code}</span>
+                <span className="header-module-crumb__label">{activeModule.title}</span>
               </span>
             </div>
-            <span className="header-module-mobile-title" title={activeModule.label}>
-              <i className={activeModule.icon} aria-hidden="true" />
+            <span className="header-module-mobile-title" title={`${activeModule.code} ${activeModule.title}`}>
+              <span className="header-module-crumb__code">{activeModule.code}</span>
               <span>{activeModule.shortLabel}</span>
             </span>
           </>
         )}
       </div>
 
-      {/* Derecha: Disparador minimalista de usuario + Menú desplegable blanco editorial */}
-      {currentUser && (
-        <div
-          ref={userMenuRef}
-          className="header-user-dropdown"
-          onMouseEnter={handleUserMouseEnter}
-          onMouseLeave={handleUserMouseLeave}
-        >
-          <button
-            type="button"
-            className={`header-user-pill ${isUserMenuOpen ? 'is-open' : ''}`}
-            onClick={() => setIsUserMenuOpen((prev) => !prev)}
-            aria-haspopup="menu"
-            aria-expanded={isUserMenuOpen}
-            title={`${displayName} · ${fullRole}`}
+      {/* Derecha: Usuario */}
+      <div className="header-bar-actions">
+        {currentUser && (
+          <div
+            ref={userMenuRef}
+            className="header-user-dropdown"
+            onMouseEnter={handleUserMouseEnter}
+            onMouseLeave={handleUserMouseLeave}
           >
-            <span className="header-user-pill__avatar-wrap" aria-hidden="true">
-              <span className="header-user-pill__avatar">{initial}</span>
-              <span className="header-user-pill__status" />
-            </span>
-            <span className="header-user-pill__name">{displayName}</span>
-            <i
-              className="fa-solid fa-chevron-down header-user-pill__chevron"
-              aria-hidden="true"
-            />
-          </button>
+            <button
+              type="button"
+              className={`header-user-pill ${isUserMenuOpen ? 'is-open' : ''}`}
+              onClick={() => setIsUserMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={isUserMenuOpen}
+              title={`${displayName} · ${fullRole}`}
+            >
+              <span className="header-user-pill__avatar-wrap" aria-hidden="true">
+                <span className="header-user-pill__avatar">{initial}</span>
+              </span>
+              <span className="header-user-pill__name">{displayName}</span>
+              <ChevronDown size={13} strokeWidth={1.75} className="header-user-pill__chevron" aria-hidden="true" />
+            </button>
 
-          {isUserMenuOpen && (
-            <div className="header-user-menu" role="menu" aria-label="Menú de usuario">
-              {/* Perfil */}
-              <div className="header-user-menu__profile">
-                <div className="header-user-menu__avatar-wrap" aria-hidden="true">
-                  <div className="header-user-menu__avatar">{initial}</div>
-                  <span className="header-user-menu__status" />
-                </div>
-                <div className="header-user-menu__meta">
-                  <div className="header-user-menu__name" title={displayName}>
-                    {displayName}
+            {isUserMenuOpen && (
+              <div className="header-user-menu" role="menu" aria-label="Menú de usuario">
+                <div className="header-user-menu__profile">
+                  <div className="header-user-menu__avatar-wrap" aria-hidden="true">
+                    <div className="header-user-menu__avatar">{initial}</div>
                   </div>
-                  {currentUser.email && (
-                    <div className="header-user-menu__email" title={currentUser.email}>
-                      {currentUser.email}
+                  <div className="header-user-menu__meta">
+                    <div className="header-user-menu__name" title={displayName}>
+                      {displayName}
                     </div>
-                  )}
-                  <span className="header-user-menu__role-badge">{fullRole}</span>
+                    {currentUser.email && (
+                      <div className="header-user-menu__email" title={currentUser.email}>
+                        {currentUser.email}
+                      </div>
+                    )}
+                    <span className="header-user-menu__role-badge">{fullRole}</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="header-user-menu__divider" />
+                <div className="header-user-menu__divider" />
 
-              {/* Acciones limpias alineadas a la izquierda */}
-              <div className="header-user-menu__list">
-                <a
-                  href={PORTAL_CLIENTES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  role="menuitem"
-                  className="header-user-menu__item"
-                  onClick={() => setIsUserMenuOpen(false)}
-                >
-                  <span className="header-user-menu__icon header-user-menu__icon--emerald" aria-hidden="true">
-                    <i className="fa-solid fa-globe" />
-                  </span>
-                  <span className="header-user-menu__item-text">Portal de Clientes</span>
-                  <i className="fa-solid fa-arrow-up-right-from-square header-user-menu__ext" aria-hidden="true" />
-                </a>
+                <div className="header-user-menu__list">
+                  <a
+                    href={PORTAL_CLIENTES_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    className="header-user-menu__item"
+                    onClick={() => setIsUserMenuOpen(false)}
+                  >
+                    <span className="header-user-menu__icon" aria-hidden="true">
+                      <Globe size={14} strokeWidth={1.75} />
+                    </span>
+                    <span className="header-user-menu__item-text">Portal de Clientes</span>
+                    <ExternalLink size={12} strokeWidth={1.75} className="header-user-menu__ext" aria-hidden="true" />
+                  </a>
 
-                {canOpenConfig && (
+                  {canOpenConfig && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="header-user-menu__item"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        onNavigateToConfig?.();
+                      }}
+                    >
+                      <span className="header-user-menu__icon" aria-hidden="true">
+                        <SlidersHorizontal size={14} strokeWidth={1.75} />
+                      </span>
+                      <span className="header-user-menu__item-text">Configuración General</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="header-user-menu__divider" />
+
+                <div className="header-user-menu__list">
                   <button
                     type="button"
                     role="menuitem"
-                    className="header-user-menu__item"
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      onNavigateToConfig?.();
-                    }}
+                    className="header-user-menu__item header-user-menu__item--danger"
+                    onClick={() => void handleLogoutClick()}
                   >
-                    <span className="header-user-menu__icon header-user-menu__icon--slate" aria-hidden="true">
-                      <i className="fa-solid fa-sliders" />
+                    <span className="header-user-menu__icon header-user-menu__icon--danger" aria-hidden="true">
+                      <LogOut size={14} strokeWidth={1.75} />
                     </span>
-                    <span className="header-user-menu__item-text">Configuración General</span>
+                    <span className="header-user-menu__item-text">Cerrar sesión</span>
                   </button>
-                )}
+                </div>
               </div>
-
-              <div className="header-user-menu__divider" />
-
-              {/* Cierre de sesión */}
-              <div className="header-user-menu__list">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="header-user-menu__item header-user-menu__item--danger"
-                  onClick={() => void handleLogoutClick()}
-                >
-                  <span className="header-user-menu__icon header-user-menu__icon--danger" aria-hidden="true">
-                    <i className="fa-solid fa-right-from-bracket" />
-                  </span>
-                  <span className="header-user-menu__item-text">Cerrar sesión</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
     </header>
   );
 }

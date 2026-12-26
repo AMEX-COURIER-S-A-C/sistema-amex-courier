@@ -1,0 +1,452 @@
+/* ============================================================================
+ * MÓDULO 09 — BOLETAS SHALOM (Alto Contraste Corporativo 100% Claro)
+ * Sobrescribe ÚNICAMENTE en pantalla (@media screen) las reglas oscuras
+ * heredadas de boletas-shalom.css (que tenían !important sobre #0a0d14).
+ * ============================================================================ */
+
+@media screen {
+  .main-content.boletas-shalom-mode {
+    background: #f6f7f9 !important;
+    color: #0f172a !important;
+    scrollbar-color: #cbd2df #f6f7f9 !important;
+  }
+
+  .boletas-shalom-theme {
+    --bs-bg-main: #f6f7f9;
+    --bs-bg-panel: #ffffff;
+    --bs-bg-card: #ffffff;
+    --bs-bg-card-hover: #f1f3f6;
+    --bs-bg-input: #ffffff;
+
+    --bs-border-subtle: #e2e6ed;
+    --bs-border-medium: #cbd2df;
+    --bs-border-active: #1e40af;
+
+    --bs-text-primary: #0f172a;
+    --bs-text-secondary: #334155;
+    --bs-text-muted: #475569;
+
+    --bs-accent-blue: #1e40af;
+    --bs-accent-cyan: #1e40af;
+
+    background-color: #f6f7f9 !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Cabecera ──────────────────────────────────────────────────────────── */
+  .boletas-shalom-theme .shalom-header {
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .boletas-shalom-theme .shalom-badge {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-title {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-subtitle {
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-primary {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-primary:hover {
+    background: #1e3a8a !important;
+    transform: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-secondary {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-secondary:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  /* ── KPI Cards ─────────────────────────────────────────────────────────── */
+  .boletas-shalom-theme .shalom-kpi-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-card:hover {
+    border-color: #94a3b8 !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-icon.blue {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-icon.emerald {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #15803d !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-icon.amber {
+    background: #fef3c7 !important;
+    border: 1px solid #fcd34d !important;
+    color: #b45309 !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-icon.purple {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-label {
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-value {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-kpi-sub {
+    color: #64748b !important;
+  }
+
+  /* ── Filtros y Buscador ────────────────────────────────────────────────── */
+  .boletas-shalom-theme .shalom-filter-bar {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+  }
+
+  .boletas-shalom-theme .shalom-search-input,
+  .boletas-shalom-theme .shalom-select {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-search-input::placeholder {
+    color: #64748b !important;
+  }
+
+  .boletas-shalom-theme .shalom-search-input:focus,
+  .boletas-shalom-theme .shalom-select:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+  }
+
+  .boletas-shalom-theme .shalom-search-clear:hover,
+  .boletas-shalom-theme .shalom-btn-clear-filters:hover {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-clear-filters {
+    border-color: #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  /* ── Tabla Principal ───────────────────────────────────────────────────── */
+  .boletas-shalom-theme .shalom-table-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-table-header-info {
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .boletas-shalom-theme .shalom-table-count,
+  .boletas-shalom-theme .shalom-destinatario-meta,
+  .boletas-shalom-theme .shalom-tracking-code,
+  .boletas-shalom-theme .shalom-agencia-name {
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-table-count strong,
+  .boletas-shalom-theme .shalom-destinatario-name,
+  .boletas-shalom-theme .shalom-monto-text {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-table th {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .boletas-shalom-theme .shalom-table td {
+    border-bottom: 1px solid #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-table-row:hover {
+    background: #f8fafc !important;
+  }
+
+  .boletas-shalom-theme .shalom-table-row.selected {
+    background: #eff6ff !important;
+  }
+
+  .boletas-shalom-theme .shalom-guia-code {
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-destino-badge {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-modalidad-badge.pagado {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+  }
+
+  .boletas-shalom-theme .shalom-modalidad-badge.pago-destino {
+    background: #fef3c7 !important;
+    border: 1px solid #fcd34d !important;
+    color: #78350f !important;
+  }
+
+  .boletas-shalom-theme .shalom-modalidad-badge.credito {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-icon {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-icon:hover {
+    background: #eff6ff !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-icon.danger {
+    color: #b91c1c !important;
+  }
+
+  .boletas-shalom-theme .shalom-btn-icon.danger:hover {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #991b1b !important;
+  }
+
+  /* ── Panel Visor PDF Lateral ───────────────────────────────────────────── */
+  .boletas-shalom-theme .shalom-viewer-panel {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .boletas-shalom-theme .shalom-viewer-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .boletas-shalom-theme .shalom-viewer-title {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-viewer-sub {
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-viewer-iframe-wrap {
+    background: #e9edf2 !important;
+  }
+
+  .boletas-shalom-theme .shalom-viewer-metadata {
+    background: #f8fafc !important;
+    border-top: 1px solid #e2e6ed !important;
+  }
+
+  .boletas-shalom-theme .shalom-meta-key {
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-meta-val {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-empty-icon {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #475569 !important;
+  }
+
+  .boletas-shalom-theme .shalom-empty-title {
+    color: #0f172a !important;
+  }
+
+  .boletas-shalom-theme .shalom-empty-desc {
+    color: #475569 !important;
+  }
+
+  /* ── Modales de Subida, Edición, OCR y Eliminación ─────────────────────── */
+  .shalom-modal-overlay {
+    background: rgba(15, 23, 42, 0.5) !important;
+  }
+
+  .shalom-modal-container,
+  .shalom-confirm-modal {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 10px !important;
+    color: #0f172a !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  .shalom-modal-header,
+  .shalom-modal-footer {
+    background: #fafbfc !important;
+    border-color: #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .shalom-modal-header h3,
+  .shalom-confirm-title,
+  .shalom-dropzone-title,
+  .shalom-ocr-scan-title,
+  .shalom-form-section-title {
+    color: #0f172a !important;
+  }
+
+  .shalom-confirm-text,
+  .shalom-dropzone-subtitle,
+  .shalom-ocr-scan-desc,
+  .shalom-field label,
+  .shalom-ai-hint {
+    color: #475569 !important;
+  }
+
+  .shalom-modal-close-btn,
+  .shalom-btn-cancel {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .shalom-modal-close-btn:hover,
+  .shalom-btn-cancel:hover {
+    background: #f1f3f6 !important;
+  }
+
+  .shalom-modal-body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .shalom-dropzone {
+    background: #fafbfc !important;
+    border: 1.5px dashed #94a3b8 !important;
+    color: #334155 !important;
+  }
+
+  .shalom-dropzone:hover,
+  .shalom-dropzone.dragging {
+    background: #eff6ff !important;
+    border-color: #1e40af !important;
+  }
+
+  .shalom-dropzone-tag {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .shalom-split-preview,
+  .shalom-form-section {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .shalom-split-preview-header {
+    background: #f1f3f6 !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .shalom-split-preview-frame,
+  .shalom-split-preview-image-container {
+    background: #e9edf2 !important;
+  }
+
+  .shalom-ai-toolbar {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  .shalom-btn-ai-extract {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .shalom-btn-ai-extract:hover:not(:disabled) {
+    background: #1e3a8a !important;
+  }
+
+  .shalom-ai-success-banner {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+  }
+
+  .shalom-input {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .shalom-input:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+  }
+
+  .shalom-btn-save-next {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+  }
+
+  .shalom-btn-delete {
+    background: #b91c1c !important;
+    border: 1px solid #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  .shalom-btn-delete:hover {
+    background: #991b1b !important;
+  }
+
+  .shalom-confirm-icon {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #b91c1c !important;
+  }
+}

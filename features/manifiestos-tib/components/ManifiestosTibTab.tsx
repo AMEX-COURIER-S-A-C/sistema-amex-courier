@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FileText,
@@ -440,177 +441,100 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
   });
 
   return (
-    <div className="manifiestos-tib-shell" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1440px', margin: '0 auto' }}>
-      {/* Cabecera del Módulo */}
-      <div
+    <div className="manifiestos-tib-shell amex-page-canvas">
+      {/* Cabecera plana corporativa */}
+      <header
         style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          borderRadius: '16px',
-          padding: '24px',
-          color: '#ffffff',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.3)'
+          gap: '10px 16px',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
-              background: 'rgba(59, 130, 246, 0.2)',
-              border: '1px solid rgba(96, 165, 250, 0.4)',
-              display: 'flex',
+              margin: 0,
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: '#0f172a',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              color: '#60a5fa'
+              gap: 8,
             }}
           >
-            <FileSpreadsheet className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, letterSpacing: '-0.5px' }}>
-              Digitalizador & Cuadrador de Manifiestos TIB
-            </h1>
-            <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '13px' }}>
-              Extracción automatizada de guías AMX y paquetes WR con motor OpenCV + OMR y verificación matemática 100% libre de errores.
-            </p>
-          </div>
+            <span>Manifiestos TIB</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>17</span>
+          </h1>
+          <span style={{ color: '#64748b', fontSize: 12 }}>
+            Digitalización OCR, recepción diaria Miami e historial
+          </span>
         </div>
 
-        {activeTab === 'extractor' && cuadre && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="amex-segmented" role="tablist" aria-label="Submódulos de Manifiestos TIB">
             <button
               type="button"
-              onClick={handleExportExcel}
-              style={{
-                background: '#15803d',
-                color: '#ffffff',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 4px rgba(21, 128, 61, 0.3)'
-              }}
+              role="tab"
+              aria-selected={activeTab === 'extractor'}
+              onClick={() => setActiveTab('extractor')}
+              className={`amex-segmented-btn ${activeTab === 'extractor' ? 'is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Download className="w-4 h-4" /> Exportar a Excel
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'extractor' ? '#1e40af' : '#94a3b8' }}>17.1</span>
+              <span>Digitalizador</span>
             </button>
             <button
               type="button"
-              onClick={handleSaveToDatabase}
-              disabled={isSaving}
-              style={{
-                background: '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: isSaving ? 'wait' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.3)'
-              }}
+              role="tab"
+              aria-selected={activeTab === 'radar-miami'}
+              onClick={() => setActiveTab('radar-miami')}
+              className={`amex-segmented-btn ${activeTab === 'radar-miami' ? 'is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Database className="w-4 h-4" /> {isSaving ? 'Guardando...' : 'Guardar Manifiesto'}
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? '#1e40af' : '#94a3b8' }}>17.2</span>
+              <span>Recepción Miami</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'historial'}
+              onClick={() => setActiveTab('historial')}
+              className={`amex-segmented-btn ${activeTab === 'historial' ? 'is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? '#1e40af' : '#94a3b8' }}>17.3</span>
+              <span>Historial</span>
             </button>
           </div>
-        )}
-      </div>
 
-      {/* Selector de Submódulos */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          background: '#f1f5f9',
-          padding: '6px',
-          borderRadius: '12px',
-          width: 'fit-content',
-          border: '1px solid #e2e8f0',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('extractor')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 18px',
-            borderRadius: '8px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '13px',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            background: activeTab === 'extractor' ? '#ffffff' : 'transparent',
-            color: activeTab === 'extractor' ? '#0f172a' : '#64748b',
-            boxShadow: activeTab === 'extractor' ? '0 2px 4px rgba(0,0,0,0.06)' : 'none',
-          }}
-        >
-          <Sparkles className="w-4 h-4 text-blue-600" />
-          17.1 Digitalizar Manifiesto
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('radar-miami')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 18px',
-            borderRadius: '8px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '13px',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            background: activeTab === 'radar-miami' ? '#ffffff' : 'transparent',
-            color: activeTab === 'radar-miami' ? '#0f172a' : '#64748b',
-            boxShadow: activeTab === 'radar-miami' ? '0 2px 4px rgba(0,0,0,0.06)' : 'none',
-          }}
-        >
-          <Radio className="w-4 h-4 text-emerald-600 animate-pulse" />
-          17.2 📡 Recepción Diaria Miami
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('historial')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 18px',
-            borderRadius: '8px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '13px',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            background: activeTab === 'historial' ? '#ffffff' : 'transparent',
-            color: activeTab === 'historial' ? '#0f172a' : '#64748b',
-            boxShadow: activeTab === 'historial' ? '0 2px 4px rgba(0,0,0,0.06)' : 'none',
-          }}
-        >
-          <History className="w-4 h-4 text-violet-600" />
-          17.3 Historial & Auditoría
-        </button>
-      </div>
+          {activeTab === 'extractor' && cuadre && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="amex-btn"
+              >
+                <Download size={13} strokeWidth={1.75} />
+                <span>Exportar Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveToDatabase}
+                disabled={isSaving}
+                className="amex-btn amex-btn--primary"
+              >
+                <Database size={13} strokeWidth={1.75} />
+                <span>{isSaving ? 'Guardando...' : 'Guardar manifiesto'}</span>
+              </button>
+            </>
+          )}
+        </div>
+      </header>
 
       {saveSuccessMsg && (
         <div
@@ -849,7 +773,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
               <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px', gap: '12px', flexWrap: 'wrap' }}>
                 <span style={{ color: '#0f172a', fontWeight: 600 }}>
-                  <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px', color: '#3b82f6' }}></i>
+                  <AppIcon className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px', color: '#3b82f6' }} />
                   {processingStep}
                 </span>
                 <span style={{ fontWeight: 800, color: '#64748b' }}>{processingPercent}%</span>

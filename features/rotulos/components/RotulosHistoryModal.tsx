@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { RotulosService } from '../services/rotulos.service';
 import { getAgencyClass, type RotuloHistorialItem } from '../types';
@@ -90,7 +91,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
         <div className="rotulo-history-modal-header">
           <div className="rotulo-history-title-box">
             <div className="rotulo-history-icon-circle">
-              <i className="fa-solid fa-clock-rotate-left"></i>
+              <AppIcon className="fa-solid fa-clock-rotate-left" />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -113,14 +114,14 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
             onClick={onClose}
             title="Cerrar modal (Esc)"
           >
-            <i className="fa-solid fa-xmark"></i>
+            <AppIcon className="fa-solid fa-xmark" />
           </button>
         </div>
 
         {/* Barra de Filtros */}
         <div className="rotulo-history-filters-bar">
           <div className="rotulo-history-search-box">
-            <i className="fa-solid fa-magnifying-glass search-icon"></i>
+            <AppIcon className="fa-solid fa-magnifying-glass search-icon" />
             <input
               type="text"
               className="rotulo-history-search-input"
@@ -136,7 +137,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
                 onClick={() => setSearchTerm('')}
                 title="Limpiar búsqueda"
               >
-                <i className="fa-solid fa-circle-xmark"></i>
+                <AppIcon className="fa-solid fa-circle-xmark" />
               </button>
             )}
           </div>
@@ -194,7 +195,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
               disabled={isLoading}
               title="Actualizar historial"
             >
-              <i className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`}></i>
+              <AppIcon className={`fa-solid fa-arrows-rotate ${isLoading ? 'fa-spin' : ''}`} />
             </button>
           </div>
         </div>
@@ -209,7 +210,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
           ) : items.length === 0 ? (
             <div className="rotulo-history-empty">
               <div className="empty-icon-circle">
-                <i className="fa-solid fa-receipt"></i>
+                <AppIcon className="fa-solid fa-receipt" />
               </div>
               <h3 className="empty-title">No se encontraron rótulos impresos</h3>
               <p className="empty-desc">
@@ -223,7 +224,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
               {Object.entries(groupedItems).map(([dateLabel, groupItems]) => (
                 <div key={dateLabel} className="history-date-group">
                   <div className="history-date-header">
-                    <i className="fa-regular fa-calendar"></i>
+                    <AppIcon className="fa-regular fa-calendar" />
                     <span>{dateLabel}</span>
                     <span className="date-group-count">({groupItems.length})</span>
                   </div>
@@ -248,11 +249,11 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
                               <span className="card-action-badge" title={`Acción: ${item.tipoAccion}`}>
                                 {item.tipoAccion === 'DESCARGA_PDF' ? (
                                   <>
-                                    <i className="fa-solid fa-file-pdf" style={{ color: '#ef4444' }}></i> PDF
+                                    <AppIcon className="fa-solid fa-file-pdf" style={{ color: '#ef4444' }} /> PDF
                                   </>
                                 ) : (
                                   <>
-                                    <i className="fa-solid fa-print" style={{ color: '#10b981' }}></i> Impreso
+                                    <AppIcon className="fa-solid fa-print" style={{ color: '#10b981' }} /> Impreso
                                   </>
                                 )}
                               </span>
@@ -268,7 +269,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
                             <div className="card-sub-info">
                               {item.destinatarioDni && (
                                 <span className="sub-info-pill">
-                                  <i className="fa-regular fa-id-card"></i> DNI: {item.destinatarioDni}
+                                  <AppIcon className="fa-regular fa-id-card" /> DNI: {item.destinatarioDni}
                                 </span>
                               )}
                               {cleanPhone && (
@@ -279,19 +280,19 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
                                   className="sub-info-pill whatsapp-link"
                                   title="Abrir WhatsApp"
                                 >
-                                  <i className="fa-brands fa-whatsapp"></i> {cleanPhone}
+                                  <AppIcon className="fa-brands fa-whatsapp" /> {cleanPhone}
                                 </a>
                               )}
                               {item.destino && (
                                 <span className="sub-info-pill destino-pill">
-                                  <i className="fa-solid fa-location-dot"></i> {item.destino}
+                                  <AppIcon className="fa-solid fa-location-dot" /> {item.destino}
                                 </span>
                               )}
                             </div>
 
                             <div className="card-bulto-row">
                               <span className="bulto-text">
-                                <i className="fa-solid fa-boxes-packing"></i>{' '}
+                                <AppIcon className="fa-solid fa-boxes-packing" />{' '}
                                 {item.observacion || `Rótulo ${item.numeroRotulo}/${item.cantidadRotulos}`}
                               </span>
                               {item.siglas && (
@@ -302,7 +303,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
 
                           <div className="card-footer-row">
                             <span className="operator-signature" title={`Operador: ${item.operadorEmail || 'AMEX'}`}>
-                              <i className="fa-solid fa-user-check"></i> {item.operadorNombre || 'AMEX Operador'}
+                              <AppIcon className="fa-solid fa-user-check" /> {item.operadorNombre || 'AMEX Operador'}
                             </span>
 
                             <button
@@ -311,7 +312,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
                               onClick={() => onLoadIntoEditor(item)}
                               title="Cargar estos datos en el editor de rótulos activo"
                             >
-                              <i className="fa-solid fa-arrow-turn-down"></i>
+                              <AppIcon className="fa-solid fa-arrow-turn-down" />
                               <span>Cargar al Editor</span>
                             </button>
                           </div>
@@ -329,7 +330,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
         <div className="rotulo-history-modal-footer">
           <div className="footer-legend">
             <span>
-              <i className="fa-solid fa-shield-halved" style={{ color: '#38bdf8' }}></i> Registro auditado en Supabase Cloud
+              <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#1e40af' }} /> Registro auditado en Supabase Cloud
             </span>
           </div>
 

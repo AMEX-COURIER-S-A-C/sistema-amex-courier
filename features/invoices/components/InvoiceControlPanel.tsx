@@ -1,9 +1,9 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { InvoiceData, InvoiceItem } from '../types';
-import { Cliente } from '@/types';
+import { InvoiceData } from '../types';
 import {
   filterHistorialEntries,
   formatHistorialSavedAt,
@@ -12,7 +12,6 @@ import {
 
 interface InvoiceControlPanelProps {
   data: InvoiceData;
-  clientes?: Cliente[];
   isExporting: boolean;
   historial: InvoiceData[];
   isHistorialOpen: boolean;
@@ -29,7 +28,6 @@ interface InvoiceControlPanelProps {
   onUpdateBillTo: (name: string) => void;
   onUpdateShipTo: (name: string) => void;
   onCopyBillToToShipTo: () => void;
-  onSelectCliente: (cliente: Cliente, target: 'billTo' | 'shipTo' | 'both') => void;
   onAddItem: () => void;
   onRemoveItem: (id: string) => void;
   onUpdateItem: (id: string, field: 'name' | 'quantity' | 'unitPrice' | 'total', value: string | number) => void;
@@ -49,7 +47,6 @@ interface InvoiceControlPanelProps {
 
 export function InvoiceControlPanel({
   data,
-  clientes = [],
   isExporting,
   historial,
   isHistorialOpen,
@@ -66,7 +63,6 @@ export function InvoiceControlPanel({
   onUpdateBillTo,
   onUpdateShipTo,
   onCopyBillToToShipTo,
-  onSelectCliente,
   onAddItem,
   onRemoveItem,
   onUpdateItem,
@@ -83,10 +79,6 @@ export function InvoiceControlPanel({
   onExportPdf,
   onPrint
 }: InvoiceControlPanelProps) {
-  const [clientSearchBill, setClientSearchBill] = useState('');
-  const [showClientDropdownBill, setShowClientDropdownBill] = useState(false);
-  const [clientSearchShip, setClientSearchShip] = useState('');
-  const [showClientDropdownShip, setShowClientDropdownShip] = useState(false);
   const [historialSearch, setHistorialSearch] = useState('');
 
   const closeHistorialModal = () => {
@@ -112,23 +104,6 @@ export function InvoiceControlPanel({
   }, [isHistorialOpen, isPasteModalOpen, setIsHistorialOpen, setIsPasteModalOpen]);
 
   const filteredHistorial = filterHistorialEntries(historial, historialSearch);
-
-  // Filtrado de clientes para autocompletado
-  const filteredClientsBill = clientes.filter(c => {
-    if (!clientSearchBill) return false;
-    const q = clientSearchBill.toLowerCase();
-    const name = `${c.nombre || ''} ${c.apellido || ''}`.toLowerCase();
-    const doc = (c.documentoIdentidad || '').toLowerCase();
-    return name.includes(q) || doc.includes(q);
-  }).slice(0, 6);
-
-  const filteredClientsShip = clientes.filter(c => {
-    if (!clientSearchShip) return false;
-    const q = clientSearchShip.toLowerCase();
-    const name = `${c.nombre || ''} ${c.apellido || ''}`.toLowerCase();
-    const doc = (c.documentoIdentidad || '').toLowerCase();
-    return name.includes(q) || doc.includes(q);
-  }).slice(0, 6);
 
   // Calcular suma automática para mostrar comparativa
   const calculatedSum = (data.items || []).reduce((acc, curr) => {
@@ -197,7 +172,7 @@ export function InvoiceControlPanel({
         <div className="flex items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-10 h-10 shrink-0 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
-              <i className="fa-solid fa-file-invoice-dollar text-xl"></i>
+              <AppIcon className="fa-solid fa-file-invoice-dollar text-xl" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white tracking-wide flex flex-wrap items-center gap-2">
@@ -224,7 +199,7 @@ export function InvoiceControlPanel({
             }`}
             title="Ver historial de facturas guardadas"
           >
-            <i className="fa-solid fa-clock-rotate-left text-amber-400"></i>
+            <AppIcon className="fa-solid fa-clock-rotate-left text-amber-400" />
             <span>Historial</span>
             <span className="px-1.5 py-0.5 rounded-md bg-slate-950/80 text-amber-300 text-[11px] font-mono tabular-nums border border-amber-500/20">
               {historial.length}
@@ -241,7 +216,7 @@ export function InvoiceControlPanel({
             disabled={isExporting}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-600 hover:to-indigo-600 border border-blue-400/40 shadow-lg shadow-blue-900/30 active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            <i className="fa-solid fa-file-word text-sm text-blue-200"></i>
+            <AppIcon className="fa-solid fa-file-word text-sm text-blue-200" />
             <span>{isExporting ? 'Generando...' : 'Descargar Word (.docx)'}</span>
           </button>
 
@@ -252,7 +227,7 @@ export function InvoiceControlPanel({
             disabled={isExporting}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-rose-700 to-red-700 hover:from-rose-600 hover:to-red-600 border border-rose-400/40 shadow-lg shadow-red-900/30 active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            <i className="fa-solid fa-file-pdf text-sm text-red-200"></i>
+            <AppIcon className="fa-solid fa-file-pdf text-sm text-red-200" />
             <span>Descargar PDF</span>
           </button>
 
@@ -262,7 +237,7 @@ export function InvoiceControlPanel({
             onClick={onPrint}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-700 border border-slate-600 active:scale-[0.98] transition-all"
           >
-            <i className="fa-solid fa-print text-sm text-sky-400"></i>
+            <AppIcon className="fa-solid fa-print text-sm text-sky-400" />
             <span>Imprimir A4</span>
           </button>
         </div>
@@ -276,7 +251,7 @@ export function InvoiceControlPanel({
         {/* SECCIÓN 1: INVOICE NUMBER */}
         <div className="invoice-form-section">
           <div className="section-title">
-            <i className="fa-solid fa-hashtag text-blue-400"></i>
+            <AppIcon className="fa-solid fa-hashtag text-blue-400" />
             <span>1. Número de Factura (Editable)</span>
           </div>
 
@@ -296,7 +271,7 @@ export function InvoiceControlPanel({
               className="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition-colors"
               title="Generar correlativo aleatorio"
             >
-              <i className="fa-solid fa-dice text-amber-400"></i>
+              <AppIcon className="fa-solid fa-dice text-amber-400" />
               <span>Aleatorio</span>
             </button>
           </div>
@@ -306,7 +281,7 @@ export function InvoiceControlPanel({
         <div className="invoice-form-section">
           <div className="flex items-center justify-between mb-1">
             <div className="section-title mb-0">
-              <i className="fa-solid fa-calendar-days text-blue-400"></i>
+              <AppIcon className="fa-solid fa-calendar-days text-blue-400" />
               <span>2. Fechas de la Factura (Editables)</span>
             </div>
             <button
@@ -315,7 +290,7 @@ export function InvoiceControlPanel({
               className="px-2.5 py-1 text-[11px] font-bold text-sky-400 hover:text-sky-300 bg-sky-950/70 hover:bg-sky-900/70 rounded-md border border-sky-800/60 transition-colors flex items-center gap-1.5"
               title="Colocar fecha actual de hoy en ambos campos"
             >
-              <i className="fa-solid fa-calendar-check text-[10px]"></i>
+              <AppIcon className="fa-solid fa-calendar-check text-[10px]" />
               <span>Hoy</span>
             </button>
           </div>
@@ -365,22 +340,18 @@ export function InvoiceControlPanel({
         <div className="invoice-form-section">
           <div className="flex items-center justify-between gap-2 mb-1">
             <div className="section-title mb-0">
-              <i className="fa-solid fa-user-tag text-blue-400"></i>
+              <AppIcon className="fa-solid fa-user-tag text-blue-400" />
               <span>3. Destinatarios: Bill To & Ship To (Editables)</span>
             </div>
             <button
               type="button"
               onClick={() => {
                 onClearRecipients();
-                setClientSearchBill('');
-                setClientSearchShip('');
-                setShowClientDropdownBill(false);
-                setShowClientDropdownShip(false);
               }}
               className="shrink-0 px-2.5 py-1 text-[11px] font-bold rounded bg-rose-950/70 hover:bg-rose-900/90 text-rose-300 hover:text-white border border-rose-800/70 flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
               title="Vaciar Bill To y Ship To"
             >
-              <i className="fa-solid fa-trash-can text-rose-400"></i>
+              <AppIcon className="fa-solid fa-trash-can text-rose-400" />
               <span>Borrar Todo</span>
             </button>
           </div>
@@ -393,7 +364,7 @@ export function InvoiceControlPanel({
                   Bill To (Nombre completo) <span className="text-rose-400">*</span>
                 </label>
                 <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                  <i className="fa-solid fa-arrows-rotate text-sky-500"></i>
+                  <AppIcon className="fa-solid fa-arrows-rotate text-sky-500" />
                   <span className="text-slate-400">Sincronizado con Ship To</span>
                 </span>
               </div>
@@ -405,39 +376,10 @@ export function InvoiceControlPanel({
                     const val = e.target.value;
                     onUpdateBillTo(val);
                     onUpdateShipTo(val);
-                    setClientSearchBill(val);
-                    setShowClientDropdownBill(true);
                   }}
-                  onFocus={() => setShowClientDropdownBill(true)}
                   placeholder="Ej: FRANKLIN JHUNIOR PEREZ QUISPE"
                   className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-semibold focus:outline-none focus:border-blue-500"
                 />
-
-                {/* Dropdown sugerencias clientes */}
-                {showClientDropdownBill && filteredClientsBill.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-50 max-h-48 overflow-y-auto">
-                    <div className="px-2 py-1 text-[10px] text-slate-400 font-bold bg-slate-950 uppercase tracking-wider">
-                      Clientes del Sistema
-                    </div>
-                    {filteredClientsBill.map(c => {
-                      const fullName = `${c.nombre || ''} ${c.apellido || ''}`.trim().toUpperCase();
-                      return (
-                        <div
-                          key={c.id}
-                          onClick={() => {
-                            onSelectCliente(c, 'both');
-                            setShowClientDropdownBill(false);
-                            setClientSearchBill('');
-                          }}
-                          className="px-3 py-2 text-xs text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer border-b border-slate-800 flex items-center justify-between"
-                        >
-                          <span className="font-semibold">{fullName}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{c.documentoIdentidad || ''}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -448,7 +390,7 @@ export function InvoiceControlPanel({
                   Ship To (Nombre completo) <span className="text-rose-400">*</span>
                 </label>
                 <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                  <i className="fa-solid fa-arrows-rotate text-sky-500"></i>
+                  <AppIcon className="fa-solid fa-arrows-rotate text-sky-500" />
                   <span className="text-slate-400">Sincronizado con Bill To</span>
                 </span>
               </div>
@@ -461,39 +403,10 @@ export function InvoiceControlPanel({
                     const val = e.target.value;
                     onUpdateShipTo(val);
                     onUpdateBillTo(val);
-                    setClientSearchShip(val);
-                    setShowClientDropdownShip(true);
                   }}
-                  onFocus={() => setShowClientDropdownShip(true)}
                   placeholder="Ej: FRANKLIN JHUNIOR PEREZ QUISPE"
                   className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-semibold focus:outline-none focus:border-blue-500"
                 />
-
-                {/* Dropdown sugerencias clientes para Ship To */}
-                {showClientDropdownShip && filteredClientsShip.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-50 max-h-48 overflow-y-auto">
-                    <div className="px-2 py-1 text-[10px] text-slate-400 font-bold bg-slate-950 uppercase tracking-wider">
-                      Clientes del Sistema
-                    </div>
-                    {filteredClientsShip.map(c => {
-                      const fullName = `${c.nombre || ''} ${c.apellido || ''}`.trim().toUpperCase();
-                      return (
-                        <div
-                          key={c.id}
-                          onClick={() => {
-                            onSelectCliente(c, 'both');
-                            setShowClientDropdownShip(false);
-                            setClientSearchShip('');
-                          }}
-                          className="px-3 py-2 text-xs text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer border-b border-slate-800 flex items-center justify-between"
-                        >
-                          <span className="font-semibold">{fullName}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{c.documentoIdentidad || ''}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -503,7 +416,7 @@ export function InvoiceControlPanel({
         <div className="invoice-form-section">
           <div className="flex items-center justify-between mb-3">
             <div className="section-title mb-0">
-              <i className="fa-solid fa-list-check text-blue-400"></i>
+              <AppIcon className="fa-solid fa-list-check text-blue-400" />
               <span>4. Ítems: Nombre, Cantidad, Precio y Total</span>
             </div>
 
@@ -514,7 +427,7 @@ export function InvoiceControlPanel({
                 className="px-2.5 py-1 text-[11px] font-bold rounded bg-rose-950/70 hover:bg-rose-900/90 text-rose-300 hover:text-white border border-rose-800/70 flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
                 title="Borrar o vaciar todos los ítems copiados/agregados a la tabla"
               >
-                <i className="fa-solid fa-trash-can text-rose-400"></i>
+                <AppIcon className="fa-solid fa-trash-can text-rose-400" />
                 <span>Borrar Todo</span>
               </button>
 
@@ -524,7 +437,7 @@ export function InvoiceControlPanel({
                 className="px-2.5 py-1 text-[11px] font-bold rounded bg-sky-700 hover:bg-sky-600 text-white border border-sky-500/60 flex items-center gap-1 transition-colors active:scale-95"
                 title="Pega directamente lo copiado del Excel. Si el navegador pide permiso, haz clic en Permitir."
               >
-                <i className="fa-solid fa-clipboard-check"></i>
+                <AppIcon className="fa-solid fa-clipboard-check" />
                 <span>Pegar Excel</span>
               </button>
 
@@ -533,7 +446,7 @@ export function InvoiceControlPanel({
                 onClick={onAddItem}
                 className="px-2.5 py-1 text-[11px] font-bold rounded bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1 transition-colors"
               >
-                <i className="fa-solid fa-plus"></i>
+                <AppIcon className="fa-solid fa-plus" />
                 <span>Agregar Ítem</span>
               </button>
             </div>
@@ -611,7 +524,7 @@ export function InvoiceControlPanel({
                       className="text-slate-400 hover:text-rose-400 p-1 transition-colors"
                       title="Eliminar ítem"
                     >
-                      <i className="fa-solid fa-trash-can text-xs"></i>
+                      <AppIcon className="fa-solid fa-trash-can text-xs" />
                     </button>
                   </div>
                 </div>
@@ -633,7 +546,7 @@ export function InvoiceControlPanel({
                   className="text-[11px] font-semibold text-rose-400/90 hover:text-rose-300 transition-colors flex items-center gap-1 bg-rose-950/40 hover:bg-rose-900/50 px-2 py-0.5 rounded border border-rose-800/40"
                   title="Borrar todos los ítems de la tabla"
                 >
-                  <i className="fa-solid fa-trash-can text-[10px]"></i>
+                  <AppIcon className="fa-solid fa-trash-can text-[10px]" />
                   <span>Borrar todo</span>
                 </button>
                 <span className="text-slate-600">|</span>
@@ -656,7 +569,7 @@ export function InvoiceControlPanel({
         {/* SECCIÓN 5: INVOICE AMOUNT (GRAN TOTAL) */}
         <div className="invoice-form-section">
           <div className="section-title">
-            <i className="fa-solid fa-dollar-sign text-emerald-400"></i>
+            <AppIcon className="fa-solid fa-dollar-sign text-emerald-400" />
             <span>5. Invoice Amount / Monto Total Factura (Editable)</span>
           </div>
 
@@ -679,7 +592,7 @@ export function InvoiceControlPanel({
               className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition-colors whitespace-nowrap"
               title="Sincronizar con la suma automática de los ítems"
             >
-              <i className="fa-solid fa-arrows-rotate text-sky-400"></i>
+              <AppIcon className="fa-solid fa-arrows-rotate text-sky-400" />
               <span>Auto-Suma (${calculatedSum})</span>
             </button>
           </div>
@@ -688,7 +601,7 @@ export function InvoiceControlPanel({
         {/* SECCIÓN 6: INFORMACIÓN FIJA (SOLO LECTURA) */}
         <div className="invoice-form-section opacity-75">
           <div className="section-title text-slate-400">
-            <i className="fa-solid fa-lock text-slate-500"></i>
+            <AppIcon className="fa-solid fa-lock text-slate-500" />
             <span>Datos Fijos de la Plantilla (No Editables - Idénticos a Word)</span>
           </div>
 
@@ -727,7 +640,7 @@ export function InvoiceControlPanel({
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
               <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
-                <i className="fa-solid fa-paste text-sky-400 shrink-0"></i>
+                <AppIcon className="fa-solid fa-paste text-sky-400 shrink-0" />
                 <span className="truncate">Pegado Rápido de Ítems desde Excel / Portapapeles</span>
               </h3>
               <button
@@ -760,7 +673,7 @@ export function InvoiceControlPanel({
                 className="px-3 py-1.5 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg border border-rose-900/50 disabled:opacity-40 transition-colors flex items-center gap-1.5"
                 title="Limpiar el contenido del cuadro de texto"
               >
-                <i className="fa-solid fa-eraser text-[11px]"></i>
+                <AppIcon className="fa-solid fa-eraser text-[11px]" />
                 <span>Limpiar texto</span>
               </button>
 
@@ -801,7 +714,7 @@ export function InvoiceControlPanel({
             <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                  <i className="fa-solid fa-clock-rotate-left text-sm"></i>
+                  <AppIcon className="fa-solid fa-clock-rotate-left text-sm" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold text-white truncate">
@@ -825,7 +738,7 @@ export function InvoiceControlPanel({
 
             {historial.length > 0 && (
               <div className="relative shrink-0">
-                <i className="fa-solid fa-magnifying-glass text-xs text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <AppIcon className="fa-solid fa-magnifying-glass text-xs text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={historialSearch}
@@ -900,7 +813,7 @@ export function InvoiceControlPanel({
                         }}
                         className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600/25 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/40 transition-colors flex items-center gap-1.5"
                       >
-                        <i className="fa-solid fa-folder-open text-[11px]"></i>
+                        <AppIcon className="fa-solid fa-folder-open text-[11px]" />
                         <span>Cargar</span>
                       </button>
                       <button
@@ -910,7 +823,7 @@ export function InvoiceControlPanel({
                         title="Eliminar del historial"
                         aria-label={`Eliminar factura ${item.invoiceNumber || ''} del historial`}
                       >
-                        <i className="fa-solid fa-trash-can text-xs"></i>
+                        <AppIcon className="fa-solid fa-trash-can text-xs" />
                       </button>
                     </div>
                   </div>

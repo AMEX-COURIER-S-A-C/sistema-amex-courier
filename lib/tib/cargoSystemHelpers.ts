@@ -160,6 +160,50 @@ export function normalizeCargoPhotoUrls(rawPhotoUrl: unknown): string | null {
   return urls.length > 0 ? urls.join(',') : null;
 }
 
+export const LEGACY_TIB_MEDIA_BASE_URL = 'https://www.tibcourier.com/global-courier/ajax/';
+
+const DOUBLE_LEGACY_PREFIX_REGEX =
+  /^https?:\/\/www\.tibcourier\.com\/global-courier\/ajax\/(https?:\/\/.+)$/i;
+
+/**
+ * Repara URLs corruptas donde se antepuso el prefijo legado de tibcourier.com
+ * delante de una URL ya absoluta (ej. https://www.tibgrupo.com/...).
+ */
+export function unwrapDoubleLegacyTibUrl(rawUrl: string): string {
+  let current = rawUrl.trim();
+  while (DOUBLE_LEGACY_PREFIX_REGEX.test(current)) {
+    current = current.replace(DOUBLE_LEGACY_PREFIX_REGEX, '$1').trim();
+  }
+  return current;
+}
+
+/**
+ * Resuelve un campo multimedia legado (`img` o `ticket`), soportando rutas relativas,
+ * URLs ya absolutas (tibgrupo.com / tibcourier.com) y listas separadas por coma sin duplicar prefijos.
+ */
+export function resolveLegacyTibMediaUrl(
+  rawValue: unknown,
+  baseUrl: string = LEGACY_TIB_MEDIA_BASE_URL
+): string | null {
+  const clean = cleanNullableText(rawValue);
+  if (!clean) return null;
+
+  const resolvedParts: string[] = [];
+  for (const part of clean.split(',')) {
+    const trimmed = cleanNullableText(part);
+    if (!trimmed) continue;
+    const unwrapped = unwrapDoubleLegacyTibUrl(trimmed);
+    const full = /^https?:\/\//i.test(unwrapped)
+      ? unwrapped
+      : `${baseUrl}${unwrapped.replace(/^\/+/, '')}`;
+    if (!resolvedParts.includes(full)) {
+      resolvedParts.push(full);
+    }
+  }
+
+  return resolvedParts.length > 0 ? resolvedParts.join(',') : null;
+}
+
 /**
  * Separa un campo de fotos (único o separado por comas) en una lista limpia de URLs HTTPS válidas.
  */
@@ -169,8 +213,9 @@ export function splitPhotoUrls(rawPhotoUrl: unknown): string[] {
 
   const validUrls: string[] = [];
   for (const part of clean.split(',')) {
-    const candidate = cleanNullableText(part);
-    if (!candidate || candidate.toLowerCase().includes('sin_imagen')) continue;
+    const rawCandidate = cleanNullableText(part);
+    if (!rawCandidate || rawCandidate.toLowerCase().includes('sin_imagen')) continue;
+    const candidate = unwrapDoubleLegacyTibUrl(rawCandidate);
     try {
       const parsed = new URL(candidate);
       if (parsed.protocol === 'https:' && ALLOWED_TIB_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())) {
@@ -184,6 +229,26 @@ export function splitPhotoUrls(rawPhotoUrl: unknown): string[] {
   }
 
   return validUrls;
+}
+
+/**
+ * Selecciona la foto inicial recomendada al abrir el visor:
+ * En capturas multicámara de Cargo System (www.tibgrupo.com, >= 4 fotos),
+ * la foto 1 suele ser un fotograma oscuro vacío y la foto 2 es la toma principal en báscula.
+ */
+export function getPreferredInitialPhotoIndex(photos: readonly string[]): number {
+  if (photos.length >= 4) {
+    try {
+      const firstHost = new URL(photos[0]).hostname.toLowerCase();
+      const secondHost = new URL(photos[1]).hostname.toLowerCase();
+      if (firstHost === 'www.tibgrupo.com' && secondHost === 'www.tibgrupo.com') {
+        return 1;
+      }
+    } catch {
+      return 0;
+    }
+  }
+  return 0;
 }
 
 export function buildCargoTicketReference(numericId: number): string {

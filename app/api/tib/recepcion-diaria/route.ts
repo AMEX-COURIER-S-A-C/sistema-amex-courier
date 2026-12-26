@@ -9,6 +9,7 @@ import {
   mapCargoStatusToTibStatus,
   parseCargoDatePartsLima,
   resolveDisplayTicketUrl,
+  resolveLegacyTibMediaUrl,
   splitPhotoUrls,
   buildCargoTicketReference,
 } from '@/lib/tib/cargoSystemHelpers';
@@ -126,8 +127,8 @@ async function fetchRadarFeedV1(): Promise<RadarFeedItem[]> {
       const [fechaRegistro = '', horaRegistro = ''] = fecRegister.split(' ');
       const pesoVal = Number(String(item.weight || 0).replace(',', '.'));
       const peso = Number.isFinite(pesoVal) && pesoVal > 0 ? Math.round(pesoVal * 100) / 100 : 0;
-      const fotoUrl = item.img ? `${LEGACY_TIB_BASE_URL}${String(item.img).replace(/^\/+/, '')}` : null;
-      const ticketUrl = item.ticket ? `${LEGACY_TIB_BASE_URL}${String(item.ticket).replace(/^\/+/, '')}` : null;
+      const fotoUrl = resolveLegacyTibMediaUrl(item.img, LEGACY_TIB_BASE_URL);
+      const ticketUrl = resolveLegacyTibMediaUrl(item.ticket, LEGACY_TIB_BASE_URL);
 
       list.push({
         id: String(item.seqwr || idx),

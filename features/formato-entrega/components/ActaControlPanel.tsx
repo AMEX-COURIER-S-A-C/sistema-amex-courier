@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { ActaEntregaData, ActaHistorialItem, LogoStyle } from '../types';
 import { Cliente, Paquete } from '@/types';
@@ -118,15 +119,19 @@ export default function ActaControlPanel({
     return count;
   }, [formData.paquetes]);
 
-  // Filtrado de clientes para autocompletar
+  // Filtrado multi-término sobre el catálogo completo de consignatarios TIB (3,559+)
   const filteredClientes = useMemo(() => {
-    if (!clientSearch.trim()) return [];
-    const q = clientSearch.toLowerCase();
-    return clientes.filter(c => {
-      const full = `${c.nombre} ${c.apellido || ''}`.toLowerCase();
-      const dni = (c.documentoIdentidad || '').toLowerCase();
-      return full.includes(q) || dni.includes(q);
-    }).slice(0, 8);
+    const terms = clientSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return [];
+    const results: Cliente[] = [];
+    for (const c of clientes) {
+      const searchable = `${c.nombre} ${c.apellido || ''} ${c.documentoIdentidad || ''}`.toLowerCase();
+      if (terms.every((t) => searchable.includes(t))) {
+        results.push(c);
+        if (results.length >= 10) break;
+      }
+    }
+    return results;
   }, [clientes, clientSearch]);
 
   const validPkgsCount = (formData.paquetes || []).length;
@@ -141,7 +146,7 @@ export default function ActaControlPanel({
       <div className="acta-panel-header">
         <div>
           <h2 className="acta-panel-title">
-            <i className="fa-solid fa-file-signature text-sky-400"></i> Formato de Entrega
+            <AppIcon className="fa-solid fa-file-signature text-sky-400" /> Formato de Entrega
           </h2>
           <p className="acta-panel-subtitle">Genera e imprime el acta de recepción oficial con logo AMEX</p>
         </div>
@@ -153,7 +158,7 @@ export default function ActaControlPanel({
             onClick={onPrint}
             title="Imprimir documento directamente en A4"
           >
-            <i className="fa-solid fa-print"></i> Imprimir A4
+            <AppIcon className="fa-solid fa-print" /> Imprimir A4
           </button>
 
           <button
@@ -163,7 +168,7 @@ export default function ActaControlPanel({
             disabled={isExporting}
             title="Descargar archivo PDF vectorial"
           >
-            <i className="fa-solid fa-file-pdf"></i> PDF
+            <AppIcon className="fa-solid fa-file-pdf" /> PDF
           </button>
 
           <button
@@ -173,7 +178,7 @@ export default function ActaControlPanel({
             disabled={isExporting}
             title="Descargar en formato Word (.docx) editable"
           >
-            <i className="fa-solid fa-file-word"></i> Word (.docx)
+            <AppIcon className="fa-solid fa-file-word" /> Word (.docx)
           </button>
 
           <button
@@ -182,7 +187,7 @@ export default function ActaControlPanel({
             onClick={() => onOpenHistorial(true)}
             title="Ver actas generadas recientemente"
           >
-            <i className="fa-solid fa-clock-rotate-left"></i>
+            <AppIcon className="fa-solid fa-clock-rotate-left" />
             {historial.length > 0 && <span className="acta-badge-counter">{historial.length}</span>}
           </button>
 
@@ -192,7 +197,7 @@ export default function ActaControlPanel({
             onClick={onResetForm}
             title="Limpiar formulario"
           >
-            <i className="fa-solid fa-rotate-right"></i>
+            <AppIcon className="fa-solid fa-rotate-right" />
           </button>
         </div>
       </div>
@@ -204,7 +209,7 @@ export default function ActaControlPanel({
         {/* BLOQUE 1: DATOS DEL ENCABEZADO */}
         <div className="acta-card-section">
           <h3 className="acta-card-title">
-            <i className="fa-solid fa-heading"></i> 1. Datos Principales
+            <AppIcon className="fa-solid fa-heading" /> 1. Datos Principales
           </h3>
 
           <div className="acta-form-grid">
@@ -241,7 +246,7 @@ export default function ActaControlPanel({
                 onClick={onLoadWarehousePackages}
                 title="Carga los códigos WR que este cliente tiene actualmente en almacén"
               >
-                <i className="fa-solid fa-boxes-packing"></i> Cargar paquetes del almacén
+                <AppIcon className="fa-solid fa-boxes-packing" /> Cargar paquetes del almacén
               </button>
             </div>
 
@@ -295,11 +300,11 @@ export default function ActaControlPanel({
                       setShowClientSuggestions(false);
                     }}
                   >
-                    <div className="font-bold text-white">
+                    <div className="font-bold text-slate-900">
                       {c.nombre} {c.apellido || ''}
                     </div>
-                    <div className="text-xs text-slate-400">
-                      DNI: {c.documentoIdentidad || 'S/D'}
+                    <div className="text-xs text-slate-500">
+                      {c.documentoIdentidad ? `ID TIB: ${c.documentoIdentidad}` : 'Consignatario TIB'}
                     </div>
                   </div>
                 ))}
@@ -312,7 +317,7 @@ export default function ActaControlPanel({
         <div className="acta-card-section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
             <h3 className="acta-card-title" style={{ margin: 0 }}>
-              <i className="fa-solid fa-boxes-stacked"></i> 2. Códigos de Paquetes
+              <AppIcon className="fa-solid fa-boxes-stacked" /> 2. Códigos de Paquetes
             </h3>
             <span className={`acta-counter-pill ${validPkgsCount >= 100 ? 'is-max' : ''}`} style={validPkgsCount >= 100 ? { background: '#fef2f2', color: '#dc2626', borderColor: '#fca5a5' } : {}}>
               {validPkgsCount} / 100 {validPkgsCount === 1 ? 'paquete' : 'paquetes'}
@@ -346,7 +351,7 @@ export default function ActaControlPanel({
                 disabled={!rawPasteText.trim() || validPkgsCount >= 100}
                 title={validPkgsCount >= 100 ? 'Límite de 100 paquetes alcanzado' : 'Procesar lista pegada'}
               >
-                <i className="fa-solid fa-paste"></i> Agregar
+                <AppIcon className="fa-solid fa-paste" /> Agregar
               </button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
@@ -379,7 +384,7 @@ export default function ActaControlPanel({
                 onClick={onAddSinglePackage}
                 disabled={!singlePackageInput.trim() || validPkgsCount >= 100}
               >
-                <i className="fa-solid fa-plus"></i> Añadir
+                <AppIcon className="fa-solid fa-plus" /> Añadir
               </button>
             </div>
           </div>
@@ -418,7 +423,7 @@ export default function ActaControlPanel({
                     onClick={onDeduplicatePackages}
                     title="Eliminar códigos repetidos y conservar solo códigos únicos"
                   >
-                    <i className="fa-solid fa-filter"></i> Quitar repetidos ({duplicateCount})
+                    <AppIcon className="fa-solid fa-filter" /> Quitar repetidos ({duplicateCount})
                   </button>
                 )}
               </div>
@@ -429,7 +434,7 @@ export default function ActaControlPanel({
         {/* BLOQUE 3: DATOS DE RECEPCIÓN (OPCIONALES) */}
         <div className="acta-card-section">
           <h3 className="acta-card-title">
-            <i className="fa-solid fa-signature"></i> 3. Datos de Recepción (Llenado en pantalla o dejar en blanco para mano)
+            <AppIcon className="fa-solid fa-signature" /> 3. Datos de Recepción (Llenado en pantalla o dejar en blanco para mano)
           </h3>
 
           <div className="acta-form-grid">
@@ -501,13 +506,13 @@ export default function ActaControlPanel({
             onClick={e => e.stopPropagation()}
           >
             <div className="acta-modal-header">
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#f8fafc' }}>
-                <i className="fa-solid fa-clock-rotate-left text-sky-400"></i> Historial de Actas Guardadas
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+                <AppIcon className="fa-solid fa-clock-rotate-left" style={{ color: '#1e40af', marginRight: '6px' }} /> Historial de Actas Guardadas
               </h3>
               <button
                 type="button"
                 onClick={() => onOpenHistorial(false)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: '#ffffff', border: '1px solid #cbd2df', borderRadius: '6px', padding: '4px 10px', color: '#334155', fontSize: '0.95rem', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -517,7 +522,7 @@ export default function ActaControlPanel({
               className="acta-modal-body"
             >
               {historial.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>
+                <div style={{ textAlign: 'center', padding: '30px', color: '#475569' }}>
                   No hay actas guardadas en el historial reciente.
                 </div>
               ) : (
@@ -529,10 +534,10 @@ export default function ActaControlPanel({
                       onClick={() => onRestoreHistorial(item)}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: '0.95rem' }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>
                           {item.destinatario || 'Sin destinatario'}
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
                           Fecha: {item.fecha} • {item.paquetes?.length || 0} paquetes
                         </div>
                       </div>

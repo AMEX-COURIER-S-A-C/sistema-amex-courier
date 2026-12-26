@@ -35,47 +35,47 @@ export const SCANNER_SUBMODULES: SubmoduleMetadata[] = [
   {
     id: 'slotting',
     tabId: 'scanner-slotting',
-    label: '6.1 📦 Asignar Anaquel',
+    label: '6.1 Asignar Anaquel',
     shortLabel: 'Asignar Anaquel',
     path: '/escaner/asignar',
     icon: 'fa-solid fa-layer-group',
-    accentColor: '#38bdf8'
+    accentColor: '#1e40af'
   },
   {
     id: 'lookup',
     tabId: 'scanner-lookup',
-    label: '6.2 🔍 Localizar 360°',
+    label: '6.2 Localizar 360°',
     shortLabel: 'Localizar 360°',
     path: '/escaner/localizar',
     icon: 'fa-solid fa-magnifying-glass-location',
-    accentColor: '#4ade80'
+    accentColor: '#15803d'
   },
   {
     id: 'delivery',
     tabId: 'scanner-delivery',
-    label: '6.3 🚚 Despachar',
+    label: '6.3 Despachar',
     shortLabel: 'Despachar',
     path: '/escaner/despachar',
     icon: 'fa-solid fa-truck-fast',
-    accentColor: '#c084fc'
+    accentColor: '#475569'
   },
   {
     id: 'relocate',
     tabId: 'scanner-relocate',
-    label: '6.4 🔄 Reasignar Ubicación',
+    label: '6.4 Reasignar Ubicación',
     shortLabel: 'Reasignar Ubicación',
     path: '/escaner/reasignar',
     icon: 'fa-solid fa-right-left',
-    accentColor: '#fb923c'
+    accentColor: '#b45309'
   },
   {
     id: 'masivo',
     tabId: 'scanner-masivo',
-    label: '6.5 📋 Asignación Masiva',
+    label: '6.5 Asignación Masiva',
     shortLabel: 'Asignación Masiva',
     path: '/escaner/masivo',
     icon: 'fa-solid fa-file-excel',
-    accentColor: '#10b981'
+    accentColor: '#15803d'
   }
 ];
 
@@ -83,20 +83,20 @@ export const COBROS_SUBMODULES: SubmoduleMetadata[] = [
   {
     id: 'diario',
     tabId: 'cobros-diario',
-    label: '4.1 💵 Cobros',
+    label: '4.1 Cobros',
     shortLabel: 'Cobros',
     path: '/cobros/diario',
     icon: 'fa-solid fa-receipt',
-    accentColor: '#10b981'
+    accentColor: '#15803d'
   },
   {
     id: 'armar-planilla',
     tabId: 'cobros-armar-planilla',
-    label: '4.2 📋 Armar Planilla',
+    label: '4.2 Armar Planilla',
     shortLabel: 'Armar Planilla',
     path: '/cobros/armar-planilla',
     icon: 'fa-solid fa-file-excel',
-    accentColor: '#38bdf8'
+    accentColor: '#1e40af'
   }
 ];
 
@@ -104,29 +104,29 @@ export const MANIFIESTOS_TIB_SUBMODULES: SubmoduleMetadata[] = [
   {
     id: 'extractor',
     tabId: 'manifiestos-tib',
-    label: '17.1 📄 Digitalizador',
+    label: '17.1 Digitalizador',
     shortLabel: 'Digitalizador',
     path: '/manifiestos-tib',
     icon: 'fa-solid fa-file-invoice',
-    accentColor: '#3b82f6'
+    accentColor: '#1e40af'
   },
   {
     id: 'radar-miami',
     tabId: 'manifiestos-tib-miami',
-    label: '17.2 📡 Recepción Diaria Miami',
+    label: '17.2 Recepción Diaria Miami',
     shortLabel: 'Recepción Miami',
     path: '/manifiestos-tib/miami',
     icon: 'fa-solid fa-tower-broadcast',
-    accentColor: '#10b981'
+    accentColor: '#15803d'
   },
   {
     id: 'historial',
     tabId: 'manifiestos-tib-historial',
-    label: '17.3 🕒 Historial & Auditoría',
+    label: '17.3 Historial & Auditoría',
     shortLabel: 'Historial',
     path: '/manifiestos-tib/historial',
     icon: 'fa-solid fa-clock-rotate-left',
-    accentColor: '#8b5cf6'
+    accentColor: '#475569'
   }
 ];
 

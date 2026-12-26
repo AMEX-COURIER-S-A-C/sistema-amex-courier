@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useRef, useEffect } from 'react';
 import { MAX_ROTULO_SLOTS, MAX_SHEETS, SLOTS_PER_SHEET, type RotuloSlotData } from '../types';
 
@@ -75,7 +76,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
           title={currentSheet > 1 ? `Ir a Hoja ${currentSheet - 1} (PageUp / Alt + ←)` : 'Ya estás en la primera hoja'}
           aria-label="Hoja anterior"
         >
-          <i className="fa-solid fa-chevron-left"></i>
+          <AppIcon className="fa-solid fa-chevron-left" />
         </button>
       )}
 
@@ -87,7 +88,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
         title={`Hoja actual #${currentSheet} de ${totalSheets} (${totalFilledCount}/${slots.length} rótulos llenados) — Clic para gestionar hojas`}
         aria-expanded={isOpen}
       >
-        <i className="fa-solid fa-layer-group sheet-dropdown-icon"></i>
+        <AppIcon className="fa-solid fa-layer-group sheet-dropdown-icon" />
         <span className="sheet-dropdown-title">
           Hoja {currentSheet}
           <span className="sheet-dropdown-total-sub">/{totalSheets}</span>
@@ -100,7 +101,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
         >
           {currentFilledCount}/{SLOTS_PER_SHEET}
         </span>
-        <i className={`fa-solid fa-chevron-down sheet-dropdown-chevron ${isOpen ? 'open' : ''}`}></i>
+        <AppIcon className={`fa-solid fa-chevron-down sheet-dropdown-chevron ${isOpen ? 'open' : ''}`} />
       </button>
 
       {totalSheets > 1 && (
@@ -112,7 +113,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
           title={currentSheet < totalSheets ? `Ir a Hoja ${currentSheet + 1} (PageDown / Alt + →)` : 'Ya estás en la última hoja'}
           aria-label="Hoja siguiente"
         >
-          <i className="fa-solid fa-chevron-right"></i>
+          <AppIcon className="fa-solid fa-chevron-right" />
         </button>
       )}
 
@@ -155,13 +156,13 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
                   title={`Seleccionar Hoja #${sheetNum}`}
                 >
                   <div className="sheet-dropdown-item-info">
-                    <i
+                    <AppIcon
                       className={
                         isCurrent
                           ? 'fa-solid fa-file-lines item-icon active'
                           : 'fa-regular fa-file item-icon'
                       }
-                    ></i>
+                     />
                     <span className="sheet-dropdown-item-name">Hoja {sheetNum}</span>
                   </div>
                   <div className="sheet-dropdown-item-meta">
@@ -172,7 +173,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
                     >
                       {filled}/{SLOTS_PER_SHEET}
                     </span>
-                    {isCurrent && <i className="fa-solid fa-check checkmark-icon"></i>}
+                    {isCurrent && <AppIcon className="fa-solid fa-check checkmark-icon" />}
                   </div>
                 </button>
               );
@@ -189,12 +190,12 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
                 onClick={handleAddNewSheet}
                 title={`Añadir una nueva hoja A4 vacía (máx. ${MAX_SHEETS} hojas / ${MAX_ROTULO_SLOTS} rótulos)`}
               >
-                <i className="fa-solid fa-plus"></i>
+                <AppIcon className="fa-solid fa-plus" />
                 <span>Nueva Hoja (+{SLOTS_PER_SHEET} rótulos)</span>
               </button>
             ) : (
               <div className="sheet-dropdown-limit-note">
-                <i className="fa-solid fa-circle-check"></i>
+                <AppIcon className="fa-solid fa-circle-check" />
                 <span>Límite máximo ({MAX_SHEETS} hojas • {MAX_ROTULO_SLOTS} rótulos)</span>
               </div>
             )}
@@ -206,7 +207,7 @@ export const RotulosSheetDropdown: React.FC<RotulosSheetDropdownProps> = ({
                 onClick={handleDeleteCurrentSheet}
                 title={`Eliminar Hoja #${currentSheet}`}
               >
-                <i className="fa-solid fa-trash-can"></i>
+                <AppIcon className="fa-solid fa-trash-can" />
                 <span>Borrar Hoja Actual (#{currentSheet})</span>
               </button>
             )}

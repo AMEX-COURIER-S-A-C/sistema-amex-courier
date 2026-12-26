@@ -1,8 +1,10 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
 import './formato-entrega.css';
 import '../styles/formato-entrega-mobile.css';
+import '../styles/formato-entrega-light.css';
 import { useFormatoEntrega } from '../hooks/useFormatoEntrega';
 import ActaControlPanel from './ActaControlPanel';
 import ActaDocumentPreview from './ActaDocumentPreview';
@@ -66,7 +68,7 @@ export default function FormatoEntregaTab({
           className={`a4-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('editor')}
         >
-          <i className="fa-solid fa-pen-to-square" aria-hidden="true" /> Formulario
+          <AppIcon className="fa-solid fa-pen-to-square" aria-hidden="true" /> Formulario
         </button>
         <button
           type="button"
@@ -75,7 +77,7 @@ export default function FormatoEntregaTab({
           className={`a4-mobile-pane-tab ${mobilePane === 'preview' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('preview')}
         >
-          <i className="fa-solid fa-file-signature" aria-hidden="true" /> Vista Previa A4
+          <AppIcon className="fa-solid fa-file-signature" aria-hidden="true" /> Vista Previa A4
         </button>
       </div>
 
@@ -128,7 +130,7 @@ export default function FormatoEntregaTab({
             gap: '10px'
           }}
         >
-          <i className="fa-solid fa-circle-check text-sky-400"></i>
+          <AppIcon className="fa-solid fa-circle-check text-sky-400" />
           <span>{toastMessage}</span>
         </div>
       )}

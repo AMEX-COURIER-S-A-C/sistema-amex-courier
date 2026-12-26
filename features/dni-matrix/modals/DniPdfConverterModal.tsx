@@ -45,11 +45,12 @@ export function DniPdfConverterModal({
       <div className="dni-modal-card dni-modal-large">
         <div className="dni-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h3 style={{ margin: 0, color: '#ffffff' }}>Conversor Masivo de Word (.docx) a PDF</h3>
+            <h3 style={{ margin: 0, color: '#0f172a' }}>Conversor Masivo de Word (.docx) a PDF</h3>
             <span
               style={{
-                background: 'rgba(16, 185, 129, 0.2)',
-                color: '#34d399',
+                background: '#dcfce7',
+                border: '1px solid #86efac',
+                color: '#14532d',
                 padding: '2px 8px',
                 borderRadius: '4px',
                 fontSize: '0.75rem',
@@ -87,7 +88,7 @@ export function DniPdfConverterModal({
 
           {pdfScanCount !== null && (
             <div className="pdf-scan-badge" style={{ marginBottom: '14px' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.2">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
               <span>
@@ -136,13 +137,13 @@ export function DniPdfConverterModal({
 
           {pdfSuccessDone && (
             <div className="pdf-success-card">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               <div>
-                <h4 style={{ margin: 0, color: '#34d399', fontSize: '0.9rem' }}>¡Conversión a PDF Finalizada con Éxito!</h4>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
+                <h4 style={{ margin: 0, color: '#14532d', fontSize: '0.9rem' }}>Conversión a PDF finalizada con éxito</h4>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#334155' }}>
                   Se han creado {pdfConvertedInfo?.total || pdfScanCount} archivos .pdf dentro de: <strong>{pdfConvertedInfo?.dest || 'la carpeta seleccionada'}</strong>.
                 </p>
               </div>
@@ -150,8 +151,8 @@ export function DniPdfConverterModal({
           )}
         </div>
         <div className="dni-modal-footer">
-          <span className="text-muted" style={{ fontSize: '0.74rem' }}>
-            💡 Convierte los Word a PDF A4 con medidas exactas y guarda los archivos directamente en tu equipo.
+          <span className="text-muted" style={{ fontSize: '0.74rem', color: '#475569' }}>
+            Convierte los Word a PDF A4 con medidas exactas y guarda los archivos directamente en tu equipo.
           </span>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button

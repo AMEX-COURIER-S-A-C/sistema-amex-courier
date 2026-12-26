@@ -38,20 +38,15 @@ export default function SessionExpiryBanner({
         zIndex: 9500,
         maxWidth: 'min(94vw, 660px)',
         width: 'max-content',
-        background: isUrgent
-          ? 'linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(69, 10, 10, 0.96))'
-          : 'linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.96))',
-        border: isUrgent
-          ? '1px solid rgba(248, 113, 113, 0.55)'
-          : '1px solid rgba(251, 191, 36, 0.48)',
-        borderRadius: '14px',
+        background: isUrgent ? '#fef2f2' : '#fffbeb',
+        border: isUrgent ? '1px solid #fecaca' : '1px solid #fde68a',
+        borderRadius: '8px',
         padding: '10px 14px',
-        boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
-        backdropFilter: 'blur(12px)',
+        boxShadow: '0 8px 24px -6px rgba(15, 23, 42, 0.16)',
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        color: '#f8fafc',
+        color: isUrgent ? '#991b1b' : '#92400e',
       }}
     >
       <div
@@ -59,15 +54,13 @@ export default function SessionExpiryBanner({
         style={{
           width: '34px',
           height: '34px',
-          borderRadius: '10px',
-          background: isUrgent ? 'rgba(239, 68, 68, 0.22)' : 'rgba(245, 158, 11, 0.18)',
-          border: isUrgent
-            ? '1px solid rgba(248, 113, 113, 0.45)'
-            : '1px solid rgba(251, 191, 36, 0.4)',
+          borderRadius: '6px',
+          background: isUrgent ? '#fee2e2' : '#fef3c7',
+          border: isUrgent ? '1px solid #fecaca' : '1px solid #fde68a',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: isUrgent ? '#fca5a5' : '#fbbf24',
+          color: isUrgent ? '#b91c1c' : '#b45309',
           flexShrink: 0,
         }}
       >
@@ -75,13 +68,13 @@ export default function SessionExpiryBanner({
       </div>
 
       <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
-        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ffffff' }}>
+        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>
           Tu sesión de {SESSION_DURATION_HOURS} h cierra en{' '}
-          <span style={{ color: isUrgent ? '#fca5a5' : '#fcd34d' }}>
+          <span style={{ color: isUrgent ? '#b91c1c' : '#b45309' }}>
             {remainingMinutes} {remainingMinutes === 1 ? 'minuto' : 'minutos'}
           </span>
         </div>
-        <div style={{ fontSize: '0.73rem', color: '#cbd5e1', marginTop: '1px' }}>
+        <div style={{ fontSize: '0.73rem', color: '#475569', marginTop: '1px' }}>
           Guarda formularios abiertos. Tus DNIs en Matriz DNI permanecen guardados en esta PC.
         </div>
       </div>
@@ -94,11 +87,11 @@ export default function SessionExpiryBanner({
           alignItems: 'center',
           gap: '6px',
           padding: '7px 11px',
-          borderRadius: '8px',
+          borderRadius: '6px',
           border: 'none',
-          background: isUrgent ? '#ef4444' : '#f59e0b',
-          color: isUrgent ? '#ffffff' : '#0f172a',
-          fontWeight: 700,
+          background: isUrgent ? '#b91c1c' : '#b45309',
+          color: '#ffffff',
+          fontWeight: 600,
           fontSize: '0.75rem',
           cursor: 'pointer',
           whiteSpace: 'nowrap',

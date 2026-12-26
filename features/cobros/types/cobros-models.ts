@@ -63,6 +63,9 @@ export interface ClienteCobroLote {
   totalPesoKg: number;
   totalPrecioUsd: number;
   totalPagadoUsd: number;
+  totalPagadoPen?: number;
+  monedaPago?: 'USD' | 'PEN';
+  montoPagado?: number;
   totalPendienteUsd: number;
   estadoGlobalPago: 'PAGADO' | 'FALTA' | 'PARCIAL';
   estadoGlobalEntrega: 'EN_ALMACEN' | 'ENTREGADO' | 'PARCIAL';

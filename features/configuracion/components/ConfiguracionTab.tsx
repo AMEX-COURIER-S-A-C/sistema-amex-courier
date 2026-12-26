@@ -245,86 +245,57 @@ export default function ConfiguracionTab({
   };
 
   return (
-    <div className="configuracion-shell" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', color: '#1e293b' }}>
-      {/* Header del Módulo 18 */}
-      <div
+    <div className="configuracion-shell amex-page-canvas">
+      {/* Cabecera plana corporativa */}
+      <header
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: '20px',
+          alignItems: 'center',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
           flexWrap: 'wrap',
-          gap: '16px'
+          gap: '10px 16px',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span
-              style={{
-                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                padding: '8px 10px',
-                borderRadius: '10px',
-                color: '#ffffff',
-                display: 'flex',
-                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)'
-              }}
-            >
-              <Settings className="w-5 h-5" />
-            </span>
-            <div>
-              <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-                18. Configuración General del Sistema
-              </h1>
-            </div>
-          </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b' }}>
-            Gestión centralizada de infraestructura de almacenes, capacidades WMS, parámetros globales y políticas de operación.
-          </p>
-        </div>
-
-        {/* Badge de Seguridad para Administrador */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
             style={{
-              background: '#fef3c7',
-              border: '1px solid #fde68a',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              display: 'flex',
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: '#0f172a',
+              margin: 0,
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
-              fontSize: '12px',
-              fontWeight: 800,
-              color: '#92400e'
+              gap: 8,
             }}
           >
-            <ShieldCheck className="w-4 h-4 text-amber-600" />
-            <span>Acceso Exclusivo: Administrador</span>
-          </div>
+            <span>Configuración General</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>18</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Infraestructura de almacenes, capacidades WMS y parámetros
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="amex-status-tag amex-status-tag--amber">
+            <ShieldCheck size={12} strokeWidth={1.75} />
+            <span>Solo administrador</span>
+          </span>
 
           <button
+            type="button"
             onClick={fetchInfraData}
             disabled={isLoading}
-            className="btn"
-            style={{
-              background: '#ffffff',
-              border: '1.5px solid #cbd5e1',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              color: '#334155',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className="amex-btn"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Sincronizar
+            <RefreshCw size={13} strokeWidth={1.75} className={isLoading ? 'animate-spin' : ''} />
+            <span>Sincronizar</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Subpestañas del Módulo de Configuración */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>

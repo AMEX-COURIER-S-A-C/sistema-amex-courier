@@ -1,0 +1,735 @@
+/* ============================================================================
+ * MÓDULO 08 — RÓTULOS AGENCIAS (Alto Contraste Corporativo 100% Claro)
+ * Sobrescribe ÚNICAMENTE en pantalla (@media screen) la interfaz de trabajo:
+ *   - Barra superior, banner, estado cloud, botones y selector de hojas
+ *   - Panel lateral de edición, segmented control de cupos, toolbar 3 columnas
+ *   - Tarjeta AMEXito IA, inputs, embalaje y dropdowns (agencias / acciones)
+ *   - Modales de Historial y Puente Portal de Clientes
+ *
+ * REGLA ESTRICTA: NO altera .rotulos-a4-sheet, .rotulo-strip-preview,
+ * .strip-*, ni ninguna regla dentro de @media print.
+ * ============================================================================ */
+
+@media screen {
+  .main-content.rotulos-mode,
+  .rotulos-module-wrapper {
+    background: #f6f7f9 !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Cabecera y Banner ─────────────────────────────────────────────────── */
+  .rotulos-top-bar,
+  .rotulos-header-banner {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    color: #0f172a !important;
+  }
+
+  .rotulos-header-icon,
+  .rotulos-header-icon-badge {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+    box-shadow: none !important;
+  }
+
+  .rotulos-header-title {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .rotulos-header-subtitle {
+    color: #475569 !important;
+  }
+
+  /* Pills de estado cloud */
+  .rotulo-cloud-sync-pill {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .rotulo-cloud-sync-pill.status-synced {
+    background: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #14532d !important;
+  }
+
+  .rotulo-cloud-sync-pill.status-saving {
+    background: #eff6ff !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .rotulo-cloud-sync-pill.status-error {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #991b1b !important;
+  }
+
+  .rotulo-cloud-sync-pill.status-offline {
+    background: #fef3c7 !important;
+    border-color: #fcd34d !important;
+    color: #78350f !important;
+  }
+
+  /* Botones de cabecera */
+  .btn-rotulo-secondary,
+  .btn-rotulo-history-trigger,
+  .btn-rotulo-portal-trigger,
+  .btn-rotulo-sheet-step,
+  .btn-rotulo-sheet-dropdown,
+  .btn-rotulo-add-sheet-header {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .btn-rotulo-secondary:hover,
+  .btn-rotulo-history-trigger:hover,
+  .btn-rotulo-portal-trigger:hover,
+  .btn-rotulo-sheet-step:hover:not(:disabled),
+  .btn-rotulo-sheet-dropdown:hover,
+  .btn-rotulo-sheet-dropdown.active,
+  .btn-rotulo-add-sheet-header:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .btn-rotulo-print {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .btn-rotulo-print:hover {
+    background: #1e3a8a !important;
+  }
+
+  .btn-rotulo-pdf {
+    background: #b91c1c !important;
+    border: 1px solid #b91c1c !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .btn-rotulo-pdf:hover {
+    background: #991b1b !important;
+  }
+
+  .sheet-dropdown-title {
+    color: #0f172a !important;
+  }
+
+  .sheet-dropdown-total-sub,
+  .sheet-dropdown-icon,
+  .sheet-dropdown-chevron {
+    color: #475569 !important;
+  }
+
+  .history-trigger-badge {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .portal-trigger-badge {
+    background: #fff7ed !important;
+    border: 1px solid #fdba74 !important;
+    color: #c2410c !important;
+  }
+
+  /* ── Panel Lateral Editor ──────────────────────────────────────────────── */
+  .rotulos-editor-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  .rotulos-editor-top-bar,
+  .slot-editor-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .slot-segmented-control,
+  .rotulo-slot-selector {
+    background: #f1f3f6 !important;
+    border: 1px solid #e2e6ed !important;
+  }
+
+  .slot-segmented-btn,
+  .slot-tab-btn,
+  .slot-quick-pill {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+
+  .slot-segmented-btn:hover,
+  .slot-tab-btn:hover,
+  .slot-quick-pill:hover {
+    background: rgba(15, 23, 42, 0.05) !important;
+    color: #0f172a !important;
+  }
+
+  .slot-segmented-btn.active,
+  .slot-tab-btn.active,
+  .slot-quick-pill.active {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .slot-segmented-btn.has-data:not(.active),
+  .slot-quick-pill.has-data {
+    background: #dcfce7 !important;
+    color: #14532d !important;
+  }
+
+  .slot-segmented-btn.has-warning:not(.active) {
+    background: #fef3c7 !important;
+    color: #78350f !important;
+  }
+
+  .slot-kbd-hint,
+  .slot-quick-label {
+    color: #475569 !important;
+  }
+
+  .slot-sheet-pill,
+  .slot-number-pill {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .btn-slot-action,
+  .btn-smart-copy,
+  .btn-clear-slot-header {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .btn-slot-action:hover:not(:disabled),
+  .btn-smart-copy:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+  }
+
+  .btn-slot-action.clear:hover,
+  .btn-clear-slot-header:hover {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #b91c1c !important;
+  }
+
+  /* ── Toolbar 3 Columnas (AMEXito / Agencia / Acciones) ─────────────────── */
+  .btn-toolbar-col,
+  .btn-amexito-col,
+  .btn-agency-col,
+  .btn-actions-col,
+  .btn-select-agency,
+  .btn-master-actions,
+  .btn-trigger-amexito {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .btn-toolbar-col::before,
+  .btn-master-actions::before,
+  .btn-trigger-amexito::before {
+    display: none !important;
+  }
+
+  .btn-toolbar-col:hover,
+  .btn-amexito-col:hover,
+  .btn-agency-col:hover,
+  .btn-actions-col:hover,
+  .btn-select-agency:hover,
+  .btn-master-actions:hover,
+  .btn-trigger-amexito:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .btn-amexito-col.open,
+  .btn-agency-col.open,
+  .btn-actions-col.open,
+  .btn-select-agency.open,
+  .btn-master-actions.open,
+  .btn-trigger-amexito.open {
+    background: #eff6ff !important;
+    border-color: #1e40af !important;
+    color: #1e40af !important;
+  }
+
+  .btn-col-title,
+  .btn-agency-title,
+  .btn-master-title,
+  .trigger-amexito-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .btn-agency-sub,
+  .btn-master-sub,
+  .btn-col-arrow,
+  .btn-agency-arrow,
+  .btn-master-arrow,
+  .actions-col-icon {
+    color: #475569 !important;
+  }
+
+  .btn-agency-col.unselected .btn-col-title,
+  .btn-agency-col.unselected .agency-col-icon {
+    color: #475569 !important;
+  }
+
+  .actions-badge-pill,
+  .btn-master-badge,
+  .trigger-amexito-cta {
+    background: #1e40af !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  .rotulo-otra-agencia-banner {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e3a8a !important;
+  }
+
+  /* ── Tarjeta AMEXito IA ────────────────────────────────────────────────── */
+  .rotulo-ai-card {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  .rotulo-ai-card::before {
+    display: none !important;
+  }
+
+  .ai-card-header {
+    background: #eff6ff !important;
+    border-bottom: 1px solid #bfdbfe !important;
+  }
+
+  .ai-avatar-icon {
+    background: #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .ai-card-name {
+    color: #0f172a !important;
+  }
+
+  .ai-card-sub {
+    color: #475569 !important;
+  }
+
+  .ai-card-tag,
+  .ai-card-slot-badge {
+    background: #dbeafe !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .ai-textarea {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .ai-textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  .ai-textarea:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+  }
+
+  .ai-image-preview-chip {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .ai-image-header-line strong {
+    color: #0f172a !important;
+  }
+
+  .ai-image-info span {
+    color: #475569 !important;
+  }
+
+  .ai-upload-label,
+  .ai-clear-btn,
+  .ai-collapse-btn,
+  .ai-remove-img-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .ai-upload-label:hover,
+  .ai-clear-btn:hover,
+  .ai-collapse-btn:hover {
+    background: #f1f3f6 !important;
+  }
+
+  .ai-submit-btn {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .ai-submit-btn:hover:not(:disabled) {
+    background: #1e3a8a !important;
+  }
+
+  /* ── Formulario y Campos ───────────────────────────────────────────────── */
+  .rotulo-label {
+    color: #334155 !important;
+    font-weight: 700 !important;
+  }
+
+  .rotulo-input,
+  .rotulo-input-sm {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .rotulo-input::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .rotulo-input:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+    background: #ffffff !important;
+  }
+
+  .rotulo-embalaje-card,
+  .rotulo-embalaje-card-compact,
+  .rotulo-fixed-remitente-box,
+  .rotulo-fixed-remitente-micro {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .embalaje-card-title,
+  .embalaje-preview-value,
+  .rotulo-fixed-remitente-name {
+    color: #0f172a !important;
+  }
+
+  .embalaje-preview-label,
+  .embalaje-auto-toggle {
+    color: #475569 !important;
+  }
+
+  .embalaje-preview-bar,
+  .embalaje-preview-bar-compact {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .rotulo-modalidad-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .rotulo-modalidad-btn:hover {
+    background: #f1f3f6 !important;
+    color: #0f172a !important;
+  }
+
+  .rotulo-modalidad-btn.terrestre.active {
+    background: #15803d !important;
+    border-color: #15803d !important;
+    color: #ffffff !important;
+  }
+
+  .rotulo-modalidad-btn.aereo.active {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .btn-sheet-action {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .btn-sheet-action.print-primary {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .btn-sheet-action.pdf {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  .btn-sheet-action.delete:hover {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #b91c1c !important;
+  }
+
+  /* ── Dropdowns (Agencias, Acciones Maestras, Hojas) ────────────────────── */
+  .agency-dropdown-menu,
+  .master-actions-dropdown-menu,
+  .rotulo-sheet-dropdown-menu {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18) !important;
+    color: #0f172a !important;
+  }
+
+  .agency-dropdown-header,
+  .master-actions-menu-header,
+  .sheet-dropdown-menu-header,
+  .sheet-dropdown-summary-bar {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #334155 !important;
+  }
+
+  .agency-dropdown-item,
+  .master-action-item,
+  .sheet-dropdown-item {
+    color: #0f172a !important;
+  }
+
+  .agency-dropdown-item:hover,
+  .master-action-item:hover:not(:disabled),
+  .sheet-dropdown-item:hover {
+    background: #f1f3f6 !important;
+  }
+
+  .agency-dropdown-item.selected,
+  .sheet-dropdown-item.selected {
+    background: #eff6ff !important;
+    border-color: #93c5fd !important;
+  }
+
+  .agency-item-name,
+  .master-action-name,
+  .sheet-dropdown-item-name,
+  .sheet-dropdown-summary-bar strong {
+    color: #0f172a !important;
+  }
+
+  .agency-item-desc,
+  .sheet-dropdown-item-meta {
+    color: #475569 !important;
+  }
+
+  .master-actions-divider,
+  .sheet-dropdown-menu-divider {
+    background: #e2e6ed !important;
+  }
+
+  .sheet-dropdown-action-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .sheet-dropdown-action-btn:hover {
+    background: #f1f3f6 !important;
+  }
+
+  /* ── Navegador de Hojas & Marco de Preview (NO toca el papel A4) ───────── */
+  .preview-sheet-navigator,
+  .preview-sheet-top-bar,
+  .preview-sheet-bottom-bar {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  .sheet-nav-total-pill,
+  .sheet-corner-tag {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .sheet-nav-total-pill strong {
+    color: #0f172a !important;
+  }
+
+  .btn-add-sheet {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .btn-delete-current-sheet,
+  .btn-delete-last-sheet {
+    background: #ffffff !important;
+    border: 1px solid #fecaca !important;
+    color: #b91c1c !important;
+  }
+
+  .btn-delete-current-sheet:hover,
+  .btn-delete-last-sheet:hover {
+    background: #fef2f2 !important;
+  }
+
+  /* Contenedor exterior neutro alrededor del papel A4 blanco */
+  .rotulos-preview-container {
+    background: #e9edf2 !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+  }
+
+  /* ── Modales de Historial y Puente Portal ──────────────────────────────── */
+  .rotulo-history-modal-overlay {
+    background: rgba(15, 23, 42, 0.5) !important;
+  }
+
+  .rotulo-history-modal-container {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 10px !important;
+    color: #0f172a !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  .rotulo-history-modal-header,
+  .rotulo-history-modal-footer {
+    background: #fafbfc !important;
+    border-color: #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .rotulo-history-icon-circle {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .rotulo-history-title,
+  .card-destinatario-name,
+  .empty-title,
+  .history-date-header {
+    color: #0f172a !important;
+  }
+
+  .rotulo-history-subtitle,
+  .empty-desc,
+  .card-time,
+  .operator-signature,
+  .filter-label,
+  .filter-checkbox-label,
+  .footer-legend {
+    color: #475569 !important;
+  }
+
+  .rotulo-history-close-btn,
+  .btn-history-close,
+  .btn-filter-refresh {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .rotulo-history-close-btn:hover,
+  .btn-history-close:hover,
+  .btn-filter-refresh:hover {
+    background: #f1f3f6 !important;
+  }
+
+  .rotulo-history-filters-bar {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .rotulo-history-search-input,
+  .filter-select {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .rotulo-history-search-input::placeholder {
+    color: #64748b !important;
+  }
+
+  .rotulo-history-body {
+    background: #f6f7f9 !important;
+  }
+
+  .history-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .history-card:hover {
+    border-color: #1e40af !important;
+  }
+
+  .sub-info-pill {
+    background: #f1f5f9 !important;
+    border: 1px solid #e2e6ed !important;
+    color: #334155 !important;
+  }
+
+  .bulto-text {
+    color: #334155 !important;
+  }
+
+  .btn-card-load-editor {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .btn-card-load-editor:hover:not(:disabled) {
+    background: #dbeafe !important;
+  }
+
+  .empty-icon-circle {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #475569 !important;
+  }
+}

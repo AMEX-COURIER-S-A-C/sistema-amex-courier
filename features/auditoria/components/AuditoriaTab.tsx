@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { inventoryService } from '@/features/inventory/services/inventory.service';
 import KardexView from '@/features/inventory/components/KardexView';
@@ -485,72 +486,68 @@ export default function AuditoriaTab() {
   });
 
   return (
-    <div className="auditoria-shell" style={{ padding: '20px 24px', maxWidth: '1460px', margin: '0 auto', color: '#1e293b' }}>
-      {/* Header Ejecutivo */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span style={{ background: '#fef3c7', padding: '9px', borderRadius: '10px', color: '#d97706', display: 'flex' }}>
-              <i className="fa-solid fa-shield-halved" style={{ fontSize: '20px' }}></i>
+    <div className="auditoria-shell amex-page-canvas">
+      {/* Cabecera plana corporativa */}
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingBottom: 12,
+          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
+          flexWrap: 'wrap',
+          gap: '10px 16px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h1
+            style={{
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: '#0f172a',
+              margin: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <span>Auditoría & Gobernanza</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>14</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Radar en vivo, trazabilidad forense, papelera universal y productividad
+          </span>
+          {riskSummary.riskCount24h > 0 && (
+            <span className="amex-status-tag amex-status-tag--danger">
+              <span className="amex-dot" style={{ background: '#b91c1c' }} />
+              {riskSummary.riskCount24h} alerta(s) 24h
             </span>
-            <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-              14. Centro de Auditoría & Gobernanza 360°
-            </h1>
-            {riskSummary.riskCount24h > 0 && (
-              <span
-                style={{
-                  background: '#fef2f2',
-                  color: '#b91c1c',
-                  border: '1px solid #fca5a5',
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  fontSize: '11.5px',
-                  fontWeight: 900,
-                }}
-              >
-                ⚠️ {riskSummary.riskCount24h} alerta(s) 24h
-              </span>
-            )}
-          </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b' }}>
-            Radar en vivo, trazabilidad forense con comparador Antes/Después, Papelera Universal de todos los módulos y productividad real por operador.
-          </p>
+          )}
         </div>
 
         <button
           type="button"
           onClick={handleRefreshActive}
-          style={{
-            background: '#ffffff',
-            border: '1.5px solid #cbd5e1',
-            padding: '8px 14px',
-            borderRadius: '8px',
-            fontWeight: 700,
-            fontSize: '12.5px',
-            color: '#334155',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-          }}
+          className="amex-btn"
         >
-          <i className="fa-solid fa-arrows-rotate"></i>
+          <AppIcon className="fa-solid fa-arrows-rotate" />
           Actualizar
         </button>
-      </div>
+      </header>
 
       {/* Selector de Sub-Centros */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
         <button type="button" onClick={() => setActiveSubTab('radar')} style={tabButtonStyle('radar', '#059669')}>
-          <i className="fa-solid fa-tower-broadcast"></i>
+          <AppIcon className="fa-solid fa-tower-broadcast" />
           14.1 Radar en Vivo ({onlineUsers.length})
         </button>
         <button type="button" onClick={() => setActiveSubTab('forense')} style={tabButtonStyle('forense', '#0f172a')}>
-          <i className="fa-solid fa-timeline"></i>
+          <AppIcon className="fa-solid fa-timeline" />
           14.2 Timeline Forense
         </button>
         <button type="button" onClick={() => setActiveSubTab('papelera')} style={tabButtonStyle('papelera', '#dc2626')}>
-          <i className="fa-solid fa-trash-arrow-up"></i>
+          <AppIcon className="fa-solid fa-trash-arrow-up" />
           14.3 Papelera Universal
           {riskSummary.pendingRowSnapshots > 0 && (
             <span style={{ background: 'rgba(255,255,255,0.22)', padding: '1px 6px', borderRadius: '999px', fontSize: '11px' }}>
@@ -559,11 +556,11 @@ export default function AuditoriaTab() {
           )}
         </button>
         <button type="button" onClick={() => setActiveSubTab('productividad')} style={tabButtonStyle('productividad', '#2563eb')}>
-          <i className="fa-solid fa-chart-column"></i>
+          <AppIcon className="fa-solid fa-chart-column" />
           14.4 Productividad
         </button>
         <button type="button" onClick={() => setActiveSubTab('kardex')} style={tabButtonStyle('kardex', '#7c3aed')}>
-          <i className="fa-solid fa-boxes-stacked"></i>
+          <AppIcon className="fa-solid fa-boxes-stacked" />
           Kardex WMS
         </button>
       </div>

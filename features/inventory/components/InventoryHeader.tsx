@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Warehouse, RefreshCw, Check, PackagePlus } from 'lucide-react';
+import { RefreshCw, Check, PackagePlus } from 'lucide-react';
 import { Paquete } from '@/types';
 import ExcelExportDropdown from './ExcelExportDropdown';
 import TibOperationsDropdown from './TibOperationsDropdown';
@@ -55,10 +55,9 @@ export default function InventoryHeader({
     const startTime = Date.now();
     try {
       await onRefreshData();
-      // Garantizar que la animación se aprecie fluidamente (mínimo 650ms)
       const elapsed = Date.now() - startTime;
-      if (elapsed < 650) {
-        await new Promise(resolve => setTimeout(resolve, 650 - elapsed));
+      if (elapsed < 450) {
+        await new Promise(resolve => setTimeout(resolve, 450 - elapsed));
       }
       setRefreshState('success');
       const now = new Date();
@@ -68,7 +67,7 @@ export default function InventoryHeader({
       soundEffects.playSuccess();
       setTimeout(() => {
         setRefreshState('idle');
-      }, 2200);
+      }, 1800);
     } catch (err) {
       console.error('Error al sincronizar datos de inventario:', err);
       soundEffects.playNotFound();
@@ -80,152 +79,43 @@ export default function InventoryHeader({
     <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'stretch',
-        flexWrap: 'wrap',
-        gap: '12px 20px'
+        flexDirection: 'column',
+        gap: 12,
+        paddingBottom: 12,
+        borderBottom: '1px solid var(--amex-border, #e2e6ed)',
       }}
     >
-      {/* Columna Izquierda: Título en la parte superior y Acciones uniformes en la parte inferior */}
+      {/* Fila superior: Título plano + Métricas compactas */}
       <div
         style={{
           display: 'flex',
-          flexDirection: 'column',
           justifyContent: 'space-between',
-          gap: '10px',
-          flex: '1 1 auto',
-          minWidth: '320px'
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '10px 16px',
         }}
       >
-        {/* Título y Subtítulo */}
-        <div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <h1
             style={{
-              fontSize: '20px',
-              fontWeight: 900,
+              fontSize: 16,
+              fontWeight: 700,
               color: '#0f172a',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
               margin: 0,
-              letterSpacing: '-0.02em',
-              lineHeight: 1.2
-            }}
-          >
-            <Warehouse className="w-5 h-5 text-blue-600" />
-            3. Inventario
-          </h1>
-          <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#64748b', lineHeight: 1.3 }}>
-            Existencias activas, slotting WMS, custodia física y entregas
-          </p>
-        </div>
-
-        {/* Fila de Herramientas y Acciones Operativas Uniformes */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Dropdown de Operaciones TIB */}
-          <TibOperationsDropdown
-            onOpenSyncTibModal={onOpenSyncTibModal}
-            onOpenBulkWrModal={onOpenBulkWrModal}
-            onOpenSyncTibImagesModal={onOpenSyncTibImagesModal}
-            onOpenDetectTibChangesModal={onOpenDetectTibChangesModal}
-            missingTibImagesCount={missingTibImagesCount}
-          />
-
-          {/* Dropdown de Exportación Excel */}
-          <ExcelExportDropdown
-            paquetes={paquetes}
-            filteredPaquetes={filteredPaquetes}
-            selectedIds={selectedIds}
-          />
-
-          {/* Botón dividido: PDF Inventario Físico (1 clic todo el almacén + menú por zona) */}
-          <PhysicalInventoryPdfButton paquetes={paquetes} />
-
-          {/* Dropdown de Opciones de Copiado al Portapapeles (Imagen, Texto, 2 Columnas, etc.) */}
-          <ClipboardCopyDropdown
-            paquetes={paquetes}
-            filteredPaquetes={filteredPaquetes}
-            selectedIds={selectedIds}
-          />
-
-          {/* Botón Actualizar Profesional y Animado */}
-          {onRefreshData && (
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshState === 'loading'}
-              className={`inv-refresh-btn ${
-                refreshState === 'loading'
-                  ? 'is-loading'
-                  : refreshState === 'success'
-                  ? 'is-success'
-                  : ''
-              }`}
-              title={
-                lastRefreshedAt
-                  ? `Última sincronización exitosa a las ${lastRefreshedAt}. Clic para actualizar nuevamente.`
-                  : 'Sincronizar inventario en tiempo real con Supabase'
-              }
-            >
-              {refreshState === 'loading' ? (
-                <RefreshCw className="w-3.5 h-3.5 text-blue-600 inv-refresh-icon-spin" />
-              ) : refreshState === 'success' ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600 inv-refresh-pop" />
-              ) : (
-                <RefreshCw className="w-3.5 h-3.5 text-blue-600 inv-refresh-icon-spin" />
-              )}
-              <span>
-                {refreshState === 'loading'
-                  ? 'Sincronizando...'
-                  : refreshState === 'success'
-                  ? '¡Actualizado!'
-                  : 'Actualizar'}
-              </span>
-              {lastRefreshedAt && refreshState === 'idle' && (
-                <span className="inv-refresh-timestamp">
-                  {lastRefreshedAt.slice(0, 5)}
-                </span>
-              )}
-            </button>
-          )}
-
-          {/* Botón Principal: Ingresar Paquete */}
-          <button
-            type="button"
-            onClick={onNewPackage}
-            className="btn btn-primary"
-            style={{
-              background: 'linear-gradient(135deg, #1d4ed8, #2563eb)',
-              border: 'none',
-              color: '#ffffff',
-              height: '33px',
-              padding: '0 14px',
-              borderRadius: '8px',
-              fontSize: '12px',
-              fontWeight: 800,
+              letterSpacing: '-0.015em',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 2px 5px rgba(37,99,235,0.28)',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              gap: 8,
             }}
           >
-            <PackagePlus className="w-4 h-4" />
-            <span>Ingresar Paquete</span>
-          </button>
+            <span>Inventario</span>
+            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>03</span>
+          </h1>
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            Existencias activas, ubicaciones WMS y entregas
+          </span>
         </div>
 
-        {/* Fila de Sub-Pestañas de Navegación */}
-        {children && (
-          <div style={{ marginTop: '2px' }}>
-            {children}
-          </div>
-        )}
-      </div>
-
-      {/* Columna Derecha: Tarjetas KPI de Existencias y Custodia Apiladas ocupando la altura total */}
-      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
         <InventoryStatsCards
           paquetes={paquetes}
           statusAmexFilter={statusAmexFilter}
@@ -234,6 +124,87 @@ export default function InventoryHeader({
           serverPesoTotalKg={serverPesoTotalKg}
         />
       </div>
+
+      {/* Fila de acciones operativas uniformes */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <TibOperationsDropdown
+            onOpenSyncTibModal={onOpenSyncTibModal}
+            onOpenBulkWrModal={onOpenBulkWrModal}
+            onOpenSyncTibImagesModal={onOpenSyncTibImagesModal}
+            onOpenDetectTibChangesModal={onOpenDetectTibChangesModal}
+            missingTibImagesCount={missingTibImagesCount}
+          />
+
+          <ExcelExportDropdown
+            paquetes={paquetes}
+            filteredPaquetes={filteredPaquetes}
+            selectedIds={selectedIds}
+          />
+
+          <PhysicalInventoryPdfButton paquetes={paquetes} />
+
+          <ClipboardCopyDropdown
+            paquetes={paquetes}
+            filteredPaquetes={filteredPaquetes}
+            selectedIds={selectedIds}
+          />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {onRefreshData && (
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshState === 'loading'}
+              className={`amex-btn ${
+                refreshState === 'success' ? '' : ''
+              }`}
+              style={
+                refreshState === 'success'
+                  ? { background: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
+                  : undefined
+              }
+              title={
+                lastRefreshedAt
+                  ? `Última sincronización: ${lastRefreshedAt}`
+                  : 'Sincronizar inventario con Supabase'
+              }
+            >
+              {refreshState === 'loading' ? (
+                <RefreshCw size={13} strokeWidth={1.75} className="animate-spin" />
+              ) : refreshState === 'success' ? (
+                <Check size={13} strokeWidth={2} />
+              ) : (
+                <RefreshCw size={13} strokeWidth={1.75} />
+              )}
+              <span>
+                {refreshState === 'loading'
+                  ? 'Sincronizando...'
+                  : refreshState === 'success'
+                  ? 'Actualizado'
+                  : 'Actualizar'}
+              </span>
+              {lastRefreshedAt && refreshState === 'idle' && (
+                <span className="amex-mono" style={{ fontSize: 10.5, color: '#64748b' }}>
+                  {lastRefreshedAt.slice(0, 5)}
+                </span>
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onNewPackage}
+            className="amex-btn amex-btn--primary"
+          >
+            <PackagePlus size={14} strokeWidth={1.9} />
+            <span>Ingresar Paquete</span>
+          </button>
+        </div>
+      </div>
+
+      {children && <div>{children}</div>}
     </div>
   );
 }

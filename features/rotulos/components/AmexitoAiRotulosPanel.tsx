@@ -1,4 +1,5 @@
 'use client';
+import AppIcon from '@/components/ui/AppIcon';
 /* eslint-disable @next/next/no-img-element */
 
 import React from 'react';
@@ -62,7 +63,7 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
           {(aiImagePreview || aiInputText) && (
             <span className="amexito-dot-indicator" title="Con datos cargados"></span>
           )}
-          <i className={`fa-solid ${isAiCardExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`}></i>
+          <AppIcon className={`fa-solid ${isAiCardExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`} />
         </div>
       </button>
 
@@ -77,11 +78,11 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
                 <div className="ai-card-name-row">
                   <span className="ai-card-name">AMEXito IA</span>
                   <span className="ai-card-slot-badge" title={`Espacio actual donde se aplicará la IA`}>
-                    <i className="fa-solid fa-crosshairs"></i> Hoja {sheetNum} • Espacio #{inSheetNum}
+                    <AppIcon className="fa-solid fa-crosshairs" /> Hoja {sheetNum} • Espacio #{inSheetNum}
                   </span>
                   {(aiImagePreview || aiInputText) && (
                     <span className="ai-card-badge-pending">
-                      <i className="fa-solid fa-circle-check"></i> Con datos listos
+                      <AppIcon className="fa-solid fa-circle-check" /> Con datos listos
                     </span>
                   )}
                 </div>
@@ -100,7 +101,7 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
               }}
               title="Ocultar AMEXito IA"
             >
-              <i className="fa-solid fa-chevron-up"></i>
+              <AppIcon className="fa-solid fa-chevron-up" />
               <span>Ocultar</span>
             </button>
           </div>
@@ -123,7 +124,7 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
                   onClick={() => setAiInputText('')}
                   title="Borrar texto"
                 >
-                  <i className="fa-solid fa-xmark"></i>
+                  <AppIcon className="fa-solid fa-xmark" />
                 </button>
               )}
             </div>
@@ -146,7 +147,7 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
                   onClick={() => setAiImagePreview(null)}
                   title="Quitar captura"
                 >
-                  <i className="fa-solid fa-trash-can"></i>
+                  <AppIcon className="fa-solid fa-trash-can" />
                   <span>Quitar</span>
                 </button>
               </div>
@@ -163,7 +164,7 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
                   }}
                   title={`Limpiar entrada de IA del Espacio #${inSheetNum}`}
                 >
-                  <i className="fa-solid fa-trash-can"></i>
+                  <AppIcon className="fa-solid fa-trash-can" />
                   <span>Limpiar</span>
                 </button>
               )}
@@ -177,12 +178,12 @@ export const AmexitoAiRotulosPanel: React.FC<AmexitoAiRotulosPanelProps> = ({
               >
                 {isAiProcessing ? (
                   <>
-                    <i className="fa-solid fa-circle-notch fa-spin"></i>
+                    <AppIcon className="fa-solid fa-circle-notch fa-spin" />
                     <span>AMEXito analizando...</span>
                   </>
                 ) : (
                   <>
-                    <i className="fa-solid fa-wand-magic-sparkles"></i>
+                    <AppIcon className="fa-solid fa-wand-magic-sparkles" />
                     <span>Rellenar Espacio #{inSheetNum} con IA</span>
                   </>
                 )}

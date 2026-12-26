@@ -1,0 +1,250 @@
+/* ============================================================================
+ * MÓDULO 10 — FORMATO DE ENTREGA (Alto Contraste Corporativo 100% Claro)
+ * Sobrescribe ÚNICAMENTE en pantalla (@media screen) el panel de control,
+ * inputs, autocompletado, chips, botones y modal de historial.
+ *
+ * REGLA ESTRICTA: NO altera .acta-a4-sheet ni ninguna regla @media print.
+ * ============================================================================ */
+
+@media screen {
+  .formato-entrega-wrapper {
+    color: #0f172a !important;
+  }
+
+  .acta-control-panel {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  .acta-panel-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .acta-panel-title {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .acta-panel-subtitle {
+    color: #475569 !important;
+  }
+
+  .acta-btn-action {
+    box-shadow: none !important;
+    border-radius: 6px !important;
+    transform: none !important;
+  }
+
+  .acta-btn-action.is-print {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .acta-btn-action.is-print:hover {
+    background: #1e3a8a !important;
+  }
+
+  .acta-btn-action.is-pdf {
+    background: #b91c1c !important;
+    border: 1px solid #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  .acta-btn-action.is-pdf:hover {
+    background: #991b1b !important;
+  }
+
+  .acta-btn-action.is-docx {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+  }
+
+  .acta-btn-action.is-docx:hover {
+    background: #166534 !important;
+  }
+
+  .acta-btn-action.is-history,
+  .acta-btn-action.is-secondary,
+  .acta-btn-secondary {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .acta-btn-action.is-history:hover,
+  .acta-btn-action.is-secondary:hover,
+  .acta-btn-secondary:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .acta-panel-body {
+    background: #ffffff !important;
+    scrollbar-color: #cbd2df #f8fafc !important;
+  }
+
+  .acta-panel-body::-webkit-scrollbar-track {
+    background: #f8fafc !important;
+  }
+
+  .acta-panel-body::-webkit-scrollbar-thumb {
+    background: #cbd2df !important;
+  }
+
+  .acta-card-section {
+    background: #f8fafc !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+  }
+
+  .acta-card-title {
+    color: #0f172a !important;
+  }
+
+  .acta-label {
+    color: #334155 !important;
+    font-weight: 700 !important;
+  }
+
+  .acta-input,
+  .acta-select,
+  .acta-textarea {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .acta-input::placeholder,
+  .acta-textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .acta-input:focus,
+  .acta-select:focus,
+  .acta-textarea:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+  }
+
+  .acta-link-btn {
+    color: #1e40af !important;
+  }
+
+  .acta-link-btn:hover {
+    color: #1e3a8a !important;
+  }
+
+  /* Autocomplete */
+  .acta-autocomplete-menu {
+    background: #ffffff !important;
+    border: 1px solid #1e40af !important;
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18) !important;
+    color: #0f172a !important;
+  }
+
+  .acta-autocomplete-header {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #475569 !important;
+  }
+
+  .acta-autocomplete-item {
+    border-bottom: 1px solid #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .acta-autocomplete-item:hover {
+    background: #eff6ff !important;
+  }
+
+  /* Chips de paquetes */
+  .acta-chips-container {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    scrollbar-color: #cbd2df #ffffff !important;
+  }
+
+  .acta-pkg-chip {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .acta-chip-del {
+    color: #475569 !important;
+  }
+
+  .acta-chip-del:hover,
+  .acta-btn-clear-chips {
+    color: #b91c1c !important;
+  }
+
+  .acta-counter-pill {
+    background: #dbeafe !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  /* Fondo neutro alrededor de la hoja A4 */
+  .acta-document-container {
+    background: #e9edf2 !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    padding: 20px !important;
+  }
+
+  /* Modal Historial de Actas */
+  .acta-modal-backdrop {
+    background: rgba(15, 23, 42, 0.5) !important;
+  }
+
+  .acta-modal-content {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 10px !important;
+    color: #0f172a !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  .acta-modal-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .acta-modal-body {
+    background: #ffffff !important;
+  }
+
+  .acta-historial-row {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .acta-historial-row:hover {
+    background: #eff6ff !important;
+    border-color: #1e40af !important;
+  }
+
+  .acta-btn-xs-load {
+    background: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .acta-btn-xs-del {
+    background: #ffffff !important;
+    border: 1px solid #fecaca !important;
+    color: #b91c1c !important;
+  }
+
+  .acta-btn-xs-del:hover {
+    background: #fef2f2 !important;
+  }
+}

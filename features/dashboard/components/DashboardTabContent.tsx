@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { memo, type Dispatch, type SetStateAction } from 'react';
 import type {
   Cliente,
   CobroVoucher,
@@ -62,8 +62,6 @@ interface DashboardTabContentProps {
   onUpdateLogs: Dispatch<SetStateAction<ScannedLog[]>>;
 }
 
-export const TAB_SWITCH_SKELETON_MS = 200;
-
 function DashboardTabContent({
   activeTab,
   isLoadingInitialData,
@@ -90,19 +88,7 @@ function DashboardTabContent({
   onSlotPackage,
   onUpdateLogs
 }: DashboardTabContentProps) {
-  const [settledTab, setSettledTab] = useState<DashboardTabId>(activeTab);
-
-  useEffect(() => {
-    if (settledTab === activeTab) return;
-    const timer = window.setTimeout(() => {
-      setSettledTab(activeTab);
-    }, TAB_SWITCH_SKELETON_MS);
-    return () => window.clearTimeout(timer);
-  }, [activeTab, settledTab]);
-
-  const isTabTransitioning = settledTab !== activeTab;
-
-  if (isLoadingInitialData || isTabTransitioning) {
+  if (isLoadingInitialData) {
     return <PageSkeleton activeTab={activeTab} />;
   }
 
@@ -216,8 +202,6 @@ function DashboardTabContent({
       {activeTab === 'dni-matrix' && (
         <DniMatrixErrorBoundary userEmail={currentUser?.email}>
           <DniMatrixTab
-            paquetes={paquetes}
-            clientes={clientes}
             currentUser={currentUser}
             onGlobalRefresh={onRefreshData}
             isRefreshing={isGlobalRefreshing}
@@ -233,7 +217,7 @@ function DashboardTabContent({
       )}
 
       {(activeTab === 'invoices-usa' || activeTab === 'invoices') && (
-        <InvoicesTab clientes={clientes} currentUser={currentUser} />
+        <InvoicesTab currentUser={currentUser} />
       )}
 
       {activeTab === 'info-amex' && <InfoAmexTab />}

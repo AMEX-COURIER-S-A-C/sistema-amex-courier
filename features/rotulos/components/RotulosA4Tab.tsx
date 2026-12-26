@@ -1,8 +1,10 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
 import './rotulos-a4.css';
 import '../styles/rotulos-mobile.css';
+import '../styles/rotulos-light.css';
 import { useRotulosState } from '../hooks/useRotulosState';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import { RotulosSlotEditor } from './RotulosSlotEditor';
@@ -75,7 +77,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
       <div className="rotulos-header-banner no-print">
         <div className="rotulos-header-title-box">
           <div className="rotulos-header-icon-badge">
-            <i className="fa-solid fa-tags"></i>
+            <AppIcon className="fa-solid fa-tags" />
           </div>
           <div>
             <h1 className="rotulos-header-title">Módulo 8: Rótulos A4 de Agencias</h1>
@@ -99,25 +101,25 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           >
             {state.cloudSyncStatus === 'saving' && (
               <>
-                <i className="fa-solid fa-arrows-rotate fa-spin"></i>
+                <AppIcon className="fa-solid fa-arrows-rotate fa-spin" />
                 <span>Sincronizando...</span>
               </>
             )}
             {state.cloudSyncStatus === 'synced' && (
               <>
-                <i className="fa-solid fa-cloud-arrow-up"></i>
+                <AppIcon className="fa-solid fa-cloud-arrow-up" />
                 <span>Nube al día</span>
               </>
             )}
             {state.cloudSyncStatus === 'error' && (
               <>
-                <i className="fa-solid fa-triangle-exclamation"></i>
+                <AppIcon className="fa-solid fa-triangle-exclamation" />
                 <span>Error nube</span>
               </>
             )}
             {state.cloudSyncStatus === 'offline' && (
               <>
-                <i className="fa-solid fa-hard-drive"></i>
+                <AppIcon className="fa-solid fa-hard-drive" />
                 <span>Borrador local</span>
               </>
             )}
@@ -130,7 +132,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
             onClick={() => state.setIsPortalBridgeModalOpen(true)}
             title="Importar avisos En Preparación enviados desde el Portal de Clientes"
           >
-            <i className="fa-solid fa-cloud-arrow-down"></i>
+            <AppIcon className="fa-solid fa-cloud-arrow-down" />
             <span>Avisos del Portal</span>
             {state.portalPendingCount > 0 && (
               <span
@@ -149,7 +151,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
             onClick={() => state.setIsHistoryModalOpen(true)}
             title="Abrir historial de impresiones y reimpresión rápida"
           >
-            <i className="fa-solid fa-clock-rotate-left"></i>
+            <AppIcon className="fa-solid fa-clock-rotate-left" />
             <span>Historial</span>
             {state.todayPrintedCount > 0 && (
               <span className="history-trigger-badge" title={`${state.todayPrintedCount} rótulos impresos hoy`}>
@@ -179,7 +181,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           className={`rotulos-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('editor')}
         >
-          <i className="fa-solid fa-pen-to-square" aria-hidden="true" /> Editor
+          <AppIcon className="fa-solid fa-pen-to-square" aria-hidden="true" /> Editor
         </button>
         <button
           type="button"
@@ -188,7 +190,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           className={`rotulos-mobile-pane-tab ${mobilePane === 'preview' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('preview')}
         >
-          <i className="fa-solid fa-tags" aria-hidden="true" /> Vista Previa A4
+          <AppIcon className="fa-solid fa-tags" aria-hidden="true" /> Vista Previa A4
         </button>
       </div>
 

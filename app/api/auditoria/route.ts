@@ -58,13 +58,6 @@ const SOFT_DELETE_SPECS: TrashTableSpec[] = [
     selectCols: 'id, codigo_cobro, cliente_nombre, monto, moneda, eliminado_en, eliminado_por_nombre, motivo_eliminacion',
   },
   {
-    moduleKey: 'CLIENTES',
-    label: '5. Directorio Clientes',
-    table: 'clientes',
-    titleFields: ['nombre', 'documento_identidad'],
-    selectCols: 'id, nombre, apellido, documento_identidad, eliminado_en, eliminado_por_nombre, motivo_eliminacion',
-  },
-  {
     moduleKey: 'ROTULOS',
     label: '8. Rótulos Agencias',
     table: 'rotulos_historial',

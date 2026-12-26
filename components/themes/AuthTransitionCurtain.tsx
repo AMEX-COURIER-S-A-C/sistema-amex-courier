@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
 import { getLoginThemeTokens, type LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { WinterSnowBackdrop } from '@/components/themes/WinterSnowBackdrop';
@@ -14,6 +15,7 @@ export function AuthTransitionCurtain({
   theme = getLoginThemeTokens(),
 }: AuthTransitionCurtainProps) {
   const isLeaving = variant === 'leaving';
+  const isCorporate = !theme.isChristmas;
 
   return (
     <div
@@ -30,8 +32,8 @@ export function AuthTransitionCurtain({
         minHeight: '100dvh',
         width: '100%',
         background: isLeaving ? theme.curtainOverlayBackground : theme.pageBackground,
-        color: '#f8fafc',
-        fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+        color: isCorporate ? '#0f172a' : '#f8fafc',
+        fontFamily: "var(--amex-font-sans, 'Inter', system-ui, sans-serif)",
         padding: 24,
         overflow: 'hidden',
       }}
@@ -42,8 +44,8 @@ export function AuthTransitionCurtain({
 
       <style>{`
         @keyframes amexCurtainCardIn {
-          from { opacity: 0; transform: scale(0.97) translateY(6px); }
-          to { opacity: 1; transform: scale(1) translateY(0); }
+          from { opacity: 0; transform: translateY(4px); }
+          to { opacity: 1; transform: translateY(0); }
         }
         @keyframes amexCurtainProgressSlide {
           0% { transform: translateX(-100%); }
@@ -62,49 +64,51 @@ export function AuthTransitionCurtain({
         style={{
           position: 'relative',
           zIndex: 2,
-          padding: '28px 34px',
-          borderRadius: 20,
+          padding: '28px 32px',
+          borderRadius: isCorporate ? 10 : 20,
           background: theme.cardBackground,
           border: theme.cardBorder,
           boxShadow: theme.cardShadow,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          maxWidth: 380,
+          maxWidth: 360,
           width: '100%',
           textAlign: 'center',
-          animation: 'amexCurtainCardIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          animation: 'amexCurtainCardIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         }}
       >
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 18,
-            right: 18,
-            height: 1,
-            background: theme.cardTopHighlight,
-            pointerEvents: 'none',
-          }}
-        />
+        {!isCorporate && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 18,
+              right: 18,
+              height: 1,
+              background: theme.cardTopHighlight,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
 
         <div
           style={{
-            padding: '12px 20px',
-            borderRadius: 14,
+            padding: '10px 18px',
+            borderRadius: isCorporate ? 8 : 14,
             background: theme.logoBoxBackground,
             border: theme.logoBoxBorder,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: 18,
+            marginBottom: 16,
           }}
         >
           <img
             src="/images/logo-amex-clean.png"
             alt="AMEX Courier"
             style={{
-              height: isLeaving ? 38 : 40,
+              height: 32,
               width: 'auto',
               objectFit: 'contain',
               filter: theme.logoDropShadow,
@@ -112,42 +116,40 @@ export function AuthTransitionCurtain({
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           {isLeaving ? (
-            <i
+            <AppIcon
               className="fa-solid fa-shield-halved"
-              style={{ color: theme.logoutShieldColor, fontSize: 15 }}
-            />
+              style={{ color: theme.logoutShieldColor, fontSize: 14 }} />
           ) : (
-            <i
+            <AppIcon
               className="fa-solid fa-circle-notch fa-spin"
-              style={{ color: theme.spinnerColor, fontSize: 15 }}
-            />
+              style={{ color: theme.spinnerColor, fontSize: 14 }} />
           )}
           <span
             style={{
-              fontSize: 14.5,
-              fontWeight: 800,
-              letterSpacing: '-0.2px',
-              color: '#f8fafc',
+              fontSize: 14,
+              fontWeight: 600,
+              letterSpacing: '-0.01em',
+              color: isCorporate ? '#0f172a' : '#f8fafc',
             }}
           >
-            {isLeaving ? 'Cerrando sesión de forma segura' : 'Preparando estación de trabajo'}
+            {isLeaving ? 'Cerrando sesión' : 'Preparando estación de trabajo'}
           </span>
         </div>
 
-        <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 18px 0', lineHeight: 1.45 }}>
+        <p style={{ fontSize: 12, color: isCorporate ? '#64748b' : '#94a3b8', margin: '0 0 16px 0', lineHeight: 1.45 }}>
           {isLeaving
-            ? 'Finalizando sesión encriptada y liberando estación de trabajo...'
+            ? 'Finalizando sesión y liberando el equipo...'
             : 'Sincronizando credenciales y módulos operativos...'}
         </p>
 
         <div
           style={{
             width: '100%',
-            height: 4,
+            height: 3,
             borderRadius: 999,
-            background: 'rgba(255, 255, 255, 0.08)',
+            background: isCorporate ? '#e2e6ed' : 'rgba(255, 255, 255, 0.08)',
             overflow: 'hidden',
             position: 'relative',
           }}
@@ -159,7 +161,7 @@ export function AuthTransitionCurtain({
               height: '100%',
               borderRadius: 999,
               background: theme.progressGradient,
-              animation: `amexCurtainProgressSlide ${isLeaving ? '1s' : '1.15s'} cubic-bezier(0.4, 0, 0.2, 1) infinite`,
+              animation: `amexCurtainProgressSlide ${isLeaving ? '0.95s' : '1.1s'} cubic-bezier(0.4, 0, 0.2, 1) infinite`,
             }}
           />
         </div>

@@ -3,7 +3,6 @@ import { InvoiceData, InvoiceItem, INITIAL_INVOICE_DATA, CloudSyncStatus } from 
 import { generateInvoiceDocx } from '../services/invoiceDocxExporter';
 import { generateInvoicePdf } from '../services/invoicePdfExporter';
 import { InvoiceCloudService } from '../services/invoiceCloud.service';
-import { Cliente } from '@/types';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { z } from 'zod';
 import {
@@ -216,20 +215,6 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
   const copyBillToToShipTo = () => {
     setInvoiceData(prev => ({ ...prev, shipToName: prev.billToName }));
     showToast('Nombre de "Bill To" copiado a "Ship To"');
-  };
-
-  // Selección rápida de cliente registrado en el sistema
-  const handleSelectCliente = (cliente: Cliente, target: 'billTo' | 'shipTo' | 'both') => {
-    const fullName = `${cliente.nombre || ''} ${cliente.apellido || ''}`.trim().toUpperCase();
-    if (!fullName) return;
-
-    setInvoiceData(prev => ({
-      ...prev,
-      billToName: target === 'shipTo' ? prev.billToName : fullName,
-      shipToName: target === 'billTo' ? prev.shipToName : fullName
-    }));
-
-    showToast(`Cliente seleccionado: ${fullName}`);
   };
 
   // 4. Modificar Ítems
@@ -513,7 +498,6 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     updateBillTo,
     updateShipTo,
     copyBillToToShipTo,
-    handleSelectCliente,
     addItem,
     removeItem,
     updateItem,

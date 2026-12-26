@@ -41,7 +41,7 @@ export function DniDeleteConfirmModal({
       }}
     >
       <div
-        className="amex-dialog-card amex-dialog-card--danger"
+        className="amex-dialog-card amex-dialog-card--danger dni-delete-dialog"
         onClick={e => e.stopPropagation()}
       >
         <div className="amex-dialog-rim" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function DniDeleteConfirmModal({
           </h3>
 
           <p className="amex-dialog-message">
-            Esta acción eliminará de forma <strong style={{ color: '#f8fafc' }}>permanente e irreversible</strong>{' '}
+            Esta acción eliminará de forma <strong style={{ color: '#0f172a' }}>permanente e irreversible</strong>{' '}
             todos los expedientes (#001 a #{padNum(totalSlots)}), nombres cargados y fotos de anverso y reverso guardadas en este navegador.
           </p>
 
@@ -73,17 +73,18 @@ export function DniDeleteConfirmModal({
             style={{
               marginTop: '16px',
               width: '100%',
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(248, 113, 113, 0.28)',
-              borderRadius: '10px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
               padding: '10px 12px',
               fontSize: '12px',
-              color: '#fca5a5',
+              color: '#991b1b',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
               textAlign: 'left',
-              lineHeight: 1.45
+              lineHeight: 1.45,
+              fontWeight: 500
             }}
           >
             <AlertTriangle size={16} style={{ flexShrink: 0 }} />

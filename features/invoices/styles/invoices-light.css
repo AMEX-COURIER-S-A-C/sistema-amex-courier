@@ -1,0 +1,95 @@
+/* ============================================================================
+ * MÓDULO 11 — FACTURAS / INVOICES USA (Alto Contraste Corporativo 100% Claro)
+ * Sobrescribe ÚNICAMENTE en pantalla (@media screen) el panel de control,
+ * secciones del formulario, inputs y barra superior del preview.
+ *
+ * REGLA ESTRICTA: NO altera .invoice-paper ni ninguna regla @media print.
+ * ============================================================================ */
+
+@media screen {
+  .invoice-wrapper {
+    color: #0f172a !important;
+  }
+
+  .invoice-control-panel {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  .invoice-control-panel:hover,
+  .invoice-control-panel.is-scroll-active {
+    border-color: #cbd2df !important;
+    box-shadow: none !important;
+  }
+
+  .invoice-panel-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .invoice-panel-body {
+    background: #ffffff !important;
+    scrollbar-color: #cbd2df #f8fafc !important;
+  }
+
+  .invoice-panel-body::-webkit-scrollbar-track {
+    background: #f8fafc !important;
+  }
+
+  .invoice-panel-body::-webkit-scrollbar-thumb {
+    background: #cbd2df !important;
+  }
+
+  .invoice-form-section {
+    background: #f8fafc !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+  }
+
+  .invoice-form-section .section-title {
+    color: #0f172a !important;
+  }
+
+  .invoice-control-panel input,
+  .invoice-control-panel select,
+  .invoice-control-panel textarea {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .invoice-control-panel input::placeholder,
+  .invoice-control-panel textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .invoice-control-panel input:focus,
+  .invoice-control-panel select:focus,
+  .invoice-control-panel textarea:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+  }
+
+  .invoice-preview-toolbar {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    color: #475569 !important;
+  }
+
+  .invoice-preview-badge {
+    color: #0f172a !important;
+  }
+
+  .invoice-preview-info {
+    color: #1e40af !important;
+  }
+
+  .empty-items-notice {
+    color: #475569 !important;
+  }
+}

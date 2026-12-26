@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 import {
@@ -225,7 +226,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               disabled={!canUndo}
               title="Deshacer (Ctrl + Z)"
             >
-              <i className="fa-solid fa-arrow-rotate-left"></i>
+              <AppIcon className="fa-solid fa-arrow-rotate-left" />
               <span className="btn-action-text">Deshacer</span>
             </button>
           )}
@@ -236,7 +237,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
             onClick={handleClearActiveSlot}
             title={`Limpiar espacio #${((activeSlot.id - 1) % 5) + 1}`}
           >
-            <i className="fa-solid fa-eraser"></i>
+            <AppIcon className="fa-solid fa-eraser" />
             <span className="btn-action-text">Limpiar</span>
           </button>
 
@@ -246,7 +247,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
             onClick={handleSmartCopyToNextFreeSlot}
             title="Copiar datos al siguiente espacio libre"
           >
-            <i className="fa-solid fa-bolt-lightning"></i>
+            <AppIcon className="fa-solid fa-bolt-lightning" />
             <span>Copiar siguiente</span>
           </button>
         </div>
@@ -432,7 +433,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Total Cajas:</label>
                 {isMissingCajas && (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#f87171' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#b91c1c' }}>
                     Mín. 1
                   </span>
                 )}
@@ -457,15 +458,15 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Modalidad:</label>
                 {isMissingModalidad ? (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#f87171' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#b91c1c' }}>
                     Obligatorio
                   </span>
                 ) : hasValidModalidad(activeSlot.modalidad) ? (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#34d399' }}>
-                    ✓ Listo
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#15803d' }}>
+                    Listo
                   </span>
                 ) : (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#94a3b8' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#475569' }}>
                     Obligatorio
                   </span>
                 )}
@@ -488,7 +489,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                   }}
                   title="Seleccionar envío Terrestre (obligatorio para imprimir o descargar PDF)"
                 >
-                  <i className="fa-solid fa-truck"></i>
+                  <AppIcon className="fa-solid fa-truck" />
                   <span>Terrestre</span>
                 </button>
                 <button
@@ -503,7 +504,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                   }}
                   title="Seleccionar envío Aéreo (obligatorio para imprimir o descargar PDF)"
                 >
-                  <i className="fa-solid fa-plane"></i>
+                  <AppIcon className="fa-solid fa-plane" />
                   <span>Aéreo</span>
                 </button>
               </div>
@@ -515,7 +516,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               hasAnyRequiredError ? 'warning-missing-cajas' : ''
             }`}
           >
-            <i
+            <AppIcon
               className={`fa-solid ${
                 hasAnyRequiredError
                   ? 'fa-triangle-exclamation'
@@ -524,7 +525,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               style={{
                 color: hasAnyRequiredError ? '#f87171' : '#38bdf8'
               }}
-            ></i>
+             />
             <span className="embalaje-preview-label">Formato:</span>
             <strong className="embalaje-preview-value">
               {generarTextoBulto(activeSlot.numeroRotulo || 1, Number(totalRotulos) || 1, totalCajas || '0')}
@@ -541,7 +542,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
 
         {/* Pie Sutil: Remitente Predeterminado (Informativo, 0 estorbo) */}
         <div className="rotulo-fixed-remitente-micro">
-          <i className="fa-solid fa-shield-halved" style={{ color: '#38bdf8' }}></i>
+          <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#1e40af' }} />
           <span>Remitente: <strong>AMEX COURIER PERÚ</strong> (automático)</span>
         </div>
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useDeferredValue } from 'react';
 import { Paquete, Cliente } from '@/types';
 import { isTibImagePendingSync } from '@/lib/tib/cargoSystemHelpers';
 import ThermalLabelModal from '@/components/modals/ThermalLabelModal';
@@ -208,8 +208,10 @@ export default function InventoryTab({
   // Modal de Sincronización Masiva de Fotos TIB
   const [isSyncTibImagesModalOpen, setIsSyncTibImagesModalOpen] = useState(false);
 
+  const deferredPaquetes = useDeferredValue(paquetes);
+
   const missingTibImagesCount = useMemo(() => {
-    return paquetes.filter((p) => {
+    return deferredPaquetes.filter((p) => {
       if (!p.numeroReciboBodega || p.numeroReciboBodega.trim() === '') return false;
       const isMissingImage = isTibImagePendingSync(p.tibImagenUrl, false);
       const isMissingTracking = !p.tracking || p.tracking === '-' || p.tracking.trim() === '';
@@ -229,7 +231,7 @@ export default function InventoryTab({
         isMissingEstadoTib
       );
     }).length;
-  }, [paquetes]);
+  }, [deferredPaquetes]);
 
   const handleTibBulkPackageUpdated = (
     wr: string,

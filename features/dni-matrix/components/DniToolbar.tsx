@@ -410,7 +410,7 @@ export function DniToolbar({
           title="Sincronizar todos los módulos con Supabase"
           disabled={isRefreshing}
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-sky-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           <span>{isRefreshing ? 'Sincronizando...' : 'Sincronizar'}</span>
         </button>
       )}

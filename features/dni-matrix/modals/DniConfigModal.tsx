@@ -1,5 +1,5 @@
 import React from 'react';
-import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2, HardDrive, Download, Upload } from 'lucide-react';
+import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2, HardDrive, Download, Upload, Ruler } from 'lucide-react';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
 import { dniDb, DniLocalStorageStats } from '@/lib/dni-matrix/db';
 
@@ -69,22 +69,22 @@ export function DniConfigModal({
               style={{
                 width: '36px',
                 height: '36px',
-                borderRadius: '10px',
-                background: 'rgba(56, 189, 248, 0.12)',
-                border: '1px solid rgba(56, 189, 248, 0.25)',
+                borderRadius: '8px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#38bdf8'
+                color: '#1e40af'
               }}
             >
               <SlidersHorizontal size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#ffffff' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
                 Configuración de Lote y Cupos
               </h3>
-              <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8' }}>
+              <p style={{ margin: 0, fontSize: '0.74rem', color: '#475569' }}>
                 Ajusta la capacidad de la matriz y el tamaño para Word/PDF
               </p>
             </div>
@@ -100,8 +100,8 @@ export function DniConfigModal({
         </div>
         <div className="dni-modal-body">
           <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#f8fafc', fontWeight: 600, fontSize: '0.86rem' }}>
-              <Layers size={16} style={{ color: '#38bdf8' }} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#0f172a', fontWeight: 600, fontSize: '0.86rem' }}>
+              <Layers size={16} style={{ color: '#1e40af' }} />
               Cantidad total de cupos en la matriz:
             </label>
             <select
@@ -121,8 +121,8 @@ export function DniConfigModal({
               <option value="500">500 Cupos (#001 a #500)</option>
               <option value="1000">1000 Cupos (#0001 a #1000)</option>
             </select>
-            <small style={{ color: '#94a3b8', fontSize: '0.74rem', marginTop: '5px', display: 'block' }}>
-              💡 Si cambias la cantidad, los expedientes ya cargados dentro del nuevo rango se conservan.
+            <small style={{ color: '#475569', fontSize: '0.74rem', marginTop: '5px', display: 'block' }}>
+              Si cambias la cantidad, los expedientes ya cargados dentro del nuevo rango se conservan.
             </small>
           </div>
 
@@ -130,8 +130,9 @@ export function DniConfigModal({
 
           {/* Selector de Tamaño de DNI */}
           <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8', fontWeight: 700, fontSize: '0.86rem', marginBottom: '8px' }}>
-              📐 Tamaño de los DNI en Hoja Word y PDF:
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#1e40af', fontWeight: 700, fontSize: '0.86rem', marginBottom: '8px' }}>
+              <Ruler size={15} />
+              Tamaño de los DNI en Hoja Word y PDF:
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <label
@@ -150,14 +151,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#f8fafc' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
                       Extra Grande (17.5 &times; 11.0 cm)
                     </span>
                     <span className="badge badge-ready" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
                       Por Defecto • Máximo Detalle
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
                     Ocupación máxima de margen a margen (1.5 cm) en la hoja A4 para máxima nitidez y visibilidad de cada detalle.
                   </div>
                 </div>
@@ -179,14 +180,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#f8fafc' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
                       Grande (16.5 &times; 10.4 cm)
                     </span>
-                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.18)', color: '#818cf8', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: '#dbeafe', border: '1px solid #93c5fd', color: '#1e40af', fontWeight: 700 }}>
                       Ajustado
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
                     Ocupa la mayor parte de la hoja A4 sin dejar espacios vacíos exagerados. Información y sellos del DNI 100% nítidos y legibles (1 sola página exacta).
                   </div>
                 </div>
@@ -208,14 +209,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#f8fafc' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
                       Estándar (12.0 &times; 7.5 cm)
                     </span>
-                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.15)', color: '#cbd5e1', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: '#f1f5f9', border: '1px solid #cbd2df', color: '#334155', fontWeight: 600 }}>
                       Reglamentario
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
                     Medida reglamentaria tradicional más pequeña, centrada en la hoja con amplios márgenes alrededor.
                   </div>
                 </div>
@@ -290,17 +291,17 @@ export function DniConfigModal({
           {/* Zona de peligro */}
           <div
             style={{
-              background: 'rgba(239, 68, 68, 0.06)',
-              border: '1px solid rgba(239, 68, 68, 0.22)',
-              borderRadius: '12px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
               padding: '14px 16px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444', fontWeight: 700, fontSize: '0.88rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b91c1c', fontWeight: 700, fontSize: '0.88rem' }}>
               <AlertTriangle size={16} />
               <span>Zona de Peligro</span>
             </div>
-            <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '6px 0 12px 0', lineHeight: 1.4 }}>
+            <p style={{ fontSize: '0.78rem', color: '#7f1d1d', margin: '6px 0 12px 0', lineHeight: 1.4 }}>
               Borra todos los DNIs, números y fotos guardadas en este navegador para iniciar un nuevo lote de trabajo en blanco.
             </p>
             <button
@@ -313,20 +314,20 @@ export function DniConfigModal({
                 padding: '8px 14px',
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                borderRadius: '8px',
-                background: 'rgba(239, 68, 68, 0.12)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#f87171',
+                borderRadius: '6px',
+                background: '#ffffff',
+                border: '1px solid #f87171',
+                color: '#b91c1c',
                 cursor: 'pointer',
-                transition: 'all 0.18s ease'
+                transition: 'all 0.15s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.22)';
-                e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.55)';
+                e.currentTarget.style.background = '#fee2e2';
+                e.currentTarget.style.borderColor = '#dc2626';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.12)';
-                e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+                e.currentTarget.style.background = '#ffffff';
+                e.currentTarget.style.borderColor = '#f87171';
               }}
             >
               <Trash2 size={15} />

@@ -1,41 +1,31 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
+  X,
+  ExternalLink,
+  User,
+  Scale,
+  Package,
+  Hash,
   ChevronLeft,
   ChevronRight,
-  Download,
-  FileText,
-  ExternalLink,
-  RefreshCw,
-  AlertCircle,
-  X,
-  MapPin,
-  Scale,
-  User,
-  Box,
   ZoomIn,
   ZoomOut,
+  Loader2,
+  ImageOff,
   RotateCw,
-  Maximize2,
-  Minimize2,
-  Copy,
-  Check,
-  Tag,
-  Layers,
 } from 'lucide-react';
-import { Paquete } from '@/types';
+import NativeModalDialog from '@/components/ui/NativeModalDialog';
+import type { Paquete } from '@/types';
 import {
   TIB_NO_IMAGE_SENTINEL,
+  getPreferredInitialPhotoIndex,
   hasRealTibPhotoUrl,
   isTibNoImageSentinel,
-  resolveDisplayTicketUrl,
   splitPhotoUrls,
 } from '@/lib/tib/cargoSystemHelpers';
-import { isErpAppShellActive, restoreIosShellViewport } from '@/lib/ui/iosViewportGuard';
-import '../styles/inventory.css';
 
 export interface TibImageModalProps {
   isOpen: boolean;
@@ -44,16 +34,989 @@ export interface TibImageModalProps {
   onImageLoaded?: (wr: string, imageUrl: string, ticketUrl?: string) => void;
 }
 
-interface TibData {
-  wr?: string;
-  seqwr?: string;
-  tracking?: string;
-  cliente?: string;
-  pesoKg?: string;
-  estado?: string;
-  fecha?: string;
-  rack?: string;
-  empaque?: string;
+type ImageLoadStatus = 'loading' | 'loaded' | 'error';
+
+interface PhotoLightboxContentProps {
+  paquete: Paquete;
+  photos: string[];
+  fetchingFromTib: boolean;
+  fetchError: string | null;
+  onRetryTibFetch: () => void;
+  isZoomed: boolean;
+  onToggleZoom: () => void;
+  onClose: () => void;
+}
+
+const ACCENT = '#1e40af';
+const ACCENT_SOFT = '#eff6ff';
+const ACCENT_RING = 'rgba(30, 64, 175, 0.22)';
+const ACCENT_LOADER = '#60a5fa';
+
+function decodeImageElement(img: HTMLImageElement): Promise<void> {
+  if (typeof img.decode === 'function') {
+    return img.decode().catch(() => {
+      // Algunos navegadores rechazan decode() pese a que onLoad ya completó.
+    });
+  }
+  return Promise.resolve();
+}
+
+function withRetryParam(url: string, retry: number): string {
+  if (retry <= 0) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}retry=${retry}`;
+}
+
+function PhotoLightboxContent({
+  paquete,
+  photos,
+  fetchingFromTib,
+  fetchError,
+  onRetryTibFetch,
+  isZoomed,
+  onToggleZoom,
+  onClose,
+}: PhotoLightboxContentProps) {
+  const initialIndex = getPreferredInitialPhotoIndex(photos);
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [thumbnailsUnlocked, setThumbnailsUnlocked] = useState(photos.length <= 1);
+  const [stageStatusByKey, setStageStatusByKey] = useState<Record<string, ImageLoadStatus>>({});
+  const [thumbStatusByKey, setThumbStatusByKey] = useState<Record<string, ImageLoadStatus>>({});
+  const [retryCounts, setRetryCounts] = useState<Record<number, number>>({});
+
+  const thumbnailRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const startedDecodeKeysRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const safeIndex = photos.length > 0 ? Math.min(activeIndex, photos.length - 1) : 0;
+  const rawActiveUrl = photos[safeIndex] ?? null;
+  const hasMultiple = photos.length > 1;
+  const activeRetry = retryCounts[safeIndex] ?? 0;
+  const activeUrl = rawActiveUrl ? withRetryParam(rawActiveUrl, activeRetry) : null;
+  const activeStageKey = `${safeIndex}:${activeRetry}`;
+  const activeStageStatus: ImageLoadStatus = activeUrl
+    ? (stageStatusByKey[activeStageKey] ?? 'loading')
+    : 'error';
+
+  // Fallback de seguridad: si la foto inicial tarda más de 600ms, desbloquear miniaturas igual.
+  useEffect(() => {
+    if (thumbnailsUnlocked || photos.length <= 1) return;
+    const timer = window.setTimeout(() => {
+      setThumbnailsUnlocked(true);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [thumbnailsUnlocked, photos.length]);
+
+  const markStageResult = useCallback(
+    (key: string, idx: number, status: 'loaded' | 'error') => {
+      if (!isMountedRef.current) return;
+      setStageStatusByKey((prev) => (prev[key] === status ? prev : { ...prev, [key]: status }));
+      if (idx === initialIndex) {
+        setThumbnailsUnlocked(true);
+      }
+    },
+    [initialIndex],
+  );
+
+  const markThumbResult = useCallback((key: string, status: 'loaded' | 'error') => {
+    if (!isMountedRef.current) return;
+    setThumbStatusByKey((prev) => (prev[key] === status ? prev : { ...prev, [key]: status }));
+  }, []);
+
+  const handleStageImageLoad = useCallback(
+    (img: HTMLImageElement, key: string, idx: number) => {
+      const token = `stage:${key}`;
+      if (startedDecodeKeysRef.current.has(token)) return;
+      startedDecodeKeysRef.current.add(token);
+      void decodeImageElement(img).then(() => {
+        markStageResult(key, idx, 'loaded');
+      });
+    },
+    [markStageResult],
+  );
+
+  const handleThumbImageLoad = useCallback(
+    (img: HTMLImageElement, key: string) => {
+      const token = `thumb:${key}`;
+      if (startedDecodeKeysRef.current.has(token)) return;
+      startedDecodeKeysRef.current.add(token);
+      void decodeImageElement(img).then(() => {
+        markThumbResult(key, 'loaded');
+      });
+    },
+    [markThumbResult],
+  );
+
+  const handleRetryActivePhoto = useCallback(() => {
+    setRetryCounts((prev) => ({
+      ...prev,
+      [safeIndex]: (prev[safeIndex] ?? 0) + 1,
+    }));
+  }, [safeIndex]);
+
+  const goPrev = useCallback(() => {
+    if (photos.length <= 1) return;
+    setThumbnailsUnlocked(true);
+    setActiveIndex((prev) => (prev - 1 + photos.length) % photos.length);
+  }, [photos.length]);
+
+  const goNext = useCallback(() => {
+    if (photos.length <= 1) return;
+    setThumbnailsUnlocked(true);
+    setActiveIndex((prev) => (prev + 1) % photos.length);
+  }, [photos.length]);
+
+  const selectThumbnail = useCallback((idx: number) => {
+    setThumbnailsUnlocked(true);
+    setActiveIndex(idx);
+  }, []);
+
+  useEffect(() => {
+    if (!hasMultiple) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrev();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNext();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [hasMultiple, goPrev, goNext]);
+
+  useEffect(() => {
+    if (!hasMultiple) return;
+    const btn = thumbnailRefs.current[safeIndex];
+    if (!btn) return;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    btn.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }, [safeIndex, hasMultiple]);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!hasMultiple || e.touches.length !== 1) return;
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || !hasMultiple || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) goPrev();
+      else goNext();
+    }
+  };
+
+  let loadedCount = 0;
+  let errorCount = 0;
+  let settledCount = 0;
+  for (let idx = 0; idx < photos.length; idx++) {
+    const retry = retryCounts[idx] ?? 0;
+    const key = `${idx}:${retry}`;
+    const thumbSt = thumbStatusByKey[key];
+    const stageSt = stageStatusByKey[key];
+    if (thumbSt === 'loaded' || stageSt === 'loaded') {
+      loadedCount++;
+      settledCount++;
+    } else if (thumbSt === 'error' || stageSt === 'error') {
+      errorCount++;
+      settledCount++;
+    }
+  }
+
+  const isReadyInThumb = thumbStatusByKey[activeStageKey] === 'loaded';
+  const showStageLoading =
+    fetchingFromTib || (Boolean(activeUrl) && activeStageStatus === 'loading' && !isReadyInThumb);
+
+  const rawWr = String(paquete.numeroReciboBodega || '').trim();
+  const formattedPhotoWr = rawWr
+    ? /^WR/i.test(rawWr)
+      ? `#${rawWr.toUpperCase()}`
+      : `#WR${rawWr.toUpperCase()}`
+    : '#WR';
+  const consignatarioLabel = paquete.nombreConsignatario?.trim() || 'CLIENTE AMEX';
+  const numericPeso =
+    paquete.pesoKg != null && Number.isFinite(Number(paquete.pesoKg)) && Number(paquete.pesoKg) > 0
+      ? Number(paquete.pesoKg)
+      : null;
+  const pesoLabel = numericPeso != null ? `${numericPeso.toFixed(2)} kg` : '—';
+  const tipoBultoLabel = (paquete.tipoEmpaque?.trim() || 'CAJA').toUpperCase();
+  const trackingLabel = paquete.tracking?.trim() || '—';
+
+  return (
+    <>
+      {/* Cabecera limpia estilo Portal Clientes en azul corporativo ERP */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingBottom: '12px',
+          borderBottom: '1px solid #e5e7eb',
+          marginBottom: '14px',
+          gap: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <div
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '6px',
+              backgroundColor: ACCENT_SOFT,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Camera style={{ width: '18px', height: '18px', color: ACCENT }} aria-hidden="true" />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <h3
+              id="photo-lightbox-title"
+              style={{ fontSize: '15px', fontWeight: 800, color: '#111827', margin: 0 }}
+            >
+              Foto de Recepción Miami — {formattedPhotoWr}
+            </h3>
+            <span style={{ fontSize: '11px', color: '#6b7280' }}>
+              Evidencia fotográfica registrada en bodega Miami
+              {hasMultiple ? ` (${photos.length} fotos)` : ''}
+              {hasMultiple && settledCount < photos.length
+                ? ` · ${loadedCount}/${photos.length} listas`
+                : ''}
+              {hasMultiple && settledCount === photos.length && errorCount > 0
+                ? ` · ${loadedCount}/${photos.length} cargadas (${errorCount} con error)`
+                : ''}
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar visor de foto"
+          className="amex-focus-ring"
+          style={{
+            minWidth: '38px',
+            minHeight: '38px',
+            padding: '6px',
+            borderRadius: '6px',
+            border: 'none',
+            backgroundColor: '#f3f4f6',
+            color: '#6b7280',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <X style={{ width: '18px', height: '18px' }} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Escenario principal oscuro: oculto detrás de shimmer hasta decodificar por completo */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        style={{
+          position: 'relative',
+          backgroundColor: '#0f172a',
+          borderRadius: '8px',
+          border: '1px solid #cbd5e1',
+          overflow: 'hidden',
+          height: isZoomed ? 'clamp(300px, 66dvh, 640px)' : 'clamp(220px, 44dvh, 410px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '8px',
+        }}
+      >
+        {showStageLoading && (
+          <div
+            aria-hidden="true"
+            className="amex-skeleton amex-skeleton-dark"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 0,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+
+        {showStageLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              position: 'absolute',
+              zIndex: 2,
+              display: 'inline-flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              backgroundColor: 'rgba(15, 23, 42, 0.86)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              color: '#f8fafc',
+              pointerEvents: 'none',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <Loader2
+                style={{
+                  width: '16px',
+                  height: '16px',
+                  color: ACCENT_LOADER,
+                  animation: 'spin 0.9s linear infinite',
+                }}
+                aria-hidden="true"
+              />
+              <span style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                {fetchingFromTib
+                  ? 'Consultando foto en bodega Miami...'
+                  : hasMultiple
+                    ? `Cargando foto ${safeIndex + 1} de ${photos.length}...`
+                    : 'Cargando foto...'}
+              </span>
+            </div>
+            {!fetchingFromTib && hasMultiple && (
+              <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+                {loadedCount} de {photos.length} listas
+              </span>
+            )}
+          </div>
+        )}
+
+        {!fetchingFromTib && activeUrl ? (
+          activeStageStatus === 'error' ? (
+            <div
+              role="alert"
+              style={{
+                zIndex: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '16px',
+                textAlign: 'center',
+                color: '#cbd5e1',
+              }}
+            >
+              <ImageOff style={{ width: '28px', height: '28px', color: '#94a3b8' }} aria-hidden="true" />
+              <span style={{ fontSize: '13px', fontWeight: 600 }}>
+                No se pudo cargar esta imagen.
+              </span>
+              <button
+                type="button"
+                onClick={handleRetryActivePhoto}
+                className="amex-focus-ring"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  minHeight: '38px',
+                  padding: '6px 14px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  backgroundColor: '#1e293b',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <RotateCw style={{ width: '14px', height: '14px', color: ACCENT_LOADER }} aria-hidden="true" />
+                <span>Reintentar</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleZoom}
+              disabled={activeStageStatus !== 'loaded'}
+              aria-label={isZoomed ? 'Reducir vista de foto' : 'Ampliar foto dentro del visor'}
+              aria-pressed={isZoomed}
+              className="amex-focus-ring"
+              style={{
+                width: '100%',
+                height: '100%',
+                padding: 0,
+                margin: 0,
+                border: 'none',
+                background: 'transparent',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor:
+                  activeStageStatus !== 'loaded'
+                    ? 'wait'
+                    : isZoomed
+                      ? 'zoom-out'
+                      : 'zoom-in',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                key={activeStageKey}
+                ref={(el) => {
+                  if (el && el.complete && el.naturalWidth > 0 && activeStageStatus === 'loading') {
+                    handleStageImageLoad(el, activeStageKey, safeIndex);
+                  }
+                }}
+                src={activeUrl}
+                alt={`Paquete ${paquete.numeroReciboBodega} - Foto ${safeIndex + 1}${hasMultiple ? ` de ${photos.length}` : ''}`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                onLoad={(e) => handleStageImageLoad(e.currentTarget, activeStageKey, safeIndex)}
+                onError={() => markStageResult(activeStageKey, safeIndex, 'error')}
+                className="amex-photo-fade"
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  opacity: activeStageStatus === 'loaded' ? 1 : 0,
+                }}
+              />
+            </button>
+          )
+        ) : !fetchingFromTib ? (
+          <div
+            role="alert"
+            style={{
+              zIndex: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '16px',
+              textAlign: 'center',
+              color: '#cbd5e1',
+            }}
+          >
+            <ImageOff style={{ width: '28px', height: '28px', color: '#94a3b8' }} aria-hidden="true" />
+            <span style={{ fontSize: '13px', fontWeight: 600 }}>
+              {fetchError || 'No hay imágenes disponibles para este WR.'}
+            </span>
+            <button
+              type="button"
+              onClick={onRetryTibFetch}
+              className="amex-focus-ring"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                minHeight: '38px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                border: '1px solid rgba(255, 255, 255, 0.22)',
+                backgroundColor: '#1e293b',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <RotateCw style={{ width: '14px', height: '14px', color: ACCENT_LOADER }} aria-hidden="true" />
+              <span>Reintentar</span>
+            </button>
+          </div>
+        ) : null}
+
+        {hasMultiple && !fetchingFromTib && (
+          <div
+            aria-live="polite"
+            style={{
+              position: 'absolute',
+              top: '10px',
+              left: '10px',
+              zIndex: 3,
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              backgroundColor: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
+              color: '#f8fafc',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              pointerEvents: 'none',
+            }}
+          >
+            Foto {safeIndex + 1} de {photos.length}
+          </div>
+        )}
+
+        {activeUrl && activeStageStatus === 'loaded' && !fetchingFromTib && (
+          <button
+            type="button"
+            onClick={onToggleZoom}
+            aria-label={isZoomed ? 'Reducir foto' : 'Ampliar foto'}
+            aria-pressed={isZoomed}
+            title={isZoomed ? 'Reducir foto' : 'Ampliar foto'}
+            className="amex-focus-ring"
+            style={{
+              position: 'absolute',
+              top: '10px',
+              right: '10px',
+              zIndex: 3,
+              minWidth: '36px',
+              minHeight: '36px',
+              padding: '0 10px',
+              borderRadius: '6px',
+              backgroundColor: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.22)',
+              color: '#ffffff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {isZoomed ? (
+              <>
+                <ZoomOut style={{ width: '15px', height: '15px' }} aria-hidden="true" />
+                <span>Reducir</span>
+              </>
+            ) : (
+              <>
+                <ZoomIn style={{ width: '15px', height: '15px' }} aria-hidden="true" />
+                <span>Ampliar</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {hasMultiple && !fetchingFromTib && (
+          <>
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Foto anterior"
+              title="Foto anterior (←)"
+              className="amex-focus-ring"
+              style={{
+                position: 'absolute',
+                left: '10px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 3,
+                width: '40px',
+                height: '40px',
+                borderRadius: '9999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.76)',
+                border: '1px solid rgba(255, 255, 255, 0.24)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              <ChevronLeft style={{ width: '22px', height: '22px' }} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Siguiente foto"
+              title="Siguiente foto (→)"
+              className="amex-focus-ring"
+              style={{
+                position: 'absolute',
+                right: '10px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 3,
+                width: '40px',
+                height: '40px',
+                borderRadius: '9999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.76)',
+                border: '1px solid rgba(255, 255, 255, 0.24)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              <ChevronRight style={{ width: '22px', height: '22px' }} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Tira de miniaturas (solo cuando el WR tiene > 1 foto) */}
+      {hasMultiple && !fetchingFromTib && (
+        <div
+          role="region"
+          aria-label="Miniaturas de fotos del paquete"
+          style={{
+            marginTop: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            overflowX: 'auto',
+            padding: '4px 2px',
+          }}
+        >
+          {photos.map((imgUrl, idx) => {
+            const isActive = idx === safeIndex;
+            const retry = retryCounts[idx] ?? 0;
+            const thumbKey = `${idx}:${retry}`;
+            const shouldLoadThumb = thumbnailsUnlocked || idx === safeIndex;
+            const thumbStatus: ImageLoadStatus =
+              thumbStatusByKey[thumbKey] ?? stageStatusByKey[thumbKey] ?? 'loading';
+
+            return (
+              <button
+                key={`${imgUrl}-${idx}`}
+                ref={(el) => {
+                  thumbnailRefs.current[idx] = el;
+                }}
+                type="button"
+                onClick={() => selectThumbnail(idx)}
+                aria-label={`Ver foto ${idx + 1} de ${photos.length}`}
+                aria-current={isActive ? 'true' : undefined}
+                className="amex-focus-ring"
+                style={{
+                  position: 'relative',
+                  flexShrink: 0,
+                  width: '76px',
+                  height: '56px',
+                  padding: '2px',
+                  borderRadius: '6px',
+                  backgroundColor: '#0f172a',
+                  border: isActive ? `2px solid ${ACCENT}` : '1px solid #cbd5e1',
+                  boxShadow: isActive ? `0 0 0 2px ${ACCENT_RING}` : 'none',
+                  opacity: isActive ? 1 : 0.85,
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {thumbStatus === 'loading' && (
+                  <span
+                    aria-hidden="true"
+                    className="amex-skeleton amex-skeleton-dark"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 0,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                )}
+
+                {thumbStatus === 'error' ? (
+                  <ImageOff
+                    style={{ width: '16px', height: '16px', color: '#94a3b8' }}
+                    aria-hidden="true"
+                  />
+                ) : shouldLoadThumb ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    key={thumbKey}
+                    ref={(el) => {
+                      if (el && el.complete && el.naturalWidth > 0 && thumbStatus === 'loading') {
+                        handleThumbImageLoad(el, thumbKey);
+                      }
+                    }}
+                    src={withRetryParam(imgUrl, retry)}
+                    alt={`Miniatura ${idx + 1}`}
+                    loading="eager"
+                    fetchPriority={idx === safeIndex ? 'high' : 'low'}
+                    decoding="async"
+                    onLoad={(e) => handleThumbImageLoad(e.currentTarget, thumbKey)}
+                    onError={() => markThumbResult(thumbKey, 'error')}
+                    className="amex-photo-fade"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      display: 'block',
+                      opacity: thumbStatus === 'loaded' ? 1 : 0,
+                    }}
+                  />
+                ) : null}
+
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    bottom: '2px',
+                    right: '3px',
+                    zIndex: 2,
+                    padding: '1px 4px',
+                    borderRadius: '4px',
+                    backgroundColor: isActive ? ACCENT : 'rgba(15, 23, 42, 0.82)',
+                    color: '#ffffff',
+                    fontSize: '9.5px',
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {idx + 1}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Franja compacta de 4 datos (se oculta al ampliar para dar protagonismo a la foto) */}
+      {!isZoomed && (
+        <dl
+          aria-label="Datos del paquete"
+          className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,0.8fr)_minmax(0,0.85fr)_minmax(0,1.5fr)] gap-x-3 gap-y-2.5"
+          style={{
+            margin: '12px 0 0',
+            padding: '10px 12px',
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            userSelect: 'text',
+          }}
+        >
+          <div className="col-span-2 sm:col-span-1 min-w-0">
+            <dt
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+                color: '#64748b',
+                marginBottom: '2px',
+              }}
+            >
+              <User style={{ width: '11px', height: '11px', color: ACCENT, flexShrink: 0 }} aria-hidden="true" />
+              <span>Consignatario</span>
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0f172a',
+                lineHeight: 1.3,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {consignatarioLabel}
+            </dd>
+          </div>
+
+          <div className="min-w-0">
+            <dt
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+                color: '#64748b',
+                marginBottom: '2px',
+              }}
+            >
+              <Scale style={{ width: '11px', height: '11px', color: ACCENT, flexShrink: 0 }} aria-hidden="true" />
+              <span>Peso</span>
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0f172a',
+                lineHeight: 1.3,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {pesoLabel}
+            </dd>
+          </div>
+
+          <div className="min-w-0">
+            <dt
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+                color: '#64748b',
+                marginBottom: '2px',
+              }}
+            >
+              <Package style={{ width: '11px', height: '11px', color: ACCENT, flexShrink: 0 }} aria-hidden="true" />
+              <span>Tipo de bulto</span>
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0f172a',
+                lineHeight: 1.3,
+                textTransform: 'uppercase',
+              }}
+            >
+              {tipoBultoLabel}
+            </dd>
+          </div>
+
+          <div className="col-span-2 sm:col-span-1 min-w-0">
+            <dt
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+                color: '#64748b',
+                marginBottom: '2px',
+              }}
+            >
+              <Hash style={{ width: '11px', height: '11px', color: ACCENT, flexShrink: 0 }} aria-hidden="true" />
+              <span>Tracking</span>
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#0f172a',
+                fontFamily: 'var(--amex-font-mono, monospace)',
+                lineHeight: 1.3,
+                wordBreak: 'break-all',
+              }}
+            >
+              {trackingLabel}
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      {/* Footer minimalista con atajos y botón Ver tamaño original */}
+      <div
+        style={{
+          marginTop: '14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+        }}
+      >
+        <span style={{ fontSize: '12px', color: '#6b7280' }}>
+          Presiona{' '}
+          <kbd
+            style={{
+              padding: '2px 6px',
+              background: '#e2e8f0',
+              borderRadius: '4px',
+              fontSize: '11px',
+              fontWeight: 700,
+            }}
+          >
+            ESC
+          </kbd>{' '}
+          o haz clic afuera para cerrar
+          {hasMultiple ? ' · ← / → para cambiar foto' : ''}
+        </span>
+
+        {activeUrl ? (
+          <a
+            href={activeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="amex-focus-ring"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              minHeight: '42px',
+              padding: '8px 16px',
+              backgroundColor: ACCENT,
+              color: '#ffffff',
+              fontWeight: 700,
+              borderRadius: '6px',
+              border: 'none',
+              fontSize: '12.5px',
+              textDecoration: 'none',
+              boxShadow: '0 2px 6px rgba(30, 64, 175, 0.28)',
+            }}
+          >
+            <span>Ver tamaño original</span>
+            <ExternalLink style={{ width: '14px', height: '14px' }} aria-hidden="true" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              minHeight: '42px',
+              padding: '8px 16px',
+              backgroundColor: ACCENT,
+              color: '#ffffff',
+              fontWeight: 700,
+              borderRadius: '6px',
+              border: 'none',
+              fontSize: '12.5px',
+              cursor: 'not-allowed',
+              opacity: 0.55,
+            }}
+          >
+            <span>Ver tamaño original</span>
+            <ExternalLink style={{ width: '14px', height: '14px' }} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </>
+  );
 }
 
 export default function TibImageModal({
@@ -62,1173 +1025,160 @@ export default function TibImageModal({
   paquete,
   onImageLoaded,
 }: TibImageModalProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const [loading, setLoading] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [ticketUrl, setTicketUrl] = useState<string | null>(null);
-  const [tibData, setTibData] = useState<TibData | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [rotation, setRotation] = useState<number>(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [copiedTracking, setCopiedTracking] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'both' | 'photo' | 'data'>('both');
-
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
-    // En el shell ERP (.app-layout-shell) el body ya tiene overflow: hidden por CSS.
-    // Evitar mutar body.style.overflow innecesariamente previene el bug de WKWebView/Chrome iOS
-    // que desplaza o desaparece .sap-header al cerrar el modal.
-    const inErpShell = isErpAppShellActive();
-    const prevOverflow = document.body.style.overflow;
-    if (!inErpShell) {
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (!inErpShell) {
-        document.body.style.overflow = prevOverflow;
-      }
-      restoreIosShellViewport();
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setMobileTab('both');
-    }
-  }, [isOpen, paquete?.id]);
+  const [zoomedForKey, setZoomedForKey] = useState<string | null>(null);
+  const [resolvedUrlsByPkg, setResolvedUrlsByPkg] = useState<Record<string, string>>({});
+  const [fetchState, setFetchState] = useState<{
+    pkgKey: string | null;
+    loading: boolean;
+    error: string | null;
+  }>({ pkgKey: null, loading: false, error: null });
 
   const onImageLoadedRef = useRef(onImageLoaded);
   useEffect(() => {
     onImageLoadedRef.current = onImageLoaded;
   }, [onImageLoaded]);
 
-  const paqueteRef = useRef(paquete);
-  useEffect(() => {
-    paqueteRef.current = paquete;
-  }, [paquete]);
+  const pkgKey = paquete ? `${paquete.id}::${paquete.numeroReciboBodega}` : null;
+  const cachedRawUrl = pkgKey ? resolvedUrlsByPkg[pkgKey] : undefined;
+  const effectiveRawUrl = cachedRawUrl ?? paquete?.tibImagenUrl ?? null;
 
-  const fetchTibImage = useCallback(async (wr: string, id?: string, forceRefresh = false) => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch('/api/paquetes/tib-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ wr, id, forceRefresh }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Error al conectar con el servidor.');
-      }
-
-      if (data.found && hasRealTibPhotoUrl(data.tibImagenUrl)) {
-        setImageUrl(data.tibImagenUrl);
-        setActivePhotoIdx(0);
-        setTicketUrl(data.tibTicketPdfUrl || null);
-        if (data.tibData) {
-          setTibData(data.tibData);
-        }
-        // Notificar al padre únicamente si la imagen es nueva o cambió
-        if (onImageLoadedRef.current && paqueteRef.current?.tibImagenUrl !== data.tibImagenUrl) {
-          onImageLoadedRef.current(wr, data.tibImagenUrl, data.tibTicketPdfUrl || undefined);
-        }
-      } else if (data.found && data.noImageInTib) {
-        setImageUrl(null);
-        setTicketUrl(data.tibTicketPdfUrl || null);
-        if (data.tibData) {
-          setTibData(data.tibData);
-        }
-        setErrorMsg(
-          data.message || `TIB confirmó que la guía ${wr} no tiene fotografía registrada.`
-        );
-        if (onImageLoadedRef.current && paqueteRef.current?.tibImagenUrl !== TIB_NO_IMAGE_SENTINEL) {
-          onImageLoadedRef.current(wr, TIB_NO_IMAGE_SENTINEL, data.tibTicketPdfUrl || undefined);
-        }
-      } else {
-        setImageUrl((prev) => {
-          if (!prev && !hasRealTibPhotoUrl(paqueteRef.current?.tibImagenUrl)) {
-            setErrorMsg(data.message || `No se encontró evidencia fotográfica en TIB para la guía ${wr}.`);
-          }
-          return prev;
-        });
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al obtener la imagen de TIB';
-      setImageUrl((prev) => {
-        if (!prev && !hasRealTibPhotoUrl(paqueteRef.current?.tibImagenUrl)) {
-          setErrorMsg(msg);
-        }
-        return prev;
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen || !paquete) {
-      setImageUrl(null);
-      setActivePhotoIdx(0);
-      setTicketUrl(null);
-      setTibData(null);
-      setErrorMsg(null);
-      setZoomLevel(1);
-      setRotation(0);
-      setIsFullscreen(false);
-      setCopiedTracking(false);
-      setLoading(false);
-      return;
-    }
-
-    setZoomLevel(1);
-    setRotation(0);
-    setActivePhotoIdx(0);
-    setIsFullscreen(false);
-    setCopiedTracking(false);
-
-    // Si el paquete ya tiene una URL real cargada en BD, mostrarla directo y NO llamar a la API
-    if (hasRealTibPhotoUrl(paquete.tibImagenUrl)) {
-      setImageUrl(paquete.tibImagenUrl!);
-      setTicketUrl(paquete.tibTicketPdfUrl || null);
-      setLoading(false);
-      setErrorMsg(null);
-      return;
-    }
-
-    // Si TIB ya confirmó previamente que no tiene foto (NO_IMAGE), no repetir llamada automática
-    if (isTibNoImageSentinel(paquete.tibImagenUrl)) {
-      setImageUrl(null);
-      setTicketUrl(paquete.tibTicketPdfUrl || null);
-      setLoading(false);
-      setErrorMsg(
-        `TIB confirmó que la guía ${paquete.numeroReciboBodega} no tiene fotografía registrada. Pulsa "Actualizar" para re-consultar.`
-      );
-      return;
-    }
-
-    // Si NO tiene imagen en BD, entonces sí consultamos a TIB
-    setImageUrl(null);
-    setTicketUrl(null);
-    void fetchTibImage(paquete.numeroReciboBodega, paquete.id, false);
-  }, [
-    isOpen,
-    paquete?.id,
-    paquete?.numeroReciboBodega,
-    paquete?.tibImagenUrl,
-    paquete?.tibTicketPdfUrl,
-    fetchTibImage,
-  ]);
-
-  const photoList = React.useMemo(() => {
-    if (!imageUrl) return [];
-    const parsed = splitPhotoUrls(imageUrl);
+  const photos = useMemo(() => {
+    if (!effectiveRawUrl || !hasRealTibPhotoUrl(effectiveRawUrl)) return [];
+    const parsed = splitPhotoUrls(effectiveRawUrl);
     if (parsed.length > 0) return parsed;
-    return !imageUrl.includes(',') ? [imageUrl] : [];
-  }, [imageUrl]);
+    return !effectiveRawUrl.includes(',') ? [effectiveRawUrl] : [];
+  }, [effectiveRawUrl]);
 
-  const safePhotoIdx = photoList.length > 0 ? Math.min(activePhotoIdx, photoList.length - 1) : 0;
-  const activePhotoUrl = photoList[safePhotoIdx] || null;
-  const resolvedTicketUrl = paquete
-    ? resolveDisplayTicketUrl(ticketUrl, paquete.numeroReciboBodega)
-    : null;
-
-  const handleDownload = async () => {
-    if (!activePhotoUrl || !paquete) return;
-    setDownloading(true);
-    try {
-      const response = await fetch(activePhotoUrl);
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const extMatch = activePhotoUrl.match(/\.(webp|jpe?g|png)(?:\?|$)/i);
-      const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
-      const suffix = photoList.length > 1 ? `_${safePhotoIdx + 1}` : '';
-      link.href = blobUrl;
-      link.download = `TIB_${paquete.numeroReciboBodega}${suffix}.${ext}`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      console.error('Error al descargar:', err);
-      window.open(activePhotoUrl, '_blank');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  const copyToClipboard = (text: string) => {
-    if (!text || text === '—') return;
-    navigator.clipboard.writeText(text);
-    setCopiedTracking(true);
-    setTimeout(() => setCopiedTracking(false), 2000);
-  };
-
-  if (!isOpen || !paquete || !mounted || typeof document === 'undefined') return null;
-
-  const clienteNombre = paquete.nombreConsignatario || tibData?.cliente || '—';
-  const trackingNumber = paquete.tracking || tibData?.tracking || '—';
-  const pesoFinalKg = paquete.pesoKg ?? (tibData?.pesoKg ? Number(tibData.pesoKg) : 0);
-  const pesoFinalLb = (pesoFinalKg * 2.20462).toFixed(2);
-  const tipoCaja = paquete.tipoEmpaque || tibData?.empaque || 'CAJA';
-
-  const posicionWms =
-    paquete.posicionEstante ||
-    (paquete.anaquel && paquete.piso ? `${paquete.anaquel}-${paquete.piso}` : 'REC-P1');
-  const almacenAmex = paquete.ubicacionActual || 'Almacén Central Lince';
-
-  const modalContent = (
-    <div
-      className="tib-modal-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
+  const requestTibPhoto = useCallback(
+    async (target: Paquete, key: string, forceRefresh: boolean) => {
+      setFetchState({ pkgKey: key, loading: true, error: null });
+      try {
+        const res = await fetch('/api/paquetes/tib-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            wr: target.numeroReciboBodega,
+            id: target.id,
+            forceRefresh,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'No se pudo consultar la foto en bodega Miami.');
         }
-      }}
-    >
-      <div
-        className="tib-modal-dialog"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* HEADER COMPACTO */}
-        <div className="tib-modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: 'rgba(59, 130, 246, 0.2)',
-                border: '1px solid rgba(96, 165, 250, 0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#60a5fa',
-                flexShrink: 0,
-              }}
-            >
-              <Camera className="w-5 h-5" />
-            </div>
-            <div style={{ minWidth: 0, overflow: 'hidden' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Ficha y Evidencia TIB
-              </h3>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#60a5fa' }}>
-                  {paquete.numeroReciboBodega}
-                </span>
-                <span>•</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }}>
-                  {trackingNumber}
-                </span>
-              </div>
-            </div>
-          </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-            <button
-              type="button"
-              title="Refrescar imagen desde TIB"
-              disabled={loading}
-              onClick={() => fetchTibImage(paquete.numeroReciboBodega, paquete.id, true)}
-              style={{
-                background: 'rgba(255, 255, 255, 0.1)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                color: '#f8fafc',
-                borderRadius: '8px',
-                padding: '6px 9px',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{loading ? '...' : 'Refrescar'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="tib-modal-close-btn"
-              title="Cerrar modal (Esc)"
-              aria-label="Cerrar ventana"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+        if (data.found && hasRealTibPhotoUrl(data.tibImagenUrl)) {
+          const nextUrl = String(data.tibImagenUrl);
+          setResolvedUrlsByPkg((prev) => ({ ...prev, [key]: nextUrl }));
+          setFetchState({ pkgKey: key, loading: false, error: null });
+          if (onImageLoadedRef.current && target.tibImagenUrl !== nextUrl) {
+            onImageLoadedRef.current(
+              target.numeroReciboBodega,
+              nextUrl,
+              data.tibTicketPdfUrl || undefined,
+            );
+          }
+          return;
+        }
 
-        {/* SELECTOR DE VISTA PARA MÓVILES (FOTO / DATOS / TODO) */}
-        <div className="tib-mobile-tabs-bar">
-          <button
-            type="button"
-            className={`tib-mobile-tab-btn ${mobileTab === 'both' ? 'active' : ''}`}
-            onClick={() => setMobileTab('both')}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Todo</span>
-          </button>
-          <button
-            type="button"
-            className={`tib-mobile-tab-btn ${mobileTab === 'photo' ? 'active' : ''}`}
-            onClick={() => setMobileTab('photo')}
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Foto WR</span>
-          </button>
-          <button
-            type="button"
-            className={`tib-mobile-tab-btn ${mobileTab === 'data' ? 'active' : ''}`}
-            onClick={() => setMobileTab('data')}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Ficha Datos</span>
-          </button>
-        </div>
+        if (data.found && data.noImageInTib) {
+          setResolvedUrlsByPkg((prev) => ({ ...prev, [key]: TIB_NO_IMAGE_SENTINEL }));
+          setFetchState({
+            pkgKey: key,
+            loading: false,
+            error: `La guía ${target.numeroReciboBodega} no tiene fotografía registrada en Miami.`,
+          });
+          if (onImageLoadedRef.current && target.tibImagenUrl !== TIB_NO_IMAGE_SENTINEL) {
+            onImageLoadedRef.current(
+              target.numeroReciboBodega,
+              TIB_NO_IMAGE_SENTINEL,
+              data.tibTicketPdfUrl || undefined,
+            );
+          }
+          return;
+        }
 
-        {/* CONTENIDO PRINCIPAL: DOS COLUMNAS (DESKTOP) / APILADO Y ORDENADO (MÓVIL) */}
-        <div className={`tib-modal-body tab-${mobileTab}`}>
-          {/* =========================================================================
-              COLUMNA IZQUIERDA: FICHA TÉCNICA Y DATOS LOGÍSTICOS
-             ========================================================================= */}
-          <div className="tib-modal-details-col">
-            {/* 1. Cliente / Consignatario */}
-            <div
-              style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '12px 14px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2563eb', marginBottom: '4px' }}>
-                <User className="w-4 h-4" />
-                <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                  Cliente / Consignatario
-                </span>
-              </div>
-              <div style={{ fontSize: '14px', fontWeight: 900, color: '#0f172a', wordBreak: 'break-word', lineHeight: 1.3 }}>
-                {clienteNombre}
-              </div>
-            </div>
-
-            {/* 2. Código Guía WR & Tracking */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div
-                style={{
-                  background: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#1e40af', marginBottom: '3px' }}>
-                  <Tag className="w-3.5 h-3.5" />
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase' }}>Guía WR</span>
-                </div>
-                <div style={{ fontFamily: 'monospace', fontSize: '13.5px', fontWeight: 900, color: '#1d4ed8' }}>
-                  {paquete.numeroReciboBodega}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                  position: 'relative',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748b', marginBottom: '3px' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase' }}>Tracking</span>
-                  {trackingNumber !== '—' && (
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(trackingNumber)}
-                      title="Copiar tracking"
-                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#2563eb' }}
-                    >
-                      {copiedTracking ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  )}
-                </div>
-                <div
-                  style={{
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#334155',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                  title={trackingNumber}
-                >
-                  {trackingNumber}
-                </div>
-              </div>
-            </div>
-
-            {/* 3. Peso & Tipo de Caja */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div
-                style={{
-                  background: '#f0fdf4',
-                  border: '1px solid #bbf7d0',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#166534', marginBottom: '3px' }}>
-                  <Scale className="w-3.5 h-3.5" />
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase' }}>Peso Físico</span>
-                </div>
-                <div style={{ fontSize: '15px', fontWeight: 900, color: '#15803d' }}>
-                  {pesoFinalKg.toFixed(2)} kg
-                </div>
-                <div style={{ fontSize: '10.5px', color: '#16a34a', fontWeight: 600 }}>
-                  ≈ {pesoFinalLb} lb
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: '#faf5ff',
-                  border: '1px solid #e9d5ff',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#7e22ce', marginBottom: '3px' }}>
-                  <Box className="w-3.5 h-3.5" />
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase' }}>Tipo Empaque</span>
-                </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#6b21a8', textTransform: 'uppercase' }}>
-                  {tipoCaja}
-                </div>
-                {tibData?.fecha && (
-                  <div style={{ fontSize: '10px', color: '#9333ea', fontWeight: 600 }}>
-                    {tibData.fecha.split(' ')[0]}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 4. Ubicación AMEX (Almacén Lince) */}
-            <div
-              style={{
-                background: '#fffbeb',
-                border: '1.5px solid #fde68a',
-                borderRadius: '12px',
-                padding: '12px 14px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#b45309' }}>
-                  <MapPin className="w-4 h-4 text-amber-600" />
-                  <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                    Ubicación Almacén AMEX
-                  </span>
-                </div>
-                <span
-                  style={{
-                    background: '#d97706',
-                    color: '#ffffff',
-                    fontSize: '11.5px',
-                    fontWeight: 900,
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    fontFamily: 'monospace',
-                  }}
-                >
-                  {posicionWms}
-                </span>
-              </div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#78350f' }}>
-                {almacenAmex}
-              </div>
-              {tibData?.rack && (
-                <div style={{ marginTop: '4px', fontSize: '11px', color: '#92400e' }}>
-                  Rack previo en Miami: <strong>{tibData.rack}</strong>
-                </div>
-              )}
-            </div>
-
-            {/* 5. Estados Logísticos (TIB y AMEX) */}
-            <div
-              style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '12px 14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Estado Logístico TIB:</span>
-                <span
-                  style={{
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    background:
-                      paquete.estadoTib === 'Entregado'
-                        ? '#dcfce7'
-                        : paquete.estadoTib === 'Enviado'
-                        ? '#dbeafe'
-                        : '#fef3c7',
-                    color:
-                      paquete.estadoTib === 'Entregado'
-                        ? '#15803d'
-                        : paquete.estadoTib === 'Enviado'
-                        ? '#1e40af'
-                        : '#b45309',
-                  }}
-                >
-                  {paquete.estadoTib || tibData?.estado || 'Recibido'}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Estado Operativo AMEX:</span>
-                <span
-                  style={{
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    background: '#f1f5f9',
-                    color: '#334155',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {paquete.estadoAmex === 'en_almacen' ? 'En Almacén Lince' : (paquete.estadoAmex || 'En Almacén')}
-                </span>
-              </div>
-            </div>
-
-            {/* 6. Botones de Acción de Documentos */}
-            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px' }}>
-              {resolvedTicketUrl && (
-                <a
-                  href={resolvedTicketUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    background: '#ffffff',
-                    border: '1.5px solid #0891b2',
-                    color: '#0891b2',
-                    borderRadius: '10px',
-                    padding: '10px 14px',
-                    fontSize: '12.5px',
-                    fontWeight: 800,
-                    textDecoration: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Ver Ticket PDF TIB</span>
-                </a>
-              )}
-
-              {activePhotoUrl && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    disabled={downloading}
-                    style={{
-                      background: '#2563eb',
-                      border: 'none',
-                      color: '#ffffff',
-                      borderRadius: '10px',
-                      padding: '9px 12px',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: downloading ? 'wait' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
-                    }}
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{downloading ? 'Descargando...' : 'Descargar Foto'}</span>
-                  </button>
-
-                  <a
-                    href={activePhotoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      color: '#334155',
-                      borderRadius: '10px',
-                      padding: '9px 12px',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      textDecoration: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Pestaña Nueva</span>
-                  </a>
-                </div>
-              )}
-
-              {/* Botón de cierre para móviles */}
-              <button
-                type="button"
-                onClick={onClose}
-                className="tib-mobile-close-footer-btn"
-                title="Cerrar modal"
-              >
-                <X className="w-4 h-4 text-rose-500" />
-                <span>Cerrar Ficha de Paquete</span>
-              </button>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              COLUMNA DERECHA: SOLO LA IMAGEN CON HERRAMIENTAS FLOTANTES
-             ========================================================================= */}
-          <div className="tib-modal-image-col">
-            {loading && !imageUrl ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '14px',
-                  color: '#ffffff',
-                }}
-              >
-                <div
-                  style={{
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '50%',
-                    border: '3px solid rgba(255, 255, 255, 0.1)',
-                    borderTopColor: '#38bdf8',
-                    animation: 'spin 1s linear infinite',
-                  }}
-                />
-                <div>
-                  <p style={{ margin: 0, fontWeight: 800, fontSize: '15px', color: '#f8fafc' }}>
-                    Conectando con TIB Courier...
-                  </p>
-                  <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '12px' }}>
-                    Extrayendo foto de bodega para {paquete.numeroReciboBodega}
-                  </p>
-                </div>
-              </div>
-            ) : activePhotoUrl ? (
-              <>
-                {/* Contenedor Interactivo con Zoom y Rotación */}
-                <div
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    overflow: zoomLevel > 1 ? 'auto' : 'hidden',
-                    padding: '16px',
-                  }}
-                >
-                  <img
-                    src={activePhotoUrl}
-                    alt={`Paquete ${paquete.numeroReciboBodega} (${safePhotoIdx + 1}/${photoList.length})`}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '100%',
-                      objectFit: 'contain',
-                      display: 'block',
-                      borderRadius: '8px',
-                      boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)',
-                      transform: `scale(${zoomLevel}) rotate(${rotation}deg)`,
-                      transformOrigin: 'center center',
-                      transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                      cursor: zoomLevel === 1 ? 'zoom-in' : 'zoom-out',
-                    }}
-                    onClick={() => setZoomLevel((prev) => (prev === 1 ? 1.6 : 1))}
-                  />
-                </div>
-
-                {/* Selector de Galería cuando el paquete tiene múltiples fotos en TIB v2 */}
-                {photoList.length > 1 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '14px',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      background: 'rgba(15, 23, 42, 0.85)',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      borderRadius: '999px',
-                      padding: '5px 10px',
-                      backdropFilter: 'blur(10px)',
-                      zIndex: 5,
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActivePhotoIdx((prev) => (prev - 1 + photoList.length) % photoList.length);
-                        setZoomLevel(1);
-                        setRotation(0);
-                      }}
-                      style={{
-                        background: 'rgba(255,255,255,0.12)',
-                        border: 'none',
-                        color: '#ffffff',
-                        borderRadius: '999px',
-                        width: '26px',
-                        height: '26px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                      }}
-                      title="Foto anterior"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    {photoList.map((_, pIdx) => (
-                      <button
-                        key={pIdx}
-                        type="button"
-                        onClick={() => {
-                          setActivePhotoIdx(pIdx);
-                          setZoomLevel(1);
-                          setRotation(0);
-                        }}
-                        style={{
-                          background: pIdx === safePhotoIdx ? '#2563eb' : 'rgba(255,255,255,0.12)',
-                          border: pIdx === safePhotoIdx ? '1px solid #60a5fa' : '1px solid transparent',
-                          color: '#ffffff',
-                          borderRadius: '999px',
-                          padding: '3px 9px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Foto {pIdx + 1}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActivePhotoIdx((prev) => (prev + 1) % photoList.length);
-                        setZoomLevel(1);
-                        setRotation(0);
-                      }}
-                      style={{
-                        background: 'rgba(255,255,255,0.12)',
-                        border: 'none',
-                        color: '#ffffff',
-                        borderRadius: '999px',
-                        width: '26px',
-                        height: '26px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                      }}
-                      title="Siguiente foto"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Barra de Herramientas Superior Derecha */}
-                <div className="tib-image-toolbar">
-                  <button
-                    type="button"
-                    title="Acercar (Zoom In)"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setZoomLevel((prev) => Math.min(prev + 0.3, 3));
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#ffffff',
-                      cursor: 'pointer',
-                      padding: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      borderRadius: '6px',
-                    }}
-                  >
-                    <ZoomIn className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    title="Alejar (Zoom Out)"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setZoomLevel((prev) => Math.max(prev - 0.3, 1));
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#ffffff',
-                      cursor: 'pointer',
-                      padding: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      borderRadius: '6px',
-                    }}
-                  >
-                    <ZoomOut className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    title="Rotar 90°"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setRotation((prev) => (prev + 90) % 360);
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#ffffff',
-                      cursor: 'pointer',
-                      padding: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      borderRadius: '6px',
-                    }}
-                  >
-                    <RotateCw className="w-4 h-4" />
-                  </button>
-
-                  <div style={{ width: '1px', height: '18px', background: 'rgba(255,255,255,0.2)', margin: '0 4px' }} />
-
-                  <button
-                    type="button"
-                    title="Pantalla Completa"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsFullscreen(true);
-                    }}
-                    style={{
-                      background: 'rgba(59, 130, 246, 0.3)',
-                      border: '1px solid rgba(96, 165, 250, 0.4)',
-                      color: '#60a5fa',
-                      cursor: 'pointer',
-                      padding: '5px 10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      borderRadius: '6px',
-                    }}
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Ampliar</span>
-                  </button>
-                </div>
-
-                {/* Badge Inferior Derecho de Zoom */}
-                {zoomLevel > 1 && (
-                  <span className="tib-image-zoom-badge">
-                    Zoom: {Math.round(zoomLevel * 100)}%
-                  </span>
-                )}
-              </>
-            ) : (
-              <div
-                style={{
-                  padding: '40px 24px',
-                  textAlign: 'center',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px dashed rgba(255, 255, 255, 0.2)',
-                  borderRadius: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '12px',
-                  color: '#ffffff',
-                  maxWidth: '380px',
-                }}
-              >
-                <AlertCircle className="w-10 h-10 text-rose-400" />
-                <div>
-                  <h4 style={{ margin: 0, color: '#f87171', fontWeight: 800, fontSize: '15px' }}>
-                    Sin foto disponible en TIB
-                  </h4>
-                  <p style={{ margin: '6px 0 0 0', color: '#94a3b8', fontSize: '12.5px', lineHeight: 1.4 }}>
-                    {errorMsg || 'No se encontró archivo fotográfico registrado en Miami para este WR.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => fetchTibImage(paquete.numeroReciboBodega, paquete.id, true)}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    color: '#ffffff',
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    fontWeight: 700,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <RefreshCw className="w-3.5 h-3.5" /> Reintentar Búsqueda
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* LIGHTBOX / PANTALLA COMPLETA TOTAL */}
-      {isFullscreen && activePhotoUrl && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 100000,
-            background: 'rgba(5, 8, 15, 0.98)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '16px',
-          }}
-          onClick={() => setIsFullscreen(false)}
-        >
-          {/* Barra Superior Lightbox */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              color: '#ffffff',
-              padding: '8px 14px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              borderRadius: '12px',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              gap: '8px',
-              flexWrap: 'wrap',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0 }}>
-              <span style={{ fontWeight: 800, fontSize: '14px', color: '#60a5fa', fontFamily: 'monospace' }}>
-                {paquete.numeroReciboBodega}
-              </span>
-              <span style={{ color: '#64748b' }}>•</span>
-              <span style={{ fontSize: '12px', color: '#e2e8f0', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {clienteNombre}
-              </span>
-              <span style={{ color: '#64748b' }} className="hidden sm:inline">•</span>
-              <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, background: 'rgba(56, 189, 248, 0.15)', padding: '2px 6px', borderRadius: '4px' }} className="hidden sm:inline">
-                TIB HD
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              {photoList.length > 1 && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-                  {photoList.map((_, pIdx) => (
-                    <button
-                      key={pIdx}
-                      type="button"
-                      onClick={() => {
-                        setActivePhotoIdx(pIdx);
-                        setZoomLevel(1);
-                        setRotation(0);
-                      }}
-                      style={{
-                        background: pIdx === safePhotoIdx ? '#2563eb' : 'rgba(255, 255, 255, 0.12)',
-                        border: pIdx === safePhotoIdx ? '1px solid #60a5fa' : '1px solid rgba(255, 255, 255, 0.2)',
-                        color: '#ffffff',
-                        padding: '5px 9px',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '11.5px',
-                        fontWeight: 800,
-                      }}
-                    >
-                      Foto {pIdx + 1}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setZoomLevel((prev) => Math.min(prev + 0.3, 3.5))}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.12)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  color: '#ffffff',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}
-                title="Acercar (Zoom +)"
-              >
-                <ZoomIn className="w-4 h-4" /> <span className="hidden sm:inline">Zoom +</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoomLevel((prev) => Math.max(prev - 0.3, 1))}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.12)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  color: '#ffffff',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}
-                title="Alejar (Zoom -)"
-              >
-                <ZoomOut className="w-4 h-4" /> <span className="hidden sm:inline">Zoom -</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRotation((prev) => (prev + 90) % 360)}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.12)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  color: '#ffffff',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}
-                title="Rotar 90°"
-              >
-                <RotateCw className="w-4 h-4" /> <span className="hidden sm:inline">Rotar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsFullscreen(false)}
-                style={{
-                  background: '#dc2626',
-                  border: 'none',
-                  color: '#ffffff',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                }}
-                title="Salir de Pantalla Completa"
-              >
-                <Minimize2 className="w-4 h-4" /> <span>Salir</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Imagen en Pantalla Completa */}
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'auto',
-              padding: '16px',
-            }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setIsFullscreen(false);
-            }}
-          >
-            <img
-              src={activePhotoUrl}
-              alt={`Paquete ${paquete.numeroReciboBodega} (${safePhotoIdx + 1}/${photoList.length})`}
-              style={{
-                maxWidth: '94vw',
-                maxHeight: '82dvh',
-                objectFit: 'contain',
-                borderRadius: '8px',
-                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
-                transform: `scale(${zoomLevel}) rotate(${rotation}deg)`,
-                transformOrigin: 'center center',
-                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                cursor: zoomLevel === 1 ? 'zoom-in' : 'zoom-out',
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoomLevel((prev) => (prev === 1 ? 1.8 : 1));
-              }}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+        setFetchState({
+          pkgKey: key,
+          loading: false,
+          error:
+            data.message ||
+            `No se encontró evidencia fotográfica registrada para ${target.numeroReciboBodega}.`,
+        });
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : 'No se pudo consultar la imagen de bodega.';
+        setFetchState({ pkgKey: key, loading: false, error: msg });
+      }
+    },
+    [],
   );
 
-  return createPortal(modalContent, document.body);
+  // Solo consulta automáticamente si el paquete todavía no tiene foto ni centinela NO_IMAGE en BD
+  useEffect(() => {
+    if (!isOpen || !paquete || !pkgKey) return;
+    if (hasRealTibPhotoUrl(effectiveRawUrl) || isTibNoImageSentinel(effectiveRawUrl)) return;
+
+    let cancelled = false;
+    void (async () => {
+      if (!cancelled) {
+        await requestTibPhoto(paquete, pkgKey, false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, paquete, pkgKey, effectiveRawUrl, requestTibPhoto]);
+
+  const photoKey =
+    isOpen && paquete && pkgKey ? `${pkgKey}::${effectiveRawUrl ?? ''}` : null;
+  const isZoomed = Boolean(photoKey && zoomedForKey === photoKey);
+
+  const handleClose = useCallback(() => {
+    setZoomedForKey(null);
+    onClose();
+  }, [onClose]);
+
+  const handleToggleZoom = useCallback(() => {
+    if (!photoKey) return;
+    setZoomedForKey((prev) => (prev === photoKey ? null : photoKey));
+  }, [photoKey]);
+
+  const isFetchingCurrent = Boolean(pkgKey && fetchState.pkgKey === pkgKey && fetchState.loading);
+  const currentFetchError =
+    pkgKey && fetchState.pkgKey === pkgKey
+      ? fetchState.error
+      : isTibNoImageSentinel(effectiveRawUrl) && paquete
+        ? `La guía ${paquete.numeroReciboBodega} no tiene fotografía registrada en Miami.`
+        : null;
+
+  return (
+    <NativeModalDialog
+      open={Boolean(isOpen && paquete)}
+      onClose={handleClose}
+      ariaLabelledBy="photo-lightbox-title"
+      maxWidth={isZoomed ? '1120px' : '780px'}
+      padding="16px"
+      borderRadius="10px"
+      backdropVariant="dark"
+      panelStyle={{ overflowY: 'auto' }}
+    >
+      {isOpen && paquete && photoKey && pkgKey && (
+        <PhotoLightboxContent
+          key={photoKey}
+          paquete={paquete}
+          photos={photos}
+          fetchingFromTib={isFetchingCurrent}
+          fetchError={currentFetchError}
+          onRetryTibFetch={() => {
+            void requestTibPhoto(paquete, pkgKey, true);
+          }}
+          isZoomed={isZoomed}
+          onToggleZoom={handleToggleZoom}
+          onClose={handleClose}
+        />
+      )}
+    </NativeModalDialog>
+  );
 }

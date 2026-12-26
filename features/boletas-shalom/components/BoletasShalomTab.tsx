@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { BoletaShalom } from '@/types';
 import './boletas-shalom.css';
+import '../styles/boletas-shalom-light.css';
 import { useBoletasShalomData } from '../hooks/useBoletasShalomData';
 import { ShalomHeader } from './ShalomHeader';
 import { ShalomKpiGrid } from './ShalomKpiGrid';

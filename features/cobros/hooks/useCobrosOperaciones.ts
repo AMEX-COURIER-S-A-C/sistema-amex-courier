@@ -94,6 +94,9 @@ const ClienteCobroLoteSchema: z.ZodType<ClienteCobroLote> = z.object({
   totalPesoKg: z.number(),
   totalPrecioUsd: z.number(),
   totalPagadoUsd: z.number(),
+  totalPagadoPen: z.number().optional(),
+  monedaPago: z.enum(['USD', 'PEN']).optional(),
+  montoPagado: z.number().optional(),
   totalPendienteUsd: z.number(),
   estadoGlobalPago: z.enum(['PAGADO', 'FALTA', 'PARCIAL']),
   estadoGlobalEntrega: z.enum(['EN_ALMACEN', 'ENTREGADO', 'PARCIAL']),
@@ -334,20 +337,37 @@ export function useCobrosOperaciones() {
     });
   }, [lotes, filtros]);
 
-  // Estadísticas del lote / hoja activa
+  // Estadísticas del lote / hoja activa (montos en USD y PEN por separado, sin tipo de cambio)
   const statsActivas = useMemo(() => {
     let totalUsd = 0;
     let pagadoUsd = 0;
+    let pagadoPenReal = 0;
     let pendienteUsd = 0;
     let totalWrs = 0;
     let wrsEntregados = 0;
     let wrsEnAlmacen = 0;
+    let clientesPagados = 0;
+    let clientesParciales = 0;
+    let clientesPendientes = 0;
     const totalClientes = lotesFiltrados.length;
     let totalCorporativos = 0;
 
     lotesFiltrados.forEach((l) => {
       totalUsd += l.totalPrecioUsd;
-      pagadoUsd += l.totalPagadoUsd;
+
+      if (l.estadoGlobalPago === 'PAGADO') clientesPagados++;
+      else if (l.estadoGlobalPago === 'PARCIAL') clientesParciales++;
+      else clientesPendientes++;
+
+      if (l.monedaPago === 'PEN' && (l.montoPagado || l.totalPagadoPen || 0) > 0) {
+        pagadoPenReal += l.montoPagado ?? l.totalPagadoPen ?? 0;
+      } else {
+        pagadoUsd += l.totalPagadoUsd || 0;
+        if (l.totalPagadoPen && l.totalPagadoPen > 0) {
+          pagadoPenReal += l.totalPagadoPen;
+        }
+      }
+
       pendienteUsd += l.totalPendienteUsd;
       if (l.esCorporativo) totalCorporativos++;
 
@@ -362,35 +382,41 @@ export function useCobrosOperaciones() {
     });
 
     const totalPen = KambistaService.convertUsdToPen(totalUsd, cotizacionKambista.venta);
-    const pagadoPen = KambistaService.convertUsdToPen(pagadoUsd, cotizacionKambista.venta);
+    const pagadoPen = Math.round(pagadoPenReal * 100) / 100;
     const pendientePen = KambistaService.convertUsdToPen(pendienteUsd, cotizacionKambista.venta);
 
     return {
       totalClientes,
       totalCorporativos,
+      clientesPagados,
+      clientesParciales,
+      clientesPendientes,
       totalWrs,
       wrsEntregados,
       wrsEnAlmacen,
       totalUsd: Math.round(totalUsd * 100) / 100,
       pagadoUsd: Math.round(pagadoUsd * 100) / 100,
+      pagadoPenReal: pagadoPen,
       pendienteUsd: Math.round(pendienteUsd * 100) / 100,
       totalPen,
       pagadoPen,
       pendientePen,
-      porcentajeCobrado: totalUsd > 0 ? Math.round((pagadoUsd / totalUsd) * 100) : 0
+      porcentajeCobrado: totalClientes > 0 ? Math.round((clientesPagados / totalClientes) * 100) : 0
     };
   }, [lotesFiltrados, cotizacionKambista.venta]);
 
   /**
-   * Registrar Pago (completo o parcial por WRs seleccionados)
+   * Registrar Pago simplificado: Estado (Pagado / Parcial / No pagado), Moneda (USD o PEN),
+   * Cantidad exacta (sin conversión de tipo de cambio), Checklist de WRs y Nota opcional.
    */
   const registrarPago = useCallback(
     (params: {
       loteId: string;
+      estadoPago?: 'PAGADO' | 'PARCIAL' | 'FALTA';
       wrIdsSeleccionados: string[];
       moneda: 'USD' | 'PEN';
       montoTotalPagado: number;
-      metodoPago: MetodoPagoCobro;
+      metodoPago?: MetodoPagoCobro;
       numeroOperacion?: string;
       comprobanteUrl?: string;
       voucherKey?: string;
@@ -399,7 +425,6 @@ export function useCobrosOperaciones() {
       registradoPor?: string;
       voucherItem?: VoucherCobroItem;
     }) => {
-      const tc = params.tipoCambioUsado || cotizacionKambista.venta;
       const fechaNow = new Date().toLocaleString('es-PE', {
         day: '2-digit',
         month: '2-digit',
@@ -408,82 +433,107 @@ export function useCobrosOperaciones() {
         minute: '2-digit'
       });
 
+      const montoClean = Math.max(0, Math.round((Number(params.montoTotalPagado) || 0) * 100) / 100);
+      const notaLimpia = params.notas?.trim() || undefined;
+
       setLotes((prevLotes) => {
         return prevLotes.map((lote) => {
           if (lote.id !== params.loteId) return lote;
 
-          // Actualizar solo los WRs seleccionados
+          // Determinar estado final
+          const estadoSolicitado: 'PAGADO' | 'PARCIAL' | 'FALTA' =
+            params.estadoPago ||
+            (params.wrIdsSeleccionados.length >= lote.itemsWR.length
+              ? 'PAGADO'
+              : params.wrIdsSeleccionados.length === 0
+              ? 'FALTA'
+              : 'PARCIAL');
+
+          if (estadoSolicitado === 'FALTA') {
+            const resetWRs: ItemCobroWR[] = lote.itemsWR.map((item) => ({
+              ...item,
+              estadoPago: 'FALTA' as const,
+              pagadoEn: undefined,
+              montoPagadoUsd: undefined,
+              montoPagadoPen: undefined,
+            }));
+
+            return {
+              ...lote,
+              itemsWR: resetWRs,
+              totalPagadoUsd: 0,
+              totalPagadoPen: 0,
+              monedaPago: undefined,
+              montoPagado: 0,
+              totalPendienteUsd: Math.round(lote.totalPrecioUsd * 100) / 100,
+              estadoGlobalPago: 'FALTA' as const,
+              observacionesLote: notaLimpia ?? lote.observacionesLote,
+              actualizadoEn: new Date().toISOString()
+            };
+          }
+
+          const selectedSet = new Set(
+            params.wrIdsSeleccionados.length > 0
+              ? params.wrIdsSeleccionados
+              : estadoSolicitado === 'PAGADO'
+              ? lote.itemsWR.map((w) => w.id)
+              : []
+          );
+
           const updatedWRs: ItemCobroWR[] = lote.itemsWR.map((item) => {
-            if (!params.wrIdsSeleccionados.includes(item.id)) {
-              return item;
+            const isSelected = selectedSet.has(item.id);
+            if (!isSelected) {
+              return {
+                ...item,
+                estadoPago: 'FALTA' as const,
+                pagadoEn: undefined,
+              };
             }
-
-            const itemUsd = item.precioUsd;
-            const itemPen = KambistaService.convertUsdToPen(itemUsd, tc);
-
             return {
               ...item,
               estadoPago: 'PAGADO' as const,
               pagadoEn: fechaNow,
               pagoId: `PAG-${Date.now()}`,
-              montoPagadoUsd: itemUsd,
-              montoPagadoPen: itemPen,
-              tipoCambioAplicado: tc,
-              metodoPago: params.metodoPago,
-              numeroOperacion: params.numeroOperacion || item.numeroOperacion,
-              comprobanteUrl: params.comprobanteUrl || item.comprobanteUrl,
-              voucherCodigo: params.voucherItem?.codigoCobro || item.voucherCodigo,
-              notas: params.notas ? `${item.notas ? item.notas + ' | ' : ''}${params.notas}` : item.notas
+              montoPagadoUsd: params.moneda === 'USD' ? item.precioUsd : undefined,
+              montoPagadoPen: params.moneda === 'PEN' ? montoClean : undefined,
             };
           });
 
-          // Recalcular métricas del lote
-          let pagadoUsd = 0;
-          let pendienteUsd = 0;
-          let countPagados = 0;
+          const sumaNoMarcadosUsd = updatedWRs.reduce(
+            (acc, w) => (w.estadoPago === 'PAGADO' ? acc : acc + w.precioUsd),
+            0
+          );
 
-          updatedWRs.forEach((w) => {
-            if (w.estadoPago === 'PAGADO') {
-              pagadoUsd += w.precioUsd;
-              countPagados++;
-            } else {
-              pendienteUsd += w.precioUsd;
-            }
-          });
+          const totalPagadoUsd = params.moneda === 'USD' ? montoClean : 0;
+          const totalPagadoPen = params.moneda === 'PEN' ? montoClean : 0;
 
-          const estadoGlobalPago: 'PAGADO' | 'FALTA' | 'PARCIAL' =
-            countPagados === updatedWRs.length
-              ? 'PAGADO'
-              : countPagados === 0
-              ? 'FALTA'
-              : 'PARCIAL';
-
-          // Actualizar lista de vouchers del cliente
-          const existingVouchers = lote.vouchersList || [];
-          let updatedVouchersList = existingVouchers;
-          if (params.voucherItem) {
-            updatedVouchersList = [
-              params.voucherItem,
-              ...existingVouchers.filter((v) => v.id !== params.voucherItem?.id)
-            ];
+          let totalPendienteUsd = 0;
+          if (estadoSolicitado === 'PAGADO') {
+            totalPendienteUsd = 0;
+          } else if (params.moneda === 'USD') {
+            totalPendienteUsd = Math.max(0, Math.round((lote.totalPrecioUsd - montoClean) * 100) / 100);
+          } else {
+            totalPendienteUsd =
+              sumaNoMarcadosUsd > 0
+                ? Math.round(sumaNoMarcadosUsd * 100) / 100
+                : Math.round(lote.totalPrecioUsd * 100) / 100;
           }
 
           return {
             ...lote,
             itemsWR: updatedWRs,
-            totalPagadoUsd: Math.round(pagadoUsd * 100) / 100,
-            totalPendienteUsd: Math.round(pendienteUsd * 100) / 100,
-            estadoGlobalPago,
-            comprobanteUrl: params.comprobanteUrl || lote.comprobanteUrl,
-            metodoPago: params.metodoPago || lote.metodoPago,
-            numeroOperacion: params.numeroOperacion || lote.numeroOperacion,
-            vouchersList: updatedVouchersList,
+            totalPagadoUsd,
+            totalPagadoPen,
+            monedaPago: params.moneda,
+            montoPagado: montoClean,
+            totalPendienteUsd,
+            estadoGlobalPago: estadoSolicitado,
+            observacionesLote: notaLimpia !== undefined ? notaLimpia : lote.observacionesLote,
             actualizadoEn: new Date().toISOString()
           };
         });
       });
 
-      // Registrar transacción en el historial de pagos
       const targetLote = lotes.find((l) => l.id === params.loteId);
       const wrsCodes = targetLote
         ? targetLote.itemsWR
@@ -492,33 +542,24 @@ export function useCobrosOperaciones() {
         : [];
 
       const nuevoPago: TransaccionPago = {
-        id: `pag_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        codigoPago: params.voucherItem?.codigoCobro || `PAG-${Date.now().toString().slice(-6)}`,
+        id: `pag_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        codigoPago: `PAG-${Date.now().toString().slice(-6)}`,
         clienteNombre: targetLote ? targetLote.clienteNombre : 'CLIENTE',
         fechaPago: fechaNow,
         monedaCobrada: params.moneda,
-        tipoCambioKambista: tc,
-        montoUsdTotal:
-          params.moneda === 'USD'
-            ? params.montoTotalPagado
-            : KambistaService.convertPenToUsd(params.montoTotalPagado, tc),
-        montoPenTotal:
-          params.moneda === 'PEN'
-            ? params.montoTotalPagado
-            : KambistaService.convertUsdToPen(params.montoTotalPagado, tc),
-        metodoPago: params.metodoPago,
-        numeroOperacion: params.numeroOperacion,
-        comprobanteUrl: params.comprobanteUrl,
+        montoUsdTotal: params.moneda === 'USD' ? montoClean : 0,
+        montoPenTotal: params.moneda === 'PEN' ? montoClean : 0,
+        metodoPago: params.metodoPago || 'OTRO',
         wrsLiquidados: wrsCodes,
         registradoPor: params.registradoPor || 'Operador',
-        notas: params.notas,
+        notas: notaLimpia,
         creadoEn: new Date().toISOString()
       };
 
       setPagos((prev) => [nuevoPago, ...prev]);
       return nuevoPago;
     },
-    [cotizacionKambista.venta, lotes]
+    [lotes]
   );
 
   /**
@@ -717,6 +758,9 @@ export function useCobrosOperaciones() {
           ...lote,
           itemsWR: updatedWRs,
           totalPagadoUsd: isPaid ? lote.totalPrecioUsd : 0,
+          totalPagadoPen: 0,
+          monedaPago: isPaid ? 'USD' : undefined,
+          montoPagado: isPaid ? lote.totalPrecioUsd : 0,
           totalPendienteUsd: isPaid ? 0 : lote.totalPrecioUsd,
           estadoGlobalPago: nuevoEstado as 'PAGADO' | 'FALTA',
           actualizadoEn: new Date().toISOString()

@@ -136,20 +136,18 @@ export function useDashboardActions({
     setIsNewClientModalOpen(false);
 
     try {
-      await supabase.from('clientes').insert({
-        nombre: newClientForm.nombre,
-        apellido: newClientForm.apellido || null,
-        documento_identidad: newClientForm.documentoIdentidad,
-        telefono: newClientForm.telefono,
-        email: newClientForm.email,
-        departamento: newClientForm.departamento,
-        provincia: newClientForm.provincia,
-        distrito: newClientForm.distrito,
-        direccion_entrega: newClientForm.direccionEntrega
+      await fetch('/api/clientes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: newClientForm.nombre,
+          apellido: newClientForm.apellido || null,
+          documento_identidad: newClientForm.documentoIdentidad,
+        }),
       });
       markDataMutated(['clientes']);
     } catch (error) {
-      console.error('Error insert cliente:', error);
+      console.error('Error insert consignatario TIB:', error);
     }
   }, [newClientForm, setClientes, setIsNewClientModalOpen]);
 

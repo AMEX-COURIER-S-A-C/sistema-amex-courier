@@ -10,6 +10,7 @@ import {
   formatDateYmdLima,
   parseCargoDatePartsLima,
   resolveDisplayTicketUrl,
+  resolveLegacyTibMediaUrl,
   splitPhotoUrls,
 } from '@/lib/tib/cargoSystemHelpers';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
@@ -134,8 +135,8 @@ export async function POST(req: NextRequest) {
               hora,
               fecRegister,
               nuser: String(pkg.nuser || pkg.seqUser || '').trim(),
-              fotoUrl: pkg.img ? `${LEGACY_TIB_MEDIA_BASE}${String(pkg.img).replace(/^\/+/, '')}` : null,
-              ticketUrl: pkg.ticket ? `${LEGACY_TIB_MEDIA_BASE}${String(pkg.ticket).replace(/^\/+/, '')}` : null,
+              fotoUrl: resolveLegacyTibMediaUrl(pkg.img, LEGACY_TIB_MEDIA_BASE),
+              ticketUrl: resolveLegacyTibMediaUrl(pkg.ticket, LEGACY_TIB_MEDIA_BASE),
             });
           }
         }

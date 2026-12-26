@@ -7,7 +7,6 @@ import { getFirstAvailableTab, type UserAccessContext } from '@/lib/navigation/r
 import type { DashboardTabId } from '@/features/dashboard/hooks/useDashboardNavigation';
 import { installIosVisualViewportGuard } from '@/lib/ui/iosViewportGuard';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
-import { BLOCKING_OVERLAY_SELECTOR } from '@/lib/sync/dataSyncBus';
 
 interface DesktopSidebarShellProps {
   activeTab: DashboardTabId;
@@ -23,14 +22,13 @@ interface DesktopSidebarShellProps {
 export const OPEN_HOVER_DELAY_MS = 65;
 export const CLOSE_HOVER_DELAY_MS = 220;
 
-export function hasBlockingModalOpen(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.querySelector(BLOCKING_OVERLAY_SELECTOR) !== null;
-}
+const SIDEBAR_PREF_KEY = 'amex_sidebar_expanded_v1';
 
 /**
- * Aísla por completo el estado de hover/peek del sidebar de escritorio para evitar
- * re-renderizar `DashboardPage` y el módulo activo (`children`) al señalar la pestaña izquierda.
+ * Shell corporativo de 2 modos en escritorio:
+ * - Expandida compacta (232px) con las 4 secciones lógicas y códigos 01..19.
+ * - Riel compacto (56px) con iconos + tooltips. Auto-colapsa en 02 Amex Excel.
+ * Aísla el estado de navegación para no re-renderizar el módulo activo.
  */
 export default function DesktopSidebarShell({
   activeTab,
@@ -42,92 +40,128 @@ export default function DesktopSidebarShell({
   children,
   overlays,
 }: DesktopSidebarShellProps) {
-  const [isDesktopSidebarPinned, setIsDesktopSidebarPinned] = useState(false);
+  const [isDesktopSidebarPinned, setIsDesktopSidebarPinned] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_PREF_KEY);
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch {
+      // Ignore storage access errors
+    }
+    return true;
+  });
+
+  // Guardamos la preferencia real para restaurar al salir de 02 Amex Excel
+  const userPinnedPrefRef = useRef<boolean>(isDesktopSidebarPinned);
   const [isDesktopSidebarPeeking, setIsDesktopSidebarPeeking] = useState(false);
-  const openHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearSidebarHoverTimers = useCallback(() => {
-    if (openHoverTimerRef.current) {
-      clearTimeout(openHoverTimerRef.current);
-      openHoverTimerRef.current = null;
+  const clearHoverTimers = useCallback(() => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
     }
-    if (closeHoverTimerRef.current) {
-      clearTimeout(closeHoverTimerRef.current);
-      closeHoverTimerRef.current = null;
-    }
-  }, []);
-
-  const handleDesktopEdgeTabEnter = useCallback(() => {
-    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
-    if (isDesktopSidebarPinned || hasBlockingModalOpen()) return;
-    if (closeHoverTimerRef.current) {
-      clearTimeout(closeHoverTimerRef.current);
-      closeHoverTimerRef.current = null;
-    }
-    if (!isDesktopSidebarPeeking && !openHoverTimerRef.current) {
-      openHoverTimerRef.current = setTimeout(() => {
-        openHoverTimerRef.current = null;
-        if (!hasBlockingModalOpen()) {
-          setIsDesktopSidebarPeeking(true);
-        }
-      }, OPEN_HOVER_DELAY_MS);
-    }
-  }, [isDesktopSidebarPinned, isDesktopSidebarPeeking]);
-
-  const handleDesktopEdgeTabLeave = useCallback(() => {
-    if (openHoverTimerRef.current) {
-      clearTimeout(openHoverTimerRef.current);
-      openHoverTimerRef.current = null;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
   }, []);
 
-  const handleDesktopEdgeTabClick = useCallback(() => {
-    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
-    clearSidebarHoverTimers();
-    if (isDesktopSidebarPinned || hasBlockingModalOpen()) return;
-    setIsDesktopSidebarPeeking((prev) => !prev);
-  }, [clearSidebarHoverTimers, isDesktopSidebarPinned]);
+  useEffect(() => {
+    return () => clearHoverTimers();
+  }, [clearHoverTimers]);
 
-  const handleDesktopSidebarEnter = useCallback(() => {
+  // Auto-colapso inteligente a riel (56px) en vistas ultra-anchas como 02 Amex Excel
+  useEffect(() => {
     if (typeof window === 'undefined' || window.innerWidth <= 768) return;
-    if (closeHoverTimerRef.current) {
-      clearTimeout(closeHoverTimerRef.current);
-      closeHoverTimerRef.current = null;
+    if (activeTab === 'live-sheets') {
+      setIsDesktopSidebarPinned(false);
+    } else {
+      setIsDesktopSidebarPinned(userPinnedPrefRef.current);
     }
-  }, []);
+  }, [activeTab]);
 
-  const handleDesktopSidebarLeave = useCallback(() => {
+  // Cerrar vista flotante con Escape
+  useEffect(() => {
+    if (!isDesktopSidebarPeeking) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearHoverTimers();
+        setIsDesktopSidebarPeeking(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDesktopSidebarPeeking, clearHoverTimers]);
+
+  const handleDesktopMenuEnter = useCallback(() => {
     if (typeof window === 'undefined' || window.innerWidth <= 768) return;
     if (isDesktopSidebarPinned) return;
-    if (openHoverTimerRef.current) {
-      clearTimeout(openHoverTimerRef.current);
-      openHoverTimerRef.current = null;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
-    closeHoverTimerRef.current = setTimeout(() => {
-      closeHoverTimerRef.current = null;
-      setIsDesktopSidebarPeeking(false);
-    }, CLOSE_HOVER_DELAY_MS);
+    if (isDesktopSidebarPeeking || openTimerRef.current) return;
+    openTimerRef.current = setTimeout(() => {
+      openTimerRef.current = null;
+      setIsDesktopSidebarPeeking(true);
+    }, OPEN_HOVER_DELAY_MS);
+  }, [isDesktopSidebarPinned, isDesktopSidebarPeeking]);
+
+  // Solo mantiene abierta la vista flotante si ya se activó desde el botón superior
+  const handleDesktopSidebarEnter = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    if (isDesktopSidebarPinned) return;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
   }, [isDesktopSidebarPinned]);
 
-  const handleToggleDesktopPin = useCallback(() => {
-    clearSidebarHoverTimers();
-    setIsDesktopSidebarPinned((prev) => {
-      const next = !prev;
+  const handleDesktopHoverLeave = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (!isDesktopSidebarPeeking) return;
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setIsDesktopSidebarPeeking(false);
+    }, CLOSE_HOVER_DELAY_MS);
+  }, [isDesktopSidebarPeeking]);
+
+  const handleToggleDesktopPin = useCallback(() => {
+    clearHoverTimers();
+    setIsDesktopSidebarPinned((prev) => {
+      // Si estaba flotando (peek), el clic lo fija abierto
+      const next = isDesktopSidebarPeeking ? true : !prev;
+      if (activeTab !== 'live-sheets') {
+        userPinnedPrefRef.current = next;
+        try {
+          window.localStorage.setItem(SIDEBAR_PREF_KEY, next ? '1' : '0');
+        } catch {
+          // Ignore storage errors
+        }
+      }
       return next;
     });
-  }, [clearSidebarHoverTimers]);
+    setIsDesktopSidebarPeeking(false);
+  }, [activeTab, isDesktopSidebarPeeking, clearHoverTimers]);
 
   const handleSelectTabFromSidebar = useCallback(
     (tab: string) => {
+      clearHoverTimers();
+      setIsDesktopSidebarPeeking(false);
       setActiveTab(tab);
-      if (!isDesktopSidebarPinned) {
-        clearSidebarHoverTimers();
-        setIsDesktopSidebarPeeking(false);
+      if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+        setIsSidebarCollapsed(true);
       }
     },
-    [setActiveTab, isDesktopSidebarPinned, clearSidebarHoverTimers]
+    [setActiveTab, setIsSidebarCollapsed, clearHoverTimers]
   );
 
   const handleToggleMobileSidebar = useCallback(() => {
@@ -161,36 +195,20 @@ export default function DesktopSidebarShell({
     setActiveTab('configuracion');
   }, [setActiveTab]);
 
-  const handleBackdropDismiss = useCallback(() => {
-    clearSidebarHoverTimers();
-    setIsDesktopSidebarPeeking(false);
-  }, [clearSidebarHoverTimers]);
-
+  // Recalcular dimensiones (UniverJS / tablas) al alternar riel/expandida
   useEffect(() => {
-    return () => clearSidebarHoverTimers();
-  }, [clearSidebarHoverTimers]);
-
-  // Recalcular dimensiones (UniverJS/tablas) al fijar o desfijar la barra lateral en PC
-  useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('resize'));
       }
-    }, 240);
-    return () => clearTimeout(timer);
+    }, 180);
+    return () => window.clearTimeout(timer);
   }, [isDesktopSidebarPinned]);
 
-  // Atajo global Ctrl+B / Cmd+B para fijar y Escape para cerrar si está flotando
+  // Atajo global Ctrl+B / Cmd+B para alternar barra lateral expandida / riel
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (window.innerWidth <= 768) return;
-
-      if (e.key === 'Escape' && isDesktopSidebarPeeking && !isDesktopSidebarPinned) {
-        clearSidebarHoverTimers();
-        setIsDesktopSidebarPeeking(false);
-        return;
-      }
-
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       if (e.key.toLowerCase() !== 'b') return;
 
@@ -210,25 +228,12 @@ export default function DesktopSidebarShell({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    handleToggleDesktopPin,
-    isDesktopSidebarPeeking,
-    isDesktopSidebarPinned,
-    clearSidebarHoverTimers,
-  ]);
+  }, [handleToggleDesktopPin]);
 
   return (
     <div
-      className={`app-layout-shell ${isDesktopSidebarPinned ? 'desktop-sidebar-pinned' : ''} ${isDesktopSidebarPeeking ? 'desktop-sidebar-peeking' : ''}`}
-      style={{ animation: 'amexShellFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1)' }}
+      className={`app-layout-shell ${isDesktopSidebarPinned ? 'desktop-sidebar-pinned' : 'desktop-sidebar-rail'} ${isDesktopSidebarPeeking ? 'desktop-sidebar-peeking' : ''}`}
     >
-      <style>{`
-        @keyframes amexShellFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-      `}</style>
-
       {overlays}
 
       <HeaderBar
@@ -241,9 +246,9 @@ export default function DesktopSidebarShell({
         onNavigateToConfig={handleNavigateToConfig}
         isDesktopPinned={isDesktopSidebarPinned}
         isDesktopPeeking={isDesktopSidebarPeeking}
-        onDesktopMenuEnter={handleDesktopEdgeTabEnter}
-        onDesktopMenuLeave={handleDesktopEdgeTabLeave}
-        onDesktopMenuClick={isDesktopSidebarPinned ? handleToggleDesktopPin : handleDesktopEdgeTabClick}
+        onDesktopMenuEnter={handleDesktopMenuEnter}
+        onDesktopMenuLeave={handleDesktopHoverLeave}
+        onDesktopMenuClick={handleToggleDesktopPin}
       />
 
       <div className="app-container">
@@ -254,23 +259,17 @@ export default function DesktopSidebarShell({
           onCloseSidebar={handleCloseMobileSidebar}
           currentUser={currentUser}
           isDesktopPinned={isDesktopSidebarPinned}
+          isDesktopPeeking={isDesktopSidebarPeeking}
           onToggleDesktopPin={handleToggleDesktopPin}
           onDesktopMouseEnter={handleDesktopSidebarEnter}
-          onDesktopMouseLeave={handleDesktopSidebarLeave}
+          onDesktopMouseLeave={handleDesktopHoverLeave}
         />
 
         {children}
       </div>
 
-      {/* Velo oscuro GPU-only sobre el lado derecho cuando el sidebar flota en PC */}
-      <div
-        className="desktop-sidebar-backdrop"
-        aria-hidden="true"
-        onClick={handleBackdropDismiss}
-      />
-
-      {/* Backdrop para cerrar el menú lateral en móviles */}
-      {!isSidebarCollapsed && (
+      {/* Backdrop móvil */}
+      {!isSidebarCollapsed && isMobileViewport && (
         <div
           className="sidebar-backdrop"
           onClick={handleCloseMobileSidebar}

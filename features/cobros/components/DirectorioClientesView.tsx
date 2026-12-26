@@ -1,506 +1,725 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
-  Building2,
-  User,
-  ExternalLink,
-  Users
+  RefreshCw,
+  Users,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
 } from 'lucide-react';
-import { ResumenCliente360, CotizacionKambista } from '../types';
-import { DirectorioClienteModal } from './DirectorioClienteModal';
-import type { Cliente, Paquete } from '@/types';
+import type { DirectorioTibApiResponse, DirectorioTibRow } from '@/app/api/directorio-tib/route';
 
-interface DirectorioClientesViewProps {
-  getResumenCliente360: (clienteNombre: string, paquetes?: Paquete[]) => ResumenCliente360 | null;
-  allClientNames: string[];
-  paquetes?: Paquete[];
-  clientes?: Cliente[];
-  cotizacionKambista?: CotizacionKambista;
-  onNavigateToCobros?: (clienteNombre: string) => void;
-  guardarTarifaCliente?: (clienteNombre: string, tarifa: number) => void;
+export interface DirectorioClientesViewProps {
   initialClientName?: string;
+  onCatalogMetaChange?: (meta: { total: number; lastSyncedAt: string | null }) => void;
+  externalSyncTick?: number;
+  isSyncingExternal?: boolean;
+  onRequestSync?: () => void;
 }
 
-interface InlineTarifaInputProps {
-  clienteNombre: string;
-  tarifaInicial: number;
-  tarifaPersonalizada: boolean;
-  guardarTarifaCliente?: (clienteNombre: string, tarifa: number) => void;
+const DEFAULT_PAGE_SIZE = 15;
+
+function getPageWindow(currentPage: number, totalPages: number, maxVisible = 5): number[] {
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const half = Math.floor(maxVisible / 2);
+  let start = Math.max(1, currentPage - half);
+  const end = Math.min(totalPages, start + maxVisible - 1);
+  if (end - start + 1 < maxVisible) {
+    start = Math.max(1, end - maxVisible + 1);
+  }
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 }
 
-const InlineTarifaInput: React.FC<InlineTarifaInputProps> = ({
-  clienteNombre,
-  tarifaInicial,
-  tarifaPersonalizada,
-  guardarTarifaCliente,
+interface PaginationStripProps {
+  page: number;
+  totalPages: number;
+  total: number;
+  isLoading: boolean;
+  onPageChange: (nextPage: number) => void;
+}
+
+const PaginationStrip: React.FC<PaginationStripProps> = ({
+  page,
+  totalPages,
+  total,
+  isLoading,
+  onPageChange,
 }) => {
-  const initialVal = tarifaPersonalizada && tarifaInicial > 0 ? tarifaInicial.toFixed(2) : '';
-  const [valor, setValor] = useState(initialVal);
-  const [guardado, setGuardado] = useState(false);
+  if (total === 0) return null;
+  const pages = getPageWindow(page, totalPages, 5);
+  const showFirstJump = pages[0] > 1;
+  const showLastJump = pages[pages.length - 1] < totalPages;
 
-  useEffect(() => {
-    setValor(tarifaPersonalizada && tarifaInicial > 0 ? tarifaInicial.toFixed(2) : '');
-  }, [tarifaInicial, tarifaPersonalizada]);
-
-  const handleGuardar = (nuevoValor: string) => {
-    if (!guardarTarifaCliente) return;
-    const num = parseFloat(nuevoValor);
-    if (!isNaN(num) && num > 0) {
-      guardarTarifaCliente(clienteNombre, num);
-      setGuardado(true);
-      setTimeout(() => setGuardado(false), 2000);
-    } else if (nuevoValor.trim() === '' || num === 0) {
-      guardarTarifaCliente(clienteNombre, 0);
-      setGuardado(true);
-      setTimeout(() => setGuardado(false), 2000);
-    }
-  };
-
-  const handleBlur = () => {
-    const num = parseFloat(valor);
-    if (!isNaN(num) && num > 0) {
-      const formatted = num.toFixed(2);
-      setValor(formatted);
-      handleGuardar(formatted);
-    } else {
-      setValor('');
-      handleGuardar('0');
-    }
+  const baseBtnStyle: React.CSSProperties = {
+    height: 30,
+    minWidth: 32,
+    padding: '0 10px',
+    borderRadius: 6,
+    border: '1px solid #cbd2df',
+    background: '#ffffff',
+    color: '#334155',
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: isLoading ? 'wait' : 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'background 0.12s ease, border-color 0.12s ease',
   };
 
   return (
     <div
-      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', position: 'relative' }}
-      onClick={(e) => e.stopPropagation()}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '10px 16px',
+        padding: '10px 16px',
+        background: '#fafbfc',
+        borderBottom: '1px solid #e2e6ed',
+      }}
     >
-      <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>$</span>
-      <input
-        type="text"
-        inputMode="decimal"
-        placeholder="0.00"
-        value={valor}
-        onChange={(e) => {
-          const val = e.target.value.replace(/,/g, '.');
-          // Permitir únicamente dígitos y hasta un punto decimal
-          if (val === '' || /^\d*\.?\d*$/.test(val)) {
-            setValor(val);
-          }
-        }}
-        onBlur={handleBlur}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-        className="no-spinners"
-        style={{
-          width: '74px',
-          padding: '4px 6px',
-          fontSize: '12px',
-          fontWeight: 800,
-          fontFamily: 'monospace',
-          textAlign: 'right',
-          borderRadius: '6px',
-          border: guardado ? '1.5px solid #10b981' : '1px solid #cbd5e1',
-          background: guardado ? '#ecfdf5' : valor ? '#f0fdf4' : '#ffffff',
-          color: valor ? '#166534' : '#64748b',
-          outline: 'none',
-          transition: 'all 0.2s ease',
-        }}
-      />
-      <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>/kg</span>
-      {guardado && (
-        <span style={{ fontSize: '11px', color: '#059669', fontWeight: 800 }} title="Tarifa guardada">
-          ✓
+      <span style={{ fontSize: 12, color: '#475569' }}>
+        Página <strong style={{ color: '#0f172a' }}>{page.toLocaleString('es-PE')}</strong> de{' '}
+        <strong style={{ color: '#0f172a' }}>{totalPages.toLocaleString('es-PE')}</strong>{' '}
+        <span style={{ color: '#64748b' }}>
+          ({total.toLocaleString('es-PE')} consignatarios)
         </span>
-      )}
+      </span>
+
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          disabled={page <= 1 || isLoading}
+          onClick={() => onPageChange(page - 1)}
+          style={{
+            ...baseBtnStyle,
+            opacity: page <= 1 ? 0.45 : 1,
+            cursor: page <= 1 ? 'not-allowed' : 'pointer',
+          }}
+        >
+          Anterior
+        </button>
+
+        {showFirstJump && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => onPageChange(1)}
+            style={baseBtnStyle}
+            title="Ir a la primera página"
+          >
+            « 1
+          </button>
+        )}
+
+        {pages.map((p) => {
+          const isActive = p === page;
+          return (
+            <button
+              key={p}
+              type="button"
+              disabled={isLoading}
+              onClick={() => onPageChange(p)}
+              className="amex-mono"
+              style={{
+                ...baseBtnStyle,
+                minWidth: 32,
+                padding: '0 8px',
+                background: isActive ? '#1e40af' : '#ffffff',
+                borderColor: isActive ? '#1e40af' : '#cbd2df',
+                color: isActive ? '#ffffff' : '#334155',
+                fontWeight: isActive ? 700 : 600,
+              }}
+            >
+              {p}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          disabled={page >= totalPages || isLoading}
+          onClick={() => onPageChange(page + 1)}
+          style={{
+            ...baseBtnStyle,
+            opacity: page >= totalPages ? 0.45 : 1,
+            cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+          }}
+        >
+          Siguiente
+        </button>
+
+        {showLastJump && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => onPageChange(totalPages)}
+            className="amex-mono"
+            style={baseBtnStyle}
+            title={`Ir a la última página (${totalPages})`}
+          >
+            {totalPages} »
+          </button>
+        )}
+      </div>
     </div>
   );
 };
 
 export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
-  getResumenCliente360,
-  allClientNames,
-  paquetes,
-  clientes,
-  cotizacionKambista,
-  onNavigateToCobros,
-  guardarTarifaCliente,
-  initialClientName
+  initialClientName,
+  onCatalogMetaChange,
+  externalSyncTick = 0,
+  isSyncingExternal = false,
+  onRequestSync,
 }) => {
-  const [searchTerm, setSearchTerm] = useState(initialClientName || '');
-  const [filterTipo, setFilterTipo] = useState<'TODOS' | 'CORP' | 'PARTICULAR'>('TODOS');
-  const [activeModalCliente, setActiveModalCliente] = useState<ResumenCliente360 | null>(null);
-  const [clientesLocales, setClientesLocales] = useState<Cliente[]>(clientes || []);
+  const [searchInput, setSearchInput] = useState(initialClientName || '');
+  const [debouncedQuery, setDebouncedQuery] = useState(initialClientName || '');
+  const [page, setPage] = useState(1);
+  const [retryTick, setRetryTick] = useState(0);
+  const [prevInitialName, setPrevInitialName] = useState(initialClientName);
 
-  useEffect(() => {
-    if (clientes) {
-      setClientesLocales(clientes);
-    }
-  }, [clientes]);
+  const [rows, setRows] = useState<DirectorioTibRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Si cambia el cliente inicial desde navegación externa, actualizar el buscador
+  const onMetaChangeRef = useRef(onCatalogMetaChange);
   useEffect(() => {
+    onMetaChangeRef.current = onCatalogMetaChange;
+  }, [onCatalogMetaChange]);
+
+  // Sincronización derivada sin setState dentro de useEffect
+  if (initialClientName !== prevInitialName) {
+    setPrevInitialName(initialClientName);
     if (initialClientName) {
-      setSearchTerm(initialClientName);
+      setSearchInput(initialClientName);
+      setDebouncedQuery(initialClientName);
+      setPage(1);
     }
-  }, [initialClientName]);
+  }
 
-  // Mapa de objeto Cliente completo por nombre
-  const clienteObjMap = useMemo(() => {
-    const map = new Map<string, Cliente>();
-    clientesLocales.forEach((c) => {
-      if (c.nombre) {
-        map.set(c.nombre.trim().toUpperCase(), c);
+  // Debounce del buscador (250 ms) para evitar llamadas innecesarias por tecla
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery((prev) => {
+        if (prev !== searchInput.trim()) {
+          setPage(1);
+        }
+        return searchInput.trim();
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const load = async () => {
+      setIsLoading(true);
+      setErrorMsg(null);
+
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          pageSize: String(DEFAULT_PAGE_SIZE),
+        });
+        if (debouncedQuery) {
+          params.set('q', debouncedQuery);
+        }
+
+        const res = await fetch(`/api/directorio-tib?${params.toString()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+
+        const json = (await res.json()) as DirectorioTibApiResponse & { error?: string };
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || `Error HTTP ${res.status} al cargar el catálogo TIB`);
+        }
+
+        if (!active) return;
+        setRows(json.consignatarios || []);
+        setTotal(json.total || 0);
+        setTotalPages(json.totalPages || 1);
+        if (json.page !== page) {
+          setPage(json.page);
+        }
+        onMetaChangeRef.current?.({
+          total: json.total || 0,
+          lastSyncedAt: json.lastSyncedAt || null,
+        });
+      } catch (err: unknown) {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        const msg = err instanceof Error ? err.message : 'No se pudo cargar el catálogo de consignatarios.';
+        setErrorMsg(msg);
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
       }
-    });
-    return map;
-  }, [clientesLocales]);
+    };
 
-  // Mapa de documento por nombre de cliente para búsqueda y visualización rápida
-  const clienteDocMap = useMemo(() => {
-    const map = new Map<string, string>();
-    clientesLocales.forEach((c) => {
-      if (c.nombre && c.documentoIdentidad) {
-        map.set(c.nombre.trim().toUpperCase(), c.documentoIdentidad.trim());
-      }
-    });
-    return map;
-  }, [clientesLocales]);
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [page, debouncedQuery, externalSyncTick, retryTick]);
 
-  // Generar todos los resúmenes ordenados alfabéticamente
-  const clientSummaries = useMemo(() => {
-    const list: ResumenCliente360[] = [];
-    allClientNames.forEach((name) => {
-      const summary = getResumenCliente360(name, paquetes);
-      if (summary) {
-        list.push(summary);
-      }
-    });
-
-    return list.sort((a, b) => a.clienteNombre.localeCompare(b.clienteNombre, 'es'));
-  }, [allClientNames, getResumenCliente360, paquetes]);
-
-  // Filtrado por buscador y tipo de cuenta
-  const filteredSummaries = useMemo(() => {
-    return clientSummaries.filter((c) => {
-      if (filterTipo === 'CORP' && !c.esCorporativo) return false;
-      if (filterTipo === 'PARTICULAR' && c.esCorporativo) return false;
-
-      if (searchTerm.trim()) {
-        const q = searchTerm.trim().toUpperCase();
-        const matchName = c.clienteNombre.toUpperCase().includes(q);
-        const matchSub = c.subConsignatarios?.some((s) => s.toUpperCase().includes(q));
-        const doc = clienteDocMap.get(c.clienteNombre.toUpperCase()) || '';
-        const matchDoc = doc.toUpperCase().includes(q);
-        if (!matchName && !matchSub && !matchDoc) return false;
-      }
-
-      return true;
-    });
-  }, [clientSummaries, filterTipo, searchTerm, clienteDocMap]);
-
-  const countCorp = useMemo(() => clientSummaries.filter((c) => c.esCorporativo).length, [clientSummaries]);
-  const countPart = useMemo(() => clientSummaries.filter((c) => !c.esCorporativo).length, [clientSummaries]);
+  const startIdx = total === 0 ? 0 : (page - 1) * DEFAULT_PAGE_SIZE + 1;
+  const endIdx = Math.min(total, page * DEFAULT_PAGE_SIZE);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* 1. BARRA DE BÚSQUEDA Y FILTROS */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Barra de búsqueda en servidor */}
       <div
+        className="amex-card"
         style={{
-          background: '#ffffff',
-          padding: '12px 16px',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
+          padding: '10px 14px',
           display: 'flex',
-          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '12px',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+          gap: 12,
+          flexWrap: 'wrap',
         }}
       >
-        <div style={{ position: 'relative', flex: 1, minWidth: '280px' }}>
-          <Search style={{ width: '16px', height: '16px', position: 'absolute', left: '12px', top: '10px', color: '#94a3b8' }} />
-          <input
-            type="text"
-            placeholder="Buscar por cliente, documento (DNI / RUC), empresa corporativa..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+        <div style={{ position: 'relative', flex: '1 1 320px', maxWidth: 520 }}>
+          <Search
+            size={15}
             style={{
-              width: '100%',
-              padding: '8px 12px 8px 36px',
-              fontSize: '12.5px',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '8px',
-              color: '#0f172a',
-              outline: 'none',
-              fontWeight: 500
+              position: 'absolute',
+              left: 11,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: '#64748b',
+              pointerEvents: 'none',
             }}
           />
+          <input
+            type="text"
+            placeholder={
+              total > 0
+                ? `Buscar en ${total.toLocaleString('es-PE')} consignatarios TIB por nombre o ID...`
+                : 'Buscar consignatario TIB por nombre o ID (#31147)...'
+            }
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Buscar consignatarios TIB"
+            style={{
+              width: '100%',
+              height: 36,
+              padding: searchInput ? '0 34px 0 34px' : '0 12px 0 34px',
+              borderRadius: 6,
+              border: '1px solid #cbd2df',
+              fontSize: 13,
+              color: '#0f172a',
+              background: '#ffffff',
+              outline: 'none',
+            }}
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput('');
+                setDebouncedQuery('');
+                setPage(1);
+              }}
+              title="Limpiar búsqueda"
+              aria-label="Limpiar búsqueda"
+              style={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748b',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: 4,
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', background: '#f1f5f9', padding: '4px', borderRadius: '8px', gap: '4px' }}>
-            <button
-              onClick={() => setFilterTipo('TODOS')}
-              style={{
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: 700,
-                borderRadius: '6px',
-                border: 'none',
-                background: filterTipo === 'TODOS' ? '#ffffff' : 'transparent',
-                color: filterTipo === 'TODOS' ? '#0f172a' : '#64748b',
-                boxShadow: filterTipo === 'TODOS' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
-                cursor: 'pointer'
-              }}
-            >
-              Todos ({clientSummaries.length})
-            </button>
-            <button
-              onClick={() => setFilterTipo('CORP')}
-              style={{
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: 700,
-                borderRadius: '6px',
-                border: 'none',
-                background: filterTipo === 'CORP' ? '#f59e0b' : 'transparent',
-                color: filterTipo === 'CORP' ? '#ffffff' : '#b45309',
-                cursor: 'pointer'
-              }}
-            >
-              Corporativos ({countCorp})
-            </button>
-            <button
-              onClick={() => setFilterTipo('PARTICULAR')}
-              style={{
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: 700,
-                borderRadius: '6px',
-                border: 'none',
-                background: filterTipo === 'PARTICULAR' ? '#3b82f6' : 'transparent',
-                color: filterTipo === 'PARTICULAR' ? '#ffffff' : '#1d4ed8',
-                cursor: 'pointer'
-              }}
-            >
-              Particulares ({countPart})
-            </button>
-          </div>
-        </div>
+        <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 500 }}>
+          {total > 0 ? (
+            <>
+              Mostrando{' '}
+              <strong className="amex-mono" style={{ color: '#0f172a' }}>
+                {startIdx.toLocaleString('es-PE')}–{endIdx.toLocaleString('es-PE')}
+              </strong>{' '}
+              de{' '}
+              <strong className="amex-mono" style={{ color: '#0f172a' }}>
+                {total.toLocaleString('es-PE')}
+              </strong>{' '}
+              consignatarios
+            </>
+          ) : (
+            'Sin registros cargados'
+          )}
+        </span>
       </div>
 
-      {/* 2. TABLA DE CLIENTES (4 COLUMNAS ESENCIALES) */}
+      {/* Error de red / consulta */}
+      {errorMsg && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 14px',
+            borderRadius: 8,
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
+            fontSize: 12.5,
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <AlertCircle size={15} />
+            {errorMsg}
+          </span>
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={() => setRetryTick((t) => t + 1)}
+            style={{ height: 28, fontSize: 12 }}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {/* Tabla Catálogo 6 Columnas Exactas */}
       <div
+        className="amex-card"
         style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
           overflow: 'hidden',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+          padding: 0,
         }}
       >
+        <PaginationStrip
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          isLoading={isLoading}
+          onPageChange={setPage}
+        />
+
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              minWidth: 740,
+            }}
+          >
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b', textAlign: 'left' }}>
-                <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: '11px', width: '45px' }}>#</th>
-                <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: '11px', minWidth: '280px' }}>CLIENTE / EMPRESA</th>
-                <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: '11px', minWidth: '160px', textAlign: 'center' }}>DOCUMENTO (DNI / RUC)</th>
-                <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: '11px', minWidth: '180px', textAlign: 'center' }}>TARIFA / KG ($)</th>
-                <th style={{ padding: '12px 14px', fontWeight: 800, fontSize: '11px', textAlign: 'center', width: '130px' }}>ACCIONES</th>
+              <tr
+                style={{
+                  background: '#f8fafc',
+                  borderBottom: '1px solid #e2e6ed',
+                }}
+              >
+                <th
+                  style={{
+                    padding: '10px 16px',
+                    textAlign: 'left',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  Consignatario (Nombre en TIB)
+                </th>
+                <th
+                  style={{
+                    padding: '10px 14px',
+                    textAlign: 'left',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    width: 115,
+                  }}
+                >
+                  ID TIB
+                </th>
+                <th
+                  style={{
+                    padding: '10px 14px',
+                    textAlign: 'center',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    width: 130,
+                  }}
+                >
+                  Total Paquetes
+                </th>
+                <th
+                  style={{
+                    padding: '10px 14px',
+                    textAlign: 'center',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    width: 115,
+                  }}
+                >
+                  En Bodega
+                </th>
+                <th
+                  style={{
+                    padding: '10px 14px',
+                    textAlign: 'center',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    width: 115,
+                  }}
+                >
+                  En Tránsito
+                </th>
+                <th
+                  style={{
+                    padding: '10px 16px',
+                    textAlign: 'center',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#475569',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    width: 115,
+                  }}
+                >
+                  Entregados
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredSummaries.length === 0 ? (
+            <tbody>
+              {isLoading && rows.length === 0 ? (
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <tr key={`sk-${idx}`} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td colSpan={6} style={{ padding: '12px 16px' }}>
+                      <div
+                        style={{
+                          height: 16,
+                          width: `${55 + (idx % 3) * 14}%`,
+                          borderRadius: 4,
+                          background: '#f1f5f9',
+                        }}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: '40px 16px', textAlign: 'center', color: '#94a3b8' }}>
-                    <Users style={{ width: '32px', height: '32px', margin: '0 auto 8px auto', opacity: 0.5 }} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>No se encontraron clientes que coincidan con la búsqueda.</p>
+                  <td colSpan={6} style={{ padding: '48px 20px', textAlign: 'center' }}>
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 10,
+                        maxWidth: 420,
+                      }}
+                    >
+                      <Users size={34} style={{ color: '#94a3b8' }} />
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
+                        {debouncedQuery
+                          ? `Sin coincidencias para "${debouncedQuery}"`
+                          : 'El catálogo local de consignatarios TIB está vacío'}
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>
+                        {debouncedQuery
+                          ? 'Prueba con otro nombre, apellido o ID numérico de TIB.'
+                          : 'Ejecuta la primera sincronización para importar todos los consignatarios históricos de TIB (3,588+) a la base de datos del ERP.'}
+                      </p>
+                      {!debouncedQuery && onRequestSync && (
+                        <button
+                          type="button"
+                          onClick={onRequestSync}
+                          disabled={isSyncingExternal}
+                          className="amex-btn amex-btn--primary"
+                          style={{ marginTop: 4 }}
+                        >
+                          <RefreshCw
+                            size={14}
+                            className={isSyncingExternal ? 'animate-spin' : ''}
+                          />
+                          <span>
+                            {isSyncingExternal
+                              ? 'Sincronizando catálogo TIB...'
+                              : 'Sincronizar catálogo TIB ahora'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (
-                filteredSummaries.map((c, index) => {
-                  const doc = clienteDocMap.get(c.clienteNombre.toUpperCase());
-
-                  return (
-                    <tr
-                      key={c.clienteNombre}
-                      onClick={() => setActiveModalCliente(c)}
+                rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    style={{
+                      borderBottom: '1px solid #f1f5f9',
+                      opacity: isLoading ? 0.65 : 1,
+                      transition: 'background 0.12s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#f8fafc';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                    }}
+                  >
+                    <td
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        cursor: 'pointer',
-                        transition: 'background 0.1s ease',
-                        background: '#ffffff'
+                        padding: '11px 16px',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: '#0f172a',
                       }}
-                      className="hover:bg-blue-50/40"
                     >
-                      {/* # */}
-                      <td style={{ padding: '12px 14px', color: '#94a3b8', fontFamily: 'monospace', fontWeight: 600 }}>
-                        {index + 1}
-                      </td>
+                      {row.nombre}
+                    </td>
 
-                      {/* CLIENTE / EMPRESA */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '13px' }}>
-                            {c.clienteNombre}
-                          </span>
-                          {c.esCorporativo ? (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '2px 8px',
-                                borderRadius: '12px',
-                                fontSize: '10px',
-                                fontWeight: 800,
-                                background: '#fef3c7',
-                                color: '#92400e',
-                                border: '1px solid #fde68a'
-                              }}
-                            >
-                              <Building2 style={{ width: '10px', height: '10px' }} />
-                              CORPORATIVO
-                            </span>
-                          ) : (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '2px 8px',
-                                borderRadius: '12px',
-                                fontSize: '10px',
-                                fontWeight: 600,
-                                background: '#f1f5f9',
-                                color: '#475569'
-                              }}
-                            >
-                              <User style={{ width: '10px', height: '10px' }} />
-                              Particular
-                            </span>
-                          )}
-                          {c.esCorporativo && (c.subConsignatarios?.length || 0) > 0 && (
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>
-                              ({c.subConsignatarios!.length} destinatarios)
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                    <td
+                      className="amex-mono"
+                      style={{
+                        padding: '11px 14px',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: row.iclient ? '#475569' : '#94a3b8',
+                      }}
+                    >
+                      {row.iclient ? `#${row.iclient}` : '—'}
+                    </td>
 
-                      {/* DOCUMENTO (DNI / RUC) */}
-                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                        {doc ? (
-                          <span
-                            style={{
-                              fontFamily: 'monospace',
-                              fontWeight: 700,
-                              fontSize: '12px',
-                              color: '#1e293b',
-                              background: '#f8fafc',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid #e2e8f0'
-                            }}
-                          >
-                            {doc}
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              fontSize: '10.5px',
-                              fontWeight: 700,
-                              background: '#fef2f2',
-                              color: '#dc2626',
-                              border: '1px solid #fecaca'
-                            }}
-                          >
-                            POR REGISTRAR
-                          </span>
-                        )}
-                      </td>
+                    <td style={{ padding: '11px 14px', textAlign: 'center' }}>
+                      <span
+                        className="amex-mono"
+                        style={{
+                          display: 'inline-block',
+                          minWidth: 46,
+                          padding: '2px 10px',
+                          borderRadius: 999,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          background: '#eff6ff',
+                          border: '1px solid #bfdbfe',
+                          color: '#1e40af',
+                        }}
+                      >
+                        {row.total_paquetes.toLocaleString('es-PE')}
+                      </span>
+                    </td>
 
-                      {/* TARIFA / KG ($) EDITABLE DIRECTAMENTE */}
-                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                        <InlineTarifaInput
-                          clienteNombre={c.clienteNombre}
-                          tarifaInicial={c.tarifaPorKgUsd}
-                          tarifaPersonalizada={c.tarifaPersonalizada}
-                          guardarTarifaCliente={guardarTarifaCliente}
-                        />
-                      </td>
+                    <td
+                      className="amex-mono"
+                      style={{
+                        padding: '11px 14px',
+                        textAlign: 'center',
+                        fontSize: 12.5,
+                        fontWeight: row.recibidos > 0 ? 700 : 500,
+                        color: row.recibidos > 0 ? '#b45309' : '#94a3b8',
+                      }}
+                    >
+                      {row.recibidos.toLocaleString('es-PE')}
+                    </td>
 
-                      {/* ACCIONES */}
-                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveModalCliente(c);
-                            }}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              padding: '5px 10px',
-                              fontSize: '11.5px',
-                              fontWeight: 700,
-                              background: '#eff6ff',
-                              color: '#2563eb',
-                              border: '1px solid #bfdbfe',
-                              borderRadius: '6px',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease'
-                            }}
-                            className="hover:bg-blue-100"
-                          >
-                            <ExternalLink style={{ width: '13px', height: '13px' }} />
-                            <span>Ver Ficha</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                    <td
+                      className="amex-mono"
+                      style={{
+                        padding: '11px 14px',
+                        textAlign: 'center',
+                        fontSize: 12.5,
+                        fontWeight: row.enviados > 0 ? 700 : 500,
+                        color: row.enviados > 0 ? '#1e40af' : '#94a3b8',
+                      }}
+                    >
+                      {row.enviados.toLocaleString('es-PE')}
+                    </td>
+
+                    <td
+                      className="amex-mono"
+                      style={{
+                        padding: '11px 16px',
+                        textAlign: 'center',
+                        fontSize: 12.5,
+                        fontWeight: row.entregados > 0 ? 700 : 500,
+                        color: row.entregados > 0 ? '#15803d' : '#94a3b8',
+                      }}
+                    >
+                      {row.entregados.toLocaleString('es-PE')}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
-      </div>
 
-      {/* 3. MODAL DETALLE / EXPEDIENTE DEL CLIENTE */}
-      <DirectorioClienteModal
-        isOpen={Boolean(activeModalCliente)}
-        onClose={() => setActiveModalCliente(null)}
-        clienteResumen={activeModalCliente}
-        clienteInfo={activeModalCliente ? clienteObjMap.get(activeModalCliente.clienteNombre.toUpperCase()) : null}
-        onNavigateToCobros={onNavigateToCobros}
-        guardarTarifaCliente={guardarTarifaCliente}
-        onClienteGuardado={(updatedClient) => {
-          setClientesLocales((prev) => {
-            const idx = prev.findIndex((c) => c.nombre.toUpperCase() === updatedClient.nombre.toUpperCase());
-            if (idx >= 0) {
-              const copy = [...prev];
-              copy[idx] = updatedClient;
-              return copy;
-            }
-            return [updatedClient, ...prev];
-          });
-        }}
-      />
+        {total > DEFAULT_PAGE_SIZE && (
+          <div style={{ borderTop: '1px solid #e2e6ed' }}>
+            <PaginationStrip
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              isLoading={isLoading}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-// Retrocompatibilidad
+// Alias retrocompatible para cualquier importación existente
 export const Clientes360View = DirectorioClientesView;
+
+export function formatSyncTimestampLima(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+export { CheckCircle2, Clock };

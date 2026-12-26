@@ -159,12 +159,12 @@ export class DniMatrixErrorBoundary extends React.Component<
           style={{
             maxWidth: '580px',
             width: '100%',
-            background: '#0f172a',
-            border: '1px solid rgba(248, 113, 113, 0.35)',
-            borderRadius: '16px',
+            background: '#ffffff',
+            border: '1px solid #fecaca',
+            borderRadius: '10px',
             padding: '24px',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
-            color: '#f8fafc',
+            boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
+            color: '#0f172a',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
@@ -172,23 +172,23 @@ export class DniMatrixErrorBoundary extends React.Component<
               style={{
                 width: '44px',
                 height: '44px',
-                borderRadius: '12px',
-                background: 'rgba(239, 68, 68, 0.16)',
-                border: '1px solid rgba(248, 113, 113, 0.35)',
+                borderRadius: '8px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#f87171',
+                color: '#b91c1c',
                 flexShrink: 0,
               }}
             >
               <AlertTriangle size={22} />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>
+              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a' }}>
                 El Procesador de DNI (Módulo 7) encontró un error
               </h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#475569' }}>
                 El error quedó aislado en este módulo: el resto del ERP sigue activo y tu lote en
                 esta PC (IndexedDB) permanece guardado.
               </p>
@@ -197,22 +197,22 @@ export class DniMatrixErrorBoundary extends React.Component<
 
           <div
             style={{
-              background: 'rgba(2, 6, 23, 0.85)',
-              border: '1px solid rgba(148, 163, 184, 0.22)',
-              borderRadius: '10px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '6px',
               padding: '12px 14px',
               marginTop: '14px',
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               fontSize: '0.78rem',
-              color: '#fca5a5',
+              color: '#991b1b',
               wordBreak: 'break-word',
             }}
           >
-            <strong style={{ color: '#f87171' }}>{errorName}:</strong> {errorMessage}
+            <strong style={{ color: '#b91c1c' }}>{errorName}:</strong> {errorMessage}
           </div>
 
           {stackPreview && (
-            <details style={{ marginTop: '10px', fontSize: '0.74rem', color: '#94a3b8' }}>
+            <details style={{ marginTop: '10px', fontSize: '0.74rem', color: '#475569' }}>
               <summary style={{ cursor: 'pointer', userSelect: 'none' }}>
                 Ver detalle técnico para soporte
               </summary>
@@ -221,12 +221,12 @@ export class DniMatrixErrorBoundary extends React.Component<
                   marginTop: '8px',
                   maxHeight: '160px',
                   overflow: 'auto',
-                  background: '#020617',
-                  border: '1px solid rgba(148, 163, 184, 0.18)',
-                  borderRadius: '8px',
+                  background: '#f8fafc',
+                  border: '1px solid #cbd2df',
+                  borderRadius: '6px',
                   padding: '10px',
                   fontSize: '0.7rem',
-                  color: '#cbd5e1',
+                  color: '#334155',
                   whiteSpace: 'pre-wrap',
                 }}
               >
@@ -240,17 +240,17 @@ export class DniMatrixErrorBoundary extends React.Component<
               style={{
                 marginTop: '12px',
                 padding: '9px 12px',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 fontSize: '0.78rem',
                 background:
                   this.state.backupStatus === 'done'
-                    ? 'rgba(16, 185, 129, 0.14)'
-                    : 'rgba(245, 158, 11, 0.14)',
+                    ? '#dcfce7'
+                    : '#fef3c7',
                 border:
                   this.state.backupStatus === 'done'
-                    ? '1px solid rgba(52, 211, 153, 0.35)'
-                    : '1px solid rgba(251, 191, 36, 0.35)',
-                color: this.state.backupStatus === 'done' ? '#6ee7b7' : '#fcd34d',
+                    ? '1px solid #86efac'
+                    : '1px solid #fcd34d',
+                color: this.state.backupStatus === 'done' ? '#14532d' : '#78350f',
               }}
             >
               {this.state.backupMessage}
@@ -273,11 +273,11 @@ export class DniMatrixErrorBoundary extends React.Component<
                 alignItems: 'center',
                 gap: '7px',
                 padding: '9px 15px',
-                borderRadius: '9px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+                borderRadius: '6px',
+                border: '1px solid #1e40af',
+                background: '#1e40af',
                 color: '#ffffff',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '0.82rem',
                 cursor: 'pointer',
               }}
@@ -295,10 +295,10 @@ export class DniMatrixErrorBoundary extends React.Component<
                 alignItems: 'center',
                 gap: '7px',
                 padding: '9px 14px',
-                borderRadius: '9px',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
-                background: 'rgba(56, 189, 248, 0.12)',
-                color: '#7dd3fc',
+                borderRadius: '6px',
+                border: '1px solid #93c5fd',
+                background: '#eff6ff',
+                color: '#1e40af',
                 fontWeight: 600,
                 fontSize: '0.82rem',
                 cursor: 'pointer',
@@ -320,10 +320,10 @@ export class DniMatrixErrorBoundary extends React.Component<
                 alignItems: 'center',
                 gap: '7px',
                 padding: '9px 14px',
-                borderRadius: '9px',
-                border: '1px solid rgba(148, 163, 184, 0.3)',
-                background: 'rgba(148, 163, 184, 0.1)',
-                color: '#e2e8f0',
+                borderRadius: '6px',
+                border: '1px solid #cbd2df',
+                background: '#ffffff',
+                color: '#0f172a',
                 fontWeight: 600,
                 fontSize: '0.82rem',
                 cursor: 'pointer',

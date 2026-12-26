@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
 import { RotuloSlotData, formatCelularDisplay } from '@/lib/rotulos/rotulos-pdf';
 import {
@@ -113,17 +114,17 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                 </div>
                 {isEditingThisSlot && (
                   <span className="strip-active-tag">
-                    <i className="fa-solid fa-pen-nib"></i> EDITANDO ESPACIO #{slotInSheet}
+                    <AppIcon className="fa-solid fa-pen-nib" /> EDITANDO ESPACIO #{slotInSheet}
                   </span>
                 )}
               </div>
               <div className="strip-header-right">
                 <span className="strip-user-badge" title={`Operador: ${primerNombre}`}>
-                  <i className="fa-solid fa-user" style={{ marginRight: '4px', fontSize: '0.62rem', opacity: 0.85 }}></i>
+                  <AppIcon className="fa-solid fa-user" style={{ marginRight: '4px', fontSize: '0.62rem', opacity: 0.85 }} />
                   {primerNombre}
                 </span>
                 <span className="strip-timestamp-badge" title="Fecha y hora de emisión">
-                  <i className="fa-regular fa-clock" style={{ marginRight: '4px' }}></i>
+                  <AppIcon className="fa-regular fa-clock" style={{ marginRight: '4px' }} />
                   {slot.fechaImpresion || liveTimestamp || '00/00/0000 00:00:00'}
                 </span>
                 <span
@@ -136,14 +137,14 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                       : undefined
                   }
                 >
-                  <i
+                  <AppIcon
                     className={`fa-solid ${
                       isInteractive && parseCajasCount(slot.totalCajas) < 1
                         ? 'fa-triangle-exclamation'
                         : 'fa-box-archive'
                     }`}
                     style={{ marginRight: '5px' }}
-                  ></i>
+                   />
                   {(slot.observacion?.trim() || generarTextoBulto(slot.numeroRotulo || 1, slot.totalRotulos || 1, slot.totalCajas ?? '0')).toUpperCase()}
                 </span>
               </div>
@@ -166,7 +167,7 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                   className={`strip-modalidad-badge ${slot.modalidad === 'AEREO' ? 'aereo' : 'terrestre'}`}
                   title={`Modalidad de envío: ${slot.modalidad === 'AEREO' ? 'Aéreo' : 'Terrestre'}`}
                 >
-                  <i className={`fa-solid ${slot.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`}></i>
+                  <AppIcon className={`fa-solid ${slot.modalidad === 'AEREO' ? 'fa-plane' : 'fa-truck'}`} />
                   <span>{slot.modalidad === 'AEREO' ? 'AÉREO' : 'TERRESTRE'}</span>
                 </span>
               ) : isInteractive ? (
@@ -174,7 +175,7 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                   className="strip-modalidad-badge missing-modalidad"
                   title="Falta seleccionar Modalidad (Terrestre o Aéreo) para imprimir o descargar PDF"
                 >
-                  <i className="fa-solid fa-triangle-exclamation"></i>
+                  <AppIcon className="fa-solid fa-triangle-exclamation" />
                   <span>FALTA MODALIDAD</span>
                 </span>
               ) : null}
@@ -214,13 +215,13 @@ export const RotulosSheetPreview: React.FC<RotulosSheetPreviewProps> = ({
                   {hasAiData ? (
                     <>
                       <span style={{ marginRight: '6px', fontSize: '1rem' }}>🤖</span>
-                      <strong style={{ color: '#38bdf8' }}>
+                      <strong style={{ color: '#1e40af' }}>
                         [ Hoja {sheetNum} — Espacio #{slotInSheet}: Datos de AMEXito IA listos para rellenar ]
                       </strong>
                     </>
                   ) : (
                     <>
-                      <i className="fa-regular fa-square-plus" style={{ marginRight: '6px', opacity: 0.7 }}></i>
+                      <AppIcon className="fa-regular fa-square-plus" style={{ marginRight: '6px', opacity: 0.7 }} />
                       [ Hoja {sheetNum} — Espacio #{slotInSheet} libre {isInteractive ? '• Clic para editar' : ''} ]
                     </>
                   )}

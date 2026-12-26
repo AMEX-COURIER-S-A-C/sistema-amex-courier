@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import { Paquete } from '@/types';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
@@ -15,7 +16,7 @@ export default function ThermalLabelModal({ pkg, onClose }: ThermalLabelModalPro
     <div className="modal-overlay active" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="modal-content" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 style={{ fontSize: '15px', fontWeight: 800 }}><i className="fa-solid fa-print"></i> Vista Previa de Rótulo Térmico</h3>
+          <h3 style={{ fontSize: '15px', fontWeight: 800 }}><AppIcon className="fa-solid fa-print" /> Vista Previa de Rótulo Térmico</h3>
           <button
             type="button"
             onClick={onClose}
@@ -58,7 +59,7 @@ export default function ThermalLabelModal({ pkg, onClose }: ThermalLabelModalPro
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={onClose}>Cerrar</button>
-          <button className="btn btn-primary" onClick={() => window.print()}><i className="fa-solid fa-print"></i> Imprimir Ticket</button>
+          <button className="btn btn-primary" onClick={() => window.print()}><AppIcon className="fa-solid fa-print" /> Imprimir Ticket</button>
         </div>
       </div>
     </div>

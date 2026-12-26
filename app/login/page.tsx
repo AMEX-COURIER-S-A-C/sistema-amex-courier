@@ -19,7 +19,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="amex-login-viewport"
+      className={`amex-login-viewport ${theme.isChristmas ? '' : 'is-corporate'}`}
       style={{ background: theme.pageBackground }}
     >
       {theme.isChristmas && (

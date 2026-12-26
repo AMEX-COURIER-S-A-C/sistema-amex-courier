@@ -16,6 +16,10 @@ import {
   type TibApiStatus,
   type TibSlotType,
 } from '@/lib/tib/apiClient';
+import {
+  syncConsignatariosFromPortalMirror,
+  syncConsignatariosIncrementalFromTib,
+} from '@/lib/tib/syncConsignatariosCatalog';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -479,6 +483,15 @@ export async function POST(req: NextRequest) {
       ).catch((e) => {
         console.warn('[sync-inventario] Aviso actualizando archivos TIB en R2:', e);
       });
+    }
+
+    // 6. Refresco no bloqueante del catálogo local de consignatarios TIB (Módulo 05 Directorio de Clientes)
+    try {
+      await syncConsignatariosFromPortalMirror().catch(async () => {
+        await syncConsignatariosIncrementalFromTib(tibData.byStatus);
+      });
+    } catch (catalogErr) {
+      console.warn('[sync-inventario] Aviso actualizando catálogo amex_consignatarios_tib:', catalogErr);
     }
 
     const durationMs = Date.now() - startTime;

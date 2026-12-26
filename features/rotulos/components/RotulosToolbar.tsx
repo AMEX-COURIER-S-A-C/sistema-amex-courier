@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 import { AVAILABLE_AGENCIES, MAX_SHEETS, getAgencyClass } from '../types';
@@ -108,7 +109,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
         >
           <div className="btn-col-content">
             <span className="agency-col-icon">
-              <i className={AVAILABLE_AGENCIES.find((a) => a.id === activeSlot.agencia)?.icon || 'fa-solid fa-truck-ramp-box'}></i>
+              <AppIcon className={AVAILABLE_AGENCIES.find((a) => a.id === activeSlot.agencia)?.icon || 'fa-solid fa-truck-ramp-box'} />
             </span>
             <span className={`btn-col-title ${!activeSlot.agencia ? 'unselected-title' : ''}`}>
               {activeSlot.agencia === 'OTRA' && activeSlot.agenciaOtra?.trim()
@@ -117,14 +118,14 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
             </span>
           </div>
           <div className="btn-col-right">
-            <i className={`fa-solid ${isAgencyDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`}></i>
+            <AppIcon className={`fa-solid ${isAgencyDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`} />
           </div>
         </button>
 
         {isAgencyDropdownOpen && (
           <div className="agency-dropdown-menu">
             <div className="agency-dropdown-header">
-              <i className="fa-solid fa-truck-ramp-box"></i>
+              <AppIcon className="fa-solid fa-truck-ramp-box" />
               <span>SELECCIONAR AGENCIA ({AVAILABLE_AGENCIES.length})</span>
             </div>
 
@@ -162,7 +163,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
 
                     {isSelected && (
                       <div className="agency-item-check">
-                        <i className="fa-solid fa-check"></i>
+                        <AppIcon className="fa-solid fa-check" />
                       </div>
                     )}
                   </button>
@@ -186,7 +187,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
         >
           <div className="btn-col-content">
             <span className="actions-col-icon">
-              <i className="fa-solid fa-sliders"></i>
+              <AppIcon className="fa-solid fa-sliders" />
             </span>
             <span className="btn-col-title">Acciones</span>
           </div>
@@ -194,14 +195,14 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
             <span className="actions-badge-pill">
               {5 + (totalSheets < MAX_SHEETS ? 1 : 0) + (totalSheets > 1 ? 1 : 0)}
             </span>
-            <i className={`fa-solid ${isMasterActionsOpen ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`}></i>
+            <AppIcon className={`fa-solid ${isMasterActionsOpen ? 'fa-chevron-up' : 'fa-chevron-down'} btn-col-arrow`} />
           </div>
         </button>
 
         {isMasterActionsOpen && (
           <div className="master-actions-dropdown-menu">
             <div className="master-actions-menu-header">
-              <i className="fa-solid fa-sliders"></i>
+              <AppIcon className="fa-solid fa-sliders" />
               <span>ACCIONES RÁPIDAS</span>
             </div>
 
@@ -219,7 +220,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                   title="Deshacer última acción (Ctrl + Z)"
                 >
                   <div className="master-action-icon-box" style={{ background: '#f59e0b', color: '#fff' }}>
-                    <i className="fa-solid fa-arrow-rotate-left"></i>
+                    <AppIcon className="fa-solid fa-arrow-rotate-left" />
                   </div>
                   <span className="master-action-name">Deshacer (Ctrl + Z)</span>
                 </button>
@@ -236,7 +237,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                   title="Ver historial de rótulos impresos y auditoría corporativa"
                 >
                   <div className="master-action-icon-box" style={{ background: '#0284c7', color: '#fff' }}>
-                    <i className="fa-solid fa-clock-rotate-left"></i>
+                    <AppIcon className="fa-solid fa-clock-rotate-left" />
                   </div>
                   <span className="master-action-name">
                     Historial {todayPrintedCount > 0 ? `(${todayPrintedCount} hoy)` : ''}
@@ -254,7 +255,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                 title="Imprimir directamente a escala real (Ctrl + P)"
               >
                 <div className="master-action-icon-box print">
-                  <i className="fa-solid fa-print"></i>
+                  <AppIcon className="fa-solid fa-print" />
                 </div>
                 <span className="master-action-name">Imprimir A4</span>
               </button>
@@ -271,9 +272,9 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
               >
                 <div className="master-action-icon-box pdf">
                   {isExportingPdf ? (
-                    <i className="fa-solid fa-circle-notch fa-spin"></i>
+                    <AppIcon className="fa-solid fa-circle-notch fa-spin" />
                   ) : (
-                    <i className="fa-solid fa-file-pdf"></i>
+                    <AppIcon className="fa-solid fa-file-pdf" />
                   )}
                 </div>
                 <span className="master-action-name">
@@ -294,7 +295,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                   title="Agregar una nueva hoja A4 (+5 rótulos)"
                 >
                   <div className="master-action-icon-box add">
-                    <i className="fa-solid fa-plus"></i>
+                    <AppIcon className="fa-solid fa-plus" />
                   </div>
                   <span className="master-action-name">Nueva Hoja</span>
                 </button>
@@ -311,7 +312,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                   title={`Eliminar la Hoja #${currentSheet} actual`}
                 >
                   <div className="master-action-icon-box delete">
-                    <i className="fa-solid fa-trash-can"></i>
+                    <AppIcon className="fa-solid fa-trash-can" />
                   </div>
                   <span className="master-action-name">Eliminar Hoja {currentSheet}</span>
                 </button>
@@ -329,7 +330,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                 title={`Limpiar los datos del espacio #${activeSlot.id}`}
               >
                 <div className="master-action-icon-box warning">
-                  <i className="fa-solid fa-eraser"></i>
+                  <AppIcon className="fa-solid fa-eraser" />
                 </div>
                 <span className="master-action-name">Limpiar Espacio #{activeSlot.id}</span>
               </button>
@@ -344,7 +345,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                 title={`Limpiar los 5 espacios de la Hoja #${currentSheet}`}
               >
                 <div className="master-action-icon-box warning">
-                  <i className="fa-solid fa-broom"></i>
+                  <AppIcon className="fa-solid fa-broom" />
                 </div>
                 <span className="master-action-name">Limpiar Hoja #{currentSheet}</span>
               </button>
@@ -359,7 +360,7 @@ export const RotulosToolbar: React.FC<RotulosToolbarProps> = ({
                 title="Reiniciar todas las hojas a 1 hoja limpia"
               >
                 <div className="master-action-icon-box danger">
-                  <i className="fa-solid fa-rotate-left"></i>
+                  <AppIcon className="fa-solid fa-rotate-left" />
                 </div>
                 <span className="master-action-name">Reiniciar Todo</span>
               </button>

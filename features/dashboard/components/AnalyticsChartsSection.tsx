@@ -1,423 +1,274 @@
 'use client';
 
 import React from 'react';
-import {
-  Layers,
-  Truck,
-  CreditCard,
-  Package,
-  TrendingUp,
-  ArrowRight,
-  AlertTriangle,
-  PieChart as PieIcon,
-  CheckCircle2
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type {
   ShelfCapacityStat,
-  PaymentMethodStat,
   DeliveryChannelStat,
-  PackageTypeStat
+  PackageTypeStat,
 } from '../types';
 
 interface AnalyticsChartsSectionProps {
   shelfStats: ShelfCapacityStat[];
-  paymentStats: PaymentMethodStat[];
   deliveryChannels: DeliveryChannelStat[];
   packageTypes: PackageTypeStat[];
+  totalLinceCount: number;
+  totalLinceWeightKg: number;
+  totalDeliveredCount: number;
   unslottedCount?: number;
   onNavigateTab: (tabId: string) => void;
 }
 
 export function AnalyticsChartsSection({
   shelfStats,
-  paymentStats,
   deliveryChannels,
   packageTypes,
+  totalLinceCount,
+  totalLinceWeightKg,
+  totalDeliveredCount,
   unslottedCount = 0,
-  onNavigateTab
+  onNavigateTab,
 }: AnalyticsChartsSectionProps) {
-  // Cálculo para el Donut Chart de Pagos
-  const totalSolesRecaudado = paymentStats.reduce((acc, p) => acc + p.totalSoles, 0);
-
-  // Generación de coordenadas de arcos para SVG Donut
-  const donutSize = 140;
-  const strokeWidth = 18;
-  const radius = (donutSize - strokeWidth) / 2;
-  const center = donutSize / 2;
-  const circumference = 2 * Math.PI * radius;
-
-  let currentOffset = 0;
-  const donutSegments = paymentStats.map(pm => {
-    const strokeDasharray = `${(pm.percentage / 100) * circumference} ${circumference}`;
-    const strokeDashoffset = -currentOffset;
-    currentOffset += (pm.percentage / 100) * circumference;
-
-    return {
-      ...pm,
-      strokeDasharray,
-      strokeDashoffset
-    };
-  });
-
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-        gap: '16px',
-        flexShrink: 0
-      }}
-    >
-      {/* 1. OCUPACIÓN DE ANAQUELES WMS (MONITOREO DE ALMACÉN) */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '16px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Layers style={{ width: '16px', height: '16px', color: '#64748b' }} />
-              Ocupación WMS · Almacén Lince
+    <section className="ops-analytics-row" aria-label="Analítica operativa secundaria">
+      {/* 1. Ocupación real WMS · Lince (bultos, kg y % de carga real sin topes ficticios) */}
+      <div className="amex-panel" style={{ overflow: 'hidden' }}>
+        <div className="ops-panel-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h2 className="ops-panel-title">Ocupación WMS · Lince</h2>
+            <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
+              {totalLinceCount.toLocaleString('es-PE')} bultos ·{' '}
+              {totalLinceWeightKg.toLocaleString('es-PE', {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}{' '}
+              kg
             </span>
+          </div>
+          <button
+            type="button"
+            className="amex-btn amex-btn--ghost"
+            style={{ height: 24, padding: '0 8px', fontSize: 11.5 }}
+            onClick={() => onNavigateTab('mm-lince')}
+          >
+            <span>Ver almacén</span>
+            <ArrowRight size={12} strokeWidth={1.75} />
+          </button>
+        </div>
+
+        <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {unslottedCount > 0 && (
             <button
               type="button"
               onClick={() => onNavigateTab('mm-lince')}
               style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: '#2563eb',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <span>Ver WMS</span>
-              <ArrowRight style={{ width: '12px', height: '12px' }} />
-            </button>
-          </div>
-
-          {/* Alerta si hay bultos sin anaquel */}
-          {unslottedCount > 0 && (
-            <div
-              onClick={() => onNavigateTab('mm-lince')}
-              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '7px 10px',
+                borderRadius: 6,
                 background: '#fef2f2',
-                border: '1px solid #fee2e2',
-                borderRadius: '8px',
-                padding: '10px 12px',
-                marginBottom: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                cursor: 'pointer'
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <AlertTriangle style={{ width: '16px', height: '16px', color: '#dc2626' }} />
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#991b1b' }}>
-                  {unslottedCount} bultos sin anaquel asignado
-                </span>
-              </div>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: '#dc2626' }}>
-                Asignar ahora →
-              </span>
-            </div>
+              {unslottedCount} bultos sin anaquel asignado
+            </button>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {shelfStats.map(shelf => {
-              const isHigh = shelf.percentage >= 85;
-              const isMedium = shelf.percentage >= 50 && shelf.percentage < 85;
-
-              const barColor = isHigh ? '#ef4444' : isMedium ? '#2563eb' : '#10b981';
-              const badgeBg = isHigh ? '#fef2f2' : isMedium ? '#eff6ff' : '#f0fdf4';
-              const badgeColor = isHigh ? '#dc2626' : isMedium ? '#2563eb' : '#16a34a';
-
+          {shelfStats.length === 0 ? (
+            <span style={{ fontSize: 12, color: '#64748b' }}>
+              Sin bultos en custodia actualmente.
+            </span>
+          ) : (
+            shelfStats.map((shelf) => {
+              const isEmpty = shelf.count === 0;
               return (
-                <div key={shelf.code}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '12px', marginBottom: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ color: '#0f172a', fontWeight: 500 }}>{shelf.name}</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
-                        {shelf.count} / {shelf.capacity}
+                <div
+                  key={shelf.code}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    opacity: isEmpty ? 0.55 : 1,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      gap: 8,
+                      fontSize: 12,
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, color: '#0f172a', minWidth: 0 }}>
+                      <span className="amex-mono" style={{ marginRight: 6 }}>
+                        {shelf.code}
                       </span>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          padding: '1px 6px',
-                          borderRadius: '4px',
-                          background: badgeBg,
-                          color: badgeColor
-                        }}
-                      >
-                        {shelf.percentage}%
-                      </span>
-                    </div>
+                      <span style={{ fontWeight: 400, color: '#64748b' }}>{shelf.name}</span>
+                    </span>
+                    <span
+                      className="amex-mono"
+                      style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'nowrap' }}
+                    >
+                      <strong style={{ color: '#0f172a' }}>
+                        {shelf.count.toLocaleString('es-PE')}
+                      </strong>{' '}
+                      bultos · {shelf.weightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · {shelf.percentage}%
+                    </span>
                   </div>
-
-                  <div style={{ width: '100%', background: '#f1f5f9', borderRadius: '9999px', height: '6px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: '100%',
+                      height: 4,
+                      borderRadius: 999,
+                      background: '#f1f3f6',
+                      overflow: 'hidden',
+                    }}
+                  >
                     <div
                       style={{
-                        background: barColor,
+                        width: `${shelf.count > 0 ? Math.max(2, Math.min(100, shelf.percentage)) : 0}%`,
                         height: '100%',
-                        borderRadius: '9999px',
-                        width: `${shelf.percentage}%`,
-                        transition: 'width 0.3s ease'
+                        background: shelf.color || '#1e40af',
                       }}
                     />
                   </div>
                 </div>
               );
-            })}
-          </div>
-        </div>
-
-        <div style={{ paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#64748b' }}>
-          <span>Capacidad total: 440 bultos</span>
-          <span style={{ fontWeight: 500, color: '#0f172a' }}>Slotting dinámico</span>
+            })
+          )}
         </div>
       </div>
 
-      {/* 2. CANALES DE DISTRIBUCIÓN & CLASIFICACIÓN DE EMPAQUES */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '16px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Truck style={{ width: '16px', height: '16px', color: '#64748b' }} />
-              Canales de Distribución & Envíos
-            </span>
+      {/* 2. Entregas reales por canal y tipos de empaque (sin bancos obsoletos) */}
+      <div className="amex-panel" style={{ overflow: 'hidden' }}>
+        <div className="ops-panel-head">
+          <h2 className="ops-panel-title">Entregas por Canal y Empaques</h2>
+          <span className="amex-mono" style={{ fontSize: 12, fontWeight: 600, color: '#0f172a' }}>
+            {totalDeliveredCount.toLocaleString('es-PE')} entregados
+          </span>
+        </div>
+
+        <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div
+            style={{
+              fontSize: 10.5,
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#64748b',
+            }}
+          >
+            Canales de entrega reales
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {deliveryChannels.map(channel => (
-              <div key={channel.channel}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 500, color: '#0f172a' }}>{channel.label}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
-                      {channel.count} bultos
-                    </span>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: channel.color }}>
-                      ({channel.percentage}%)
-                    </span>
-                  </div>
+          {deliveryChannels.map((ch) => {
+            const isEmpty = ch.count === 0;
+            return (
+              <div
+                key={ch.channel}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  opacity: isEmpty ? 0.55 : 1,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                    gap: 8,
+                    fontSize: 12,
+                  }}
+                >
+                  <span style={{ color: '#0f172a', fontWeight: 500 }}>{ch.label}</span>
+                  <span
+                    className="amex-mono"
+                    style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'nowrap' }}
+                  >
+                    <strong style={{ color: '#0f172a' }}>
+                      {ch.count.toLocaleString('es-PE')}
+                    </strong>{' '}
+                    · {ch.weightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · {ch.percentage}%
+                  </span>
                 </div>
-
-                <div style={{ width: '100%', background: '#f1f5f9', borderRadius: '9999px', height: '7px', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: '100%',
+                    height: 4,
+                    borderRadius: 999,
+                    background: '#f1f3f6',
+                    overflow: 'hidden',
+                  }}
+                >
                   <div
                     style={{
-                      background: channel.color || '#334155',
+                      width: `${ch.count > 0 ? Math.max(2, Math.min(100, ch.percentage)) : 0}%`,
                       height: '100%',
-                      borderRadius: '9999px',
-                      width: `${channel.percentage}%`,
-                      transition: 'width 0.3s ease'
+                      background: ch.color || '#1e40af',
                     }}
                   />
                 </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
 
-          {/* Desglose de tipos de bulto */}
-          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Clasificación de Empaques
-            </span>
-            <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
-              {packageTypes.map(pt => (
-                <div
-                  key={pt.type}
-                  style={{
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    color: '#334155',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: pt.color }} />
-                  <span>{pt.label}:</span>
-                  <strong style={{ fontFamily: 'monospace', color: '#0f172a', fontWeight: 700 }}>{pt.count}</strong>
-                  <span style={{ color: '#94a3b8', fontSize: '11px' }}>({pt.totalWeightKg} kg)</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. RECAUDACIÓN Y CONCILIACIÓN CON GRÁFICO DONUT */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '16px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CreditCard style={{ width: '16px', height: '16px', color: '#64748b' }} />
-              Canales de Recaudación (Vouchers)
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('fico-cobros')}
-              style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: '#2563eb',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <span>Ver Vouchers</span>
-              <ArrowRight style={{ width: '12px', height: '12px' }} />
-            </button>
-          </div>
-
-          {paymentStats.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>
-              <CreditCard style={{ width: '28px', height: '28px', color: '#cbd5e1', margin: '0 auto 8px' }} />
-              <p style={{ fontSize: '12px', fontWeight: 500, margin: 0, color: '#64748b' }}>
-                Sin comprobantes conciliados en este rango
-              </p>
-            </div>
-          ) : (
-            <div>
-              {/* Donut Chart SVG + Centro de Métricas */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
-                <div style={{ position: 'relative', width: `${donutSize}px`, height: `${donutSize}px`, flexShrink: 0 }}>
-                  <svg width={donutSize} height={donutSize} style={{ transform: 'rotate(-90deg)' }}>
-                    <circle
-                      cx={center}
-                      cy={center}
-                      r={radius}
-                      fill="transparent"
-                      stroke="#f1f5f9"
-                      strokeWidth={strokeWidth}
-                    />
-                    {donutSegments.map(seg => (
-                      <circle
-                        key={seg.method}
-                        cx={center}
-                        cy={center}
-                        r={radius}
-                        fill="transparent"
-                        stroke={seg.color}
-                        strokeWidth={strokeWidth}
-                        strokeDasharray={seg.strokeDasharray}
-                        strokeDashoffset={seg.strokeDashoffset}
-                        strokeLinecap="round"
-                        style={{ transition: 'stroke-dasharray 0.4s ease' }}
-                      />
-                    ))}
-                  </svg>
+          {packageTypes.length > 0 && (
+            <div style={{ borderTop: '1px solid #edf0f5', paddingTop: 10, marginTop: 4 }}>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  color: '#64748b',
+                  marginBottom: 8,
+                }}
+              >
+                Tipos de empaque
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {packageTypes.map((pt) => (
                   <div
+                    key={pt.type}
                     style={{
-                      position: 'absolute',
-                      inset: 0,
                       display: 'flex',
-                      flexDirection: 'column',
+                      justifyContent: 'space-between',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      textAlign: 'center'
+                      fontSize: 12,
+                      padding: '5px 8px',
+                      borderRadius: 6,
+                      background: '#f8fafc',
+                      border: '1px solid #edf0f5',
                     }}
                   >
-                    <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
-                      Total
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#0f172a', fontWeight: 500 }}>
+                      <span
+                        className="amex-dot"
+                        style={{ background: pt.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{pt.label}</span>
                     </span>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
-                      S/ {Math.round(totalSolesRecaudado).toLocaleString('es-PE')}
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
+                      <strong style={{ color: '#0f172a' }}>
+                        {pt.count.toLocaleString('es-PE')}
+                      </strong>{' '}
+                      bultos · {pt.totalWeightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg ({pt.percentage}%)
                     </span>
-                  </div>
-                </div>
-
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {paymentStats.slice(0, 4).map(pm => (
-                    <div key={pm.method} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: pm.color }} />
-                        <span style={{ color: '#0f172a', fontWeight: 500 }}>{pm.label}</span>
-                      </div>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>
-                        {pm.percentage}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Lista Detallada con Montos */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
-                {paymentStats.map(pm => (
-                  <div key={pm.method} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ color: '#0f172a', fontWeight: 500 }}>{pm.label}</span>
-                      <span style={{ fontSize: '11px', color: '#64748b' }}>({pm.count} ops)</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
-                        S/ {pm.totalSoles.toFixed(2)}
-                      </span>
-                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
         </div>
-
-        <div style={{ paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#64748b' }}>
-          <span>Moneda principal: Soles (PEN)</span>
-          <span style={{ fontWeight: 500, color: '#16a34a', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <CheckCircle2 style={{ width: '12px', height: '12px' }} />
-            Conciliado
-          </span>
-        </div>
       </div>
-    </div>
+    </section>
   );
 }

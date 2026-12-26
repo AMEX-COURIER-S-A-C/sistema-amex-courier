@@ -180,6 +180,55 @@ export type Database = {
         }
         Relationships: []
       }
+      amex_consignatarios_tib: {
+        Row: {
+          actualizado_en: string
+          creado_en: string
+          entregados: number
+          enviados: number
+          fuente: string
+          iclient: string | null
+          id: number
+          nombre: string
+          recibidos: number
+          synced_at: string
+          total_paquetes: number
+          ultima_fecha: string | null
+          ultimo_wr: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          creado_en?: string
+          entregados?: number
+          enviados?: number
+          fuente?: string
+          iclient?: string | null
+          id?: number
+          nombre: string
+          recibidos?: number
+          synced_at?: string
+          total_paquetes?: number
+          ultima_fecha?: string | null
+          ultimo_wr?: string | null
+        }
+        Update: {
+          actualizado_en?: string
+          creado_en?: string
+          entregados?: number
+          enviados?: number
+          fuente?: string
+          iclient?: string | null
+          id?: number
+          nombre?: string
+          recibidos?: number
+          synced_at?: string
+          total_paquetes?: number
+          ultima_fecha?: string | null
+          ultimo_wr?: string | null
+        }
+        Relationships: []
+      }
       auditoria_sistema: {
         Row: {
           accion: string
@@ -332,64 +381,6 @@ export type Database = {
         }
         Relationships: []
       }
-      clientes: {
-        Row: {
-          actualizado_en: string | null
-          apellido: string | null
-          creado_en: string | null
-          departamento: string | null
-          direccion_entrega: string | null
-          distrito: string | null
-          documento_identidad: string
-          eliminado_en: string | null
-          eliminado_por: string | null
-          eliminado_por_nombre: string | null
-          email: string | null
-          id: string
-          motivo_eliminacion: string | null
-          nombre: string
-          provincia: string | null
-          telefono: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          actualizado_en?: string | null
-          apellido?: string | null
-          creado_en?: string | null
-          departamento?: string | null
-          direccion_entrega?: string | null
-          distrito?: string | null
-          documento_identidad: string
-          eliminado_en?: string | null
-          eliminado_por?: string | null
-          eliminado_por_nombre?: string | null
-          email?: string | null
-          id?: string
-          motivo_eliminacion?: string | null
-          nombre: string
-          provincia?: string | null
-          telefono?: string | null
-        }
-        Update: {
-          actualizado_en?: string | null
-          apellido?: string | null
-          creado_en?: string | null
-          departamento?: string | null
-          direccion_entrega?: string | null
-          distrito?: string | null
-          documento_identidad?: string
-          eliminado_en?: string | null
-          eliminado_por?: string | null
-          eliminado_por_nombre?: string | null
-          email?: string | null
-          id?: string
-          motivo_eliminacion?: string | null
-          nombre?: string
-          provincia?: string | null
-          telefono?: string | null
-        }
-        Relationships: []
-      }
       cobros_vouchers: {
         Row: {
           cliente_id: string | null
@@ -467,15 +458,7 @@ export type Database = {
           voucher_key?: string | null
           voucher_url?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "cobros_vouchers_cliente_id_fkey"
-            columns: ["cliente_id"]
-            isOneToOne: false
-            referencedRelation: "clientes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       despacho_paradas: {
         Row: {
@@ -703,15 +686,7 @@ export type Database = {
           tipo_entrega?: string
           total_paquetes?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "entregas_ordenes_cliente_id_fkey"
-            columns: ["cliente_id"]
-            isOneToOne: false
-            referencedRelation: "clientes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       escaneos_log: {
         Row: {
@@ -1570,15 +1545,7 @@ export type Database = {
           ubicacion_actual?: string | null
           usuario_email?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "paquetes_cliente_id_fkey"
-            columns: ["cliente_id"]
-            isOneToOne: false
-            referencedRelation: "clientes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       perfiles_usuarios: {
         Row: {

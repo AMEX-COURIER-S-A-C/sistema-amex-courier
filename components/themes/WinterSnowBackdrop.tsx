@@ -1,5 +1,6 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   readSnowPreference,
@@ -979,7 +980,7 @@ export function WinterSnowBackdrop({
             </>
           ) : (
             <>
-              <i className="fa-regular fa-snowflake" aria-hidden="true" />
+              <AppIcon className="fa-regular fa-snowflake" aria-hidden="true" />
               <span>Mostrar nieve</span>
             </>
           )}

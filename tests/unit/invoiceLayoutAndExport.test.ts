@@ -261,7 +261,6 @@ describe('Módulo 11: Ajuste automático de renglones, Preview/Print, PDF y Word
           onUpdateBillTo: noop,
           onUpdateShipTo: noop,
           onCopyBillToToShipTo: noop,
-          onSelectCliente: noop,
           onAddItem: noop,
           onRemoveItem: noop,
           onUpdateItem: noop,

@@ -1,0 +1,1198 @@
+/* ============================================================================
+ * MÓDULO 07 — PROCESADOR DE DNI (Alto Contraste Corporativo 100% Claro)
+ * Sobrescribe ÚNICAMENTE en pantalla (@media screen) los colores heredados
+ * de modo oscuro para lograr legibilidad inmediata WCAA/AA+ en:
+ *   - Dropzones ANVERSO / REVERSO y panel de rotación 360°
+ *   - Editor Expediente Activo, AMEXito IA, Navegación y Toolbar
+ *   - Matriz de Cupos, Contadores, Filtros y Buscador
+ *   - Menú desplegable Documentos y Acciones
+ *   - Modales internos (Ajustes, Recorte, Vista A4, PDF, Vincular, Eliminar)
+ *
+ * REGLA ESTRICTA: Ninguna hoja A4 de impresión/preview ni export DOCX/PDF cambia.
+ * ============================================================================ */
+
+@media screen {
+  .dni-matrix-theme {
+    --bg-main: #f6f7f9;
+    --bg-panel: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f1f3f6;
+    --bg-surface: #f6f7f9;
+
+    --border-subtle: #e2e6ed;
+    --border-medium: #cbd2df;
+    --border-active: #1e40af;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+
+    --accent-blue: #1e40af;
+    --accent-cyan: #1e40af;
+    --accent-indigo: #1e40af;
+
+    --status-green: #15803d;
+    --status-green-bg: #f0fdf4;
+    --status-green-glow: none;
+
+    --status-amber: #b45309;
+    --status-amber-bg: #fffbeb;
+    --status-amber-glow: none;
+
+    --status-gray: #475569;
+    --status-gray-bg: #f1f5f9;
+    --status-gray-glow: none;
+
+    --danger-red: #b91c1c;
+    --danger-glow: none;
+
+    background: #f6f7f9 !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Contenedores Principales ──────────────────────────────────────────── */
+  .dni-matrix-theme .main-workspace,
+  .dni-matrix-theme .active-panel,
+  .dni-matrix-theme .sheet-simulation-wrapper {
+    background: #f6f7f9 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .sheet-surface,
+  .dni-matrix-theme .matrix-column,
+  .dni-matrix-theme .matrix-panel {
+    background: #ffffff !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Zonas ANVERSO (FRENTE) / REVERSO (POSTERIOR) ──────────────────────── */
+  .dni-matrix-theme .dni-dropzone {
+    background: #fafbfc !important;
+    border: 1.5px dashed #94a3b8 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .dni-dropzone.has-image {
+    border: 1px solid #cbd2df !important;
+    background: #f1f3f6 !important;
+  }
+
+  .dni-matrix-theme .dni-dropzone.active-target {
+    border: 2px solid #1e40af !important;
+    background: #f8faff !important;
+  }
+
+  .dni-matrix-theme .dni-dropzone.drag-active {
+    border: 2px dashed #1e40af !important;
+    background: #eff6ff !important;
+  }
+
+  .dni-matrix-theme .dropzone-header {
+    background: #f1f3f6 !important;
+    border-bottom: 1px solid #e2e6ed !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .dropzone-title,
+  .dni-matrix-theme .dropzone-title strong {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em;
+  }
+
+  .dni-matrix-theme .side-badge.front {
+    background: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .side-badge.back {
+    background: #334155 !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .collapsed-restore-pill {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  /* Botones de cabecera ANVERSO / REVERSO */
+  .dni-matrix-theme .action-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .action-btn:hover:not(:disabled) {
+    background: #e2e8f0 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .action-btn.danger {
+    background: #ffffff !important;
+    border-color: #fecaca !important;
+    color: #b91c1c !important;
+  }
+
+  .dni-matrix-theme .action-btn.danger:hover:not(:disabled) {
+    background: #fef2f2 !important;
+    border-color: #ef4444 !important;
+    color: #991b1b !important;
+  }
+
+  .dni-matrix-theme .action-btn.btn-rotate-360 {
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .dni-matrix-theme .action-btn.btn-rotate-360.active,
+  .dni-matrix-theme .action-btn.btn-rotate-360:hover:not(:disabled) {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .zoom-pill-group {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .dni-matrix-theme .zoom-btn,
+  .dni-matrix-theme .zoom-value {
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .zoom-btn:hover,
+  .dni-matrix-theme .zoom-value:hover {
+    background: #f1f3f6 !important;
+    color: #1e40af !important;
+  }
+
+  /* Placeholder vacío — alto contraste inmediato */
+  .dni-matrix-theme .dropzone-placeholder {
+    background: transparent !important;
+    color: #334155 !important;
+  }
+
+  .dni-matrix-theme .placeholder-icon {
+    color: #1e40af !important;
+    opacity: 0.9 !important;
+  }
+
+  .dni-matrix-theme .placeholder-main {
+    color: #0f172a !important;
+    font-weight: 500 !important;
+  }
+
+  .dni-matrix-theme .placeholder-main strong {
+    color: #1e40af !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .placeholder-sub {
+    color: #475569 !important;
+  }
+
+  .dni-matrix-theme .placeholder-sub kbd {
+    background: #ffffff !important;
+    border: 1px solid #94a3b8 !important;
+    color: #0f172a !important;
+    font-family: var(--amex-font-mono, monospace) !important;
+    font-weight: 600 !important;
+    padding: 1px 6px !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 0 #cbd2df !important;
+  }
+
+  /* Fondo neutro detrás de imagen cargada */
+  .dni-matrix-theme .dropzone-preview {
+    background: #e9edf2 !important;
+  }
+
+  /* Botón Intercambiar Caras */
+  .dni-matrix-theme .swap-line {
+    border-top: 1px dashed #cbd2df !important;
+  }
+
+  .dni-matrix-theme .btn-swap {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .btn-swap:hover {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #1e40af !important;
+  }
+
+  /* Panel de rotación 360° */
+  .dni-matrix-theme .rotate-360-panel {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .rotate-360-title,
+  .dni-matrix-theme .quick-angles-title,
+  .dni-matrix-theme .slider-ticks,
+  .dni-matrix-theme .deg-symbol {
+    color: #334155 !important;
+  }
+
+  .dni-matrix-theme .rotate-tool-btn,
+  .dni-matrix-theme .fine-step-btn,
+  .dni-matrix-theme .quick-angle-btn,
+  .dni-matrix-theme .angle-direct-input {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .rotate-tool-btn:hover,
+  .dni-matrix-theme .fine-step-btn:hover,
+  .dni-matrix-theme .quick-angle-btn:hover {
+    background: #eff6ff !important;
+    border-color: #1e40af !important;
+    color: #1e40af !important;
+  }
+
+  .dni-matrix-theme .rotate-tool-btn.active {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .rotate-tool-close {
+    color: #475569 !important;
+  }
+
+  .dni-matrix-theme .rotate-tool-close:hover {
+    color: #b91c1c !important;
+  }
+
+  .dni-matrix-theme .current-angle-badge {
+    background: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Expediente Activo & Inputs ────────────────────────────────────────── */
+  .dni-matrix-theme .matrix-active-slot-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .active-tag {
+    color: #1e40af !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .active-number {
+    color: #0f172a !important;
+    font-family: var(--amex-font-mono, monospace) !important;
+  }
+
+  .dni-matrix-theme .status-badge.status-ready {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .status-badge.status-partial {
+    background: #fef3c7 !important;
+    border: 1px solid #fcd34d !important;
+    color: #78350f !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .status-badge.status-empty {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .metadata-label {
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-matrix-theme .metadata-input {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+  }
+
+  .dni-matrix-theme .metadata-input::placeholder {
+    color: #94a3b8 !important;
+    font-weight: 400 !important;
+  }
+
+  .dni-matrix-theme .metadata-input:focus {
+    border-color: #1e40af !important;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.16) !important;
+    background: #ffffff !important;
+  }
+
+  .dni-matrix-theme .dni-validation-row.status-valid_dni,
+  .dni-matrix-theme .dni-validation-row.status-valid_ce {
+    color: #15803d !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-matrix-theme .dni-validation-row.status-suspicious_ubigeo,
+  .dni-matrix-theme .dni-validation-row.status-invalid_length {
+    color: #b45309 !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-matrix-theme .dni-dup-alert {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #991b1b !important;
+  }
+
+  .dni-matrix-theme .dni-dup-jump-btn {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Botón Extraer con AMEXito IA (Azul Corporativo Sólido, Cero Lila) ── */
+  .dni-matrix-theme .btn-ai-extract {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract:hover:not(:disabled) {
+    background: #1e3a8a !important;
+    border-color: #1e3a8a !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract.unready {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+    opacity: 1 !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract.unready:hover:not(:disabled) {
+    background: #dbeafe !important;
+    border-color: #1e40af !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract .ai-btn-text {
+    color: inherit !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract .ai-badge-chip {
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .btn-ai-extract.unready .ai-badge-chip {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .dni-matrix-theme .btn-ai-batch {
+    background: #ffffff !important;
+    border: 1px solid #1e40af !important;
+    color: #1e40af !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .btn-ai-batch:hover:not(:disabled) {
+    background: #eff6ff !important;
+  }
+
+  .dni-matrix-theme .dni-batch-ai-card,
+  .dni-matrix-theme .dni-batch-issues-card {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Navegación Anterior / Siguiente / Siguiente Incompleto ─────────────── */
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn:disabled {
+    background: #f1f5f9 !important;
+    border-color: #e2e6ed !important;
+    color: #64748b !important;
+    opacity: 0.85 !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn kbd {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 10px;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-center-info {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    font-family: var(--amex-font-mono, monospace) !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn-cta.full-cta {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .nav-btn-cta.full-cta:hover {
+    background: #166534 !important;
+  }
+
+  .dni-matrix-theme .matrix-active-nav-bar .cta-kbd {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Barra de Herramientas (Documentos / Ajustes / Local OK / Sincronizar) */
+  .dni-matrix-theme .matrix-top-toolbar .icon-button,
+  .dni-matrix-theme .matrix-top-toolbar > .btn-secondary,
+  .dni-matrix-theme .matrix-top-toolbar .sync-toolbar-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .matrix-top-toolbar .icon-button:hover,
+  .dni-matrix-theme .matrix-top-toolbar > .btn-secondary:hover:not(:disabled),
+  .dni-matrix-theme .matrix-top-toolbar .sync-toolbar-btn:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .matrix-top-toolbar .export-master-btn {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .matrix-top-toolbar .export-master-btn:hover:not(:disabled) {
+    background: #166534 !important;
+  }
+
+  .dni-matrix-theme .export-count-pill {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .local-save-pill {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+  }
+
+  .dni-matrix-theme .local-save-pill.status-saving {
+    background: #eff6ff !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+  }
+
+  .dni-matrix-theme .local-save-pill.status-error {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #991b1b !important;
+  }
+
+  /* ── Menú Desplegable Documentos y Acciones ────────────────────────────── */
+  .dni-matrix-theme .export-dropdown-menu {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16) !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .export-menu-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .export-menu-title,
+  .dni-matrix-theme .export-item-title {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .export-menu-stats,
+  .dni-matrix-theme .export-item-desc {
+    color: #475569 !important;
+  }
+
+  .dni-matrix-theme .export-menu-item {
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .export-menu-item:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+  }
+
+  .dni-matrix-theme .export-menu-divider {
+    background: #e2e6ed !important;
+  }
+
+  /* Iconos del menú Documentos y Acciones — alto contraste sobre blanco */
+  .dni-matrix-theme .export-item-icon.folder-icon,
+  .dni-matrix-theme .export-item-icon.excel-icon {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border: 1px solid #86efac !important;
+  }
+
+  .dni-matrix-theme .export-item-icon.master-icon {
+    background: #dbeafe !important;
+    color: #1e40af !important;
+    border: 1px solid #93c5fd !important;
+  }
+
+  .dni-matrix-theme .export-item-icon.zip-icon {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .dni-matrix-theme .export-item-icon.pdf-folder-icon,
+  .dni-matrix-theme .export-item-icon.pdf-icon,
+  .dni-matrix-theme .export-item-icon.converter-icon {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fca5a5 !important;
+  }
+
+  .dni-matrix-theme .export-item-icon.preview-icon {
+    background: #eff6ff !important;
+    color: #1e40af !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  .dni-matrix-theme .rotation-pill-badge {
+    background: #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Matriz de Cupos (Header, Filtros, Métricas, Leyenda y Celdas) ─────── */
+  .dni-matrix-theme .matrix-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .matrix-heading h3 {
+    color: #0f172a !important;
+    font-weight: 800 !important;
+  }
+
+  .dni-matrix-theme .matrix-filter-group {
+    background: #f1f3f6 !important;
+    border: 1px solid #e2e6ed !important;
+    border-radius: 6px !important;
+    padding: 2px !important;
+    gap: 2px !important;
+  }
+
+  .dni-matrix-theme .filter-chip {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #334155 !important;
+    font-weight: 600 !important;
+    border-radius: 4px !important;
+  }
+
+  .dni-matrix-theme .filter-chip:hover {
+    color: #0f172a !important;
+    background: rgba(15, 23, 42, 0.05) !important;
+  }
+
+  .dni-matrix-theme .filter-chip.active {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .filter-chip.dup-chip {
+    color: #b91c1c !important;
+  }
+
+  .dni-matrix-theme .filter-chip.dup-chip.active {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  /* Contadores TOTAL / COMPLETOS / INCOMPLETOS / VACÍOS */
+  .dni-matrix-theme .mstat-pill {
+    border-radius: 6px !important;
+    padding: 6px 8px !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.total {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.ready {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.ready .stat-indicator {
+    background: #15803d !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.partial {
+    background: #fef3c7 !important;
+    border: 1px solid #fcd34d !important;
+    color: #78350f !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.partial .stat-indicator {
+    background: #b45309 !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.empty {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .dni-matrix-theme .mstat-pill.empty .stat-indicator {
+    background: #64748b !important;
+  }
+
+  .dni-matrix-theme .mstat-lbl {
+    color: inherit !important;
+    font-weight: 700 !important;
+    opacity: 0.9 !important;
+  }
+
+  .dni-matrix-theme .mstat-num {
+    color: inherit !important;
+    font-family: var(--amex-font-mono, monospace) !important;
+    font-weight: 800 !important;
+  }
+
+  /* Barra de Progreso */
+  .dni-matrix-theme .mprog-pct {
+    color: #0f172a !important;
+    font-family: var(--amex-font-mono, monospace) !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .mprog-track {
+    background: #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .progress-fill {
+    background: #15803d !important;
+  }
+
+  /* Leyenda y Buscador de Matriz */
+  .dni-matrix-theme .matrix-legend,
+  .dni-matrix-theme .legend-item {
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-matrix-theme .matrix-search-box {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 6px !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .matrix-search-box input {
+    background: transparent !important;
+    color: #0f172a !important;
+  }
+
+  .dni-matrix-theme .matrix-search-box input::placeholder {
+    color: #64748b !important;
+  }
+
+  .dni-matrix-theme .matrix-search-icon,
+  .dni-matrix-theme .matrix-search-clear {
+    color: #475569 !important;
+  }
+
+  .dni-matrix-theme .matrix-empty-search {
+    color: #475569 !important;
+  }
+
+  /* Celdas de la Matriz (#001 - #100) */
+  .dni-matrix-theme .matrix-grid-scroll {
+    background: #fafbfc !important;
+  }
+
+  .dni-matrix-theme .slot-cell {
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-empty {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-empty .slot-num {
+    color: #334155 !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-empty .slot-status-icon {
+    color: #64748b !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-partial {
+    background: #fef3c7 !important;
+    border: 1px solid #f59e0b !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-partial .slot-num,
+  .dni-matrix-theme .slot-cell.state-partial .slot-status-icon {
+    color: #78350f !important;
+    font-weight: 800 !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-ready {
+    background: #dcfce7 !important;
+    border: 1px solid #16a34a !important;
+  }
+
+  .dni-matrix-theme .slot-cell.state-ready .slot-num,
+  .dni-matrix-theme .slot-cell.state-ready .slot-status-icon {
+    color: #14532d !important;
+    font-weight: 800 !important;
+  }
+
+  .dni-matrix-theme .slot-cell:hover {
+    border-color: #1e40af !important;
+    filter: brightness(0.97);
+  }
+
+  .dni-matrix-theme .slot-cell.active-slot {
+    outline: 2px solid #1e40af !important;
+    outline-offset: 1px !important;
+    border-color: #1e40af !important;
+    background: #eff6ff !important;
+  }
+
+  .dni-matrix-theme .slot-cell.active-slot .slot-num {
+    color: #1e40af !important;
+    font-weight: 800 !important;
+  }
+
+  .dni-matrix-theme .slot-cell.has-duplicate {
+    border-color: #b91c1c !important;
+  }
+
+  .dni-matrix-theme .slot-dup-dot {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Modales Internos del Módulo DNI (Ajustes, Recorte, PDF, Vincular, etc.) */
+  .dni-modal-overlay {
+    background: rgba(15, 23, 42, 0.5) !important;
+  }
+
+  .dni-modal-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 10px !important;
+    color: #0f172a !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  .dni-modal-header {
+    background: #fafbfc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-modal-header h3 {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-modal-close-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .dni-modal-close-btn:hover {
+    background: #f1f3f6 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-modal-body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .dni-modal-body label,
+  .dni-modal-body h4,
+  .dni-modal-body p {
+    color: #334155;
+  }
+
+  .dni-modal-body input,
+  .dni-modal-body select,
+  .dni-modal-body textarea {
+    background: #ffffff;
+    border-color: #cbd2df;
+    color: #0f172a;
+  }
+
+  .dni-modal-footer {
+    background: #fafbfc !important;
+    border-top: 1px solid #e2e6ed !important;
+  }
+
+  .dni-modal-divider {
+    border-color: #e2e6ed !important;
+  }
+
+  /* Preservar fondo gris neutro dentro de la vista previa de la hoja A4 */
+  .preview-modal-body {
+    background: #e2e6ed !important;
+  }
+
+  /* Badges y botones dentro de modales DNI */
+  .dni-modal-card .badge-ready {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-modal-card .badge-partial {
+    background: #fef3c7 !important;
+    border: 1px solid #fcd34d !important;
+    color: #78350f !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-modal-card .btn-secondary,
+  .dni-crop-modal-card .btn-secondary {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-modal-card .btn-secondary:hover:not(:disabled),
+  .dni-crop-modal-card .btn-secondary:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+  }
+
+  .dni-modal-card .btn-primary,
+  .dni-crop-modal-card .btn-primary {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-modal-card .btn-primary:hover:not(:disabled),
+  .dni-crop-modal-card .btn-primary:hover:not(:disabled) {
+    background: #1e3a8a !important;
+  }
+
+  .dni-modal-card .btn-success,
+  .dni-crop-modal-card .btn-success,
+  .dni-modal-card .btn-pdf-header {
+    background: #15803d !important;
+    border: 1px solid #15803d !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+
+  .dni-modal-card .btn-success:hover:not(:disabled),
+  .dni-crop-modal-card .btn-success:hover:not(:disabled),
+  .dni-modal-card .btn-pdf-header:hover:not(:disabled) {
+    background: #166534 !important;
+  }
+
+  .dni-modal-card .btn-pdf-header:disabled,
+  .dni-crop-modal-card .btn-success:disabled {
+    opacity: 0.55 !important;
+  }
+
+  /* Tarjetas selector de tamaño A4 en DniConfigModal */
+  .dni-size-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-size-card:hover {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+    transform: none !important;
+  }
+
+  .dni-size-card.active {
+    background: #eff6ff !important;
+    border: 1.5px solid #1e40af !important;
+    box-shadow: none !important;
+  }
+
+  .dni-size-card input[type="radio"] {
+    accent-color: #1e40af !important;
+  }
+
+  /* Tarjeta almacenamiento local en DniConfigModal */
+  .dni-local-backup-card {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 8px !important;
+  }
+
+  .dni-local-backup-title {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-local-usage-pill {
+    background: #dbeafe !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e40af !important;
+    font-weight: 700 !important;
+  }
+
+  .dni-local-backup-desc {
+    color: #475569 !important;
+  }
+
+  /* Conversor PDF */
+  .pdf-scan-badge {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+  }
+
+  .pdf-progress-card {
+    background: #f8fafc !important;
+    border: 1px solid #1e40af !important;
+    color: #0f172a !important;
+  }
+
+  .pdf-success-card {
+    background: #dcfce7 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+  }
+
+  .dni-modal-card .radio-label {
+    color: #0f172a !important;
+  }
+
+  .dni-modal-card .radio-label code {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd2df !important;
+    color: #1e40af !important;
+    padding: 1px 5px !important;
+    border-radius: 4px !important;
+  }
+
+  .dni-modal-card .progress-bar-bg {
+    background: #e2e6ed !important;
+  }
+
+  .dni-modal-card .progress-fill {
+    background: #15803d !important;
+  }
+
+  /* Modal de Recorte (DniCropModal) */
+  .dni-crop-modal-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 10px !important;
+    color: #0f172a !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.28) !important;
+  }
+
+  .dni-crop-header-icon {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .dni-crop-toolbar {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-crop-tool-btn.ratio-active {
+    background: #dbeafe !important;
+    border-color: #1e40af !important;
+    color: #1e40af !important;
+  }
+
+  .dni-crop-body {
+    background: #e9edf2 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-crop-loading {
+    color: #334155 !important;
+  }
+
+  .dni-crop-error {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #991b1b !important;
+  }
+
+  .dni-crop-selection {
+    border-color: #1e40af !important;
+  }
+
+  /* Botones de acción dentro del Zoom Modal */
+  .dni-zoom-card .action-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-zoom-card .action-btn:hover:not(:disabled) {
+    background: #f1f3f6 !important;
+    border-color: #94a3b8 !important;
+  }
+
+  /* Diálogo de confirmación de borrado (scoped al Módulo DNI) */
+  .amex-dialog-card.dni-delete-dialog {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    border-radius: 12px !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.28) !important;
+    color: #0f172a !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-close {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-close:hover {
+    background: #f1f3f6 !important;
+    color: #0f172a !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-title {
+    color: #0f172a !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-message {
+    color: #334155 !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-icon--danger {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #b91c1c !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-footer {
+    background: #fafbfc !important;
+    border-top: 1px solid #e2e6ed !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-btn--cancel {
+    background: #ffffff !important;
+    border: 1px solid #cbd2df !important;
+    color: #0f172a !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-btn--cancel:hover {
+    background: #f1f3f6 !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-btn--danger {
+    background: #b91c1c !important;
+    border: 1px solid #b91c1c !important;
+    color: #ffffff !important;
+  }
+
+  .dni-delete-dialog .amex-dialog-btn--danger:hover {
+    background: #991b1b !important;
+  }
+
+  /* Selector móvil Editor / Matriz */
+  .dni-matrix-theme .dni-mobile-pane-tabs {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .dni-mobile-pane-tab {
+    background: #f1f3f6 !important;
+    color: #334155 !important;
+    border: 1px solid #e2e6ed !important;
+  }
+
+  .dni-matrix-theme .dni-mobile-pane-tab.is-active {
+    background: #1e40af !important;
+    color: #ffffff !important;
+    border-color: #1e40af !important;
+  }
+}

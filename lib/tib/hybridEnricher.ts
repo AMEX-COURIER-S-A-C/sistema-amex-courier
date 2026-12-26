@@ -16,6 +16,7 @@ import {
   TIB_NO_IMAGE_SENTINEL,
   hasRealTibPhotoUrl,
   isTibNoImageSentinel,
+  resolveLegacyTibMediaUrl,
 } from '@/lib/tib/cargoSystemHelpers';
 
 const TIB_FALLBACK_API_URL = 'https://www.tibcourier.com/global-courier/ajax/readListaWarehouse.php';
@@ -185,8 +186,8 @@ async function fetchTibV1Single(rawWr: string, timeoutMs = 8000): Promise<Normal
       statusPriority: CANONICAL_STATUS_PRIORITY[status] || 1,
       rack: String(pkg.rack || ''),
       postal: String(pkg.postal || ''),
-      fotoUrl: pkg.img ? `${TIB_BASE_MEDIA_URL}${String(pkg.img).replace(/^\/+/, '')}` : null,
-      ticketUrl: pkg.ticket ? `${TIB_BASE_MEDIA_URL}${String(pkg.ticket).replace(/^\/+/, '')}` : null,
+      fotoUrl: resolveLegacyTibMediaUrl(pkg.img, TIB_BASE_MEDIA_URL),
+      ticketUrl: resolveLegacyTibMediaUrl(pkg.ticket, TIB_BASE_MEDIA_URL),
       source: 'tib_v1',
     };
   } catch (err) {

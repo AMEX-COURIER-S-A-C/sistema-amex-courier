@@ -1,19 +1,19 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
 import './invoices.css';
+import '../styles/invoices-light.css';
 import { useInvoice } from '../hooks/useInvoice';
 import { InvoiceControlPanel } from './InvoiceControlPanel';
 import { InvoiceDocumentPreview } from './InvoiceDocumentPreview';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
-import type { Cliente } from '@/types';
 
 interface InvoicesTabProps {
-  clientes?: Cliente[];
   currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null;
 }
 
-export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabProps) {
+export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
   const {
     invoiceData,
     toastMessage,
@@ -33,7 +33,6 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
     updateBillTo,
     updateShipTo,
     copyBillToToShipTo,
-    handleSelectCliente,
     addItem,
     removeItem,
     updateItem,
@@ -71,7 +70,7 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
           className={`invoice-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('editor')}
         >
-          <i className="fa-solid fa-pen-to-square" aria-hidden="true" /> Editor
+          <AppIcon className="fa-solid fa-pen-to-square" aria-hidden="true" /> Editor
         </button>
         <button
           type="button"
@@ -80,7 +79,7 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
           className={`invoice-mobile-pane-tab ${mobilePane === 'preview' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('preview')}
         >
-          <i className="fa-solid fa-file-invoice" aria-hidden="true" /> Vista Previa A4
+          <AppIcon className="fa-solid fa-file-invoice" aria-hidden="true" /> Vista Previa A4
         </button>
       </div>
       {/* Toast Flotante de Notificaciones */}
@@ -104,7 +103,7 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
             gap: '10px'
           }}
         >
-          <i className="fa-solid fa-circle-check text-sky-400"></i>
+          <AppIcon className="fa-solid fa-circle-check text-sky-400" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -113,7 +112,6 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
       <div className={`invoice-grid invoice-mobile-show-${mobilePane}`}>
         <InvoiceControlPanel
           data={invoiceData}
-          clientes={clientes}
           isExporting={isExporting}
           historial={historial}
           isHistorialOpen={isHistorialOpen}
@@ -130,7 +128,6 @@ export default function InvoicesTab({ clientes = [], currentUser }: InvoicesTabP
           onUpdateBillTo={updateBillTo}
           onUpdateShipTo={updateShipTo}
           onCopyBillToToShipTo={copyBillToToShipTo}
-          onSelectCliente={handleSelectCliente}
           onAddItem={addItem}
           onRemoveItem={removeItem}
           onUpdateItem={updateItem}

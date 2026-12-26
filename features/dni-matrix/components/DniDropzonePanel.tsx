@@ -1,4 +1,5 @@
 import React from 'react';
+import { ZoomIn, Crop, RotateCw, Ruler } from 'lucide-react';
 import { DniSlotData, ZoomImageState } from '../types';
 import { isUsableSlotImage } from '@/lib/dni-matrix/export-utils';
 import {
@@ -116,7 +117,8 @@ export function DniDropzonePanel({
               title="Voltear 180° (de cabeza)"
               onClick={() => rotateSide(side, 180)}
             >
-              🔄 180° Voltear
+              <RotateCw size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-2px' }} />
+              180° Voltear
             </button>
             <button
               type="button"
@@ -133,7 +135,8 @@ export function DniDropzonePanel({
               title="Mostrar / Ocultar guías de nivelación horizontal"
               onClick={() => setShowAlignmentGuide((g) => !g)}
             >
-              📏 {showAlignmentGuide ? 'Ocultar Guía' : 'Ver Guía'}
+              <Ruler size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-2px' }} />
+              {showAlignmentGuide ? 'Ocultar Guía' : 'Ver Guía'}
             </button>
             <button
               type="button"
@@ -322,7 +325,7 @@ export function DniDropzonePanel({
                         });
                       }}
                     >
-                      🔍
+                      <ZoomIn size={14} strokeWidth={2} />
                     </button>
                     <button
                       type="button"
@@ -333,7 +336,7 @@ export function DniDropzonePanel({
                         onOpenCrop('anverso');
                       }}
                     >
-                      ✂️
+                      <Crop size={14} strokeWidth={2} />
                     </button>
                     <div className="zoom-pill-group" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -428,7 +431,7 @@ export function DniDropzonePanel({
             {anversoSrc ? (
               <div
                 className="dropzone-preview"
-                title="Haz clic para seleccionar el Anverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa 🔍 para ver en grande."
+                title="Haz clic para seleccionar el Anverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa la lupa para ver en grande."
                 onWheel={(e) => {
                   if (e.ctrlKey || e.altKey) {
                     e.preventDefault();
@@ -570,7 +573,7 @@ export function DniDropzonePanel({
                         });
                       }}
                     >
-                      🔍
+                      <ZoomIn size={14} strokeWidth={2} />
                     </button>
                     <button
                       type="button"
@@ -581,7 +584,7 @@ export function DniDropzonePanel({
                         onOpenCrop('reverso');
                       }}
                     >
-                      ✂️
+                      <Crop size={14} strokeWidth={2} />
                     </button>
                     <div className="zoom-pill-group" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -676,7 +679,7 @@ export function DniDropzonePanel({
             {reversoSrc ? (
               <div
                 className="dropzone-preview"
-                title="Haz clic para seleccionar el Reverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa 🔍 para ver en grande."
+                title="Haz clic para seleccionar el Reverso (Ctrl+V para pegar) o usa Ctrl+Rueda para zoom. Usa la lupa para ver en grande."
                 onWheel={(e) => {
                   if (e.ctrlKey || e.altKey) {
                     e.preventDefault();

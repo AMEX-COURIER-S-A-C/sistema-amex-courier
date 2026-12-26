@@ -19,97 +19,85 @@ export const CobrosKpiCards: React.FC<CobrosKpiCardsProps> = ({
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '12px',
-        marginBottom: '20px'
+        background: '#ffffff',
+        border: '1px solid var(--amex-border, #e2e6ed)',
+        borderRadius: 8,
+        overflow: 'hidden',
+        marginBottom: 16,
       }}
     >
-      <div
-        style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '14px 16px',
-          borderLeft: '4px solid #10b981',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-        }}
-      >
-        <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-          Total Cobrado (Soles)
+      <div style={{ padding: '14px 16px', borderRight: '1px solid #e2e6ed' }}>
+        <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Total cobrado (Soles)
         </div>
-        <div style={{ fontSize: '24px', fontWeight: 900, color: '#065f46', marginTop: '4px' }}>
+        <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 4 }}>
           S/ {metrics.totalSoles.toFixed(2)}
         </div>
-        <div style={{ fontSize: '11px', color: '#059669', marginTop: '2px', fontWeight: 700 }}>
+        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
           {metrics.countYape} Yape · {metrics.countPlin} Plin · {metrics.countBcp} BCP
         </div>
       </div>
 
-      <div
-        style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '14px 16px',
-          borderLeft: '4px solid #3b82f6',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-        }}
-      >
-        <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-          Total Cobrado (Dólares)
+      <div style={{ padding: '14px 16px', borderRight: '1px solid #e2e6ed' }}>
+        <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Total cobrado (Dólares)
         </div>
-        <div style={{ fontSize: '24px', fontWeight: 900, color: '#1e40af', marginTop: '4px' }}>
-          $ {metrics.totalDolares.toFixed(2)} USD
+        <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 4 }}>
+          $ {metrics.totalDolares.toFixed(2)}
         </div>
-        <div style={{ fontSize: '11px', color: '#2563eb', marginTop: '2px', fontWeight: 700 }}>
-          Transferencias y pagos internacionales
+        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          Transferencias y pagos USD
         </div>
       </div>
 
-      <div
+      <button
+        type="button"
         onClick={() => {
           setSubtab('validados');
           setMethodFilter('ALL');
         }}
         style={{
-          background: '#f0fdf4',
-          border: '1px solid #bbf7d0',
-          borderRadius: '12px',
           padding: '14px 16px',
+          borderRight: '1px solid #e2e6ed',
+          background: 'transparent',
+          borderTop: 'none',
+          borderBottom: 'none',
+          borderLeft: 'none',
+          textAlign: 'left',
           cursor: 'pointer',
-          borderLeft: '4px solid #22c55e'
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d', textTransform: 'uppercase' }}>
-          Vouchers Validados
+        <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Vouchers validados
         </div>
-        <div style={{ fontSize: '24px', fontWeight: 900, color: '#166534', marginTop: '4px' }}>
+        <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: '#15803d', marginTop: 4 }}>
           {metrics.countValidados}
         </div>
-        <div style={{ fontSize: '11px', color: '#16a34a', marginTop: '2px' }}>Conciliados con éxito</div>
-      </div>
+        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Conciliados</div>
+      </button>
 
-      <div
+      <button
+        type="button"
         onClick={() => {
           setSubtab('pendientes');
           setMethodFilter('ALL');
         }}
         style={{
-          background: '#fffbeb',
-          border: '1px solid #fef3c7',
-          borderRadius: '12px',
           padding: '14px 16px',
+          background: 'transparent',
+          border: 'none',
+          textAlign: 'left',
           cursor: 'pointer',
-          borderLeft: '4px solid #f59e0b'
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>
-          Por Validar
+        <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Por validar
         </div>
-        <div style={{ fontSize: '24px', fontWeight: 900, color: '#92400e', marginTop: '4px' }}>
+        <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: metrics.countPendientes > 0 ? '#b45309' : '#0f172a', marginTop: 4 }}>
           {metrics.countPendientes}
         </div>
-        <div style={{ fontSize: '11px', color: '#b45309', marginTop: '2px' }}>Pendientes de cotejo</div>
-      </div>
+        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Pendientes de cotejo</div>
+      </button>
     </div>
   );
 };

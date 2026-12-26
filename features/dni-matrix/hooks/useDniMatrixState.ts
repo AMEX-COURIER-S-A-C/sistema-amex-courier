@@ -145,7 +145,6 @@ export function useDniMatrixState(
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [showPdfModal, setShowPdfModal] = useState<boolean>(false);
-  const [showAmexLinkModal, setShowAmexLinkModal] = useState<boolean>(false);
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState<boolean>(false);
 
   const [zoomImage, setZoomImage] = useState<ZoomImageState | null>(null);
@@ -942,7 +941,6 @@ export function useDniMatrixState(
     showConfigModal ||
       showPreviewModal ||
       showPdfModal ||
-      showAmexLinkModal ||
       showDeleteConfirmModal ||
       zoomImage ||
       cropTarget
@@ -1037,7 +1035,6 @@ export function useDniMatrixState(
         setShowConfigModal(false);
         setShowPreviewModal(false);
         setShowPdfModal(false);
-        setShowAmexLinkModal(false);
         setZoomImage(null);
         setCropTarget(null);
         return;
@@ -1168,8 +1165,6 @@ export function useDniMatrixState(
     setShowPreviewModal,
     showPdfModal,
     setShowPdfModal,
-    showAmexLinkModal,
-    setShowAmexLinkModal,
     showDeleteConfirmModal,
     setShowDeleteConfirmModal,
     padNum,

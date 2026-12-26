@@ -1,8 +1,10 @@
 'use client';
 
+import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
 import './dni-matrix.css';
 import '../styles/dni-matrix-mobile.css';
+import '../styles/dni-matrix-light.css';
 import { dniDb } from '@/lib/dni-matrix/db';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import type { DniMatrixTabProps } from '../types';
@@ -16,14 +18,11 @@ import { DniSlotsGrid } from '../components/DniSlotsGrid';
 import { DniConfigModal } from '../modals/DniConfigModal';
 import { DniPreviewModal } from '../modals/DniPreviewModal';
 import { DniPdfConverterModal } from '../modals/DniPdfConverterModal';
-import { DniLinkClientModal } from '../modals/DniLinkClientModal';
 import { DniDeleteConfirmModal } from '../modals/DniDeleteConfirmModal';
 import { DniZoomModal } from '../modals/DniZoomModal';
 import { DniCropModal } from '../modals/DniCropModal';
 
 export default function DniMatrixTab({
-  paquetes = [],
-  clientes = [],
   currentUser,
   onGlobalRefresh,
   isRefreshing = false,
@@ -71,7 +70,6 @@ export default function DniMatrixTab({
       state.showConfigModal ||
       state.showPreviewModal ||
       state.showPdfModal ||
-      state.showAmexLinkModal ||
       state.showDeleteConfirmModal ||
       state.zoomImage ||
       state.cropTarget
@@ -89,7 +87,7 @@ export default function DniMatrixTab({
           className={`dni-mobile-pane-tab ${mobilePane === 'editor' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('editor')}
         >
-          <i className="fa-solid fa-id-card" aria-hidden="true" /> Editor DNI
+          <AppIcon className="fa-solid fa-id-card" aria-hidden="true" /> Editor DNI
         </button>
         <button
           type="button"
@@ -98,7 +96,7 @@ export default function DniMatrixTab({
           className={`dni-mobile-pane-tab ${mobilePane === 'matrix' ? 'is-active' : ''}`}
           onClick={() => setMobilePane('matrix')}
         >
-          <i className="fa-solid fa-table-cells" aria-hidden="true" /> Matriz ({state.stats.ready}/{state.totalSlots})
+          <AppIcon className="fa-solid fa-table-cells" aria-hidden="true" /> Matriz ({state.stats.ready}/{state.totalSlots})
         </button>
       </div>
       {/* 1. CONTENEDOR PRINCIPAL: DOS PANELES */}
@@ -244,19 +242,6 @@ export default function DniMatrixTab({
         pdfConvertedInfo={exportOps.pdfConvertedInfo}
         pdfDirHandle={exportOps.pdfDirHandle}
         onStartPdfConversion={exportOps.handleStartPdfConversion}
-      />
-
-      {/* MODAL: VINCULAR CON CLIENTE O GUÍA AMEX (intacto fuera de alcance) */}
-      <DniLinkClientModal
-        isOpen={state.showAmexLinkModal}
-        onClose={() => state.setShowAmexLinkModal(false)}
-        activeSlotId={state.activeSlotId}
-        activeSlot={state.activeSlot}
-        clientes={clientes}
-        paquetes={paquetes}
-        updateSlot={state.updateSlot}
-        showToast={state.showToast}
-        padNum={state.padNum}
       />
 
       {/* MODAL: ZOOM / AMPLIAR DNI */}
