@@ -22,6 +22,7 @@ import {
   type UserAccessContext,
 } from '@/lib/navigation/registry';
 import { confirmDialog } from '@/lib/dialog';
+import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 
 interface HeaderBarProps {
   currentUser?: (UserAccessContext & { nombre?: string; rol?: string; email?: string }) | null;
@@ -219,13 +220,7 @@ function HeaderBar({
             cursor: onNavigateHome ? 'pointer' : 'default',
           }}
         >
-          <img
-            src="/images/logo-amex-clean.png"
-            alt="AMEX Courier"
-            className="header-brand-logo"
-          />
-          <span className="header-brand-divider" aria-hidden="true" />
-          <span className="header-brand-text">Sistema Amex Courier</span>
+          <SistemaAmexLogo variant="responsive" className="header-sistema-logo" />
         </button>
 
         {activeModule && (

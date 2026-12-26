@@ -1,6 +1,7 @@
 'use client';
 
 import AppIcon from '@/components/ui/AppIcon';
+import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 import React from 'react';
 import { getLoginThemeTokens, type LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { WinterSnowBackdrop } from '@/components/themes/WinterSnowBackdrop';
@@ -94,7 +95,7 @@ export function AuthTransitionCurtain({
 
         <div
           style={{
-            padding: '10px 18px',
+            padding: isCorporate ? '4px 8px' : '10px 18px',
             borderRadius: isCorporate ? 8 : 14,
             background: theme.logoBoxBackground,
             border: theme.logoBoxBorder,
@@ -104,15 +105,11 @@ export function AuthTransitionCurtain({
             marginBottom: 16,
           }}
         >
-          <img
-            src="/images/logo-amex-clean.png"
-            alt="AMEX Courier"
-            style={{
-              height: 32,
-              width: 'auto',
-              objectFit: 'contain',
-              filter: theme.logoDropShadow,
-            }}
+          <SistemaAmexLogo
+            variant="full"
+            tone={isCorporate ? 'on-light' : 'on-dark'}
+            height={32}
+            style={{ filter: theme.logoDropShadow }}
           />
         </div>
 

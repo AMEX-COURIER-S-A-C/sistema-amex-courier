@@ -180,33 +180,26 @@ input[type="number"],
   flex-shrink: 0;
 }
 
-.header-brand-logo {
-  height: 18px;
+.header-sistema-logo {
+  height: 24px;
   width: auto;
-  object-fit: contain;
+  display: block;
   flex-shrink: 0;
-  background: #0f172a;
-  border-radius: 4px;
-  padding: 2px 5px;
-}
-
-.header-brand-divider {
-  display: inline-block;
-  height: 14px;
-  width: 1px;
-  background-color: var(--amex-border, #e2e6ed);
-  margin: 0 8px;
-  flex-shrink: 0;
-}
-
-.header-brand-text {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--amex-ink, #0f172a);
-  white-space: nowrap;
-  line-height: 1.2;
   user-select: none;
+}
+
+.amex-brand-svg--compact {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .amex-brand-svg--full {
+    display: none;
+  }
+  .amex-brand-svg--compact {
+    display: block;
+    height: 22px;
+  }
 }
 
 .header-module-crumb {
@@ -541,21 +534,15 @@ input[type="number"],
 
 /* Optimización para monitores Full HD (1080p, 1400px+) */
 @media (min-width: 1400px) {
-  .header-brand-logo {
-    height: 19px;
-  }
-  .header-brand-text {
-    font-size: 13px;
+  .header-sistema-logo {
+    height: 25px;
   }
 }
 
 /* Optimización para monitores QHD / 2K / 4K (1920px+) */
 @media (min-width: 1920px) {
-  .header-brand-logo {
-    height: 20px;
-  }
-  .header-brand-text {
-    font-size: 13.5px;
+  .header-sistema-logo {
+    height: 26px;
   }
 }
 
@@ -1740,9 +1727,7 @@ html.amex-overlay-open .main-content {
   }
   .header-module-crumb,
   .header-user-pill__role,
-  .header-user-pill__name,
-  .header-brand-text,
-  .header-brand-divider {
+  .header-user-pill__name {
     display: none;
   }
   .header-module-mobile-title {

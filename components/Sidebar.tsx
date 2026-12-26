@@ -31,6 +31,7 @@ import {
   type UserAccessContext,
 } from '@/lib/navigation/registry';
 import { useRiskSummaryBadge } from '@/features/auditoria/hooks/useRiskSummaryBadge';
+import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 
 interface SidebarProps {
   activeTab: string;
@@ -175,12 +176,7 @@ function Sidebar({
       {/* Encabezado Móvil */}
       <div className="sidebar-mobile-header">
         <span className="sidebar-mobile-brand">
-          <img
-            src="/images/logo-amex-clean.png"
-            alt="AMEX Courier"
-            style={{ height: 18, width: 'auto', objectFit: 'contain' }}
-          />
-          <span>Sistema Amex Courier</span>
+          <SistemaAmexLogo variant="full" height={23} />
         </span>
         <button
           type="button"

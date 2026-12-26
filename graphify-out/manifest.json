@@ -105,13 +105,13 @@
     "semantic_hash": ""
   },
   "components/HeaderBar.tsx": {
-    "mtime": 1798230668.6391227,
-    "ast_hash": "7847ea9bb657d755b29774db6f0031e4",
+    "mtime": 1798255845.9780476,
+    "ast_hash": "18c21a0cd3f0865f6d3e65528d670a88",
     "semantic_hash": ""
   },
   "components/Sidebar.tsx": {
-    "mtime": 1798243874.4674551,
-    "ast_hash": "2f8a684738125d4a431dde9c463566fe",
+    "mtime": 1798255846.0613952,
+    "ast_hash": "a20b9a9bc83ac00b0a10f09e61946311",
     "semantic_hash": ""
   },
   "components/modals/NewClientModal.tsx": {
@@ -486,8 +486,8 @@
     "semantic_hash": ""
   },
   "features/dashboard/components/DailyTasksSection.tsx": {
-    "mtime": 1798247314.2053044,
-    "ast_hash": "1741e82767dbf85ed41c5b1e1f3f9dac",
+    "mtime": 1798247797.5769525,
+    "ast_hash": "1b10a7956c96ac16a83d597199d7fd42",
     "semantic_hash": ""
   },
   "features/dashboard/components/DashboardHeader.tsx": {
@@ -496,8 +496,8 @@
     "semantic_hash": ""
   },
   "features/dashboard/components/DashboardTab.tsx": {
-    "mtime": 1798247441.7475264,
-    "ast_hash": "4dbdca63b9b1638d50a7808026af6b1c",
+    "mtime": 1798247797.4667606,
+    "ast_hash": "99fdddfe038152d3f54a0c2c367f7a87",
     "semantic_hash": ""
   },
   "features/dashboard/components/DashboardTabContent.tsx": {
@@ -511,8 +511,8 @@
     "semantic_hash": ""
   },
   "features/dashboard/components/LivePackagesStream.tsx": {
-    "mtime": 1798247441.4944172,
-    "ast_hash": "834cb3c355cc5ad9f5486daa25d6e454",
+    "mtime": 1798247797.5118456,
+    "ast_hash": "759fad75f833bc51bc516a65800a5c78",
     "semantic_hash": ""
   },
   "features/dashboard/data/default-forms.ts": {
@@ -531,8 +531,8 @@
     "semantic_hash": ""
   },
   "features/dashboard/hooks/useDashboardMetrics.ts": {
-    "mtime": 1798247441.3389225,
-    "ast_hash": "aef8eb0e01111e1d82b9bfcde69f6722",
+    "mtime": 1798247797.412107,
+    "ast_hash": "baa794fc116387158f66e98d2fb76eb7",
     "semantic_hash": ""
   },
   "features/dashboard/hooks/useDashboardNavigation.ts": {
@@ -551,8 +551,8 @@
     "semantic_hash": ""
   },
   "features/dashboard/types.ts": {
-    "mtime": 1798247239.316452,
-    "ast_hash": "e19078e2188361dd26dba64e430eb1be",
+    "mtime": 1798247797.3579578,
+    "ast_hash": "320c35afc2e79ece6e4ccb79c66fadcf",
     "semantic_hash": ""
   },
   "features/dni-matrix/components/DniDropzonePanel.tsx": {
@@ -711,8 +711,8 @@
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryTable.tsx": {
-    "mtime": 1798230287.6166108,
-    "ast_hash": "f6b15785478920deef8e5a3f5908adb2",
+    "mtime": 1798249138.265329,
+    "ast_hash": "423b11a85b147092c2dea84f1373f59a",
     "semantic_hash": ""
   },
   "features/inventory/components/InventoryToolbar.tsx": {
@@ -1066,8 +1066,8 @@
     "semantic_hash": "251bbc2cbda7fdcf91cfa9cb3e42f173"
   },
   "next-env.d.ts": {
-    "mtime": 1798228394.6772063,
-    "ast_hash": "c7b887684e81cfa5830eeeb7286485f6",
+    "mtime": 1798249878.0914176,
+    "ast_hash": "0e4a65e8b2b9aa3ed0f8957b9406bd41",
     "semantic_hash": ""
   },
   "next.config.ts": {
@@ -1662,8 +1662,8 @@
     "semantic_hash": ""
   },
   "features/inventory/modals/TibImageModal.tsx": {
-    "mtime": 1798010984.111577,
-    "ast_hash": "19c0c016cacaa1ebaa4f01b8b6a2eadf",
+    "mtime": 1798249021.0033653,
+    "ast_hash": "168f8504f3afcda0713c582b06772e63",
     "semantic_hash": ""
   },
   "features/manifiestos-tib/components/ManifiestosTibTab.tsx": {
@@ -2007,13 +2007,13 @@
     "semantic_hash": ""
   },
   "app/api/tib/recepcion-diaria/enviar-email/route.ts": {
-    "mtime": 1795367213.8223903,
-    "ast_hash": "2c2575bbd2adf9cb60173f735099317b",
+    "mtime": 1798249457.5026968,
+    "ast_hash": "a5c1d212753200409d00fec60cfb1ab4",
     "semantic_hash": ""
   },
   "app/api/tib/recepcion-diaria/route.ts": {
-    "mtime": 1795367213.824566,
-    "ast_hash": "3a80fdb4d198cd9f5e551e1fb91cabf1",
+    "mtime": 1798249457.3981678,
+    "ast_hash": "fd282becaf70e8b1bb91f0109e3b14b6",
     "semantic_hash": ""
   },
   "components/providers/DialogProvider.tsx": {
@@ -2202,8 +2202,8 @@
     "semantic_hash": ""
   },
   "lib/themes/seasonalConfig.ts": {
-    "mtime": 1798230023.1282454,
-    "ast_hash": "60295961946556c41db0a602d9280a82",
+    "mtime": 1798255846.7504754,
+    "ast_hash": "2a0af41a0e2254c21abd486059f1af7d",
     "semantic_hash": ""
   },
   "app/api/clientes/route.ts": {
@@ -2292,13 +2292,13 @@
     "semantic_hash": ""
   },
   "lib/tib/apiClient.ts": {
-    "mtime": 1796707165.2572958,
-    "ast_hash": "a0df17a170a02db4d79451f06b33bf27",
+    "mtime": 1798249457.1981654,
+    "ast_hash": "265d4f3bda2812b0e563425d992b245d",
     "semantic_hash": ""
   },
   "lib/tib/hybridEnricher.ts": {
-    "mtime": 1798010984.1499946,
-    "ast_hash": "b529ae85f59a78dd9eecb710863b3acd",
+    "mtime": 1798249457.269322,
+    "ast_hash": "4a27161f34e45955f0dc9a4ee1010863",
     "semantic_hash": ""
   },
   "scripts/analisis-clientes.mjs": {
@@ -2597,8 +2597,8 @@
     "semantic_hash": ""
   },
   "lib/tib/cargoSystemHelpers.ts": {
-    "mtime": 1798010984.1499946,
-    "ast_hash": "94db7c96da1bf3976d4e489ee64dc291",
+    "mtime": 1798249403.437098,
+    "ast_hash": "4cfc1244400e04d2929d523add67616e",
     "semantic_hash": ""
   },
   "tests/unit/dniMatrixAnalyzer.test.ts": {
@@ -2687,8 +2687,8 @@
     "semantic_hash": ""
   },
   "components/themes/AuthTransitionCurtain.tsx": {
-    "mtime": 1798231903.4723594,
-    "ast_hash": "9a6f7bf8b0537b7784179757a05ce1ca",
+    "mtime": 1798255881.2340915,
+    "ast_hash": "b735ff90f3eb005ffc3d4f9b03ab92ac",
     "semantic_hash": ""
   },
   "components/themes/WinterSnowBackdrop.tsx": {
@@ -2702,8 +2702,8 @@
     "semantic_hash": ""
   },
   "features/auth/components/LoginCard.tsx": {
-    "mtime": 1798231903.489126,
-    "ast_hash": "39034657d7e7b7e6745ffbbdad731f04",
+    "mtime": 1798255881.1195166,
+    "ast_hash": "32173f8d8248ac5c97badaf2652476cd",
     "semantic_hash": ""
   },
   "features/auth/hooks/useLoginAuth.ts": {
@@ -3057,8 +3057,8 @@
     "semantic_hash": ""
   },
   "tests/unit/dashboardMetrics.test.ts": {
-    "mtime": 1798247343.0675461,
-    "ast_hash": "9e66fae91ea4885432852453929a5b3d",
+    "mtime": 1798247797.7817988,
+    "ast_hash": "a3be43ab106b1d89ea44bdcebe443ed3",
     "semantic_hash": ""
   },
   "tests/unit/directorioTib.test.ts": {
@@ -3084,6 +3084,36 @@
   "tests/unit/vpsEngine.test.ts": {
     "mtime": 1798093095.968163,
     "ast_hash": "f96f9db78d96e1fdcd63c0a1b1073b29",
+    "semantic_hash": ""
+  },
+  "components/ui/NativeModalDialog.tsx": {
+    "mtime": 1798248915.4838438,
+    "ast_hash": "eb3746e5c2cce3658fb9fe626acdef30",
+    "semantic_hash": ""
+  },
+  "components/ui/SistemaAmexLogo.tsx": {
+    "mtime": 1798255765.2590456,
+    "ast_hash": "06e6d046e59113f721184dc0f623e170",
+    "semantic_hash": ""
+  },
+  "tests/unit/sistemaAmexLogo.test.ts": {
+    "mtime": 1798255881.32768,
+    "ast_hash": "429e0df599335272130e250d80f60e11",
+    "semantic_hash": ""
+  },
+  "tests/unit/tibPhotoViewer.test.ts": {
+    "mtime": 1798249457.6494782,
+    "ast_hash": "9064e5c5e0d129388a29b93b33baf498",
+    "semantic_hash": ""
+  },
+  "public/images/logo-amex-mark.svg": {
+    "mtime": 1798255537.8467183,
+    "ast_hash": "571fbf239927256eb7a21dde13e01586",
+    "semantic_hash": ""
+  },
+  "public/images/logo-sistema-amex-courier.svg": {
+    "mtime": 1798255672.5896323,
+    "ast_hash": "7783035400c0ad46805d173d5b4ab2f7",
     "semantic_hash": ""
   }
 }

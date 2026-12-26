@@ -142,19 +142,22 @@
 .amex-login-logo-frame {
   width: 100%;
   border-radius: 14px;
-  padding: 16px 20px;
+  padding: 6px 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.amex-login-logo-frame.is-dark-frame {
+  padding: 16px 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.34);
 }
 
-.amex-login-logo-img {
+.amex-login-logo-svg {
   width: 100%;
-  max-width: 215px;
-  max-height: 46px;
+  max-width: 310px;
   height: auto;
-  object-fit: contain;
+  max-height: 38px;
   display: block;
 }
 

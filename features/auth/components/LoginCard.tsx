@@ -1,6 +1,7 @@
 'use client';
 
 import AppIcon from '@/components/ui/AppIcon';
+import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 import React, { useEffect, useRef, useState } from 'react';
 import type { LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { evaluatePasswordStrength } from '@/features/auth/hooks/useLoginAuth';
@@ -180,16 +181,16 @@ export function LoginCard({
         </div>
 
         <div
-          className="amex-login-logo-frame"
+          className={`amex-login-logo-frame${theme.isChristmas ? ' is-dark-frame' : ' is-light-frame'}`}
           style={{
             background: theme.logoBoxBackground,
             border: theme.logoBoxBorder,
           }}
         >
-          <img
-            src="/images/logo-amex-clean.png"
-            alt="AMEX Courier Logo Oficial"
-            className="amex-login-logo-img"
+          <SistemaAmexLogo
+            variant="full"
+            tone={theme.isChristmas ? 'on-dark' : 'on-light'}
+            className="amex-login-logo-svg"
             style={{ filter: theme.logoDropShadow }}
           />
         </div>
