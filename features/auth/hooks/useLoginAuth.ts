@@ -42,28 +42,6 @@ export function evaluatePasswordStrength(password: string): PasswordStrengthResu
   return { score: 4, label: 'Robusta', color: '#34d399' };
 }
 
-type PasswordCredentialCtor = new (data: {
-  id: string;
-  password: string;
-  name?: string;
-}) => Credential;
-
-/**
- * Notifica a Chrome/Android (Google Password Manager) y Samsung Pass para ofrecer
- * guardar la credencial tras un inicio de sesión exitoso vía fetch/Supabase Auth.
- */
-async function storePasswordCredential(id: string, password: string): Promise<void> {
-  try {
-    if (typeof window === 'undefined' || !navigator.credentials?.store) return;
-    const Ctor = (window as unknown as { PasswordCredential?: PasswordCredentialCtor })
-      .PasswordCredential;
-    if (!Ctor) return;
-    await navigator.credentials.store(new Ctor({ id, password, name: id }));
-  } catch {
-    // No todos los navegadores o contextos permiten almacenar credenciales por API
-  }
-}
-
 export function useLoginAuth() {
   const [email, setEmail] = useState('');
   const [rememberEmail, setRememberEmailState] = useState(false);
@@ -246,8 +224,6 @@ export function useLoginAuth() {
       } else {
         writeRememberedEmail(null);
       }
-
-      await storePasswordCredential(finalEmail, finalPassword);
 
       if (typeof document !== 'undefined') {
         const secureFlag = window.location.protocol === 'https:' ? 'Secure;' : '';

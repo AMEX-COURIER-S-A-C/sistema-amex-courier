@@ -22,14 +22,14 @@ describe('Login: compatibilidad con gestores de contraseñas (Android / iPhone)'
     expect(card).toContain('action="/login"');
   });
 
-  it('mantiene el formulario montado durante la transición (cortina superpuesta) y guarda PasswordCredential', () => {
+  it('mantiene el formulario montado durante la transición (cortina superpuesta), lee FormData y evita forzar Google Password Manager', () => {
     const page = read('app', 'login', 'page.tsx');
     expect(page).not.toMatch(/if \(auth\.isTransitioningIn\) \{\s*return/);
     expect(page).toContain('position: \'fixed\'');
 
     const hook = read('features', 'auth', 'hooks', 'useLoginAuth.ts');
-    expect(hook).toContain('PasswordCredential');
-    expect(hook).toContain('navigator.credentials');
+    expect(hook).not.toContain('PasswordCredential');
+    expect(hook).not.toContain('navigator.credentials');
     expect(hook).toContain("formData?.get('username')");
   });
 });
