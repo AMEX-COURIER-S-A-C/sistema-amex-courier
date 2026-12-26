@@ -1,5 +1,4 @@
 import React from 'react';
-import { RefreshCw, HardDrive, AlertCircle, Loader2 } from 'lucide-react';
 import { LocalSaveStatus, DniStats } from '../types';
 
 interface DniToolbarProps {
@@ -15,7 +14,7 @@ interface DniToolbarProps {
   toggleExportMenu: () => void;
   setShowExportMenu: (val: boolean) => void;
   stats: DniStats;
-  localSaveStatus: LocalSaveStatus;
+  localSaveStatus?: LocalSaveStatus;
   handleExportFolder: () => void;
   handleExportMaster: () => void;
   handleExportZip: () => void;
@@ -43,7 +42,6 @@ export function DniToolbar({
   toggleExportMenu,
   setShowExportMenu,
   stats,
-  localSaveStatus,
   handleExportFolder,
   handleExportMaster,
   handleExportZip,
@@ -54,8 +52,6 @@ export function DniToolbar({
   setShowPdfModal,
   setShowPreviewModal,
   setShowConfigModal,
-  onGlobalRefresh,
-  isRefreshing = false
 }: DniToolbarProps) {
   return (
     <div className="matrix-top-toolbar">
@@ -373,47 +369,6 @@ export function DniToolbar({
         </svg>
         <span>Ajustes</span>
       </button>
-
-      {/* INDICADOR DE GUARDADO 100 % LOCAL EN ESTA PC (INDEXEDDB) */}
-      <div
-        className={`local-save-pill status-${localSaveStatus}`}
-        title={
-          localSaveStatus === 'saved'
-            ? 'Guardado automáticamente en esta PC (IndexedDB). Sin consumo de nube.'
-            : localSaveStatus === 'saving'
-            ? 'Guardando cambios localmente en este navegador...'
-            : 'Error al guardar localmente en el navegador. Verifica espacio libre o evita modo incógnito.'
-        }
-      >
-        {localSaveStatus === 'saving' ? (
-          <Loader2 size={13} className="animate-spin" />
-        ) : localSaveStatus === 'error' ? (
-          <AlertCircle size={13} />
-        ) : (
-          <HardDrive size={13} />
-        )}
-        <span>
-          {localSaveStatus === 'saving'
-            ? 'Guardando...'
-            : localSaveStatus === 'error'
-            ? 'Error local'
-            : 'Local OK'}
-        </span>
-      </div>
-
-      {/* BOTÓN SINCRONIZAR INDEPENDIENTE */}
-      {onGlobalRefresh && (
-        <button
-          type="button"
-          onClick={onGlobalRefresh}
-          className="btn btn-secondary sync-toolbar-btn"
-          title="Sincronizar todos los módulos con Supabase"
-          disabled={isRefreshing}
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span>{isRefreshing ? 'Sincronizando...' : 'Sincronizar'}</span>
-        </button>
-      )}
     </div>
   );
 }

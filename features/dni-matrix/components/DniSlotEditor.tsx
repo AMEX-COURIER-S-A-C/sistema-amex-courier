@@ -103,7 +103,6 @@ export function DniSlotEditor({
         <input
           type="text"
           className="metadata-input"
-          placeholder="Ej: LUIS JUAN PEREZ ROJAS"
           value={activeSlot.label || ''}
           onChange={(e) => updateSlotText({ ...activeSlot, label: e.target.value.toUpperCase() })}
           onBlur={flushPendingTextSaves}
@@ -131,7 +130,6 @@ export function DniSlotEditor({
               ? 'input-format-warning'
               : ''
           }`}
-          placeholder="Ej: 12345678 (DNI) o 9 dígitos (CE)"
           value={activeSlot.dni || ''}
           onChange={(e) =>
             updateSlotText({
