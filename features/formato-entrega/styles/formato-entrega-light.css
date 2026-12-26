@@ -164,6 +164,43 @@
     background: #eff6ff !important;
   }
 
+  /* Botón Cruce TIB y Banners en modo claro */
+  .acta-btn-tib-cross {
+    background: #1e40af !important;
+    border: 1px solid #1e40af !important;
+    color: #ffffff !important;
+  }
+
+  .acta-btn-tib-cross:hover:not(:disabled) {
+    background: #1e3a8a !important;
+  }
+
+  .acta-tib-summary-banner.is-complete {
+    background: #ecfdf5 !important;
+    border: 1px solid #86efac !important;
+    color: #166534 !important;
+  }
+
+  .acta-tib-summary-banner.has-missing {
+    background: #fffbeb !important;
+    border: 1px solid #fcd34d !important;
+    color: #92400e !important;
+  }
+
+  .acta-tib-missing-box {
+    border-top-color: #fde68a !important;
+  }
+
+  .acta-tib-missing-pill {
+    background: #fef2f2 !important;
+    border: 1px solid #fca5a5 !important;
+    color: #b91c1c !important;
+  }
+
+  .acta-tib-missing-pill:hover {
+    background: #fee2e2 !important;
+  }
+
   /* Chips de paquetes */
   .acta-chips-container {
     background: #ffffff !important;
@@ -171,10 +208,36 @@
     scrollbar-color: #cbd2df #ffffff !important;
   }
 
+  .acta-chips-empty {
+    color: #64748b !important;
+  }
+
   .acta-pkg-chip {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+  }
+
+  .acta-pkg-chip.is-matched {
+    background: #ecfdf5 !important;
+    border-color: #86efac !important;
+    color: #166534 !important;
+  }
+
+  .acta-pkg-chip.is-not-found {
+    background: #fffbeb !important;
+    border-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+
+  .acta-pkg-chip.is-manual {
     background: #eff6ff !important;
-    border: 1px solid #bfdbfe !important;
+    border-color: #93c5fd !important;
     color: #1e40af !important;
+  }
+
+  .acta-pkg-chip.is-editing {
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.3) !important;
   }
 
   .acta-chip-del {
@@ -184,6 +247,44 @@
   .acta-chip-del:hover,
   .acta-btn-clear-chips {
     color: #b91c1c !important;
+  }
+
+  .acta-btn-chip-tool {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e40af !important;
+  }
+
+  .acta-btn-chip-tool:hover {
+    background: #dbeafe !important;
+  }
+
+  .acta-btn-chip-tool.is-warn {
+    background: #fffbeb !important;
+    border-color: #fcd34d !important;
+    color: #b45309 !important;
+  }
+
+  /* Editor inline en modo claro */
+  .acta-inline-editor {
+    background: #ffffff !important;
+    border: 1.5px solid #1e40af !important;
+    color: #0f172a !important;
+  }
+
+  .acta-inline-editor-header {
+    color: #0f172a !important;
+    border-bottom-color: #e2e8f0 !important;
+  }
+
+  .acta-inline-nav-btn {
+    background: #f8fafc !important;
+    border: 1px solid #cbd2df !important;
+    color: #334155 !important;
+  }
+
+  .acta-inline-nav-btn:hover:not(:disabled) {
+    background: #e2e8f0 !important;
   }
 
   .acta-counter-pill {

@@ -2,8 +2,20 @@
 
 import AppIcon from '@/components/ui/AppIcon';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ActaEntregaData, ActaHistorialItem, LogoStyle } from '../types';
-import { Cliente, Paquete } from '@/types';
+import {
+  ActaEntregaData,
+  ActaHistorialItem,
+  ActaPaqueteItem,
+  ActaTibCrossSummary,
+  LogoStyle,
+  MAX_ACTA_PAQUETES,
+} from '../types';
+import {
+  calculateActaTotals,
+  formatPesoKg,
+  getResolvedActaItems,
+} from '../utils/actaPackages';
+import { Cliente } from '@/types';
 
 interface ActaControlPanelProps {
   formData: ActaEntregaData;
@@ -11,6 +23,8 @@ interface ActaControlPanelProps {
   rawPasteText: string;
   singlePackageInput: string;
   isExporting: boolean;
+  isCrossingTib: boolean;
+  lastCrossSummary: ActaTibCrossSummary | null;
   historial: ActaHistorialItem[];
   isHistorialOpen: boolean;
   onSetRawPasteText: (val: string) => void;
@@ -20,6 +34,12 @@ interface ActaControlPanelProps {
   onLoadWarehousePackages: () => void;
   onAddSinglePackage: () => void;
   onProcessPasteText: () => void;
+  onCrossWithTib: () => void;
+  onUpdatePackageDetail: (
+    index: number,
+    patch: Partial<Pick<ActaPaqueteItem, 'wr' | 'consignatario' | 'tracking' | 'tipo' | 'pesoKg'>>
+  ) => void;
+  onSortByConsignatario: () => void;
   onRemovePackage: (index: number) => void;
   onClearPackages: () => void;
   onDeduplicatePackages?: () => void;
@@ -38,6 +58,8 @@ export default function ActaControlPanel({
   rawPasteText,
   singlePackageInput,
   isExporting,
+  isCrossingTib,
+  lastCrossSummary,
   historial,
   isHistorialOpen,
   onSetRawPasteText,
@@ -47,6 +69,9 @@ export default function ActaControlPanel({
   onLoadWarehousePackages,
   onAddSinglePackage,
   onProcessPasteText,
+  onCrossWithTib,
+  onUpdatePackageDetail,
+  onSortByConsignatario,
   onRemovePackage,
   onClearPackages,
   onDeduplicatePackages,
@@ -56,13 +81,60 @@ export default function ActaControlPanel({
   onExportDocx,
   onOpenHistorial,
   onRestoreHistorial,
-  onDeleteHistorialItem
+  onDeleteHistorialItem,
 }: ActaControlPanelProps) {
   const [clientSearch, setClientSearch] = useState('');
   const [showClientSuggestions, setShowClientSuggestions] = useState(false);
 
+  // Estado del editor inline de un paquete seleccionado
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [draftConsignatario, setDraftConsignatario] = useState('');
+  const [draftTracking, setDraftTracking] = useState('');
+  const [draftTipo, setDraftTipo] = useState('');
+  const [draftPeso, setDraftPeso] = useState('');
+
   const panelRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  const items = useMemo(() => getResolvedActaItems(formData), [formData]);
+  const totals = useMemo(() => calculateActaTotals(items), [items]);
+
+  // Cerrar editor inline si el índice ya no existe
+  useEffect(() => {
+    if (editingIndex !== null && (editingIndex < 0 || editingIndex >= items.length)) {
+      setEditingIndex(null);
+    }
+  }, [editingIndex, items.length]);
+
+  const openInlineEditor = (idx: number) => {
+    const target = items[idx];
+    if (!target) return;
+    setEditingIndex(idx);
+    setDraftConsignatario(target.consignatario || '');
+    setDraftTracking(target.tracking || '');
+    setDraftTipo(target.tipo || '');
+    setDraftPeso(target.pesoKg !== null && target.pesoKg !== undefined ? String(target.pesoKg) : '');
+  };
+
+  const saveInlineEditor = (closeAfter: boolean = true) => {
+    if (editingIndex === null) return;
+    const rawPeso = draftPeso.trim().replace(',', '.');
+    const parsedPeso = rawPeso === '' ? null : parseFloat(rawPeso);
+    const validPeso =
+      parsedPeso !== null && Number.isFinite(parsedPeso) && parsedPeso >= 0
+        ? Math.round(parsedPeso * 100) / 100
+        : null;
+
+    onUpdatePackageDetail(editingIndex, {
+      consignatario: draftConsignatario,
+      tracking: draftTracking,
+      tipo: draftTipo,
+      pesoKg: validPeso,
+    });
+    if (closeAfter) {
+      setEditingIndex(null);
+    }
+  };
 
   // Detección y activación inteligente del scroll con touchpad y mouse en la zona del editor
   useEffect(() => {
@@ -71,16 +143,13 @@ export default function ActaControlPanel({
     if (!panel || !body) return;
 
     const handleWheel = (e: WheelEvent) => {
-      // 1. Aislar estrictamente el evento para que jamás alcance a la ventana principal
       e.stopPropagation();
 
       const target = e.target as HTMLElement | null;
 
-      // 2. Si el cursor está en la cabecera u otra zona fija fuera del cuerpo deslizable:
-      // delegar el scroll directamente a body.scrollTop de forma inmediata
       if (!body.contains(target)) {
         let delta = e.deltaY;
-        if (e.deltaMode === 1) delta *= 33; // Líneas de rueda de ratón tradicional
+        if (e.deltaMode === 1) delta *= 33;
         else if (e.deltaMode === 2) delta *= body.clientHeight;
 
         const canScrollUp = delta < 0 && body.scrollTop > 0;
@@ -94,10 +163,6 @@ export default function ActaControlPanel({
         }
         return;
       }
-
-      // 3. Cuando el cursor está dentro del cuerpo (inputs, títulos, campos, etc.):
-      // NO ejecutamos e.preventDefault(). Dejamos que el motor nativo del navegador (GPU / Compositor)
-      // procese los microgestos del touchpad y ratón a 120 FPS con inercia física real sin trabas.
     };
 
     panel.addEventListener('wheel', handleWheel, { passive: false });
@@ -111,13 +176,13 @@ export default function ActaControlPanel({
   const duplicateCount = useMemo(() => {
     const seen = new Set<string>();
     let count = 0;
-    formData.paquetes.forEach(code => {
-      const trimmed = code.trim();
+    items.forEach((item) => {
+      const trimmed = item.wr.trim();
       if (seen.has(trimmed)) count++;
       else seen.add(trimmed);
     });
     return count;
-  }, [formData.paquetes]);
+  }, [items]);
 
   // Filtrado multi-término sobre el catálogo completo de consignatarios TIB (3,559+)
   const filteredClientes = useMemo(() => {
@@ -134,7 +199,15 @@ export default function ActaControlPanel({
     return results;
   }, [clientes, clientSearch]);
 
-  const validPkgsCount = (formData.paquetes || []).length;
+  const validPkgsCount = items.length;
+  const canCrossTib = !isCrossingTib && (validPkgsCount > 0 || rawPasteText.trim().length > 0);
+  const notFoundItems = useMemo(
+    () =>
+      items
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => item.matchStatus === 'not_found'),
+    [items]
+  );
 
   return (
     <div
@@ -148,7 +221,9 @@ export default function ActaControlPanel({
           <h2 className="acta-panel-title">
             <AppIcon className="fa-solid fa-file-signature text-sky-400" /> Formato de Entrega
           </h2>
-          <p className="acta-panel-subtitle">Genera e imprime el acta de recepción oficial con logo AMEX</p>
+          <p className="acta-panel-subtitle">
+            Acta oficial en columnas con cruce rápido TIB (VPS RAM)
+          </p>
         </div>
 
         <div className="acta-panel-actions">
@@ -156,7 +231,7 @@ export default function ActaControlPanel({
             type="button"
             className="acta-btn-action is-print"
             onClick={onPrint}
-            title="Imprimir documento directamente en A4"
+            title="Imprimir documento directamente en A4 multipágina"
           >
             <AppIcon className="fa-solid fa-print" /> Imprimir A4
           </button>
@@ -166,7 +241,7 @@ export default function ActaControlPanel({
             className="acta-btn-action is-pdf"
             onClick={onExportPdf}
             disabled={isExporting}
-            title="Descargar archivo PDF vectorial"
+            title="Descargar archivo PDF vectorial multipágina"
           >
             <AppIcon className="fa-solid fa-file-pdf" /> PDF
           </button>
@@ -202,10 +277,7 @@ export default function ActaControlPanel({
         </div>
       </div>
 
-      <div
-        ref={bodyRef}
-        className="acta-panel-body"
-      >
+      <div ref={bodyRef} className="acta-panel-body">
         {/* BLOQUE 1: DATOS DEL ENCABEZADO */}
         <div className="acta-card-section">
           <h3 className="acta-card-title">
@@ -219,7 +291,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.fecha}
-                onChange={e => onUpdateField('fecha', e.target.value)}
+                onChange={(e) => onUpdateField('fecha', e.target.value)}
                 placeholder="Ej. Sep 16, 2026"
               />
             </div>
@@ -230,7 +302,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.remitente}
-                onChange={e => onUpdateField('remitente', e.target.value)}
+                onChange={(e) => onUpdateField('remitente', e.target.value)}
                 placeholder="AMEX COURRIER"
               />
             </div>
@@ -238,7 +310,14 @@ export default function ActaControlPanel({
 
           {/* Destinatario con Autocompletado */}
           <div className="acta-field-group mt-3" style={{ position: 'relative' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '4px',
+              }}
+            >
               <label className="acta-label">Destinatario (Cliente)</label>
               <button
                 type="button"
@@ -255,7 +334,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input font-bold"
                 value={formData.destinatario}
-                onChange={e => {
+                onChange={(e) => {
                   onUpdateField('destinatario', e.target.value);
                   setClientSearch(e.target.value);
                   setShowClientSuggestions(true);
@@ -275,7 +354,7 @@ export default function ActaControlPanel({
                     background: 'none',
                     border: 'none',
                     color: '#94a3b8',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
                   }}
                   onClick={() => onUpdateField('destinatario', '')}
                 >
@@ -289,9 +368,11 @@ export default function ActaControlPanel({
               <div className="acta-autocomplete-menu">
                 <div className="acta-autocomplete-header">
                   <span>Clientes coincidentes ({filteredClientes.length})</span>
-                  <button type="button" onClick={() => setShowClientSuggestions(false)}>✕</button>
+                  <button type="button" onClick={() => setShowClientSuggestions(false)}>
+                    ✕
+                  </button>
                 </div>
-                {filteredClientes.map(c => (
+                {filteredClientes.map((c) => (
                   <div
                     key={c.id}
                     className="acta-autocomplete-item"
@@ -313,16 +394,37 @@ export default function ActaControlPanel({
           </div>
         </div>
 
-        {/* BLOQUE 2: PAQUETES (CÓDIGOS DE RECIBO WR) */}
+        {/* BLOQUE 2: PAQUETES + CRUCE TIB EN RAM DEL VPS */}
         <div className="acta-card-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '10px',
+              gap: '8px',
+              flexWrap: 'wrap',
+            }}
+          >
             <h3 className="acta-card-title" style={{ margin: 0 }}>
-              <AppIcon className="fa-solid fa-boxes-stacked" /> 2. Códigos de Paquetes
+              <AppIcon className="fa-solid fa-boxes-stacked" /> 2. Paquetes y Cruce TIB
             </h3>
-            <span className={`acta-counter-pill ${validPkgsCount >= 100 ? 'is-max' : ''}`} style={validPkgsCount >= 100 ? { background: '#fef2f2', color: '#dc2626', borderColor: '#fca5a5' } : {}}>
-              {validPkgsCount} / 100 {validPkgsCount === 1 ? 'paquete' : 'paquetes'}
+            <span
+              className={`acta-counter-pill ${validPkgsCount >= MAX_ACTA_PAQUETES ? 'is-max' : ''}`}
+              style={
+                validPkgsCount >= MAX_ACTA_PAQUETES
+                  ? { background: '#fef2f2', color: '#dc2626', borderColor: '#fca5a5' }
+                  : {}
+              }
+            >
+              {validPkgsCount} / {MAX_ACTA_PAQUETES}{' '}
+              {validPkgsCount === 1 ? 'paquete' : 'paquetes'}
+              {totals.conPesoCount > 0 && ` · ${totals.totalPesoKg.toFixed(2)} kg`}
               {duplicateCount > 0 && (
-                <span style={{ marginLeft: '6px', color: '#b45309', fontWeight: 700 }} title="Existen códigos repetidos en la lista (común en envíos con varios bultos bajo la misma guía)">
+                <span
+                  style={{ marginLeft: '6px', color: '#b45309', fontWeight: 700 }}
+                  title="Existen códigos repetidos en la lista"
+                >
                   ({duplicateCount} {duplicateCount === 1 ? 'repetido' : 'repetidos'})
                 </span>
               )}
@@ -332,32 +434,122 @@ export default function ActaControlPanel({
           {/* Pegado Masivo Rápido */}
           <div className="acta-field-group">
             <label className="acta-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Pegado rápido multilínea (Códigos WR o Trackings)</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>Hasta 100 paquetes</span>
+              <span>Pegado rápido multilínea (Códigos WR)</span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>
+                Hasta {MAX_ACTA_PAQUETES} paquetes
+              </span>
             </label>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
               <textarea
                 className="acta-textarea"
                 rows={4}
                 value={rawPasteText}
-                onChange={e => onSetRawPasteText(e.target.value)}
-                placeholder="Pega aquí múltiples códigos WR (hasta 100 paquetes, uno por renglón o separados por comas/espacios)..."
+                onChange={(e) => onSetRawPasteText(e.target.value)}
+                placeholder="Pega aquí tus WRs (ej. WR000492027 o 492027, uno por renglón o desde Excel)..."
               />
               <button
                 type="button"
                 className="acta-btn-secondary"
                 onClick={onProcessPasteText}
                 style={{ height: '94px', minWidth: '95px' }}
-                disabled={!rawPasteText.trim() || validPkgsCount >= 100}
-                title={validPkgsCount >= 100 ? 'Límite de 100 paquetes alcanzado' : 'Procesar lista pegada'}
+                disabled={!rawPasteText.trim() || validPkgsCount >= MAX_ACTA_PAQUETES}
+                title={
+                  validPkgsCount >= MAX_ACTA_PAQUETES
+                    ? `Límite de ${MAX_ACTA_PAQUETES} paquetes alcanzado`
+                    : 'Agregar lista pegada'
+                }
               >
                 <AppIcon className="fa-solid fa-paste" /> Agregar
               </button>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-              <span>Puedes copiar directamente columnas completas desde Excel o Google Sheets.</span>
-              <span>Capacidad: {validPkgsCount}/100</span>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '0.74rem',
+                color: '#64748b',
+                marginTop: '4px',
+              }}
+            >
+              <span>Normaliza automáticamente códigos cortos (492027 → WR000492027).</span>
+              <span>
+                {validPkgsCount}/{MAX_ACTA_PAQUETES}
+              </span>
             </div>
+          </div>
+
+          {/* Botón Principal de Cruce con TIB (RAM del VPS, igual que Cobros 4.2) */}
+          <div className="acta-tib-cross-bar mt-3">
+            <button
+              type="button"
+              className="acta-btn-tib-cross"
+              onClick={onCrossWithTib}
+              disabled={!canCrossTib}
+              title="Cruza los WRs contra TIB en la RAM del VPS (mismo motor que Cobros 4.2 Armar Planilla) para llenar Consignatario, Tracking, Tipo y Peso"
+            >
+              <AppIcon
+                className={
+                  isCrossingTib
+                    ? 'fa-solid fa-spinner fa-spin'
+                    : 'fa-solid fa-bolt'
+                }
+              />
+              <span>
+                {isCrossingTib
+                  ? 'Cruzando con TIB en VPS...'
+                  : 'Cruzar con TIB (VPS RAM)'}
+              </span>
+            </button>
+
+            {/* Resumen del último cruce o estado actual */}
+            {lastCrossSummary && (
+              <div
+                className={`acta-tib-summary-banner ${
+                  lastCrossSummary.notFoundWrs.length > 0 ? 'has-missing' : 'is-complete'
+                }`}
+              >
+                <div className="acta-tib-summary-top">
+                  <span>
+                    <AppIcon
+                      className={
+                        lastCrossSummary.notFoundWrs.length > 0
+                          ? 'fa-solid fa-triangle-exclamation'
+                          : 'fa-solid fa-circle-check'
+                      }
+                    />{' '}
+                    <strong>
+                      {lastCrossSummary.matched}/{lastCrossSummary.total}
+                    </strong>{' '}
+                    WRs encontrados
+                    {lastCrossSummary.vpsProcesado ? ' · VPS RAM' : ''}
+                    {typeof lastCrossSummary.duracionMs === 'number'
+                      ? ` (${lastCrossSummary.duracionMs} ms)`
+                      : ''}
+                  </span>
+                </div>
+
+                {notFoundItems.length > 0 && (
+                  <div className="acta-tib-missing-box">
+                    <div className="acta-tib-missing-title">
+                      Sin coincidencia en TIB ({notFoundItems.length}) — haz clic para editar:
+                    </div>
+                    <div className="acta-tib-missing-list">
+                      {notFoundItems.map(({ item, idx }) => (
+                        <button
+                          key={`miss-${item.wr}-${idx}`}
+                          type="button"
+                          className="acta-tib-missing-pill"
+                          onClick={() => openInlineEditor(idx)}
+                          title={`Editar manualmente ${item.wr}`}
+                        >
+                          {item.wr}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Ingreso individual */}
@@ -368,59 +560,138 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input uppercase"
                 value={singlePackageInput}
-                onChange={e => onSetSinglePackageInput(e.target.value)}
-                onKeyDown={e => {
+                onChange={(e) => onSetSinglePackageInput(e.target.value)}
+                onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     onAddSinglePackage();
                   }
                 }}
-                disabled={validPkgsCount >= 100}
-                placeholder={validPkgsCount >= 100 ? 'Límite de 100 paquetes alcanzado' : 'Ej. WR000459980'}
+                disabled={validPkgsCount >= MAX_ACTA_PAQUETES}
+                placeholder={
+                  validPkgsCount >= MAX_ACTA_PAQUETES
+                    ? `Límite de ${MAX_ACTA_PAQUETES} paquetes alcanzado`
+                    : 'Ej. WR000492027 o 492027'
+                }
               />
               <button
                 type="button"
                 className="acta-btn-secondary"
                 onClick={onAddSinglePackage}
-                disabled={!singlePackageInput.trim() || validPkgsCount >= 100}
+                disabled={!singlePackageInput.trim() || validPkgsCount >= MAX_ACTA_PAQUETES}
               >
                 <AppIcon className="fa-solid fa-plus" /> Añadir
               </button>
             </div>
           </div>
 
-          {/* Lista de Códigos agregados con chips */}
+          {/* Lista de Códigos agregados con chips con estado de cruce y clic para edición inline */}
           <div className="acta-chips-container mt-3">
-            {formData.paquetes.map((code, idx) => (
-              <span key={`${code}-${idx}`} className="acta-pkg-chip">
-                <code>{code}</code>
-                <button
-                  type="button"
-                  className="acta-chip-del"
-                  onClick={() => onRemovePackage(idx)}
-                  title="Eliminar este paquete"
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
+            {items.length === 0 ? (
+              <div className="acta-chips-empty">
+                Pega tus WRs arriba y presiona <strong>Cruzar con TIB (VPS RAM)</strong>.
+              </div>
+            ) : (
+              items.map((item, idx) => {
+                const isSelected = editingIndex === idx;
+                const statusClass =
+                  item.matchStatus === 'matched'
+                    ? 'is-matched'
+                    : item.matchStatus === 'not_found'
+                      ? 'is-not-found'
+                      : item.matchStatus === 'manual'
+                        ? 'is-manual'
+                        : 'is-pending';
+                const tooltip = item.consignatario
+                  ? `${item.wr} · ${item.consignatario} · Trk: ${item.tracking || '—'} · ${item.tipo || '—'} · ${formatPesoKg(item.pesoKg)} kg (Clic para editar)`
+                  : `${item.wr} · Sin datos TIB aún (Clic para editar manualmente)`;
 
-            {formData.paquetes.length > 0 && (
-              <div style={{ display: 'flex', gap: '8px', width: '100%', marginTop: '8px', flexWrap: 'wrap' }}>
+                return (
+                  <span
+                    key={`${item.wr}-${idx}`}
+                    className={`acta-pkg-chip ${statusClass} ${isSelected ? 'is-editing' : ''}`}
+                    title={tooltip}
+                  >
+                    <button
+                      type="button"
+                      className="acta-chip-edit-trigger"
+                      onClick={() => (isSelected ? setEditingIndex(null) : openInlineEditor(idx))}
+                    >
+                      <span className="acta-chip-status-dot" aria-hidden="true">
+                        {item.matchStatus === 'matched'
+                          ? '✓'
+                          : item.matchStatus === 'not_found'
+                            ? '!'
+                            : item.matchStatus === 'manual'
+                              ? '✎'
+                              : '·'}
+                      </span>
+                      <code>{item.wr}</code>
+                    </button>
+                    <button
+                      type="button"
+                      className="acta-chip-del"
+                      onClick={() => {
+                        if (editingIndex === idx) setEditingIndex(null);
+                        else if (editingIndex !== null && editingIndex > idx) {
+                          setEditingIndex(editingIndex - 1);
+                        }
+                        onRemovePackage(idx);
+                      }}
+                      title="Eliminar este paquete"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                );
+              })
+            )}
+
+            {items.length > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  width: '100%',
+                  marginTop: '8px',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                }}
+              >
                 <button
                   type="button"
                   className="acta-btn-clear-chips"
-                  onClick={onClearPackages}
+                  onClick={() => {
+                    setEditingIndex(null);
+                    onClearPackages();
+                  }}
                   title="Limpiar todos los paquetes"
                 >
                   Vaciar lista
                 </button>
+
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    className="acta-btn-chip-tool"
+                    onClick={() => {
+                      setEditingIndex(null);
+                      onSortByConsignatario();
+                    }}
+                    title="Ordenar las filas de la tabla alfabéticamente por Consignatario (A-Z)"
+                  >
+                    <AppIcon className="fa-solid fa-arrow-down-a-z" /> Ordenar por Consignatario
+                  </button>
+                )}
+
                 {duplicateCount > 0 && onDeduplicatePackages && (
                   <button
                     type="button"
-                    className="acta-btn-clear-chips"
-                    style={{ borderColor: '#f59e0b', color: '#b45309', background: '#fffbeb' }}
-                    onClick={onDeduplicatePackages}
+                    className="acta-btn-chip-tool is-warn"
+                    onClick={() => {
+                      setEditingIndex(null);
+                      onDeduplicatePackages();
+                    }}
                     title="Eliminar códigos repetidos y conservar solo códigos únicos"
                   >
                     <AppIcon className="fa-solid fa-filter" /> Quitar repetidos ({duplicateCount})
@@ -429,6 +700,117 @@ export default function ActaControlPanel({
               </div>
             )}
           </div>
+
+          {/* Editor inline rápido al hacer clic en cualquier chip */}
+          {editingIndex !== null && items[editingIndex] && (
+            <div className="acta-inline-editor mt-3">
+              <div className="acta-inline-editor-header">
+                <span>
+                  <AppIcon className="fa-solid fa-pen" /> Editando fila #{editingIndex + 1}:{' '}
+                  <code>{items[editingIndex].wr}</code>
+                </span>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  <button
+                    type="button"
+                    className="acta-inline-nav-btn"
+                    disabled={editingIndex <= 0}
+                    onClick={() => {
+                      saveInlineEditor(false);
+                      openInlineEditor(editingIndex - 1);
+                    }}
+                    title="Guardar y pasar al anterior"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    className="acta-inline-nav-btn"
+                    disabled={editingIndex >= items.length - 1}
+                    onClick={() => {
+                      saveInlineEditor(false);
+                      openInlineEditor(editingIndex + 1);
+                    }}
+                    title="Guardar y pasar al siguiente"
+                  >
+                    ▶
+                  </button>
+                  <button
+                    type="button"
+                    className="acta-inline-nav-btn"
+                    onClick={() => setEditingIndex(null)}
+                    title="Cerrar editor"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div className="acta-inline-editor-grid">
+                <div className="acta-field-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="acta-label">Consignatario</label>
+                  <input
+                    type="text"
+                    className="acta-input"
+                    value={draftConsignatario}
+                    onChange={(e) => setDraftConsignatario(e.target.value)}
+                    placeholder="Ej. AMEX GABRIELA MORE"
+                  />
+                </div>
+
+                <div className="acta-field-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="acta-label">Tracking</label>
+                  <input
+                    type="text"
+                    className="acta-input"
+                    value={draftTracking}
+                    onChange={(e) => setDraftTracking(e.target.value)}
+                    placeholder="Ej. 1Z3H287B0316992484"
+                  />
+                </div>
+
+                <div className="acta-field-group">
+                  <label className="acta-label">Tipo de Empaque</label>
+                  <input
+                    type="text"
+                    className="acta-input uppercase"
+                    value={draftTipo}
+                    onChange={(e) => setDraftTipo(e.target.value)}
+                    placeholder="CAJA / SOBRE / BOLSA"
+                  />
+                </div>
+
+                <div className="acta-field-group">
+                  <label className="acta-label">Peso (kg)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="acta-input"
+                    value={draftPeso}
+                    onChange={(e) => setDraftPeso(e.target.value)}
+                    placeholder="Ej. 2.82"
+                  />
+                </div>
+              </div>
+
+              <div className="acta-inline-editor-actions">
+                <button
+                  type="button"
+                  className="acta-btn-secondary"
+                  onClick={() => setEditingIndex(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="acta-btn-inline-save"
+                  onClick={() => saveInlineEditor(true)}
+                >
+                  <AppIcon className="fa-solid fa-check" /> Guardar fila
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* BLOQUE 3: DATOS DE RECEPCIÓN (OPCIONALES) */}
@@ -444,7 +826,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.recibidoPorNombre}
-                onChange={e => onUpdateField('recibidoPorNombre', e.target.value)}
+                onChange={(e) => onUpdateField('recibidoPorNombre', e.target.value)}
                 placeholder="Nombre completo (o dejar vacío)"
               />
             </div>
@@ -455,7 +837,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.recibidoPorDni || ''}
-                onChange={e => onUpdateField('recibidoPorDni', e.target.value)}
+                onChange={(e) => onUpdateField('recibidoPorDni', e.target.value)}
                 placeholder="DNI o Carné de Extranjería (o dejar vacío)"
               />
             </div>
@@ -466,7 +848,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.recibidoPorFecha}
-                onChange={e => onUpdateField('recibidoPorFecha', e.target.value)}
+                onChange={(e) => onUpdateField('recibidoPorFecha', e.target.value)}
                 placeholder="Ej. 16/09/2026"
               />
             </div>
@@ -477,7 +859,7 @@ export default function ActaControlPanel({
                 type="text"
                 className="acta-input"
                 value={formData.recibidoPorHora}
-                onChange={e => onUpdateField('recibidoPorHora', e.target.value)}
+                onChange={(e) => onUpdateField('recibidoPorHora', e.target.value)}
                 placeholder="Ej. 10:30 AM"
               />
             </div>
@@ -487,7 +869,7 @@ export default function ActaControlPanel({
               <select
                 className="acta-select"
                 value={formData.logoStyle || 'clean'}
-                onChange={e => onUpdateField('logoStyle', e.target.value as LogoStyle)}
+                onChange={(e) => onUpdateField('logoStyle', e.target.value as LogoStyle)}
               >
                 <option value="clean">Limpio (Fondo transparente - Ideal impresión)</option>
                 <option value="badge">Insignia AMEX (Recortada)</option>
@@ -501,33 +883,40 @@ export default function ActaControlPanel({
       {/* Modal Historial de Actas */}
       {isHistorialOpen && (
         <div className="acta-modal-backdrop" onClick={() => onOpenHistorial(false)}>
-          <div
-            className="acta-modal-content"
-            onClick={e => e.stopPropagation()}
-          >
+          <div className="acta-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="acta-modal-header">
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-                <AppIcon className="fa-solid fa-clock-rotate-left" style={{ color: '#1e40af', marginRight: '6px' }} /> Historial de Actas Guardadas
+                <AppIcon
+                  className="fa-solid fa-clock-rotate-left"
+                  style={{ color: '#1e40af', marginRight: '6px' }}
+                />{' '}
+                Historial de Actas Guardadas
               </h3>
               <button
                 type="button"
                 onClick={() => onOpenHistorial(false)}
-                style={{ background: '#ffffff', border: '1px solid #cbd2df', borderRadius: '6px', padding: '4px 10px', color: '#334155', fontSize: '0.95rem', cursor: 'pointer' }}
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #cbd2df',
+                  borderRadius: '6px',
+                  padding: '4px 10px',
+                  color: '#334155',
+                  fontSize: '0.95rem',
+                  cursor: 'pointer',
+                }}
               >
                 ✕
               </button>
             </div>
 
-            <div
-              className="acta-modal-body"
-            >
+            <div className="acta-modal-body">
               {historial.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '30px', color: '#475569' }}>
                   No hay actas guardadas en el historial reciente.
                 </div>
               ) : (
                 <div className="acta-historial-list">
-                  {historial.map(item => (
+                  {historial.map((item) => (
                     <div
                       key={item.id}
                       className="acta-historial-row"
@@ -546,7 +935,7 @@ export default function ActaControlPanel({
                         <button
                           type="button"
                           className="acta-btn-xs-del"
-                          onClick={e => onDeleteHistorialItem(item.id, e)}
+                          onClick={(e) => onDeleteHistorialItem(item.id, e)}
                           title="Eliminar registro"
                         >
                           ✕

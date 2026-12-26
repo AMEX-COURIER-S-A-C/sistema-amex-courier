@@ -30,6 +30,8 @@ export default function FormatoEntregaTab({
     setSinglePackageInput,
     toastMessage,
     isExporting,
+    isCrossingTib,
+    lastCrossSummary,
     historial,
     isHistorialOpen,
     setIsHistorialOpen,
@@ -38,6 +40,9 @@ export default function FormatoEntregaTab({
     handleLoadWarehousePackagesForClient,
     handleAddSinglePackage,
     handleProcessPasteText,
+    handleCrossWithTib,
+    handleUpdatePackageDetail,
+    handleSortByConsignatario,
     handleRemovePackage,
     handleClearPackages,
     handleDeduplicatePackages,
@@ -47,7 +52,6 @@ export default function FormatoEntregaTab({
     handlePrint,
     handleExportPdf,
     handleExportDocx,
-    cloudSyncStatus
   } = useFormatoEntrega(paquetes, currentUser);
 
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
@@ -109,9 +113,11 @@ export default function FormatoEntregaTab({
           </div>
         </div>
       )}
+
       {/* Toast Flotante de Notificaciones */}
       {toastMessage && (
         <div
+          className="no-print"
           style={{
             position: 'fixed',
             top: '20px',
@@ -143,6 +149,8 @@ export default function FormatoEntregaTab({
           rawPasteText={rawPasteText}
           singlePackageInput={singlePackageInput}
           isExporting={isExporting}
+          isCrossingTib={isCrossingTib}
+          lastCrossSummary={lastCrossSummary}
           historial={historial}
           isHistorialOpen={isHistorialOpen}
           onSetRawPasteText={setRawPasteText}
@@ -152,6 +160,9 @@ export default function FormatoEntregaTab({
           onLoadWarehousePackages={handleLoadWarehousePackagesForClient}
           onAddSinglePackage={handleAddSinglePackage}
           onProcessPasteText={handleProcessPasteText}
+          onCrossWithTib={handleCrossWithTib}
+          onUpdatePackageDetail={handleUpdatePackageDetail}
+          onSortByConsignatario={handleSortByConsignatario}
           onRemovePackage={handleRemovePackage}
           onClearPackages={handleClearPackages}
           onDeduplicatePackages={handleDeduplicatePackages}

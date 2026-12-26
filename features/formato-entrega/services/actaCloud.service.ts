@@ -1,5 +1,10 @@
 import { supabase } from '@/lib/supabase/client';
 import { ActaEntregaData, ActaHistorialItem } from '../types';
+import {
+  deserializeHistorialPaquetes,
+  getResolvedActaItems,
+  syncPaquetesDetalle,
+} from '../utils/actaPackages';
 
 export const ActaCloudService = {
   /**
@@ -18,7 +23,13 @@ export const ActaCloudService = {
         return null;
       }
 
-      return data.form_data as ActaEntregaData;
+      const raw = data.form_data as ActaEntregaData;
+      const detalle = syncPaquetesDetalle(raw.paquetes || [], raw.paquetesDetalle);
+      return {
+        ...raw,
+        paquetes: detalle.map((d) => d.wr),
+        paquetesDetalle: detalle,
+      };
     } catch (err) {
       console.warn('[ActaCloudService] Error al cargar borrador de la nube:', err);
       return null;
@@ -76,6 +87,7 @@ export const ActaCloudService = {
 
   /**
    * Obtiene el historial global de actas emitidas desde la nube
+   * (compatible con registros legacy string[] y registros detallados ActaPaqueteItem[])
    */
   async fetchHistorialFromCloud(limit: number = 30): Promise<ActaHistorialItem[]> {
     try {
@@ -90,21 +102,26 @@ export const ActaCloudService = {
         return [];
       }
 
-      return data.map((row: any) => ({
-        id: row.id,
-        fecha: row.fecha || '',
-        remitente: 'AMEX COURRIER',
-        destinatario: row.destinatario || '',
-        paquetes: Array.isArray(row.paquetes) ? row.paquetes : [],
-        cargoTexto: row.observaciones || '',
-        recibidoPorNombre: row.destinatario || '',
-        recibidoPorFecha: row.fecha || '',
-        recibidoPorHora: '',
-        logoStyle: 'clean',
-        creadoEn: row.creado_en,
-        operadorNombre: row.operador_nombre,
-        operadorEmail: row.operador_email
-      }));
+      return data.map((row: any) => {
+        const { paquetes, paquetesDetalle } = deserializeHistorialPaquetes(row.paquetes);
+        return {
+          id: row.id,
+          fecha: row.fecha || '',
+          remitente: 'AMEX COURRIER',
+          destinatario: row.destinatario || '',
+          paquetes,
+          paquetesDetalle,
+          cargoTexto: row.observaciones || '',
+          recibidoPorNombre: row.destinatario || '',
+          recibidoPorDni: row.destinatario_dni || '',
+          recibidoPorFecha: row.fecha || '',
+          recibidoPorHora: '',
+          logoStyle: 'clean',
+          creadoEn: row.creado_en,
+          operadorNombre: row.operador_nombre,
+          operadorEmail: row.operador_email
+        };
+      });
     } catch (err) {
       console.warn('[ActaCloudService] Error al obtener historial:', err);
       return [];
@@ -122,12 +139,14 @@ export const ActaCloudService = {
   }): Promise<string | null> {
     try {
       const codigoActa = `ACT-${Date.now().toString().slice(-6)}`;
+      const paquetesDetalle = getResolvedActaItems(params.data);
       const { data, error } = await supabase
         .from('actas_entrega_historial')
         .insert({
           codigo_acta: codigoActa,
           destinatario: params.data.destinatario || 'CLIENTE AMEX',
-          paquetes: params.data.paquetes || [],
+          destinatario_dni: params.data.recibidoPorDni || null,
+          paquetes: paquetesDetalle,
           fecha: params.data.fecha || new Date().toLocaleDateString(),
           observaciones: params.data.cargoTexto || null,
           operador_nombre: params.operadorNombre || 'Operador Logístico',

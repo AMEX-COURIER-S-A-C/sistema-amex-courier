@@ -1,4 +1,5 @@
 export * from './types';
+export * from './utils/actaPackages';
 export * from './services/acta-pdf.service';
 export * from './services/acta-docx.service';
 export * from './hooks/useFormatoEntrega';

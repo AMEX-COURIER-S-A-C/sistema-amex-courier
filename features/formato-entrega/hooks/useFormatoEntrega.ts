@@ -1,5 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ActaEntregaData, ActaHistorialItem, DEFAULT_ACTA_DATA, CloudSyncStatus } from '../types';
+import {
+  ActaEntregaData,
+  ActaHistorialItem,
+  ActaPaqueteItem,
+  ActaTibCrossSummary,
+  DEFAULT_ACTA_DATA,
+  CloudSyncStatus,
+  MAX_ACTA_PAQUETES,
+} from '../types';
+import {
+  createEmptyActaItem,
+  getResolvedActaItems,
+  mergeTibMatchResults,
+  normalizeActaWrCode,
+  parseRawWrInput,
+  sortActaItemsByConsignatario,
+  syncPaquetesDetalle,
+  type TibCrossApiRow,
+} from '../utils/actaPackages';
 import { generateActaEntregaPdf } from '../services/acta-pdf.service';
 import { generateActaEntregaDocx } from '../services/acta-docx.service';
 import { ActaCloudService } from '../services/actaCloud.service';
@@ -16,12 +34,22 @@ const STORAGE_KEY_DRAFT = 'amex_actas_entrega_draft';
 
 const LogoStyleSchema = z.enum(['original', 'clean', 'badge']);
 
+const ActaPaqueteItemSchema: z.ZodType<ActaPaqueteItem> = z.object({
+  wr: z.string(),
+  consignatario: z.string(),
+  tracking: z.string(),
+  tipo: z.string(),
+  pesoKg: z.number().nullable(),
+  matchStatus: z.enum(['pending', 'matched', 'not_found', 'manual']),
+});
+
 const ActaEntregaSchema: z.ZodType<ActaEntregaData> = z.object({
   id: z.string().optional(),
   fecha: z.string(),
   remitente: z.string(),
   destinatario: z.string(),
   paquetes: z.array(z.string()),
+  paquetesDetalle: z.array(ActaPaqueteItemSchema).optional(),
   cargoTexto: z.string(),
   recibidoPorNombre: z.string(),
   recibidoPorDni: z.string().optional(),
@@ -37,6 +65,7 @@ const ActaHistorialItemSchema: z.ZodType<ActaHistorialItem> = z.object({
   remitente: z.string(),
   destinatario: z.string(),
   paquetes: z.array(z.string()),
+  paquetesDetalle: z.array(ActaPaqueteItemSchema).optional(),
   cargoTexto: z.string(),
   recibidoPorNombre: z.string(),
   recibidoPorDni: z.string().optional(),
@@ -70,39 +99,50 @@ export function getTodayFormatted(): string {
   return `${month} ${day}, ${year}`;
 }
 
+function hydrateActaData(raw: ActaEntregaData): ActaEntregaData {
+  const detalle = syncPaquetesDetalle(raw.paquetes || [], raw.paquetesDetalle);
+  return {
+    ...raw,
+    paquetes: detalle.map((d) => d.wr),
+    paquetesDetalle: detalle,
+  };
+}
+
 export function useFormatoEntrega(
   paquetesAlmacen: Paquete[] = [],
   currentUser?: { nombre?: string; email?: string; rol?: string; id?: string } | null
 ) {
   const [formData, setFormData] = useState<ActaEntregaData>(() => ({
     ...DEFAULT_ACTA_DATA,
-    fecha: getTodayFormatted()
+    fecha: getTodayFormatted(),
   }));
 
   const [rawPasteText, setRawPasteText] = useState('');
   const [singlePackageInput, setSinglePackageInput] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isCrossingTib, setIsCrossingTib] = useState(false);
+  const [lastCrossSummary, setLastCrossSummary] = useState<ActaTibCrossSummary | null>(null);
   const [historial, setHistorial] = useState<ActaHistorialItem[]>([]);
   const [isHistorialOpen, setIsHistorialOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('synced');
 
   const isHydratedRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const formDataRef = useRef<ActaEntregaData>(formData);
+  formDataRef.current = formData;
 
-  // Mostrar mensaje toast temporal
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
-      setToastMessage(prev => (prev === msg ? null : prev));
-    }, 3500);
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 4000);
   }, []);
 
   // Carga inicial (Prioridad: Supabase Nube -> Fallback: localStorage)
   useEffect(() => {
     let isMounted = true;
     async function loadData() {
-      // 1. Cargar historial desde la nube primero
       try {
         const cloudHist = await ActaCloudService.fetchHistorialFromCloud(30);
         if (isMounted && cloudHist.length > 0) {
@@ -110,32 +150,44 @@ export function useFormatoEntrega(
           writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, cloudHist);
         } else {
           const stored = readVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, []);
-          if (isMounted && stored.length > 0) setHistorial(stored);
+          if (isMounted && stored.length > 0) {
+            setHistorial(
+              stored.map((item) => ({
+                ...item,
+                ...hydrateActaData(item),
+              }))
+            );
+          }
         }
       } catch {
         const stored = readVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, []);
-        if (isMounted && stored.length > 0) setHistorial(stored);
+        if (isMounted && stored.length > 0) {
+          setHistorial(
+            stored.map((item) => ({
+              ...item,
+              ...hydrateActaData(item),
+            }))
+          );
+        }
       }
 
-      // 2. Cargar borrador activo del usuario si está autenticado
       if (currentUser?.email) {
         setCloudSyncStatus('saving');
         const cloudDraft = await ActaCloudService.loadDraftFromCloud(currentUser.email);
         if (isMounted && cloudDraft) {
-          setFormData(cloudDraft);
+          setFormData(hydrateActaData(cloudDraft));
           setCloudSyncStatus('synced');
           isHydratedRef.current = true;
           return;
         }
       }
 
-      // Fallback a borrador local
       const localDraft = readVersionedStorage<ActaEntregaData | null>(
         { ...ACTA_DRAFT_STORAGE_CONFIG, schema: ActaEntregaSchema.nullable() },
         null
       );
       if (isMounted && localDraft) {
-        setFormData(localDraft);
+        setFormData(hydrateActaData(localDraft));
       }
 
       if (isMounted) {
@@ -154,7 +206,6 @@ export function useFormatoEntrega(
   useEffect(() => {
     if (!isHydratedRef.current) return;
 
-    // Guardar en caché local
     writeVersionedStorage(ACTA_DRAFT_STORAGE_CONFIG, formData);
 
     if (!currentUser?.email) return;
@@ -166,7 +217,7 @@ export function useFormatoEntrega(
       const ok = await ActaCloudService.saveDraftToCloud({
         formData,
         userEmail: currentUser.email!,
-        userId: currentUser?.id
+        userId: currentUser?.id,
       });
       setCloudSyncStatus(ok ? 'synced' : 'error');
     }, 1500);
@@ -177,63 +228,76 @@ export function useFormatoEntrega(
   }, [formData, currentUser?.email, currentUser?.id]);
 
   // Guardar en historial (Nube + Local)
-  const saveActaToHistorial = useCallback((data: ActaEntregaData) => {
-    if (!data.destinatario && (!data.paquetes || data.paquetes.length === 0)) return;
+  const saveActaToHistorial = useCallback(
+    (data: ActaEntregaData) => {
+      if (!data.destinatario && (!data.paquetes || data.paquetes.length === 0)) return;
 
-    const newItem: ActaHistorialItem = {
-      ...data,
-      id: `acta-${Date.now()}`,
-      creadoEn: new Date().toISOString(),
-      operadorNombre: currentUser?.nombre || 'Operador Logístico',
-      operadorEmail: currentUser?.email || ''
-    };
+      const hydrated = hydrateActaData(data);
+      const newItem: ActaHistorialItem = {
+        ...hydrated,
+        id: `acta-${Date.now()}`,
+        creadoEn: new Date().toISOString(),
+        operadorNombre: currentUser?.nombre || 'Operador Logístico',
+        operadorEmail: currentUser?.email || '',
+      };
 
-    setHistorial(prev => {
-      const updated = [newItem, ...prev.filter(x => x.id !== newItem.id)].slice(0, 30);
-      writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
-      return updated;
-    });
+      setHistorial((prev) => {
+        const updated = [newItem, ...prev.filter((x) => x.id !== newItem.id)].slice(0, 30);
+        writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
+        return updated;
+      });
 
-    // Guardar en Supabase permanente
-    ActaCloudService.saveActaToCloud({
-      data,
-      operadorNombre: currentUser?.nombre,
-      operadorEmail: currentUser?.email,
-      operadorId: currentUser?.id
-    }).catch(err => console.warn('Error guardando acta en nube:', err));
-  }, [currentUser?.nombre, currentUser?.email, currentUser?.id]);
+      ActaCloudService.saveActaToCloud({
+        data: hydrated,
+        operadorNombre: currentUser?.nombre,
+        operadorEmail: currentUser?.email,
+        operadorId: currentUser?.id,
+      }).catch((err) => console.warn('Error guardando acta en nube:', err));
+    },
+    [currentUser?.nombre, currentUser?.email, currentUser?.id]
+  );
 
   // Actualizar un campo del formulario
-  const updateField = useCallback(<K extends keyof ActaEntregaData>(field: K, value: ActaEntregaData[K]) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  }, []);
+  const updateField = useCallback(
+    <K extends keyof ActaEntregaData>(field: K, value: ActaEntregaData[K]) => {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+    },
+    []
+  );
 
   // Seleccionar un cliente existente y autocompletar destinatario
-  const handleSelectCliente = useCallback((cliente: Cliente) => {
-    const fullName = `${cliente.nombre} ${cliente.apellido || ''}`.trim();
-    setFormData(prev => ({
-      ...prev,
-      destinatario: fullName,
-      recibidoPorNombre: prev.recibidoPorNombre || fullName,
-      recibidoPorDni: prev.recibidoPorDni || cliente.documentoIdentidad || ''
-    }));
+  const handleSelectCliente = useCallback(
+    (cliente: Cliente) => {
+      const fullName = `${cliente.nombre} ${cliente.apellido || ''}`.trim();
+      setFormData((prev) => ({
+        ...prev,
+        destinatario: fullName,
+        recibidoPorNombre: prev.recibidoPorNombre || fullName,
+        recibidoPorDni: prev.recibidoPorDni || cliente.documentoIdentidad || '',
+      }));
 
-    // Buscar si el cliente tiene paquetes en almacén
-    const clientPkgs = paquetesAlmacen.filter(p => {
-      const clientDocMatch = Boolean(cliente.documentoIdentidad && (p as any).cliente?.documentoIdentidad === cliente.documentoIdentidad);
-      const clientIdMatch = Boolean(p.clienteId && p.clienteId === cliente.id);
-      const nameMatch = Boolean(p.nombreConsignatario && p.nombreConsignatario.toLowerCase().includes(cliente.nombre.toLowerCase()));
-      return clientDocMatch || clientIdMatch || nameMatch;
-    });
+      const clientPkgs = paquetesAlmacen.filter((p) => {
+        const clientDocMatch = Boolean(
+          cliente.documentoIdentidad && (p as any).cliente?.documentoIdentidad === cliente.documentoIdentidad
+        );
+        const clientIdMatch = Boolean(p.clienteId && p.clienteId === cliente.id);
+        const nameMatch = Boolean(
+          p.nombreConsignatario &&
+            p.nombreConsignatario.toLowerCase().includes(cliente.nombre.toLowerCase())
+        );
+        return clientDocMatch || clientIdMatch || nameMatch;
+      });
 
-    if (clientPkgs.length > 0) {
-      showToast(`Cliente seleccionado. ${clientPkgs.length} paquete(s) detectado(s) en inventario.`);
-    } else {
-      showToast(`Cliente seleccionado: ${fullName}`);
-    }
-  }, [paquetesAlmacen, showToast]);
+      if (clientPkgs.length > 0) {
+        showToast(`Cliente seleccionado. ${clientPkgs.length} paquete(s) detectado(s) en inventario.`);
+      } else {
+        showToast(`Cliente seleccionado: ${fullName}`);
+      }
+    },
+    [paquetesAlmacen, showToast]
+  );
 
-  // Cargar automáticamente los paquetes del almacén asignados al cliente actual
+  // Cargar automáticamente los paquetes del almacén asignados al cliente actual (ya enriquecidos)
   const handleLoadWarehousePackagesForClient = useCallback(() => {
     if (!formData.destinatario) {
       showToast('Por favor escribe o selecciona un destinatario primero.');
@@ -241,7 +305,7 @@ export function useFormatoEntrega(
     }
 
     const term = formData.destinatario.toLowerCase().trim();
-    const matches = paquetesAlmacen.filter(p => {
+    const matches = paquetesAlmacen.filter((p) => {
       const name = (p.nombreConsignatario || '').toLowerCase();
       const wr = (p.numeroReciboBodega || '').toLowerCase();
       return name.includes(term) || term.includes(name) || wr.includes(term);
@@ -252,95 +316,258 @@ export function useFormatoEntrega(
       return;
     }
 
-    const codes = matches.map(m => m.numeroReciboBodega).filter(Boolean);
-    setFormData(prev => {
-      const combined = Array.from(new Set([...prev.paquetes, ...codes]));
-      const limited = combined.slice(0, 100);
-      if (combined.length > 100) {
-        showToast(`Se añadieron ${limited.length} paquetes (límite máximo de 100 alcanzado).`);
-      } else {
-        showToast(`Se añadieron ${codes.length} paquetes desde el inventario.`);
+    setFormData((prev) => {
+      const existingDetalle = getResolvedActaItems(prev);
+      const existingWrs = new Set(existingDetalle.map((d) => d.wr));
+      const additions: ActaPaqueteItem[] = [];
+
+      for (const m of matches) {
+        const wr = normalizeActaWrCode(m.numeroReciboBodega || '');
+        if (!wr || existingWrs.has(wr)) continue;
+        existingWrs.add(wr);
+        additions.push({
+          wr,
+          consignatario: (m.nombreConsignatario || '').trim().toUpperCase(),
+          tracking: (m.tracking || '').trim(),
+          tipo: (m.tipoEmpaque || 'CAJA').trim().toUpperCase(),
+          pesoKg: typeof m.pesoKg === 'number' && Number.isFinite(m.pesoKg) ? m.pesoKg : null,
+          matchStatus: 'matched',
+        });
       }
+
+      const combined = [...existingDetalle, ...additions].slice(0, MAX_ACTA_PAQUETES);
+      if (existingDetalle.length + additions.length > MAX_ACTA_PAQUETES) {
+        showToast(`Se añadieron paquetes hasta el límite de ${MAX_ACTA_PAQUETES}.`);
+      } else {
+        showToast(`Se añadieron ${additions.length} paquetes desde el inventario.`);
+      }
+
       return {
         ...prev,
-        paquetes: limited
+        paquetes: combined.map((c) => c.wr),
+        paquetesDetalle: combined,
       };
     });
   }, [formData.destinatario, paquetesAlmacen, showToast]);
 
-  // Agregar un paquete individualmente (hasta 100 máx)
+  // Agregar un paquete individualmente (hasta MAX_ACTA_PAQUETES)
   const handleAddSinglePackage = useCallback(() => {
-    const code = singlePackageInput.trim().toUpperCase();
+    const code = normalizeActaWrCode(singlePackageInput);
     if (!code) return;
 
-    setFormData(prev => {
-      if (prev.paquetes.length >= 100) {
-        showToast('Límite alcanzado: máximo 100 paquetes permitidos por acta.');
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      if (currentDetalle.length >= MAX_ACTA_PAQUETES) {
+        showToast(`Límite alcanzado: máximo ${MAX_ACTA_PAQUETES} paquetes permitidos por acta.`);
         return prev;
       }
+      const nextDetalle = [...currentDetalle, createEmptyActaItem(code)];
       return {
         ...prev,
-        paquetes: [...prev.paquetes, code]
+        paquetes: nextDetalle.map((d) => d.wr),
+        paquetesDetalle: nextDetalle,
       };
     });
 
     setSinglePackageInput('');
   }, [singlePackageInput, showToast]);
 
-  // Pegado masivo de códigos WR / Trackings (hasta 100 paquetes, permite duplicados multulto)
+  // Pegado masivo de códigos WR / Trackings (hasta MAX_ACTA_PAQUETES, permite duplicados multibulto)
   const handleProcessPasteText = useCallback(() => {
     if (!rawPasteText.trim()) return;
 
-    // Extraer códigos separados por salto de línea, coma, punto y coma o espacio
-    const extracted = rawPasteText
-      .split(/[\r\n,;\t]+/)
-      .map(line => line.trim().toUpperCase())
-      .filter(line => line.length > 0);
-
+    const extracted = parseRawWrInput(rawPasteText);
     if (extracted.length === 0) {
       showToast('No se detectaron códigos válidos en el texto.');
       return;
     }
 
-    // Detectar si hay códigos repetidos en el bloque pegado para informar con total precisión
     const counts = new Map<string, number>();
-    extracted.forEach(c => counts.set(c, (counts.get(c) || 0) + 1));
+    extracted.forEach((c) => counts.set(c, (counts.get(c) || 0) + 1));
     const repeated = Array.from(counts.entries())
-      .filter(([_, count]) => count > 1)
+      .filter(([, count]) => count > 1)
       .map(([code, count]) => `${code} (${count}x)`);
 
-    setFormData(prev => {
-      // Permitir todos los paquetes pegados (soporta bultos múltiples con la misma guía)
-      const combined = [...prev.paquetes, ...extracted];
-      if (combined.length > 100) {
-        const sliced = combined.slice(0, 100);
-        showToast(`Se agregaron 100 paquetes (límite máximo alcanzado, ${combined.length - 100} excedentes omitidos).`);
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      const newItems = extracted.map((code) => createEmptyActaItem(code));
+      const combined = [...currentDetalle, ...newItems];
+
+      if (combined.length > MAX_ACTA_PAQUETES) {
+        const sliced = combined.slice(0, MAX_ACTA_PAQUETES);
+        showToast(
+          `Se agregaron hasta ${MAX_ACTA_PAQUETES} paquetes (${combined.length - MAX_ACTA_PAQUETES} excedentes omitidos).`
+        );
         return {
           ...prev,
-          paquetes: sliced
+          paquetes: sliced.map((d) => d.wr),
+          paquetesDetalle: sliced,
         };
       }
 
       if (repeated.length > 0) {
-        showToast(`Se agregaron los ${extracted.length} paquetes (atención: ${repeated.join(', ')} vienen repetidos en el Excel).`);
+        showToast(
+          `Se agregaron ${extracted.length} paquetes (atención: ${repeated.slice(0, 4).join(', ')} vienen repetidos).`
+        );
       } else {
-        showToast(`Se agregaron ${extracted.length} códigos de paquetes (${combined.length} en total).`);
+        showToast(`Se agregaron ${extracted.length} códigos (${combined.length} en total). Pulsa "Cruzar con TIB" para extraer los datos.`);
       }
 
       return {
         ...prev,
-        paquetes: combined
+        paquetes: combined.map((d) => d.wr),
+        paquetesDetalle: combined,
       };
     });
 
     setRawPasteText('');
   }, [rawPasteText, showToast]);
 
+  // Cruce con TIB en la RAM del VPS (reutilizando exactamente /api/cobros/cruzar-planilla de Cobros 4.2)
+  const handleCrossWithTib = useCallback(async () => {
+    if (isCrossingTib) return;
+
+    // 1. Si el usuario dejó texto en el cuadro de pegado sin pulsar "Agregar", incorporarlo primero
+    const pendingExtracted = rawPasteText.trim() ? parseRawWrInput(rawPasteText) : [];
+    const currentDetalle = getResolvedActaItems(formDataRef.current);
+
+    let workingItems: ActaPaqueteItem[] = currentDetalle;
+    if (pendingExtracted.length > 0) {
+      const combined = [
+        ...currentDetalle,
+        ...pendingExtracted.map((code) => createEmptyActaItem(code)),
+      ].slice(0, MAX_ACTA_PAQUETES);
+      workingItems = combined;
+      setFormData((prev) => ({
+        ...prev,
+        paquetes: combined.map((d) => d.wr),
+        paquetesDetalle: combined,
+      }));
+      setRawPasteText('');
+    }
+
+    if (workingItems.length === 0) {
+      showToast('Pega o agrega al menos un código WR antes de cruzar con TIB.');
+      return;
+    }
+
+    const uniqueWrs = Array.from(new Set(workingItems.map((i) => i.wr).filter(Boolean)));
+    setIsCrossingTib(true);
+
+    try {
+      const res = await fetch('/api/cobros/cruzar-planilla', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          wrs: uniqueWrs,
+          fuente: 'sent',
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json?.error || `Error al cruzar con TIB (HTTP ${res.status}).`);
+      }
+
+      const filasApi: TibCrossApiRow[] = Array.isArray(json.filas) ? json.filas : [];
+      const { items: mergedItems, matchedCount, notFoundWrs } = mergeTibMatchResults(
+        workingItems,
+        filasApi
+      );
+
+      // Nunca tocar formData.destinatario automáticamente (decisión del usuario)
+      setFormData((prev) => ({
+        ...prev,
+        paquetes: mergedItems.map((d) => d.wr),
+        paquetesDetalle: mergedItems,
+      }));
+
+      setLastCrossSummary({
+        total: mergedItems.length,
+        matched: matchedCount,
+        notFoundWrs,
+        vpsProcesado: Boolean(json.vps_procesado),
+        duracionMs: typeof json.duracion_ms === 'number' ? json.duracion_ms : undefined,
+      });
+
+      const msInfo = typeof json.duracion_ms === 'number' ? ` en ${json.duracion_ms} ms` : '';
+      if (notFoundWrs.length > 0) {
+        showToast(
+          `Cruce TIB completado${msInfo}: ${matchedCount}/${mergedItems.length} encontrados (${notFoundWrs.length} sin match).`
+        );
+      } else {
+        showToast(
+          `¡Cruce TIB 100% completado${msInfo}! ${matchedCount}/${mergedItems.length} paquetes cargados.`
+        );
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error inesperado al cruzar con TIB.';
+      showToast(msg);
+    } finally {
+      setIsCrossingTib(false);
+    }
+  }, [isCrossingTib, rawPasteText, showToast]);
+
+  // Edición inline de una fila específica (Consignatario, Tracking, Tipo, Peso)
+  const handleUpdatePackageDetail = useCallback(
+    (
+      index: number,
+      patch: Partial<Pick<ActaPaqueteItem, 'wr' | 'consignatario' | 'tracking' | 'tipo' | 'pesoKg'>>
+    ) => {
+      setFormData((prev) => {
+        const currentDetalle = getResolvedActaItems(prev);
+        if (index < 0 || index >= currentDetalle.length) return prev;
+        const target = currentDetalle[index];
+        const nextWr = patch.wr !== undefined ? normalizeActaWrCode(patch.wr) || target.wr : target.wr;
+        const updatedItem: ActaPaqueteItem = {
+          ...target,
+          wr: nextWr,
+          consignatario:
+            patch.consignatario !== undefined ? patch.consignatario.trim().toUpperCase() : target.consignatario,
+          tracking: patch.tracking !== undefined ? patch.tracking.trim() : target.tracking,
+          tipo: patch.tipo !== undefined ? patch.tipo.trim().toUpperCase() : target.tipo,
+          pesoKg: patch.pesoKg !== undefined ? patch.pesoKg : target.pesoKg,
+          matchStatus: 'manual',
+        };
+        const nextDetalle = currentDetalle.map((item, idx) => (idx === index ? updatedItem : item));
+        return {
+          ...prev,
+          paquetes: nextDetalle.map((d) => d.wr),
+          paquetesDetalle: nextDetalle,
+        };
+      });
+    },
+    []
+  );
+
+  // Ordenar filas por Consignatario (A-Z) opcionalmente
+  const handleSortByConsignatario = useCallback(() => {
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      if (currentDetalle.length < 2) return prev;
+      const sorted = sortActaItemsByConsignatario(currentDetalle);
+      return {
+        ...prev,
+        paquetes: sorted.map((d) => d.wr),
+        paquetesDetalle: sorted,
+      };
+    });
+    showToast('Filas ordenadas alfabéticamente por Consignatario.');
+  }, [showToast]);
+
   // Eliminar duplicados si el usuario desea unificar códigos repetidos
   const handleDeduplicatePackages = useCallback(() => {
-    setFormData(prev => {
-      const unique = Array.from(new Set(prev.paquetes));
-      const removed = prev.paquetes.length - unique.length;
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      const seen = new Set<string>();
+      const unique: ActaPaqueteItem[] = [];
+      for (const item of currentDetalle) {
+        if (!seen.has(item.wr)) {
+          seen.add(item.wr);
+          unique.push(item);
+        }
+      }
+      const removed = currentDetalle.length - unique.length;
       if (removed > 0) {
         showToast(`Se unificaron ${removed} códigos duplicados.`);
       } else {
@@ -348,22 +575,29 @@ export function useFormatoEntrega(
       }
       return {
         ...prev,
-        paquetes: unique
+        paquetes: unique.map((d) => d.wr),
+        paquetesDetalle: unique,
       };
     });
   }, [showToast]);
 
   // Eliminar un paquete de la lista
   const handleRemovePackage = useCallback((index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      paquetes: prev.paquetes.filter((_, i) => i !== index)
-    }));
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      const nextDetalle = currentDetalle.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        paquetes: nextDetalle.map((d) => d.wr),
+        paquetesDetalle: nextDetalle,
+      };
+    });
   }, []);
 
   // Limpiar lista de paquetes
   const handleClearPackages = useCallback(() => {
-    setFormData(prev => ({ ...prev, paquetes: [] }));
+    setFormData((prev) => ({ ...prev, paquetes: [], paquetesDetalle: [] }));
+    setLastCrossSummary(null);
     showToast('Lista de paquetes vaciada.');
   }, [showToast]);
 
@@ -374,11 +608,13 @@ export function useFormatoEntrega(
       fecha: getTodayFormatted(),
       destinatario: '',
       paquetes: [],
+      paquetesDetalle: [],
       recibidoPorNombre: '',
-      recibidoPorDni: ''
+      recibidoPorDni: '',
     });
     setRawPasteText('');
     setSinglePackageInput('');
+    setLastCrossSummary(null);
     removeVersionedStorage(STORAGE_KEY_DRAFT);
     if (currentUser?.email) {
       ActaCloudService.clearDraftFromCloud(currentUser.email).catch(() => {});
@@ -387,34 +623,43 @@ export function useFormatoEntrega(
   }, [currentUser?.email, showToast]);
 
   // Cargar acta guardada desde historial
-  const handleRestoreFromHistorial = useCallback((item: ActaHistorialItem) => {
-    setFormData({
-      fecha: item.fecha || getTodayFormatted(),
-      remitente: item.remitente || 'AMEX COURRIER',
-      destinatario: item.destinatario || '',
-      paquetes: [...(item.paquetes || [])],
-      cargoTexto: item.cargoTexto || DEFAULT_ACTA_DATA.cargoTexto,
-      recibidoPorNombre: item.recibidoPorNombre || '',
-      recibidoPorDni: item.recibidoPorDni || '',
-      recibidoPorFecha: item.recibidoPorFecha || '',
-      recibidoPorHora: item.recibidoPorHora || '',
-      logoStyle: item.logoStyle || 'clean'
-    });
-    setIsHistorialOpen(false);
-    showToast(`Acta de "${item.destinatario || 'Cliente'}" cargada.`);
-  }, [showToast]);
+  const handleRestoreFromHistorial = useCallback(
+    (item: ActaHistorialItem) => {
+      const hydrated = hydrateActaData({
+        fecha: item.fecha || getTodayFormatted(),
+        remitente: item.remitente || 'AMEX COURRIER',
+        destinatario: item.destinatario || '',
+        paquetes: [...(item.paquetes || [])],
+        paquetesDetalle: item.paquetesDetalle ? [...item.paquetesDetalle] : undefined,
+        cargoTexto: item.cargoTexto || DEFAULT_ACTA_DATA.cargoTexto,
+        recibidoPorNombre: item.recibidoPorNombre || '',
+        recibidoPorDni: item.recibidoPorDni || '',
+        recibidoPorFecha: item.recibidoPorFecha || '',
+        recibidoPorHora: item.recibidoPorHora || '',
+        logoStyle: item.logoStyle || 'clean',
+      });
+      setFormData(hydrated);
+      setLastCrossSummary(null);
+      setIsHistorialOpen(false);
+      showToast(`Acta de "${item.destinatario || 'Cliente'}" cargada.`);
+    },
+    [showToast]
+  );
 
   // Borrar elemento del historial
-  const handleDeleteHistorialItem = useCallback((id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setHistorial(prev => {
-      const updated = prev.filter(x => x.id !== id);
-      writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
-      return updated;
-    });
-    ActaCloudService.deleteActaFromCloud(id).catch(() => {});
-    showToast('Acta eliminada del historial.');
-  }, [showToast]);
+  const handleDeleteHistorialItem = useCallback(
+    (id: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setHistorial((prev) => {
+        const updated = prev.filter((x) => x.id !== id);
+        writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
+        return updated;
+      });
+      ActaCloudService.deleteActaFromCloud(id).catch(() => {});
+      showToast('Acta eliminada del historial.');
+    },
+    [showToast]
+  );
 
   // Acción: Impresión directa del navegador
   const handlePrint = useCallback(() => {
@@ -460,6 +705,8 @@ export function useFormatoEntrega(
     setSinglePackageInput,
     toastMessage,
     isExporting,
+    isCrossingTib,
+    lastCrossSummary,
     historial,
     isHistorialOpen,
     setIsHistorialOpen,
@@ -468,6 +715,9 @@ export function useFormatoEntrega(
     handleLoadWarehousePackagesForClient,
     handleAddSinglePackage,
     handleProcessPasteText,
+    handleCrossWithTib,
+    handleUpdatePackageDetail,
+    handleSortByConsignatario,
     handleRemovePackage,
     handleClearPackages,
     handleDeduplicatePackages,
@@ -477,6 +727,6 @@ export function useFormatoEntrega(
     handlePrint,
     handleExportPdf,
     handleExportDocx,
-    cloudSyncStatus
+    cloudSyncStatus,
   };
 }

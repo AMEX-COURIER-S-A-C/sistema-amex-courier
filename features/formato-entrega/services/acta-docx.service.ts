@@ -9,235 +9,411 @@ import {
   Packer,
   WidthType,
   BorderStyle,
-  UnderlineType
+  UnderlineType,
 } from 'docx';
 import saveAs from 'file-saver';
 import { ActaEntregaData } from '../types';
+import {
+  calculateActaTotals,
+  formatPesoKg,
+  getResolvedActaItems,
+} from '../utils/actaPackages';
 
 /**
- * Genera y descarga un documento de Word (.docx) editable
- * con el formato exacto del Acta de Entrega de AMEX Courier.
+ * Genera y descarga un documento de Word (.docx) editable en A4 vertical multipágina
+ * con tabla detallada de 6 columnas (#, WR, Consignatario, Tracking, Tipo, Peso),
+ * encabezados repetidos por página y totales al pie.
  */
 export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: string): Promise<void> {
-  const validPkgs = (data.paquetes || []).filter(p => p && p.trim().length > 0);
-  const pkgCount = validPkgs.length;
-  const countLabel = `${pkgCount} ${pkgCount === 1 ? 'PAQUETE' : 'PAQUETES'}`;
+  const items = getResolvedActaItems(data);
+  const totals = calculateActaTotals(items);
+  const countLabel = `${totals.totalPaquetes} ${totals.totalPaquetes === 1 ? 'PAQUETE' : 'PAQUETES'}`;
+
+  const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
+  const darkBorder = { style: BorderStyle.SINGLE, size: 8, color: '0F172A' };
 
   // 1. Tabla Superior de Datos (Fecha, Remitente, Destinatario)
   const topTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
-            width: { size: 28, type: WidthType.PERCENTAGE },
+            width: { size: 24, type: WidthType.PERCENTAGE },
             shading: { fill: 'F1F5F9' },
             children: [
               new Paragraph({
-                children: [
-                  new TextRun({ text: 'Fecha:', bold: true, font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
+                children: [new TextRun({ text: 'Fecha:', bold: true, font: 'Calibri', size: 20 })],
+              }),
+            ],
           }),
           new TableCell({
-            width: { size: 72, type: WidthType.PERCENTAGE },
+            width: { size: 76, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
-                children: [
-                  new TextRun({ text: data.fecha || '', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                children: [new TextRun({ text: data.fecha || '', font: 'Calibri', size: 20 })],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
-            width: { size: 28, type: WidthType.PERCENTAGE },
+            width: { size: 24, type: WidthType.PERCENTAGE },
             shading: { fill: 'F1F5F9' },
             children: [
               new Paragraph({
-                children: [
-                  new TextRun({ text: 'Remitente:', bold: true, font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
+                children: [new TextRun({ text: 'Remitente:', bold: true, font: 'Calibri', size: 20 })],
+              }),
+            ],
           }),
           new TableCell({
-            width: { size: 72, type: WidthType.PERCENTAGE },
+            width: { size: 76, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
                 children: [
-                  new TextRun({ text: data.remitente || 'AMEX COURRIER', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                  new TextRun({
+                    text: data.remitente || 'AMEX COURRIER',
+                    font: 'Calibri',
+                    size: 20,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
-            width: { size: 28, type: WidthType.PERCENTAGE },
+            width: { size: 24, type: WidthType.PERCENTAGE },
             shading: { fill: 'F1F5F9' },
             children: [
               new Paragraph({
                 children: [
-                  new TextRun({ text: 'Destinatario:', bold: true, font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
+                  new TextRun({ text: 'Destinatario:', bold: true, font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
           }),
           new TableCell({
-            width: { size: 72, type: WidthType.PERCENTAGE },
+            width: { size: 76, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
                 children: [
-                  new TextRun({ text: (data.destinatario || '').toUpperCase(), font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
-      })
-    ]
+                  new TextRun({
+                    text: (data.destinatario || '').toUpperCase(),
+                    bold: true,
+                    font: 'Calibri',
+                    size: 20,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
   });
 
-  // 2. Recuadro Central de Paquetes (Adaptativo de 1 a 100 códigos)
-  let numDocxCols = 1;
-  let codeFontSize = 21;
-  let leftCellWidth = 55;
-  let rightCellWidth = 45;
+  // 2. Tabla Detallada de Paquetes (6 Columnas + Cabecera repetida en cada página)
+  const colSpecs = [
+    { label: '#', width: 6, align: AlignmentType.CENTER },
+    { label: 'WR', width: 17, align: AlignmentType.LEFT },
+    { label: 'CONSIGNATARIO', width: 31, align: AlignmentType.LEFT },
+    { label: 'TRACKING', width: 24, align: AlignmentType.LEFT },
+    { label: 'TIPO', width: 10, align: AlignmentType.CENTER },
+    { label: 'PESO (KG)', width: 12, align: AlignmentType.RIGHT },
+  ];
 
-  if (pkgCount > 80) {
-    numDocxCols = 5;
-    codeFontSize = 13;
-    leftCellWidth = 76;
-    rightCellWidth = 24;
-  } else if (pkgCount > 54) {
-    numDocxCols = 4;
-    codeFontSize = 14;
-    leftCellWidth = 72;
-    rightCellWidth = 28;
-  } else if (pkgCount > 28) {
-    numDocxCols = 3;
-    codeFontSize = 16;
-    leftCellWidth = 68;
-    rightCellWidth = 32;
-  } else if (pkgCount > 12) {
-    numDocxCols = 2;
-    codeFontSize = 18;
-    leftCellWidth = 62;
-    rightCellWidth = 38;
-  }
-
-  let packageContentChildren: (Paragraph | Table)[] = [];
-
-  if (pkgCount === 0) {
-    packageContentChildren = [new Paragraph({ text: '[Sin paquetes agregados]' })];
-  } else if (numDocxCols === 1) {
-    packageContentChildren = validPkgs.map(
-      (code) =>
-        new Paragraph({
-          spacing: { before: 20, after: 20 },
+  const headerRow = new TableRow({
+    tableHeader: true,
+    cantSplit: true,
+    children: colSpecs.map(
+      (col) =>
+        new TableCell({
+          width: { size: col.width, type: WidthType.PERCENTAGE },
+          shading: { fill: '0F172A' },
+          borders: {
+            top: darkBorder,
+            bottom: darkBorder,
+            left: darkBorder,
+            right: darkBorder,
+          },
           children: [
-            new TextRun({
-              text: code,
-              bold: true,
-              font: 'Courier New',
-              size: codeFontSize
-            })
-          ]
+            new Paragraph({
+              alignment: col.align,
+              spacing: { before: 40, after: 40 },
+              children: [
+                new TextRun({
+                  text: col.label,
+                  bold: true,
+                  font: 'Calibri',
+                  size: 16,
+                  color: 'FFFFFF',
+                }),
+              ],
+            }),
+          ],
         })
-    );
-  } else {
-    // Distribuir en tabla interna sin bordes de numDocxCols columnas
-    const rowsPerCol = Math.ceil(pkgCount / numDocxCols);
-    const innerRows: TableRow[] = [];
-    const noneBorder = { style: BorderStyle.NONE, size: 0, color: 'auto' };
+    ),
+  });
 
-    for (let r = 0; r < rowsPerCol; r++) {
-      const cells: TableCell[] = [];
-      for (let c = 0; c < numDocxCols; c++) {
-        const itemIdx = (c * rowsPerCol) + r;
-        const codeText = itemIdx < pkgCount ? validPkgs[itemIdx] : '';
-        cells.push(
-          new TableCell({
-            borders: { top: noneBorder, bottom: noneBorder, left: noneBorder, right: noneBorder },
-            width: { size: Math.floor(100 / numDocxCols), type: WidthType.PERCENTAGE },
+  const bodyRows: TableRow[] =
+    items.length > 0
+      ? items.map((item, idx) => {
+          const fill = idx % 2 === 1 ? 'F8FAFC' : undefined;
+          const rowBorders = {
+            top: cellBorder,
+            bottom: cellBorder,
+            left: cellBorder,
+            right: cellBorder,
+          };
+
+          return new TableRow({
+            cantSplit: true,
             children: [
-              new Paragraph({
-                spacing: { before: 15, after: 15 },
+              new TableCell({
+                width: { size: colSpecs[0].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
                 children: [
-                  new TextRun({
-                    text: codeText,
-                    bold: true,
-                    font: 'Courier New',
-                    size: codeFontSize
-                  })
-                ]
-              })
-            ]
-          })
-        );
-      }
-      innerRows.push(new TableRow({ children: cells }));
-    }
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: String(idx + 1),
+                        bold: true,
+                        font: 'Calibri',
+                        size: 16,
+                        color: '475569',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: colSpecs[1].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
+                children: [
+                  new Paragraph({
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: item.wr,
+                        bold: true,
+                        font: 'Courier New',
+                        size: 16,
+                        color: '0F172A',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: colSpecs[2].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
+                children: [
+                  new Paragraph({
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: item.consignatario || '—',
+                        bold: Boolean(item.consignatario),
+                        font: 'Calibri',
+                        size: 16,
+                        color: '0F172A',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: colSpecs[3].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
+                children: [
+                  new Paragraph({
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: item.tracking || '—',
+                        font: 'Courier New',
+                        size: 15,
+                        color: '1E293B',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: colSpecs[4].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: item.tipo || '—',
+                        bold: true,
+                        font: 'Calibri',
+                        size: 15,
+                        color: '1E293B',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: colSpecs[5].width, type: WidthType.PERCENTAGE },
+                shading: fill ? { fill } : undefined,
+                borders: rowBorders,
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    spacing: { before: 25, after: 25 },
+                    children: [
+                      new TextRun({
+                        text: formatPesoKg(item.pesoKg),
+                        bold: true,
+                        font: 'Calibri',
+                        size: 16,
+                        color: '0F172A',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          });
+        })
+      : [
+          new TableRow({
+            cantSplit: true,
+            children: [
+              new TableCell({
+                columnSpan: 6,
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 120, after: 120 },
+                    children: [
+                      new TextRun({
+                        text: '[Sin paquetes agregados]',
+                        italics: true,
+                        font: 'Calibri',
+                        size: 18,
+                        color: '94A3B8',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ];
 
-    const innerGridTable = new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: {
-        top: noneBorder,
-        bottom: noneBorder,
-        left: noneBorder,
-        right: noneBorder,
-        insideHorizontal: noneBorder,
-        insideVertical: noneBorder
-      },
-      rows: innerRows
-    });
+  const totalRow =
+    items.length > 0
+      ? [
+          new TableRow({
+            cantSplit: true,
+            children: [
+              new TableCell({
+                columnSpan: 4,
+                shading: { fill: 'E2E8F0' },
+                borders: {
+                  top: darkBorder,
+                  bottom: darkBorder,
+                  left: darkBorder,
+                  right: cellBorder,
+                },
+                children: [
+                  new Paragraph({
+                    spacing: { before: 45, after: 45 },
+                    children: [
+                      new TextRun({
+                        text: `TOTAL ENTREGADO: ${countLabel}`,
+                        bold: true,
+                        font: 'Calibri',
+                        size: 17,
+                        color: '0F172A',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                shading: { fill: 'E2E8F0' },
+                borders: {
+                  top: darkBorder,
+                  bottom: darkBorder,
+                  left: cellBorder,
+                  right: cellBorder,
+                },
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 45, after: 45 },
+                    children: [
+                      new TextRun({
+                        text: 'PESO TOTAL',
+                        bold: true,
+                        font: 'Calibri',
+                        size: 15,
+                        color: '334155',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                shading: { fill: 'E2E8F0' },
+                borders: {
+                  top: darkBorder,
+                  bottom: darkBorder,
+                  left: cellBorder,
+                  right: darkBorder,
+                },
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    spacing: { before: 45, after: 45 },
+                    children: [
+                      new TextRun({
+                        text: totals.conPesoCount > 0 ? `${totals.totalPesoKg.toFixed(2)} kg` : '—',
+                        bold: true,
+                        font: 'Calibri',
+                        size: 17,
+                        color: '0F172A',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]
+      : [];
 
-    packageContentChildren = [innerGridTable];
-  }
-
-  const packagesBox = new Table({
+  const packagesTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
-      top: { style: BorderStyle.SINGLE, size: 12, color: '000000' },
-      bottom: { style: BorderStyle.SINGLE, size: 12, color: '000000' },
-      left: { style: BorderStyle.SINGLE, size: 12, color: '000000' },
-      right: { style: BorderStyle.SINGLE, size: 12, color: '000000' }
+      top: darkBorder,
+      bottom: darkBorder,
+      left: darkBorder,
+      right: darkBorder,
     },
-    rows: [
-      new TableRow({
-        children: [
-          new TableCell({
-            width: { size: leftCellWidth, type: WidthType.PERCENTAGE },
-            children: packageContentChildren
-          }),
-          new TableCell({
-            width: { size: rightCellWidth, type: WidthType.PERCENTAGE },
-            verticalAlign: 'center',
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({
-                    text: countLabel,
-                    bold: true,
-                    underline: { type: UnderlineType.SINGLE },
-                    font: 'Calibri',
-                    size: pkgCount > 50 ? 20 : 24
-                  })
-                ]
-              })
-            ]
-          })
-        ]
-      })
-    ]
+    rows: [headerRow, ...bodyRows, ...totalRow],
   });
 
   // 3. Tabla Recibido Por
@@ -245,158 +421,174 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 100, type: WidthType.PERCENTAGE },
             shading: { fill: 'F1F5F9' },
             children: [
               new Paragraph({
+                keepNext: true,
                 children: [
-                  new TextRun({ text: 'Recibido por', bold: true, font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                  new TextRun({ text: 'Recibido por', bold: true, font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 100, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
-                spacing: { before: 120, after: 120 },
+                keepNext: true,
+                spacing: { before: 100, after: 100 },
                 children: [
-                  new TextRun({ text: 'Nombre:  ', bold: true, font: 'Calibri', size: 21 }),
-                  new TextRun({ text: data.recibidoPorNombre || '', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                  new TextRun({ text: 'Nombre:  ', bold: true, font: 'Calibri', size: 20 }),
+                  new TextRun({ text: data.recibidoPorNombre || '', font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 100, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
-                spacing: { before: 120, after: 120 },
+                keepNext: true,
+                spacing: { before: 100, after: 100 },
                 children: [
-                  new TextRun({ text: 'DNI, CE:  ', bold: true, font: 'Calibri', size: 21 }),
-                  new TextRun({ text: data.recibidoPorDni || '', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                  new TextRun({ text: 'DNI, CE:  ', bold: true, font: 'Calibri', size: 20 }),
+                  new TextRun({ text: data.recibidoPorDni || '', font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 100, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
-                spacing: { before: 120, after: 120 },
+                keepNext: true,
+                spacing: { before: 100, after: 100 },
                 children: [
-                  new TextRun({ text: 'Fecha:  ', bold: true, font: 'Calibri', size: 21 }),
-                  new TextRun({ text: data.recibidoPorFecha || '', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
+                  new TextRun({ text: 'Fecha:  ', bold: true, font: 'Calibri', size: 20 }),
+                  new TextRun({ text: data.recibidoPorFecha || '', font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 100, type: WidthType.PERCENTAGE },
             children: [
               new Paragraph({
-                spacing: { before: 120, after: 120 },
+                keepNext: true,
+                spacing: { before: 100, after: 100 },
                 children: [
-                  new TextRun({ text: 'Hora:  ', bold: true, font: 'Calibri', size: 21 }),
-                  new TextRun({ text: data.recibidoPorHora || '', font: 'Calibri', size: 21 })
-                ]
-              })
-            ]
-          })
-        ]
-      })
-    ]
+                  new TextRun({ text: 'Hora:  ', bold: true, font: 'Calibri', size: 20 }),
+                  new TextRun({ text: data.recibidoPorHora || '', font: 'Calibri', size: 20 }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
   });
 
-  // Construir Documento Completo
+  // Construir Documento Completo A4 Vertical
   const doc = new Document({
     sections: [
       {
         properties: {
           page: {
+            size: {
+              width: 11906, // A4 210mm
+              height: 16838, // A4 297mm
+            },
             margin: {
-              top: 1134, // ~2 cm
-              bottom: 1134,
-              left: 1134,
-              right: 1134
-            }
-          }
+              top: 850, // ~1.5 cm
+              bottom: 850,
+              left: 794, // ~1.4 cm
+              right: 794,
+            },
+          },
         },
         children: [
           // Título
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            spacing: { after: 280 },
+            spacing: { after: 220 },
             children: [
               new TextRun({
                 text: 'ACTA DE ENTREGA',
                 bold: true,
                 font: 'Calibri',
-                size: 34,
-                color: '0F172A'
-              })
-            ]
+                size: 32,
+                color: '0F172A',
+              }),
+            ],
           }),
 
           // Tabla Superior
           topTable,
 
-          new Paragraph({ spacing: { before: 200, after: 200 } }),
+          new Paragraph({ spacing: { before: 160, after: 120 } }),
 
-          // Recuadro de Paquetes
-          packagesBox,
+          // Tabla Detallada de 6 Columnas
+          packagesTable,
 
-          new Paragraph({ spacing: { before: 200, after: 120 } }),
+          new Paragraph({ spacing: { before: 200, after: 100 } }),
 
-          // Cláusula de Cargo (Centrado)
+          // Cláusula de Cargo (Centrado y unida al bloque de firma)
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            spacing: { after: 60 },
+            keepNext: true,
+            spacing: { after: 50 },
             children: [
-              new TextRun({ text: 'CARGO: ', bold: true, font: 'Calibri', size: 19 }),
+              new TextRun({ text: 'CARGO: ', bold: true, font: 'Calibri', size: 18 }),
               new TextRun({
                 text: 'Certifico que he recibido el(los) paquete(s) indicado(s)',
                 underline: { type: UnderlineType.SINGLE },
                 font: 'Calibri',
-                size: 19
-              })
-            ]
+                size: 18,
+              }),
+            ],
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            spacing: { after: 240 },
+            keepNext: true,
+            spacing: { after: 200 },
             children: [
               new TextRun({
                 text: 'Anteriormente en buen estado y conforme a lo descrito.',
                 underline: { type: UnderlineType.SINGLE },
                 font: 'Calibri',
-                size: 19
-              })
-            ]
+                size: 18,
+              }),
+            ],
           }),
 
           // Tabla Recibido Por
           recibidoTable,
 
-          new Paragraph({ spacing: { before: 400, after: 100 } }),
+          new Paragraph({ spacing: { before: 340, after: 80 } }),
 
           // Línea de Firma
           new Paragraph({
@@ -404,16 +596,15 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
               new TextRun({
                 text: 'Firma: __________________________________________________',
                 font: 'Calibri',
-                size: 21
-              })
-            ]
-          })
-        ]
-      }
-    ]
+                size: 20,
+              }),
+            ],
+          }),
+        ],
+      },
+    ],
   });
 
-  // Guardar archivo .docx
   const blob = await Packer.toBlob(doc);
   const safeClient = (data.destinatario || 'Cliente').replace(/[^a-zA-Z0-9_-]/g, '_');
   const finalName = filename || `Acta_Entrega_${safeClient}_${Date.now()}.docx`;

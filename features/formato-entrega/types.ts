@@ -1,11 +1,33 @@
 export type LogoStyle = 'original' | 'clean' | 'badge';
 
+export const MAX_ACTA_PAQUETES = 500;
+
+export type ActaMatchStatus = 'pending' | 'matched' | 'not_found' | 'manual';
+
+export interface ActaPaqueteItem {
+  wr: string;
+  consignatario: string;
+  tracking: string;
+  tipo: string;
+  pesoKg: number | null;
+  matchStatus: ActaMatchStatus;
+}
+
+export interface ActaTibCrossSummary {
+  total: number;
+  matched: number;
+  notFoundWrs: string[];
+  vpsProcesado?: boolean;
+  duracionMs?: number;
+}
+
 export interface ActaEntregaData {
   id?: string;
   fecha: string;
   remitente: string;
   destinatario: string;
   paquetes: string[];
+  paquetesDetalle?: ActaPaqueteItem[];
   cargoTexto: string;
   recibidoPorNombre: string;
   recibidoPorDni?: string;
@@ -28,16 +50,8 @@ export const DEFAULT_ACTA_DATA: ActaEntregaData = {
   fecha: '',
   remitente: 'AMEX COURRIER',
   destinatario: '',
-  paquetes: [
-    'WR000459980',
-    'WR000459791',
-    'WR000459496',
-    'WR000459274',
-    'WR000458376',
-    'WR000459957',
-    'WR000459942',
-    'WR000458494'
-  ],
+  paquetes: [],
+  paquetesDetalle: [],
   cargoTexto: 'Certifico que he recibido el(los) paquete(s) indicado(s) Anteriormente en buen estado y conforme a lo descrito.',
   recibidoPorNombre: '',
   recibidoPorDni: '',
