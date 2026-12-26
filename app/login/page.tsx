@@ -13,15 +13,18 @@ export default function LoginPage() {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const auth = useLoginAuth();
 
-  if (auth.isTransitioningIn) {
-    return <AuthTransitionCurtain variant="entering" theme={theme} />;
-  }
-
   return (
     <div
       className={`amex-login-viewport ${theme.isChristmas ? '' : 'is-corporate'}`}
       style={{ background: theme.pageBackground }}
     >
+      {auth.isTransitioningIn && (
+        // Cortina superpuesta: el <form> permanece montado para que Safari iOS y Chrome Android
+        // detecten el envío y ofrezcan guardar/autorrellenar la contraseña.
+        <div style={{ position: 'fixed', inset: 0, zIndex: 99999 }}>
+          <AuthTransitionCurtain variant="entering" theme={theme} />
+        </div>
+      )}
       {theme.isChristmas && (
         <WinterSnowBackdrop
           cardRef={cardRef}

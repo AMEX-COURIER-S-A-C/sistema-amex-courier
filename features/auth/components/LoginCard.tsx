@@ -246,7 +246,22 @@ export function LoginCard({
       <form
         onSubmit={isRecoveryMode ? onSubmitPasswordUpdate : onSubmitLogin}
         className="amex-login-form"
+        method="post"
+        action="/login"
+        name="amex-login-form"
       >
+        {isRecoveryMode && email.trim() && (
+          <input
+            type="email"
+            name="username"
+            autoComplete="username"
+            value={email}
+            readOnly
+            tabIndex={-1}
+            aria-hidden="true"
+            style={{ position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none' }}
+          />
+        )}
         {!isRecoveryMode && (
           <div className="amex-field-group">
             <label htmlFor="amex-login-email" className="amex-field-label">
@@ -257,10 +272,14 @@ export function LoginCard({
               <input
                 ref={emailInputRef}
                 id="amex-login-email"
+                name="username"
                 type="email"
                 required
-                autoComplete="email"
+                autoComplete="username"
                 inputMode="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 placeholder="sistemaamexcourier@gmail.com"
@@ -294,9 +313,13 @@ export function LoginCard({
             <input
               ref={passwordInputRef}
               id="amex-login-password"
+              name={isRecoveryMode ? 'new-password' : 'password'}
               type={isPrimaryVisible ? 'text' : 'password'}
               required
               autoComplete={isRecoveryMode ? 'new-password' : 'current-password'}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={isRecoveryMode ? newPassword : password}
               onChange={(e) =>
                 isRecoveryMode
@@ -382,9 +405,13 @@ export function LoginCard({
               <AppIcon className="fa-solid fa-lock amex-input-icon" aria-hidden="true" />
               <input
                 id="amex-login-confirm-password"
+                name="confirm-password"
                 type={showConfirmPassword ? 'text' : 'password'}
                 required
                 autoComplete="new-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={confirmPassword}
                 onChange={(e) => onConfirmPasswordChange(e.target.value)}
                 onKeyDown={handleCapsLockCheck}
