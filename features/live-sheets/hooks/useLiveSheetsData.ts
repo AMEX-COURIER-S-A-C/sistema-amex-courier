@@ -737,13 +737,29 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     }
   }, []);
 
-  const handleTitleBlur = async () => {
-    if (!activeLibroId || !docTitle.trim()) return;
+  const handleTitleBlur = async (): Promise<boolean> => {
+    if (!activeLibroId) return false;
+    const trimmed = docTitle.trim();
+    const currentBook = hojas.find(h => h.id === activeLibroId);
+    if (!trimmed) {
+      if (currentBook?.titulo) setDocTitle(currentBook.titulo);
+      return false;
+    }
+    if (currentBook && currentBook.titulo === trimmed) {
+      return false;
+    }
     try {
-      await sheetsService.updateSheetTitle(activeLibroId, docTitle.trim());
-      setHojas(prev => prev.map(h => (h.id === activeLibroId ? { ...h, titulo: docTitle.trim() } : h)));
+      mutationVersionRef.current += 1;
+      setHojas(prev => prev.map(h => (h.id === activeLibroId ? { ...h, titulo: trimmed } : h)));
+      await sheetsService.updateSheetTitle(activeLibroId, trimmed);
+      return true;
     } catch (err) {
       console.error('Error updating title:', err);
+      if (currentBook?.titulo) {
+        setDocTitle(currentBook.titulo);
+        setHojas(prev => prev.map(h => (h.id === activeLibroId ? { ...h, titulo: currentBook.titulo } : h)));
+      }
+      return false;
     }
   };
 

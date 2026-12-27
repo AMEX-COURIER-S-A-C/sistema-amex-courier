@@ -500,7 +500,7 @@
 }
 
 .gsheet-hub-actions-cell {
-  width: 84px;
+  width: 112px;
   text-align: right;
   white-space: nowrap;
 }
@@ -510,6 +510,92 @@
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
+}
+
+.gsheet-hub-quick-rename-btn {
+  background: transparent;
+  border: none;
+  color: #5f6368;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.gsheet-hub-quick-rename-btn:hover {
+  background: #e0e7ff;
+  color: #1e40af;
+}
+
+/* Barra de separación por tipo fijo (En blanco / Cotejo / Escáner WR) */
+.gsheet-hub-type-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.gsheet-hub-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gsheet-hub-type-tab:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.gsheet-hub-type-tab.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.gsheet-hub-type-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.gsheet-hub-type-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.gsheet-hub-type-tab.is-active .gsheet-hub-type-count {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.gsheet-hub-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
 }
 
 .gsheet-hub-quick-trash-btn {

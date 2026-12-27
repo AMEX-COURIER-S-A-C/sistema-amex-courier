@@ -17,10 +17,13 @@ import {
   Gauge,
   ArrowRight,
   Undo2,
-  ListChecks
+  ListChecks,
+  Lock,
+  Check
 } from 'lucide-react';
 import { Collaborator, SheetStats, SheetTemplateMode } from '../types';
 import type { CotejoExtractionCategory } from '../utils/extractCotejoWrs';
+import { SHEET_TEMPLATE_META } from '../utils/sheetTemplateMeta';
 import { soundEffects, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
 
 interface LiveSheetsHeaderProps {
@@ -28,7 +31,7 @@ interface LiveSheetsHeaderProps {
   templateMode?: SheetTemplateMode;
   docTitle: string;
   setDocTitle: (val: string) => void;
-  onTitleBlur: () => void;
+  onTitleBlur: () => void | Promise<boolean>;
   isStarred: boolean;
   setIsStarred: (val: boolean) => void;
   realtimeStatus: 'CONNECTING' | 'CONNECTED' | 'DISCONNECTED';
@@ -117,6 +120,16 @@ export function LiveSheetsHeader({
 }: LiveSheetsHeaderProps) {
   const isBlankMode = templateMode === 'BLANK';
   const isWrLookupMode = templateMode === 'WR_LOOKUP';
+  const templateMeta = SHEET_TEMPLATE_META[templateMode] || SHEET_TEMPLATE_META.COTEJO;
+  const [titleSavedFeedback, setTitleSavedFeedback] = React.useState(false);
+
+  const commitTitleChange = async () => {
+    const saved = await onTitleBlur();
+    if (saved) {
+      setTitleSavedFeedback(true);
+      setTimeout(() => setTitleSavedFeedback(false), 2000);
+    }
+  };
   return (
     <header
       className="gsheet-header-top"
@@ -159,26 +172,77 @@ export function LiveSheetsHeader({
         <div
           className="gsheet-logo-icon"
           onClick={onBackToHub}
-          style={{ cursor: 'pointer', width: '28px', height: '28px', flexShrink: 0 }}
-          title="Amex Excel (Univer Engine)"
+          style={{ cursor: 'pointer', width: '28px', height: '28px', flexShrink: 0, background: templateMeta.iconColor }}
+          title={`AMEX Excel · Tipo fijo: ${templateMeta.label}`}
         >
           <FileSpreadsheet size={16} />
         </div>
+
+        <span
+          title={`Tipo fijo de archivo (no se puede modificar): ${templateMeta.label}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '2px 7px',
+            borderRadius: '999px',
+            border: `1px solid ${templateMeta.badgeBorder}`,
+            background: templateMeta.badgeBg,
+            color: templateMeta.badgeColor,
+            fontSize: '10.5px',
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            userSelect: 'none',
+            flexShrink: 0,
+          }}
+        >
+          <Lock size={10} aria-hidden="true" />
+          <span>{templateMeta.shortLabel}</span>
+        </span>
 
         <input
           type="text"
           className="gsheet-doc-title"
           value={docTitle}
           onChange={e => setDocTitle(e.target.value)}
-          onBlur={onTitleBlur}
-          title="Renombrar libro de cotejo"
+          onBlur={() => {
+            void commitTitleChange();
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          title="Renombrar libro (presiona Enter o haz clic fuera para guardar)"
           style={{
             fontSize: '14px',
             fontWeight: 700,
-            maxWidth: '170px',
+            maxWidth: '200px',
             padding: '2px 6px'
           }}
         />
+
+        {titleSavedFeedback && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              fontSize: '11px',
+              fontWeight: 700,
+              color: '#15803d',
+              background: '#f0fdf4',
+              border: '1px solid #86efac',
+              borderRadius: '999px',
+              padding: '1px 7px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Check size={11} />
+            <span>Guardado</span>
+          </span>
+        )}
 
         <button
           type="button"

@@ -23,9 +23,19 @@ import {
   Menu,
   RotateCcw,
   ArrowLeft,
-  ShieldCheck
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import { getSheetLongCode } from '../utils/codeFormatters';
+import {
+  SHEET_TEMPLATE_META,
+  SHEET_TYPE_FILTER_ORDER,
+  countSheetsByTemplateMode,
+  filterSheetsByTemplateMode,
+  getDefaultProcessTypeForMode,
+  resolveSheetMeta,
+  type SheetTypeFilter
+} from '../utils/sheetTemplateMeta';
 import { SheetTemplateMode } from '../types';
 import { confirmDialog, promptDialog } from '@/lib/dialog';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -72,6 +82,7 @@ export default function SheetsHub({
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'me'>('all');
+  const [typeFilter, setTypeFilter] = useState<SheetTypeFilter>('ALL');
   const [sortOrder, setSortOrder] = useState<'date' | 'title'>('date');
   const [showTrash, setShowTrash] = useState(false);
   const [showTemplates, setShowTemplates] = useState(true);
@@ -164,32 +175,87 @@ export default function SheetsHub({
     setMenuOpenId(sheetId);
   };
 
+  const renderFixedTypeBadge = (mode: SheetTemplateMode, compact = false) => {
+    const meta = SHEET_TEMPLATE_META[mode];
+    return (
+      <span
+        className="gsheet-hub-type-badge"
+        title={`Tipo de archivo fijo (no modificable): ${meta.label}`}
+        style={{
+          background: meta.badgeBg,
+          borderColor: meta.badgeBorder,
+          color: meta.badgeColor,
+        }}
+      >
+        <Lock size={10} aria-hidden="true" />
+        <span>{compact ? meta.shortLabel : meta.label}</span>
+      </span>
+    );
+  };
+
   const handleSafeCreateSheet = async (
-    title: string,
+    defaultTitle: string,
     tipoProceso?: TipoProcesoCotejo,
     templateMode?: SheetTemplateMode
   ) => {
     if (isCreatingSheet) return;
+    const resolvedMode: SheetTemplateMode = templateMode || 'COTEJO';
+    const resolvedProcess = tipoProceso || getDefaultProcessTypeForMode(resolvedMode);
+    const meta = SHEET_TEMPLATE_META[resolvedMode];
+
+    const customTitle = await promptDialog({
+      title: `Crear ${meta.label}`,
+      message: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+              Tipo fijo (no modificable):
+            </span>
+            {renderFixedTypeBadge(resolvedMode)}
+          </div>
+          <span>Escribe el nombre que tendrá este libro en AMEX Excel:</span>
+        </div>
+      ),
+      defaultValue: defaultTitle || meta.defaultTitle,
+      placeholder: `Ej. ${meta.shortLabel} - 26/12`,
+      confirmText: 'Crear libro'
+    });
+
+    if (customTitle === null) return;
+    const finalTitle = customTitle.trim() || defaultTitle || meta.defaultTitle;
+
     setIsCreatingSheet(true);
     try {
-      await onCreateSheet(title, tipoProceso, templateMode);
+      await onCreateSheet(finalTitle, resolvedProcess, resolvedMode);
     } finally {
       setIsCreatingSheet(false);
     }
   };
 
-  const handleRename = async (sheet: HojaCotejo) => {
+  const handleRename = async (sheet: HojaCotejo, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setMenuOpenId(null);
+    const meta = resolveSheetMeta(sheet as HojaCotejo & { templateMode?: SheetTemplateMode });
     const newTitle = await promptDialog({
       title: 'Renombrar libro',
-      message: 'Ingresa el nuevo título del libro:',
+      message: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+              Tipo fijo (no se puede cambiar):
+            </span>
+            {renderFixedTypeBadge(meta.mode)}
+          </div>
+          <span>Ingresa el nuevo nombre para este archivo:</span>
+        </div>
+      ),
       defaultValue: sheet.titulo,
-      placeholder: 'Título del libro...',
-      confirmText: 'Guardar'
+      placeholder: 'Nombre del archivo...',
+      confirmText: 'Guardar nombre'
     });
     if (newTitle && newTitle.trim() && newTitle.trim() !== sheet.titulo) {
       await onRenameSheet(sheet.id, newTitle.trim());
-      showToast('Libro renombrado con éxito');
+      showToast(`Renombrado a "${newTitle.trim()}"`);
     }
   };
 
@@ -266,17 +332,18 @@ export default function SheetsHub({
     }
   };
 
-  // Filtrado y clasificación de hojas
-  const filteredHojas = useMemo(() => {
+  // Conteos por tipo (calculados sobre búsqueda y propietario para mostrar cantidades exactas por plantilla)
+  const baseRootHojas = useMemo(() => {
     let result = hojas.filter(h => !h.libroId);
 
-    // Búsqueda por término (título o código largo)
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase().trim();
       result = result.filter(h => {
         const longCode = getSheetLongCode(h.id).toLowerCase();
+        const meta = resolveSheetMeta(h as HojaCotejo & { templateMode?: SheetTemplateMode });
         return (
           h.titulo.toLowerCase().includes(q) ||
+          meta.label.toLowerCase().includes(q) ||
           (h.descripcion && h.descripcion.toLowerCase().includes(q)) ||
           (h.creadoPor && h.creadoPor.toLowerCase().includes(q)) ||
           longCode.includes(q)
@@ -284,22 +351,33 @@ export default function SheetsHub({
       });
     }
 
-    // Filtro por propietario
     if (ownerFilter === 'me' && currentUser?.nombre) {
       result = result.filter(
         h => h.creadoPor.toLowerCase() === currentUser.nombre.toLowerCase() || h.creadoPor.toLowerCase() === 'yo'
       );
     }
 
-    // Orden
+    return result;
+  }, [hojas, searchTerm, ownerFilter, currentUser]);
+
+  const typeCounts = useMemo(() => countSheetsByTemplateMode(baseRootHojas), [baseRootHojas]);
+
+  // Filtrado por tipo + ordenamiento
+  const filteredHojas = useMemo(() => {
+    const result = [...filterSheetsByTemplateMode(baseRootHojas, typeFilter)];
+
     if (sortOrder === 'title') {
       result.sort((a, b) => a.titulo.localeCompare(b.titulo));
     } else {
-      result.sort((a, b) => new Date(b.actualizadoEn || b.creadoEn).getTime() - new Date(a.actualizadoEn || a.creadoEn).getTime());
+      result.sort(
+        (a, b) =>
+          new Date(b.actualizadoEn || b.creadoEn).getTime() -
+          new Date(a.actualizadoEn || a.creadoEn).getTime()
+      );
     }
 
     return result;
-  }, [hojas, searchTerm, ownerFilter, sortOrder, currentUser]);
+  }, [baseRootHojas, typeFilter, sortOrder]);
 
   // Elementos visibles en la Papelera (libros completos + pestañas eliminadas individualmente)
   const trashedEntries = useMemo(() => {
@@ -604,7 +682,51 @@ export default function SheetsHub({
         <div className="gsheet-hub-section-inner">
           <div className="gsheet-hub-recents-bar">
             <span className="gsheet-hub-group-heading" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              {showTrash ? (
+              {!showTrash && (
+            <div className="gsheet-hub-type-tabs" role="tablist" aria-label="Separación por tipo de archivo">
+              {SHEET_TYPE_FILTER_ORDER.map(filterKey => {
+                const isActive = typeFilter === filterKey;
+                const count = typeCounts[filterKey];
+                const label =
+                  filterKey === 'ALL'
+                    ? 'Todos los archivos'
+                    : SHEET_TEMPLATE_META[filterKey].label;
+                const meta = filterKey === 'ALL' ? null : SHEET_TEMPLATE_META[filterKey];
+
+                return (
+                  <button
+                    key={filterKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`gsheet-hub-type-tab ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setTypeFilter(filterKey)}
+                    style={
+                      isActive && meta
+                        ? {
+                            background: meta.badgeBg,
+                            borderColor: meta.badgeBorder,
+                            color: meta.badgeColor,
+                          }
+                        : undefined
+                    }
+                  >
+                    {meta && (
+                      <span
+                        className="gsheet-hub-type-dot"
+                        style={{ backgroundColor: meta.iconColor }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{label}</span>
+                    <span className="gsheet-hub-type-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {showTrash ? (
                 <>
                   <button
                     type="button"
@@ -691,6 +813,50 @@ export default function SheetsHub({
             </div>
           </div>
 
+          {!showTrash && (
+            <div className="gsheet-hub-type-tabs" role="tablist" aria-label="Separación por tipo de archivo">
+              {SHEET_TYPE_FILTER_ORDER.map(filterKey => {
+                const isActive = typeFilter === filterKey;
+                const count = typeCounts[filterKey];
+                const label =
+                  filterKey === 'ALL'
+                    ? 'Todos los archivos'
+                    : SHEET_TEMPLATE_META[filterKey].label;
+                const meta = filterKey === 'ALL' ? null : SHEET_TEMPLATE_META[filterKey];
+
+                return (
+                  <button
+                    key={filterKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`gsheet-hub-type-tab ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setTypeFilter(filterKey)}
+                    style={
+                      isActive && meta
+                        ? {
+                            background: meta.badgeBg,
+                            borderColor: meta.badgeBorder,
+                            color: meta.badgeColor,
+                          }
+                        : undefined
+                    }
+                  >
+                    {meta && (
+                      <span
+                        className="gsheet-hub-type-dot"
+                        style={{ backgroundColor: meta.iconColor }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{label}</span>
+                    <span className="gsheet-hub-type-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {showTrash ? (
             <div className="gsheet-hub-trash-panel">
               <div className="gsheet-hub-trash-banner">
@@ -730,13 +896,15 @@ export default function SheetsHub({
                     {trashedEntries.map(({ sheet, parentTitle }) => {
                       const longCode = getSheetLongCode(sheet.id);
                       const isBusy = busySheetId === sheet.id;
+                      const sheetMeta = resolveSheetMeta(sheet as HojaCotejo & { templateMode?: SheetTemplateMode });
                       return (
                         <tr key={sheet.id} className="gsheet-hub-row gsheet-hub-trash-row">
                           <td className="gsheet-hub-title-cell">
-                            <FileSpreadsheet className="gsheet-hub-doc-icon" style={{ opacity: 0.55 }} />
+                            <FileSpreadsheet className="gsheet-hub-doc-icon" style={{ opacity: 0.55, color: sheetMeta.iconColor }} />
                             <div className="gsheet-hub-doc-meta">
                               <div className="gsheet-hub-doc-title-line">
                                 <span className="gsheet-hub-doc-name">{sheet.titulo}</span>
+                                {renderFixedTypeBadge(sheetMeta.mode, true)}
                                 {sheet.libroId && (
                                   <span className="gsheet-hub-tab-chip">
                                     {parentTitle ? `Pestaña de "${parentTitle}"` : 'Pestaña'}
@@ -814,7 +982,7 @@ export default function SheetsHub({
               </p>
               <button
                 type="button"
-                onClick={() => onCreateSheet('AMEX WR')}
+                onClick={() => handleSafeCreateSheet('Hoja de Cotejo', 'RECEPCION_LINCE', 'COTEJO')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -830,7 +998,7 @@ export default function SheetsHub({
                 }}
               >
                 <Plus size={16} />
-                <span>Crear libro AMEX WR</span>
+                <span>Crear Hoja de Cotejo</span>
               </button>
             </div>
           ) : viewMode === 'list' ? (
@@ -865,6 +1033,7 @@ export default function SheetsHub({
                       <tbody>
                         {itemsInGroup.map(sheet => {
                           const longCode = getSheetLongCode(sheet.id);
+                          const sheetMeta = resolveSheetMeta(sheet as HojaCotejo & { templateMode?: SheetTemplateMode });
 
                           return (
                             <tr
@@ -873,10 +1042,11 @@ export default function SheetsHub({
                               onClick={() => onOpenSheet(sheet.id)}
                             >
                               <td className="gsheet-hub-title-cell">
-                                <FileSpreadsheet className="gsheet-hub-doc-icon" />
+                                <FileSpreadsheet className="gsheet-hub-doc-icon" style={{ color: sheetMeta.iconColor }} />
                                 <div className="gsheet-hub-doc-meta">
                                   <div className="gsheet-hub-doc-title-line">
                                     <span className="gsheet-hub-doc-name">{sheet.titulo}</span>
+                                    {renderFixedTypeBadge(sheetMeta.mode, true)}
                                     <span title="Libro colaborativo" style={{ display: 'inline-flex', alignItems: 'center' }}>
                                       <Users size={14} className="gsheet-hub-shared-icon" />
                                     </span>
@@ -911,6 +1081,14 @@ export default function SheetsHub({
                                 <div className="gsheet-hub-row-actions">
                                   <button
                                     type="button"
+                                    className="gsheet-hub-quick-rename-btn"
+                                    onClick={e => handleRename(sheet, e)}
+                                    title="Renombrar libro"
+                                  >
+                                    <Edit2 size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
                                     className="gsheet-hub-quick-trash-btn"
                                     onClick={e => handleDelete(sheet, e)}
                                     title="Mover a la papelera"
@@ -943,6 +1121,7 @@ export default function SheetsHub({
             <div className="gsheet-hub-grid">
               {filteredHojas.map(sheet => {
                 const longCode = getSheetLongCode(sheet.id);
+                const sheetMeta = resolveSheetMeta(sheet as HojaCotejo & { templateMode?: SheetTemplateMode });
 
                 return (
                   <div
@@ -952,7 +1131,7 @@ export default function SheetsHub({
                   >
                     <div className="gsheet-hub-grid-thumbnail">
                       <div className="template-mock-grid">
-                        <div className="template-mock-header" />
+                        <div className="template-mock-header" style={{ background: sheetMeta.iconColor }} />
                         <div className="template-mock-row">
                           <div className="template-mock-cell" style={{ width: '40%' }} />
                           <div className="template-mock-cell" style={{ width: '60%' }} />
@@ -965,20 +1144,34 @@ export default function SheetsHub({
                     </div>
 
                     <div className="gsheet-hub-grid-details">
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-                          <FileSpreadsheet size={16} className="text-emerald-600 flex-shrink-0" />
+                          <FileSpreadsheet size={16} style={{ color: sheetMeta.iconColor, flexShrink: 0 }} />
                           <span className="gsheet-hub-grid-title">{sheet.titulo}</span>
                         </div>
-                        <button
-                          type="button"
-                          data-hub-menu-trigger="true"
-                          className="gsheet-hub-more-btn"
-                          onMouseDown={e => e.stopPropagation()}
-                          onClick={e => handleOpenContextMenu(e, sheet.id)}
-                        >
-                          <MoreVertical size={14} />
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className="gsheet-hub-quick-rename-btn"
+                            onClick={e => handleRename(sheet, e)}
+                            title="Renombrar libro"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            data-hub-menu-trigger="true"
+                            className="gsheet-hub-more-btn"
+                            onMouseDown={e => e.stopPropagation()}
+                            onClick={e => handleOpenContextMenu(e, sheet.id)}
+                          >
+                            <MoreVertical size={14} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: '4px' }}>
+                        {renderFixedTypeBadge(sheetMeta.mode, true)}
                       </div>
 
                       <div
