@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useDeferredValue } from 'react';
-import { Paquete, Cliente } from '@/types';
+import { Paquete, Cliente, TipoEstadoTib } from '@/types';
 import { isTibImagePendingSync } from '@/lib/tib/cargoSystemHelpers';
 import ThermalLabelModal from '@/components/modals/ThermalLabelModal';
-import Modal from '@/components/ui/Modal';
 import { useInventoryData } from '../hooks/useInventoryData';
 import InventoryToolbar from './InventoryToolbar';
 import InventoryTable from './InventoryTable';
@@ -33,7 +32,6 @@ export interface InventoryTabProps {
 
 export default function InventoryTab({
   paquetes,
-  clientes: _clientes,
   onNewPackage,
   onViewPdf,
   onUpdatePackage,
@@ -64,6 +62,7 @@ export default function InventoryTab({
     deliveryTypeFilter,
     setDeliveryTypeFilter,
     amexStatusCounts,
+    otherStatusSearchMatches,
     dateFilter,
     setDateFilter,
     resetDateFilter,
@@ -82,17 +81,10 @@ export default function InventoryTab({
     serverTotal,
     serverExistenciasActivas,
     serverPesoTotalKg,
-    isLoadingServer,
     fetchServerPaquetes,
 
     // Kardex
     kardexList,
-    filteredKardex,
-    kardexSearch,
-    setKardexSearch,
-    kardexTypeFilter,
-    setKardexTypeFilter,
-    isLoadingKardex,
     fetchData,
 
     // Estanterías
@@ -146,13 +138,8 @@ export default function InventoryTab({
     editingPosition,
     setEditingPosition,
     handleUpdatePosition,
-    handleDeletePosition,
 
-    isGestorModalOpen,
     setIsGestorModalOpen,
-    isMatrizModalOpen,
-    setIsMatrizModalOpen,
-    isKardexModalOpen,
     setIsKardexModalOpen,
 
     selectedThermalPkg,
@@ -167,8 +154,7 @@ export default function InventoryTab({
     handleDeletePackage,
     handleQuickDeliver,
     handleUpdateDeliveryMethod,
-    handleExportExcel,
-    handleExportKardexExcel
+    handleExportExcel
   } = useInventoryData({
     paquetes,
     onUpdatePackage,
@@ -257,7 +243,7 @@ export default function InventoryTab({
           nombreConsignatario: updatedData?.nombreConsignatario || target.nombreConsignatario,
           pesoKg: updatedData?.pesoKg !== undefined ? Number(updatedData.pesoKg) : target.pesoKg,
           tipoEmpaque: updatedData?.tipoEmpaque || target.tipoEmpaque,
-          estadoTib: (updatedData?.estadoTib as any) || target.estadoTib,
+          estadoTib: (updatedData?.estadoTib as TipoEstadoTib) || target.estadoTib,
         });
       }
     }
@@ -273,6 +259,7 @@ export default function InventoryTab({
         paquetes={paquetes}
         filteredPaquetes={filteredPaquetes}
         amexStatusCounts={amexStatusCounts}
+        otherStatusSearchMatches={otherStatusSearchMatches}
         onOpenBulkWrModal={() => setIsBulkWrModalOpen(true)}
         onOpenSyncTibImagesModal={() => setIsSyncTibImagesModalOpen(true)}
         onOpenDetectTibChangesModal={() => setIsDetectTibChangesModalOpen(true)}

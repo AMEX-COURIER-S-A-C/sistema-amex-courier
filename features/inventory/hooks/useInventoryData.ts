@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, useDeferredValue } from 'react';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import {
   formatConflictDialogMessage,
@@ -8,9 +8,9 @@ import {
 } from '@/lib/inventory/optimisticLock';
 import {
   Paquete,
-  TipoUbicacion,
   TipoEstadoEntrega,
   TipoEstadoAmex,
+  TipoModalidadEntrega,
   EstanteriaPosicion,
   MovimientoKardex,
   AlmacenSede
@@ -27,6 +27,7 @@ import {
   SinglePositionData,
   TransferFormData,
   DateFilterState,
+  CrossStatusSearchMatches,
   InventorySortField,
   InventorySortDirection
 } from '../types';
@@ -44,14 +45,14 @@ export interface UseInventoryDataProps {
 export function useInventoryData({
   paquetes,
   onUpdatePackage,
-  onDeletePackage,
-  onRefreshData
+  onDeletePackage
 }: UseInventoryDataProps) {
   // Sub-pestañas: 'existencias' | 'movimientos' | 'matriz' | 'gestor'
   const [activeSubTab, setActiveSubTab] = useState<'existencias' | 'movimientos' | 'matriz' | 'gestor'>('existencias');
 
   // Filtros de Existencias (Limpios por defecto)
   const [searchTerm, setSearchTerm] = useState('');
+  const deferredSearchTerm = useDeferredValue(searchTerm);
   const [locationFilter, setLocationFilter] = useState<string>('ALL');
   const [shelfFilter, setShelfFilter] = useState<string[]>([]);
   const [floorFilter, setFloorFilter] = useState<string>('ALL');
@@ -61,6 +62,20 @@ export function useInventoryData({
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilterState>(initialDateFilter);
   const resetDateFilter = useCallback(() => setDateFilter(initialDateFilter), []);
+
+  // Paginación reactiva
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Resetear página a 1 al cambiar cualquier filtro o tamaño de página (sin efecto en cascada)
+  const filterResetKey = `${searchTerm}|${locationFilter}|${shelfFilter.join(',')}|${floorFilter}|${packageTypeFilter}|${statusFilter}|${statusAmexFilter}|${deliveryTypeFilter}|${dateFilter.type}|${dateFilter.field ?? ''}|${dateFilter.exactDate ?? ''}|${dateFilter.month ?? ''}|${dateFilter.year ?? ''}|${dateFilter.startDate ?? ''}|${dateFilter.endDate ?? ''}|${pageSize}`;
+  const [prevFilterResetKey, setPrevFilterResetKey] = useState(filterResetKey);
+  if (filterResetKey !== prevFilterResetKey) {
+    setPrevFilterResetKey(filterResetKey);
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  }
 
   // Ordenamiento (por defecto: REGISTRADO más reciente primero, igual que TIB)
   const [sortField, setSortField] = useState<InventorySortField>('registrado');
@@ -77,10 +92,6 @@ export function useInventoryData({
     });
     setCurrentPage(1);
   }, []);
-
-  // Paginación reactiva
-  const [pageSize, setPageSize] = useState<number>(50);
-  const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Búsqueda y Paginación Server-Side (PostgreSQL / Supabase RPC)
   const [serverPaquetes, setServerPaquetes] = useState<Paquete[]>([]);
@@ -179,7 +190,12 @@ export function useInventoryData({
   }, []);
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchData();
+      }
+    });
 
     // Suscripción Realtime a movimientos_kardex
     const kardexChannel = supabase
@@ -188,19 +204,19 @@ export function useInventoryData({
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'movimientos_kardex' },
         payload => {
-          const newK = payload.new as any;
+          const newK = (payload.new ?? {}) as Record<string, unknown>;
           setKardexList(prev => [
             {
-              id: newK.id,
-              paqueteId: newK.paquete_id,
-              codigoPaquete: newK.codigo_paquete,
-              consignatario: newK.consignatario || '',
-              origenDescripcion: newK.origen_descripcion,
-              destinoDescripcion: newK.destino_descripcion,
-              tipoMovimiento: newK.tipo_movimiento,
-              motivo: newK.motivo || '',
-              usuarioOperador: newK.usuario_operador || 'Operador AMEX',
-              creadoEn: newK.creado_en || new Date().toISOString()
+              id: String(newK.id ?? ''),
+              paqueteId: newK.paquete_id ? String(newK.paquete_id) : undefined,
+              codigoPaquete: String(newK.codigo_paquete ?? ''),
+              consignatario: String(newK.consignatario ?? ''),
+              origenDescripcion: String(newK.origen_descripcion ?? ''),
+              destinoDescripcion: String(newK.destino_descripcion ?? ''),
+              tipoMovimiento: String(newK.tipo_movimiento ?? ''),
+              motivo: String(newK.motivo ?? ''),
+              usuarioOperador: String(newK.usuario_operador ?? 'Operador AMEX'),
+              creadoEn: String(newK.creado_en ?? new Date().toISOString())
             },
             ...prev
           ]);
@@ -209,16 +225,17 @@ export function useInventoryData({
       .subscribe();
 
     return () => {
+      cancelled = true;
       supabase.removeChannel(kardexChannel);
     };
   }, [fetchData]);
 
   const matchesNonShelfFilters = useCallback(
-    (p: Paquete): boolean => {
-      const query = searchTerm.trim();
+    (p: Paquete, options?: { ignoreStatusAmex?: boolean }): boolean => {
+      const query = deferredSearchTerm.trim();
       const hasSearch = query !== '';
       const hasLocation = locationFilter !== 'ALL';
-      const hasStatusAmex = statusAmexFilter !== 'ALL';
+      const hasStatusAmex = !options?.ignoreStatusAmex && statusAmexFilter !== 'ALL';
       const hasDeliveryType = deliveryTypeFilter !== 'ALL';
       const hasFloor = floorFilter !== 'ALL';
       const hasPackageType = packageTypeFilter !== 'ALL';
@@ -299,7 +316,7 @@ export function useInventoryData({
       return true;
     },
     [
-      searchTerm,
+      deferredSearchTerm,
       locationFilter,
       statusAmexFilter,
       deliveryTypeFilter,
@@ -382,6 +399,59 @@ export function useInventoryData({
   }, [serverPaquetes, sortField, sortDirection]);
 
   const hasClientPaquetes = Boolean(paquetes && paquetes.length > 0);
+
+  // Coincidencias en otros Estados AMEX cuando la búsqueda actual devuelve 0 resultados en el estado activo
+  const otherStatusSearchMatches = useMemo<CrossStatusSearchMatches>(() => {
+    const empty: CrossStatusSearchMatches = {
+      total: 0,
+      en_almacen: 0,
+      en_ruta: 0,
+      entregado: 0
+    };
+    if (
+      !hasClientPaquetes ||
+      deferredSearchTerm.trim() === '' ||
+      statusAmexFilter === 'ALL' ||
+      clientFilteredPaquetes.length > 0
+    ) {
+      return empty;
+    }
+
+    const hasShelf = shelfFilter.length > 0;
+    let en_almacen = 0;
+    let en_ruta = 0;
+    let entregado = 0;
+
+    for (const p of paquetes) {
+      if (p.eliminadoEn) continue;
+      if (!matchesNonShelfFilters(p, { ignoreStatusAmex: true })) continue;
+      if (hasShelf && !matchesShelfFilter(p, shelfFilter)) continue;
+
+      const st = p.estadoAmex;
+      if (st === 'en_almacen' || st === 'recibido' || st === 'listo_recojo') {
+        en_almacen++;
+      } else if (st === 'en_ruta') {
+        en_ruta++;
+      } else if (st === 'entregado') {
+        entregado++;
+      }
+    }
+
+    return {
+      total: en_almacen + en_ruta + entregado,
+      en_almacen,
+      en_ruta,
+      entregado
+    };
+  }, [
+    hasClientPaquetes,
+    deferredSearchTerm,
+    statusAmexFilter,
+    clientFilteredPaquetes.length,
+    paquetes,
+    matchesNonShelfFilters,
+    shelfFilter
+  ]);
 
   // Total de paquetes efectivo y total de páginas
   const effectiveTotal = hasClientPaquetes ? clientFilteredPaquetes.length : serverTotal;
@@ -466,14 +536,27 @@ export function useInventoryData({
     hasClientPaquetes
   ]);
 
-  // Sincronización debounced con el servidor para métricas y consistencia
+  // Sincronización debounced con el servidor:
+  // - Si los paquetes aún no están en memoria RAM (!hasClientPaquetes), consulta con los filtros activos.
+  // - Si ya están cargados en RAM (hasClientPaquetes), solo sincroniza métricas globales una vez al montar
+  //   (Realtime y Actualización manual mantienen la consistencia sin disparar RPCs en cada tecla).
+  const hasInitialServerSyncRef = useRef(false);
+
   useEffect(() => {
+    if (hasClientPaquetes) {
+      if (hasInitialServerSyncRef.current) return;
+      hasInitialServerSyncRef.current = true;
+      void fetchServerPaquetes(true);
+      return;
+    }
+
     const timer = setTimeout(() => {
-      fetchServerPaquetes(true);
+      hasInitialServerSyncRef.current = true;
+      void fetchServerPaquetes(true);
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [fetchServerPaquetes]);
+  }, [fetchServerPaquetes, hasClientPaquetes]);
 
   // Suscripción Realtime a cambios en la tabla 'paquetes'
   useEffect(() => {
@@ -500,11 +583,6 @@ export function useInventoryData({
       void fetchServerPaquetes(true);
     });
   }, [fetchData, fetchServerPaquetes]);
-
-  // Resetear página al cambiar filtros
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, locationFilter, shelfFilter, floorFilter, packageTypeFilter, statusFilter, statusAmexFilter, deliveryTypeFilter, dateFilter, pageSize]);
 
   // Conteos en tiempo real por Estado AMEX para píldoras rápidas
   const amexStatusCounts = useMemo(() => {
@@ -917,7 +995,7 @@ export function useInventoryData({
       estadoTib: 'Entregado',
       estadoEntrega: 'Entregado',
       ubicacionActual: 'Entregado',
-      tipoEntrega: tipoEntrega as any,
+      tipoEntrega: tipoEntrega as TipoModalidadEntrega,
       detalleEntrega: detalleEntrega || undefined,
       actualizadoEn: nowIso
     };
@@ -960,11 +1038,11 @@ export function useInventoryData({
   const handleUpdateDeliveryMethod = async (pkgId: string, tipoEntrega: string, detalleEntrega?: string) => {
     try {
       await inventoryService.updateDeliveryMethod(pkgId, tipoEntrega, detalleEntrega);
-      setServerPaquetes(prev => prev.map(p => p.id === pkgId ? { ...p, tipoEntrega: tipoEntrega as any, detalleEntrega } : p));
+      setServerPaquetes(prev => prev.map(p => p.id === pkgId ? { ...p, tipoEntrega: tipoEntrega as TipoModalidadEntrega, detalleEntrega } : p));
       if (onUpdatePackage) {
         const found = paquetes.find(p => p.id === pkgId) || serverPaquetes.find(p => p.id === pkgId);
         if (found) {
-          onUpdatePackage({ ...found, tipoEntrega: tipoEntrega as any, detalleEntrega });
+          onUpdatePackage({ ...found, tipoEntrega: tipoEntrega as TipoModalidadEntrega, detalleEntrega });
         }
       }
       toast.success('Modalidad Actualizada', `Tipo de entrega guardado: ${tipoEntrega}`);
@@ -1303,6 +1381,7 @@ export function useInventoryData({
     deliveryTypeFilter,
     setDeliveryTypeFilter,
     amexStatusCounts,
+    otherStatusSearchMatches,
     dateFilter,
     setDateFilter,
     resetDateFilter,

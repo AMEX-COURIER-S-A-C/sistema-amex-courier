@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { EstanteriaPosicion, Paquete } from '@/types';
-import { DateFilterState } from '../types';
+import { DateFilterState, CrossStatusSearchMatches } from '../types';
 import InventoryHeader from './InventoryHeader';
 import InventoryFilterBar from './InventoryFilterBar';
 import InventorySelectionBar from './InventorySelectionBar';
@@ -20,6 +20,7 @@ export interface InventoryToolbarProps {
     en_ruta: number;
     entregado: number;
   };
+  otherStatusSearchMatches?: CrossStatusSearchMatches;
   onOpenBulkWrModal?: () => void;
   onOpenSyncTibImagesModal?: () => void;
   onOpenDetectTibChangesModal?: () => void;
@@ -71,16 +72,13 @@ export default function InventoryToolbar({
   paquetes,
   filteredPaquetes,
   amexStatusCounts,
+  otherStatusSearchMatches,
   onOpenBulkWrModal,
   onOpenSyncTibImagesModal,
   onOpenDetectTibChangesModal,
   missingTibImagesCount,
-  activeSubTab,
-  setActiveSubTab,
   filteredCount,
   shelfGroups,
-  posicionesCount,
-  kardexCount,
   searchTerm,
   setSearchTerm,
   locationFilter,
@@ -106,7 +104,6 @@ export default function InventoryToolbar({
   onOpenTransferModal,
   onOpenBatchStatusModal,
   onBatchDelete,
-  onOpenNewPositionModal,
   onOpenSyncTibModal,
   onExportExcel,
   onRefreshData,
@@ -176,6 +173,8 @@ export default function InventoryToolbar({
         deliveryTypeFilter={deliveryTypeFilter}
         setDeliveryTypeFilter={setDeliveryTypeFilter}
         amexStatusCounts={amexStatusCounts}
+        filteredCount={filteredCount}
+        otherStatusSearchMatches={otherStatusSearchMatches}
         locationFilter={locationFilter}
         setLocationFilter={setLocationFilter}
         packageTypeFilter={packageTypeFilter}

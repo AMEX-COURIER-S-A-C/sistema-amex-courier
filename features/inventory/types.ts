@@ -1,4 +1,4 @@
-import { Paquete, Cliente, TipoUbicacion, EstanteriaPosicion, MovimientoKardex, AlmacenSede, TipoEstadoEntrega } from '@/types';
+import { TipoUbicacion } from '@/types';
 
 export interface BatchShelfData {
   almacenCodigo: string;
@@ -63,4 +63,11 @@ export interface DateFilterState {
   year?: number; // YYYY
   startDate?: string; // YYYY-MM-DD
   endDate?: string; // YYYY-MM-DD
+}
+
+export interface CrossStatusSearchMatches {
+  total: number;
+  en_almacen: number;
+  en_ruta: number;
+  entregado: number;
 }

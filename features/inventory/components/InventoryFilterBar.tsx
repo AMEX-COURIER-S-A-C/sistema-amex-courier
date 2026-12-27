@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Search, SlidersHorizontal, X, RotateCcw, Calendar, MapPin } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Search, SlidersHorizontal, X, RotateCcw, Calendar, MapPin, Info } from 'lucide-react';
 import { EstanteriaPosicion } from '@/types';
-import { DateFilterState } from '../types';
+import { DateFilterState, DateFilterType, CrossStatusSearchMatches } from '../types';
 import { MONTH_NAMES, getDateFilterSummary, toLocalDateString } from '../utils/dateFilter';
 import { formatShelfLabel, formatShelfShortLabel } from '../utils/shelfFilter';
+import { formatPastedSearchText, splitSearchClauses } from '@/lib/fuzzySearch';
 import LocationMultiSelect from './LocationMultiSelect';
 
 export interface InventoryFilterBarProps {
@@ -39,6 +40,8 @@ export interface InventoryFilterBarProps {
   setDateFilter?: React.Dispatch<React.SetStateAction<DateFilterState>>;
   resetDateFilter?: () => void;
   totalPaquetesCount: number;
+  filteredCount?: number;
+  otherStatusSearchMatches?: CrossStatusSearchMatches;
 }
 
 export default function InventoryFilterBar({
@@ -64,46 +67,181 @@ export default function InventoryFilterBar({
   dateFilter,
   setDateFilter,
   resetDateFilter,
-  totalPaquetesCount
+  totalPaquetesCount,
+  filteredCount,
+  otherStatusSearchMatches
 }: InventoryFilterBarProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchTerm);
+  const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
+  const [lastCommitted, setLastCommitted] = useState(searchTerm);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sincronizar estado local si searchTerm cambia externamente (ej: reset)
+  // Sincronizar estado local SOLO cuando searchTerm cambia externamente (nunca sobreescribe mientras el usuario teclea)
+  if (searchTerm !== prevSearchTerm) {
+    setPrevSearchTerm(searchTerm);
+    if (searchTerm !== lastCommitted) {
+      setLastCommitted(searchTerm);
+      setLocalSearch(searchTerm);
+    }
+  }
+
+  // Limpiar timer de debounce al desmontar
   useEffect(() => {
-    setLocalSearch(searchTerm);
-  }, [searchTerm]);
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
-  // Búsqueda en vivo (Live Search) con debounce reactivo de 200ms
+  // Atajos globales: Ctrl+K / Cmd+K o "/" (fuera de inputs/modales) para enfocar el buscador
   useEffect(() => {
-    const trimmed = localSearch.trim();
-    if (trimmed === searchTerm) return;
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isEditable =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
 
-    const timer = setTimeout(() => {
-      setSearchTerm(trimmed);
-    }, 200);
+      const hasOpenDialog = Boolean(document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]'));
+      if (hasOpenDialog) return;
 
-    return () => clearTimeout(timer);
-  }, [localSearch, searchTerm, setSearchTerm]);
+      const isCtrlK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+      const isSlash = !isEditable && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === '/';
 
-  const handleCommitSearch = () => {
-    const trimmed = localSearch.trim();
+      if (isCtrlK || isSlash) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  const commitSearch = (rawValue: string) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    const trimmed = rawValue.trim();
+    setLastCommitted(trimmed);
     if (trimmed !== searchTerm) {
       setSearchTerm(trimmed);
     }
   };
 
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = e.target.value;
+    setLocalSearch(nextValue);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      const trimmed = nextValue.trim();
+      setLastCommitted(trimmed);
+      setSearchTerm(trimmed);
+    }, 140);
+  };
+
+  const handleSearchPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData?.getData('text');
+    if (!pasted || !/[\r\n\t]/.test(pasted)) return;
+
+    const formatted = formatPastedSearchText(pasted);
+    e.preventDefault();
+
+    const input = e.currentTarget;
+    const start = input.selectionStart ?? localSearch.length;
+    const end = input.selectionEnd ?? localSearch.length;
+    const nextValue = `${localSearch.slice(0, start)}${formatted}${localSearch.slice(end)}`;
+    const nextCaret = start + formatted.length;
+
+    setLocalSearch(nextValue);
+    commitSearch(nextValue);
+
+    requestAnimationFrame(() => {
+      if (searchInputRef.current) {
+        searchInputRef.current.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  };
+
+  const handleCommitSearch = () => {
+    commitSearch(localSearch);
+  };
+
   const handleClearSearch = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     setLocalSearch('');
+    setLastCommitted('');
     setSearchTerm('');
+    searchInputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleCommitSearch();
+    } else if (e.key === 'Escape') {
+      if (localSearch) {
+        e.preventDefault();
+        handleClearSearch();
+      } else {
+        e.currentTarget.blur();
+      }
     }
   };
+
+  const activeClauseCount = useMemo(() => splitSearchClauses(localSearch).length, [localSearch]);
+  const hasLocalSearchText = localSearch.trim().length > 0;
+  const isSearchPending = localSearch.trim() !== searchTerm;
+  const effectiveFilteredCount = filteredCount ?? totalPaquetesCount;
+
+  const currentStatusLabel =
+    statusAmexFilter === 'en_almacen'
+      ? 'En Almacén'
+      : statusAmexFilter === 'en_ruta'
+      ? 'En Ruta'
+      : statusAmexFilter === 'entregado'
+      ? 'Entregado'
+      : 'este estado';
+
+  const showCrossStatusHint = Boolean(
+    searchTerm.trim() &&
+      statusAmexFilter &&
+      statusAmexFilter !== 'ALL' &&
+      effectiveFilteredCount === 0 &&
+      otherStatusSearchMatches &&
+      otherStatusSearchMatches.total > 0 &&
+      setStatusAmexFilter
+  );
+
+  const crossStatusBreakdown = useMemo(() => {
+    if (!otherStatusSearchMatches) return '';
+    const parts: string[] = [];
+    if (otherStatusSearchMatches.en_almacen > 0 && statusAmexFilter !== 'en_almacen') {
+      parts.push(`${otherStatusSearchMatches.en_almacen} en Almacén`);
+    }
+    if (otherStatusSearchMatches.en_ruta > 0 && statusAmexFilter !== 'en_ruta') {
+      parts.push(`${otherStatusSearchMatches.en_ruta} en Ruta`);
+    }
+    if (otherStatusSearchMatches.entregado > 0 && statusAmexFilter !== 'entregado') {
+      parts.push(`${otherStatusSearchMatches.entregado} entregado${otherStatusSearchMatches.entregado === 1 ? '' : 's'}`);
+    }
+    return parts.join(', ');
+  }, [otherStatusSearchMatches, statusAmexFilter]);
 
   const isDateFilterActive = Boolean(dateFilter && dateFilter.type !== 'ALL');
   const currentYear = new Date().getFullYear();
@@ -126,7 +264,12 @@ export default function InventoryFilterBar({
     activeSecondaryCount > 0;
 
   const handleResetFilters = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     setLocalSearch('');
+    setLastCommitted('');
     setSearchTerm('');
     setShelfFilter([]);
     setFloorFilter('ALL');
@@ -183,44 +326,115 @@ export default function InventoryFilterBar({
               }}
             />
             <input
+              ref={searchInputRef}
               type="text"
-              placeholder="Buscar por Guía WR#, Tracking o Consignatario..."
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Buscar paquetes en inventario"
+              placeholder="Buscar por Guía WR#, Tracking, Consignatario o varios códigos (coma)..."
               value={localSearch}
-              onChange={e => setLocalSearch(e.target.value)}
+              onChange={handleSearchChange}
+              onPaste={handleSearchPaste}
               onKeyDown={handleKeyDown}
               style={{
                 width: '100%',
                 height: 32,
-                padding: '0 30px 0 32px',
+                padding: hasLocalSearchText ? '0 162px 0 32px' : localSearch ? '0 34px 0 32px' : '0 64px 0 32px',
                 borderRadius: 6,
-                border: '1px solid var(--amex-border-strong, #cbd2df)',
+                border: hasLocalSearchText
+                  ? '1px solid var(--amex-brand-border, #93c5fd)'
+                  : '1px solid var(--amex-border-strong, #cbd2df)',
                 fontSize: 12.5,
                 color: 'var(--amex-ink, #0f172a)',
                 background: 'var(--amex-surface, #ffffff)',
                 outline: 'none',
+                transition: 'border-color 0.15s ease',
               }}
             />
-            {localSearch && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
+            {!localSearch ? (
+              <kbd
+                aria-hidden="true"
+                className="amex-mono"
+                style={{
+                  position: 'absolute',
+                  right: 8,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  padding: '2px 5px',
+                  borderRadius: 4,
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
+                  color: 'var(--amex-ink-faint, #94a3b8)',
+                  pointerEvents: 'none',
+                  lineHeight: 1.2,
+                }}
+              >
+                Ctrl+K
+              </kbd>
+            ) : (
+              <div
                 style={{
                   position: 'absolute',
                   right: 6,
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--amex-ink-faint, #94a3b8)',
-                  cursor: 'pointer',
-                  padding: 2,
-                  borderRadius: 4,
                   display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
                 }}
-                title="Borrar texto y restaurar lista"
               >
-                <X className="w-3.5 h-3.5" />
-              </button>
+                {hasLocalSearchText && (
+                  <span
+                    className="amex-mono"
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: 4,
+                      lineHeight: 1.3,
+                      whiteSpace: 'nowrap',
+                      background:
+                        !isSearchPending && effectiveFilteredCount === 0
+                          ? 'var(--amex-amber-bg, #fef3c7)'
+                          : 'var(--amex-brand-subtle, #eff6ff)',
+                      border:
+                        !isSearchPending && effectiveFilteredCount === 0
+                          ? '1px solid var(--amex-amber-border, #fde68a)'
+                          : '1px solid var(--amex-brand-border, #bfdbfe)',
+                      color:
+                        !isSearchPending && effectiveFilteredCount === 0
+                          ? 'var(--amex-amber, #92400e)'
+                          : 'var(--amex-brand, #1e40af)',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {isSearchPending
+                      ? 'Buscando...'
+                      : activeClauseCount > 1
+                      ? `${activeClauseCount} cód. · ${effectiveFilteredCount} res.`
+                      : `${effectiveFilteredCount} ${effectiveFilteredCount === 1 ? 'resultado' : 'resultados'}`}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  aria-label="Borrar búsqueda"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--amex-ink-faint, #94a3b8)',
+                    cursor: 'pointer',
+                    padding: 2,
+                    borderRadius: 4,
+                    display: 'inline-flex',
+                  }}
+                  title="Borrar texto y restaurar lista (Esc)"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
           </div>
 
@@ -383,6 +597,53 @@ export default function InventoryFilterBar({
         )}
       </div>
 
+      {/* Aviso inteligente cuando hay 0 resultados en el Estado AMEX activo pero sí existen coincidencias en otros estados */}
+      {showCrossStatusHint && otherStatusSearchMatches && setStatusAmexFilter && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 8,
+            padding: '7px 10px',
+            borderRadius: 7,
+            background: 'var(--amex-amber-bg, #fffbeb)',
+            border: '1px solid var(--amex-amber-border, #fde68a)',
+            color: 'var(--amex-amber, #92400e)',
+            fontSize: 12,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+            <Info size={14} strokeWidth={2.2} style={{ flexShrink: 0 }} />
+            <span>
+              No hay coincidencias en <strong>{currentStatusLabel}</strong>, pero existen{' '}
+              <strong className="amex-mono">{otherStatusSearchMatches.total}</strong>{' '}
+              {otherStatusSearchMatches.total === 1 ? 'paquete' : 'paquetes'} en otros estados
+              {crossStatusBreakdown ? ` (${crossStatusBreakdown})` : ''}.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusAmexFilter('ALL')}
+            style={{
+              padding: '4px 10px',
+              borderRadius: 6,
+              border: '1px solid var(--amex-amber-border, #f59e0b)',
+              background: 'var(--amex-surface, #ffffff)',
+              color: 'var(--amex-amber, #92400e)',
+              fontSize: 11.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Ver en Todos los Estados
+          </button>
+        </div>
+      )}
+
       {/* Drawer Colapsable de Filtros Desplegables (controlado por el botón Filtros) */}
       {showAdvanced && (
         <div
@@ -514,7 +775,7 @@ export default function InventoryFilterBar({
               <select
                 value={dateFilter.type}
                 onChange={e => {
-                  const newType = e.target.value as any;
+                  const newType = e.target.value as DateFilterType;
                   setDateFilter(prev => ({
                     ...prev,
                     type: newType,
