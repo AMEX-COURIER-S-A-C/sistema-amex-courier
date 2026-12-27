@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Layers,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -37,7 +38,7 @@ interface ExtractCotejoWrsModalProps {
 
 export default function ExtractCotejoWrsModal({
   isOpen,
-  initialCategory = 'correctos',
+  initialCategory = 'total',
   docTitle,
   templateMode,
   sheetRows,
@@ -56,7 +57,7 @@ export default function ExtractCotejoWrsModal({
     }
   }, [isOpen, initialCategory]);
 
-  // Resetear filtro de cliente al cambiar de pestaña si el cliente no existe en esa pestaña
+  // Resetear filtro de cliente al cambiar de pestaña
   useEffect(() => {
     setClienteFilter('ALL');
   }, [category]);
@@ -72,6 +73,7 @@ export default function ExtractCotejoWrsModal({
   );
 
   const activeEntries = useMemo(() => {
+    if (category === 'total') return extracted.total;
     if (category === 'faltantes') return extracted.faltantes;
     if (category === 'no_encontrados') return extracted.noEncontrados;
     return extracted.correctos;
@@ -126,11 +128,13 @@ export default function ExtractCotejoWrsModal({
     if (filteredEntries.length === 0) return;
 
     const categoryLabel =
-      category === 'correctos'
-        ? 'CORRECTOS'
-        : category === 'faltantes'
-          ? 'FALTANTES'
-          : 'NO_ENCONTRADOS';
+      category === 'total'
+        ? 'TOTAL'
+        : category === 'correctos'
+          ? 'CORRECTOS'
+          : category === 'faltantes'
+            ? 'FALTANTES'
+            : 'NO_ENCONTRADOS';
 
     const safeTitle = (docTitle || 'Hoja_Cotejo').replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeClient =
@@ -141,7 +145,7 @@ export default function ExtractCotejoWrsModal({
       '#': idx + 1,
       'CLIENTE': entry.cliente,
       'CODIGO WR': entry.wr,
-      'CATEGORIA': categoryLabel.replace('_', ' '),
+      'CATEGORIA': entry.estado,
     }));
 
     const columns = [
@@ -209,7 +213,7 @@ export default function ExtractCotejoWrsModal({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: '640px',
+          maxWidth: '670px',
           maxHeight: '88vh',
           background: '#ffffff',
           border: '1px solid #cbd5e1',
@@ -272,17 +276,51 @@ export default function ExtractCotejoWrsModal({
           </button>
         </div>
 
-        {/* Pestañas de Categoría */}
+        {/* Pestañas de Categoría: Total primero */}
         <div
           style={{
             display: 'flex',
-            gap: '8px',
+            gap: '6px',
             padding: '12px 18px 0',
             borderBottom: '1px solid #e2e8f0',
             background: '#ffffff',
             flexWrap: 'wrap',
           }}
         >
+          <button
+            type="button"
+            onClick={() => setCategory('total')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 12px',
+              border: 'none',
+              borderBottom: category === 'total' ? '2.5px solid #1e40af' : '2.5px solid transparent',
+              background: category === 'total' ? '#eff6ff' : 'transparent',
+              color: category === 'total' ? '#1e40af' : '#475569',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+              cursor: 'pointer',
+              borderTopLeftRadius: '6px',
+              borderTopRightRadius: '6px',
+            }}
+          >
+            <Layers size={14} />
+            <span>Total</span>
+            <span
+              style={{
+                background: category === 'total' ? '#1e40af' : '#e2e8f0',
+                color: category === 'total' ? '#ffffff' : '#334155',
+                borderRadius: '999px',
+                padding: '1px 7px',
+                fontSize: '0.72rem',
+              }}
+            >
+              {extracted.total.length}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setCategory('correctos')}

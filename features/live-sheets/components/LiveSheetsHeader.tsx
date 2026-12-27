@@ -304,8 +304,8 @@ export function LiveSheetsHeader({
         {!isBlankMode && onOpenExtractWrsModal && (
           <button
             type="button"
-            onClick={() => onOpenExtractWrsModal('correctos')}
-            title={`Extraer los ${stats.encontrados} WRs correctos (y ver faltantes / no encontrados)`}
+            onClick={() => onOpenExtractWrsModal('total')}
+            title={`Extraer WRs (Total: ${stats.total}, Correctos: ${stats.encontrados}, Faltantes: ${stats.noEncontrados + stats.pendientes})`}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -323,7 +323,7 @@ export function LiveSheetsHeader({
             }}
           >
             <ListChecks size={13} />
-            <span>Extraer WRs ({stats.encontrados})</span>
+            <span>Extraer WRs ({stats.total})</span>
           </button>
         )}
 
@@ -348,9 +348,21 @@ export function LiveSheetsHeader({
       {!isBlankMode && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <div className="gsheet-stats-pill" style={{ padding: '3px 9px', fontSize: '11px', gap: '6px' }}>
-            <span>
+            <button
+              type="button"
+              onClick={() => onOpenExtractWrsModal?.('total')}
+              title="Clic para extraer todos los WRs (Total)"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                cursor: onOpenExtractWrsModal ? 'pointer' : 'default',
+                font: 'inherit',
+                color: 'inherit',
+              }}
+            >
               Total: <strong>{stats.total}</strong>
-            </span>
+            </button>
             <span className="text-slate-300">|</span>
             <button
               type="button"

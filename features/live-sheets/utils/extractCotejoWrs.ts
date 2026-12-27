@@ -2,12 +2,15 @@ import { normalizeInstructivoWrToken } from '@/features/cobros/services/wr-match
 import type { SheetRow, SheetTemplateMode } from '../types';
 import { splitManifestCodes } from './codeFormatters';
 
-export type CotejoExtractionCategory = 'correctos' | 'faltantes' | 'no_encontrados';
+export type CotejoExtractionCategory = 'total' | 'correctos' | 'faltantes' | 'no_encontrados';
+
+export type ExtractedWrEstado = 'CORRECTO' | 'FALTANTE' | 'NO ENCONTRADO';
 
 export interface ExtractedWrEntry {
   wr: string;
   cliente: string;
   rowIndex: number;
+  estado: ExtractedWrEstado;
 }
 
 export interface ClientOptionSummary {
@@ -16,6 +19,7 @@ export interface ClientOptionSummary {
 }
 
 export interface CotejoExtractionResult {
+  total: ExtractedWrEntry[];
   correctos: ExtractedWrEntry[];
   faltantes: ExtractedWrEntry[];
   noEncontrados: ExtractedWrEntry[];
@@ -38,6 +42,7 @@ function resolveClientLabel(rawName: string | undefined | null): string {
  * - correctos: WRs del manifiesto (Col B) ya cotejados/marcados en verde
  * - faltantes: WRs del manifiesto (Col B) pendientes de escanear
  * - noEncontrados: códigos escaneados en Col D que no pertenecen al manifiesto
+ * - total: todos los de Col B (Correctos + Faltantes en orden de fila) más los No Encontrados de Col D
  *
  * Separa celdas multi-WR en entradas individuales, normaliza al estándar WR000XXXXXX
  * y deduplica por categoría preservando el orden de aparición.
@@ -49,14 +54,16 @@ export function extractCotejoWrs(params: {
 }): CotejoExtractionResult {
   const { sheetRows, inheritedConsignees, templateMode = 'COTEJO' } = params;
 
+  const total: ExtractedWrEntry[] = [];
   const correctos: ExtractedWrEntry[] = [];
   const faltantes: ExtractedWrEntry[] = [];
   const noEncontrados: ExtractedWrEntry[] = [];
 
   if (templateMode === 'BLANK' || !Array.isArray(sheetRows) || sheetRows.length === 0) {
-    return { correctos, faltantes, noEncontrados };
+    return { total, correctos, faltantes, noEncontrados };
   }
 
+  const seenTotal = new Set<string>();
   const seenCorrectos = new Set<string>();
   const seenFaltantes = new Set<string>();
   const seenNoEncontrados = new Set<string>();
@@ -72,23 +79,33 @@ export function extractCotejoWrs(params: {
         if (!wr) continue;
 
         if (row.estado === 'ENCONTRADO') {
+          const entry: ExtractedWrEntry = { wr, cliente, rowIndex: idx + 2, estado: 'CORRECTO' };
           if (!seenCorrectos.has(wr)) {
             seenCorrectos.add(wr);
-            correctos.push({ wr, cliente, rowIndex: idx + 2 });
+            correctos.push(entry);
+          }
+          if (!seenTotal.has(wr)) {
+            seenTotal.add(wr);
+            total.push(entry);
           }
         } else if (row.estado === 'NO ENCONTRADO') {
+          const entry: ExtractedWrEntry = { wr, cliente: 'NO REGISTRADO', rowIndex: idx + 2, estado: 'NO ENCONTRADO' };
           if (!seenNoEncontrados.has(wr)) {
             seenNoEncontrados.add(wr);
-            noEncontrados.push({ wr, cliente: 'NO REGISTRADO', rowIndex: idx + 2 });
+            noEncontrados.push(entry);
+          }
+          if (!seenTotal.has(wr)) {
+            seenTotal.add(wr);
+            total.push(entry);
           }
         }
       }
     });
 
-    return { correctos, faltantes, noEncontrados };
+    return { total, correctos, faltantes, noEncontrados };
   }
 
-  // Modo COTEJO
+  // Modo COTEJO: recorrer Col B primero en orden exacto de fila
   sheetRows.forEach((row, idx) => {
     const rawIdx = typeof row.rawIndex === 'number' ? row.rawIndex : idx;
     const mapKey = row.itemRef?.id || `idx-${rawIdx}`;
@@ -103,14 +120,24 @@ export function extractCotejoWrs(params: {
         if (!wr) continue;
 
         if (row.isManifestFound) {
+          const entry: ExtractedWrEntry = { wr, cliente, rowIndex: idx + 2, estado: 'CORRECTO' };
           if (!seenCorrectos.has(wr)) {
             seenCorrectos.add(wr);
-            correctos.push({ wr, cliente, rowIndex: idx + 2 });
+            correctos.push(entry);
+          }
+          if (!seenTotal.has(wr)) {
+            seenTotal.add(wr);
+            total.push(entry);
           }
         } else {
+          const entry: ExtractedWrEntry = { wr, cliente, rowIndex: idx + 2, estado: 'FALTANTE' };
           if (!seenFaltantes.has(wr)) {
             seenFaltantes.add(wr);
-            faltantes.push({ wr, cliente, rowIndex: idx + 2 });
+            faltantes.push(entry);
+          }
+          if (!seenTotal.has(wr)) {
+            seenTotal.add(wr);
+            total.push(entry);
           }
         }
       }
@@ -121,12 +148,20 @@ export function extractCotejoWrs(params: {
       const wr = normalizeExtractedWr(row.codigoEscaneado);
       if (wr && !seenNoEncontrados.has(wr)) {
         seenNoEncontrados.add(wr);
-        noEncontrados.push({ wr, cliente: 'NO ASIGNADO', rowIndex: idx + 2 });
+        noEncontrados.push({ wr, cliente: 'NO ASIGNADO', rowIndex: idx + 2, estado: 'NO ENCONTRADO' });
       }
     }
   });
 
-  return { correctos, faltantes, noEncontrados };
+  // Agregar al Total los No Encontrados de Col D que no estuvieran ya en Col B
+  for (const errEntry of noEncontrados) {
+    if (!seenTotal.has(errEntry.wr)) {
+      seenTotal.add(errEntry.wr);
+      total.push(errEntry);
+    }
+  }
+
+  return { total, correctos, faltantes, noEncontrados };
 }
 
 /**

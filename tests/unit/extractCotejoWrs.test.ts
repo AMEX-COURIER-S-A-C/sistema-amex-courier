@@ -100,6 +100,17 @@ describe('Módulo 02 Amex Excel — Extracción de WRs Correctos / Faltantes / N
       'WR000503339',
     ]);
 
+    // Total = Col B (en orden: 4 únicos) + No Encontrados de Col D (2 únicos)
+    expect(res.total.map((e) => `${e.wr}:${e.estado}`)).toEqual([
+      'WR000506505:CORRECTO',
+      'WR000508345:CORRECTO',
+      'WR000524115:CORRECTO',
+      'WR000521941:FALTANTE',
+      'WR000524133:CORRECTO',
+      'WR000518700:NO ENCONTRADO',
+      'WR000503339:NO ENCONTRADO',
+    ]);
+
     const clients = getClientOptionsForEntries(res.correctos);
     expect(clients).toEqual([
       { nombre: 'AMEX CARLOS', count: 1 },
@@ -140,11 +151,12 @@ describe('Módulo 02 Amex Excel — Extracción de WRs Correctos / Faltantes / N
     expect(lookupRes.correctos[0].wr).toBe('WR000490833');
     expect(lookupRes.faltantes).toHaveLength(0);
     expect(lookupRes.noEncontrados.map((e) => e.wr)).toEqual(['WR000490999']);
+    expect(lookupRes.total.map((e) => e.wr)).toEqual(['WR000490833', 'WR000490999']);
 
     const blankRes = extractCotejoWrs({
       sheetRows: lookupRows,
       templateMode: 'BLANK',
     });
-    expect(blankRes).toEqual({ correctos: [], faltantes: [], noEncontrados: [] });
+    expect(blankRes).toEqual({ total: [], correctos: [], faltantes: [], noEncontrados: [] });
   });
 });

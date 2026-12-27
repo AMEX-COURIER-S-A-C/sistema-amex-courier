@@ -59,7 +59,7 @@ export default function LiveSheetsTab({
   const [extractModalState, setExtractModalState] = useState<{
     open: boolean;
     category: CotejoExtractionCategory;
-  }>({ open: false, category: 'correctos' });
+  }>({ open: false, category: 'total' });
 
   const toggleMobileFullscreen = () => {
     setIsMobileCanvasFullscreen((prev) => {
@@ -199,7 +199,7 @@ export default function LiveSheetsTab({
         voiceSpeed={keyboard.voiceSpeed}
         setVoiceSpeed={keyboard.setVoiceSpeed}
         onSyncToMainPackages={data.handleSyncToMainPackages}
-        onOpenExtractWrsModal={(category = 'correctos') =>
+        onOpenExtractWrsModal={(category = 'total') =>
           setExtractModalState({ open: true, category })
         }
       />
