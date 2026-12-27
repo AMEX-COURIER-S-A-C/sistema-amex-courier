@@ -104,4 +104,34 @@ describe('Server-Side Search Unit Tests (PostgreSQL RPC & GIN Trigram)', () => {
     expect(result.page).toBe(2);
     expect(result.pageSize).toBe(25);
   });
+
+  it('serializes multiple selected shelf locations for buscar_paquetes_servidor RPC', async () => {
+    (supabase.rpc as any).mockResolvedValueOnce({
+      data: {
+        success: true,
+        total: 2,
+        existencias_activas: 10,
+        peso_total_kg: 25,
+        page: 1,
+        page_size: 50,
+        data: []
+      },
+      error: null
+    });
+
+    await inventoryService.searchPaquetesServerSide({
+      statusAmexFilter: 'en_almacen',
+      shelfFilter: ['A1', 'DSP-Z2', 'OFI'],
+      page: 1,
+      pageSize: 50
+    });
+
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      'buscar_paquetes_servidor',
+      expect.objectContaining({
+        p_estado_amex: 'en_almacen',
+        p_shelf_filter: 'A1,DSP-Z2,OFI'
+      })
+    );
+  });
 });

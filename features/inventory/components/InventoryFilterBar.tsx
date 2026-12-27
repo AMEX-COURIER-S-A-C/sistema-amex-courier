@@ -1,17 +1,20 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Search, SlidersHorizontal, X, RotateCcw, Calendar } from 'lucide-react';
+import { Search, SlidersHorizontal, X, RotateCcw, Calendar, MapPin } from 'lucide-react';
 import { EstanteriaPosicion } from '@/types';
 import { DateFilterState } from '../types';
 import { MONTH_NAMES, getDateFilterSummary, toLocalDateString } from '../utils/dateFilter';
+import { formatShelfLabel, formatShelfShortLabel } from '../utils/shelfFilter';
+import LocationMultiSelect from './LocationMultiSelect';
 
 export interface InventoryFilterBarProps {
   searchTerm: string;
   setSearchTerm: (s: string) => void;
-  shelfFilter: string;
-  setShelfFilter: (s: string) => void;
+  shelfFilter: string[];
+  setShelfFilter: (s: string[]) => void;
   shelfGroups: { [key: string]: EstanteriaPosicion[] };
+  shelfPackageCounts?: Record<string, number>;
   floorFilter: string;
   setFloorFilter: (s: string) => void;
   statusAmexFilter?: string;
@@ -44,6 +47,7 @@ export default function InventoryFilterBar({
   shelfFilter,
   setShelfFilter,
   shelfGroups,
+  shelfPackageCounts,
   floorFilter,
   setFloorFilter,
   statusAmexFilter = 'en_almacen',
@@ -107,7 +111,7 @@ export default function InventoryFilterBar({
 
   // Conteo de filtros desplegables activos dentro del panel de Filtros
   const activeSecondaryCount = [
-    shelfFilter !== 'ALL',
+    shelfFilter.length > 0,
     Boolean(statusAmexFilter && statusAmexFilter !== 'en_almacen'),
     Boolean(deliveryTypeFilter && deliveryTypeFilter !== 'ALL'),
     locationFilter !== 'ALL',
@@ -124,7 +128,7 @@ export default function InventoryFilterBar({
   const handleResetFilters = () => {
     setLocalSearch('');
     setSearchTerm('');
-    setShelfFilter('ALL');
+    setShelfFilter([]);
     setFloorFilter('ALL');
     setLocationFilter('ALL');
     setPackageTypeFilter('ALL');
@@ -267,7 +271,52 @@ export default function InventoryFilterBar({
           )}
         </button>
 
-        {/* Badge visible cuando el drawer está colapsado pero hay filtro de fecha activo */}
+        {/* Badges visibles cuando el drawer está colapsado pero hay filtros activos */}
+        {!showAdvanced && shelfFilter.length > 0 && (
+          <span
+            title={shelfFilter.map(formatShelfLabel).join(', ')}
+            style={{
+              background: 'var(--amex-brand-subtle, #eff6ff)',
+              border: '1px solid var(--amex-brand-border, #bfdbfe)',
+              color: 'var(--amex-brand, #1d4ed8)',
+              padding: '5px 9px',
+              borderRadius: '7px',
+              fontWeight: 700,
+              fontSize: '11px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px'
+            }}
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span>
+              {shelfFilter.length <= 2
+                ? shelfFilter.map(formatShelfShortLabel).join(', ')
+                : `${shelfFilter.length} ubicaciones`}
+            </span>
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                setShelfFilter([]);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--amex-brand, #3b82f6)',
+                cursor: 'pointer',
+                padding: '0 2px',
+                fontSize: '12px',
+                fontWeight: 800,
+                lineHeight: 1
+              }}
+              title="Quitar filtro de ubicación"
+            >
+              ✕
+            </button>
+          </span>
+        )}
+
         {!showAdvanced && isDateFilterActive && dateFilter && (
           <span
             style={{
@@ -355,53 +404,15 @@ export default function InventoryFilterBar({
               alignItems: 'center'
             }}
           >
-            {/* Filtro: Ubicación */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            {/* Filtro: Ubicación (Multi-selección) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Ubicación:</span>
-              <select
-                value={shelfFilter}
-                onChange={e => {
-                  setShelfFilter(e.target.value);
-                  setFloorFilter('ALL');
-                }}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '7px',
-                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                  fontSize: '12px',
-                  background: 'var(--amex-surface, #ffffff)',
-                  fontWeight: 600,
-                  color: 'var(--amex-ink, #1e293b)'
-                }}
-              >
-                <option value="ALL">Todas las Ubicaciones</option>
-                {Object.keys(shelfGroups).map(shelfKey => {
-                  const label =
-                    shelfKey === 'OFI'
-                      ? 'Oficina (OFI)'
-                      : shelfKey === 'DSP-Z1'
-                      ? 'Despacho Zona 1 (DSP-Z1)'
-                      : shelfKey === 'DSP-Z2'
-                      ? 'Despacho Zona 2 (DSP-Z2)'
-                      : shelfKey === 'PAS-Z1'
-                      ? 'Pasadizo Zona 1 (PAS-Z1)'
-                      : shelfKey === 'PAS-Z2'
-                      ? 'Pasadizo Zona 2 (PAS-Z2)'
-                      : shelfKey.startsWith('PAS')
-                      ? `Pasadizo (${shelfKey})`
-                      : shelfKey.startsWith('DSP')
-                      ? `Despacho (${shelfKey})`
-                      : shelfKey.startsWith('A') || shelfKey.startsWith('E')
-                      ? `Anaquel ${shelfKey}`
-                      : `Ubicación ${shelfKey}`;
-
-                  return (
-                    <option key={shelfKey} value={shelfKey}>
-                      {label}
-                    </option>
-                  );
-                })}
-              </select>
+              <LocationMultiSelect
+                shelfKeys={Object.keys(shelfGroups)}
+                selectedShelves={shelfFilter}
+                onChange={setShelfFilter}
+                shelfPackageCounts={shelfPackageCounts}
+              />
             </div>
 
             {/* Filtro: Estado AMEX */}

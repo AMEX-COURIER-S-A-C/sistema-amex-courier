@@ -11,6 +11,7 @@ import {
 } from '@/types';
 import { BatchShelfData, SinglePositionData, TransferFormData } from '../types';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { serializeShelfFilter } from '../utils/shelfFilter';
 import {
   detectPackageConflict,
   type PackageConflictDetails,
@@ -887,7 +888,7 @@ export const inventoryService = {
       p_search: params.searchTerm?.trim() || '',
       p_ubicacion: params.locationFilter || 'ALL',
       p_estado_amex: params.statusAmexFilter || 'ALL',
-      p_shelf_filter: params.shelfFilter || 'ALL',
+      p_shelf_filter: serializeShelfFilter(params.shelfFilter),
       p_floor_filter: params.floorFilter || 'ALL',
       p_package_type: params.packageTypeFilter || 'ALL',
       p_fecha_desde: params.fechaDesde || null,
@@ -929,7 +930,7 @@ export interface SearchPaquetesServerSideParams {
   searchTerm?: string;
   locationFilter?: string;
   statusAmexFilter?: string;
-  shelfFilter?: string;
+  shelfFilter?: string | string[];
   floorFilter?: string;
   packageTypeFilter?: string;
   fechaDesde?: string | null;

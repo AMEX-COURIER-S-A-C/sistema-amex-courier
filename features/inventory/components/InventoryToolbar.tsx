@@ -34,8 +34,9 @@ export interface InventoryToolbarProps {
   setSearchTerm: (s: string) => void;
   locationFilter: string;
   setLocationFilter: (s: string) => void;
-  shelfFilter: string;
-  setShelfFilter: (s: string) => void;
+  shelfFilter: string[];
+  setShelfFilter: (s: string[]) => void;
+  shelfPackageCounts?: Record<string, number>;
   floorFilter: string;
   setFloorFilter: (s: string) => void;
   packageTypeFilter: string;
@@ -86,6 +87,7 @@ export default function InventoryToolbar({
   setLocationFilter,
   shelfFilter,
   setShelfFilter,
+  shelfPackageCounts,
   floorFilter,
   setFloorFilter,
   packageTypeFilter,
@@ -166,6 +168,7 @@ export default function InventoryToolbar({
         shelfFilter={shelfFilter}
         setShelfFilter={setShelfFilter}
         shelfGroups={shelfGroups}
+        shelfPackageCounts={shelfPackageCounts}
         floorFilter={floorFilter}
         setFloorFilter={setFloorFilter}
         statusAmexFilter={statusAmexFilter}

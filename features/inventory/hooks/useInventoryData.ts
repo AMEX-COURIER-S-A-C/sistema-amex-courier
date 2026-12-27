@@ -32,6 +32,7 @@ import {
 } from '../types';
 import { initialDateFilter, isPackageInDateFilter, resolveDateFilterRange } from '../utils/dateFilter';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { getPackageShelfKey, matchesShelfFilter } from '../utils/shelfFilter';
 
 export interface UseInventoryDataProps {
   paquetes: Paquete[];
@@ -52,7 +53,7 @@ export function useInventoryData({
   // Filtros de Existencias (Limpios por defecto)
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState<string>('ALL');
-  const [shelfFilter, setShelfFilter] = useState<string>('ALL');
+  const [shelfFilter, setShelfFilter] = useState<string[]>([]);
   const [floorFilter, setFloorFilter] = useState<string>('ALL');
   const [packageTypeFilter, setPackageTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -212,29 +213,19 @@ export function useInventoryData({
     };
   }, [fetchData]);
 
-  // Filtrado instantáneo en memoria RAM (< 1ms, 0ms latencia) sobre el catálogo de paquetes
-  const clientFilteredPaquetes = useMemo(() => {
-    if (!paquetes || paquetes.length === 0) return [];
+  const matchesNonShelfFilters = useCallback(
+    (p: Paquete): boolean => {
+      const query = searchTerm.trim();
+      const hasSearch = query !== '';
+      const hasLocation = locationFilter !== 'ALL';
+      const hasStatusAmex = statusAmexFilter !== 'ALL';
+      const hasDeliveryType = deliveryTypeFilter !== 'ALL';
+      const hasFloor = floorFilter !== 'ALL';
+      const hasPackageType = packageTypeFilter !== 'ALL';
+      const hasStatusTib = statusFilter !== 'ALL';
+      const hasDate = Boolean(dateFilter && dateFilter.type !== 'ALL');
 
-    const query = searchTerm.trim();
-    const hasSearch = query !== '';
-    const hasLocation = locationFilter !== 'ALL';
-    const hasStatusAmex = statusAmexFilter !== 'ALL';
-    const hasDeliveryType = deliveryTypeFilter !== 'ALL';
-    const hasShelf = shelfFilter !== 'ALL';
-    const hasFloor = floorFilter !== 'ALL';
-    const hasPackageType = packageTypeFilter !== 'ALL';
-    const hasStatusTib = statusFilter !== 'ALL';
-    const hasDate = Boolean(dateFilter && dateFilter.type !== 'ALL');
-
-    return paquetes.filter(p => {
-      // 1. Descartar eliminados (Soft Delete)
-      if (p.eliminadoEn) return false;
-
-      // 2. Preservar temporalmente en la vista aquellos paquetes recién entregados para animación fluida
-      if (recentlyDeliveredIds.includes(p.id)) return true;
-
-      // 3. Búsqueda de texto (WR, Tracking, Consignatario, Descripción, Posición)
+      // Búsqueda de texto (WR, Tracking, Consignatario, Descripción, Posición)
       if (hasSearch) {
         const matches = matchesFuzzySearch(query, [
           p.numeroReciboBodega,
@@ -250,7 +241,7 @@ export function useInventoryData({
         if (!matches) return false;
       }
 
-      // 4. Filtro Sede
+      // Filtro Sede
       if (hasLocation) {
         if (locationFilter === 'AmexLince' && p.ubicacionActual === 'Entregado') return false;
         if (locationFilter === 'Entregado' && p.ubicacionActual !== 'Entregado') return false;
@@ -263,7 +254,7 @@ export function useInventoryData({
         }
       }
 
-      // 5. Filtro Estado AMEX
+      // Filtro Estado AMEX
       if (hasStatusAmex) {
         if (statusAmexFilter === 'en_almacen') {
           if (p.estadoAmex !== 'en_almacen' && p.estadoAmex !== 'recibido') return false;
@@ -272,21 +263,12 @@ export function useInventoryData({
         }
       }
 
-      // 6. Filtro Tipo de Entrega
+      // Filtro Tipo de Entrega
       if (hasDeliveryType) {
         if (p.tipoEntrega !== deliveryTypeFilter) return false;
       }
 
-      // 7. Filtro Anaquel
-      if (hasShelf) {
-        const parsedLoc = parseWarehouseLocation(
-          p.posicionEstante || (p.anaquel && p.piso ? `${p.anaquel}-${p.piso}` : p.anaquel || '')
-        );
-        const pShelf = p.anaquel || parsedLoc.anaquel;
-        if (pShelf !== shelfFilter && p.posicionEstante !== shelfFilter) return false;
-      }
-
-      // 8. Filtro Piso
+      // Filtro Piso
       if (hasFloor) {
         const parsedLoc = parseWarehouseLocation(
           p.posicionEstante || (p.anaquel && p.piso ? `${p.anaquel}-${p.piso}` : p.anaquel || '')
@@ -295,17 +277,17 @@ export function useInventoryData({
         if (pFloor !== floorFilter) return false;
       }
 
-      // 9. Filtro Tipo Empaque
+      // Filtro Tipo Empaque
       if (hasPackageType) {
         if ((p.tipoEmpaque || '').toUpperCase() !== packageTypeFilter.toUpperCase()) return false;
       }
 
-      // 10. Filtro Estado TIB
+      // Filtro Estado TIB
       if (hasStatusTib) {
         if (p.estadoTib !== statusFilter && p.estadoEntrega !== statusFilter) return false;
       }
 
-      // 11. Filtro Fecha (Registrado o Modificado)
+      // Filtro Fecha (Registrado o Modificado)
       if (hasDate) {
         const targetDate =
           dateFilter.field === 'modificado'
@@ -313,6 +295,53 @@ export function useInventoryData({
             : p.creadoEn;
         if (!isPackageInDateFilter(targetDate, dateFilter)) return false;
       }
+
+      return true;
+    },
+    [
+      searchTerm,
+      locationFilter,
+      statusAmexFilter,
+      deliveryTypeFilter,
+      floorFilter,
+      packageTypeFilter,
+      statusFilter,
+      dateFilter
+    ]
+  );
+
+  // Conteos por ubicación respetando los demás filtros activos (búsqueda facetada)
+  const shelfPackageCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!paquetes || paquetes.length === 0) return counts;
+
+    for (const p of paquetes) {
+      if (p.eliminadoEn) continue;
+      if (!matchesNonShelfFilters(p)) continue;
+      const shelfKey = getPackageShelfKey(p);
+      counts[shelfKey] = (counts[shelfKey] || 0) + 1;
+    }
+
+    return counts;
+  }, [paquetes, matchesNonShelfFilters]);
+
+  // Filtrado instantáneo en memoria RAM (< 1ms, 0ms latencia) sobre el catálogo de paquetes
+  const clientFilteredPaquetes = useMemo(() => {
+    if (!paquetes || paquetes.length === 0) return [];
+    const hasShelf = shelfFilter.length > 0;
+
+    return paquetes.filter(p => {
+      // 1. Descartar eliminados (Soft Delete)
+      if (p.eliminadoEn) return false;
+
+      // 2. Preservar temporalmente en la vista aquellos paquetes recién entregados para animación fluida
+      if (recentlyDeliveredIds.includes(p.id)) return true;
+
+      // 3. Filtros generales (búsqueda, sede, estado, entrega, piso, empaque, fecha)
+      if (!matchesNonShelfFilters(p)) return false;
+
+      // 4. Filtro Multi-Ubicación (Anaqueles y Zonas)
+      if (hasShelf && !matchesShelfFilter(p, shelfFilter)) return false;
 
       return true;
     }).sort((a, b) => {
@@ -329,15 +358,8 @@ export function useInventoryData({
     });
   }, [
     paquetes,
-    searchTerm,
-    locationFilter,
-    statusAmexFilter,
-    deliveryTypeFilter,
+    matchesNonShelfFilters,
     shelfFilter,
-    floorFilter,
-    packageTypeFilter,
-    statusFilter,
-    dateFilter,
     sortField,
     sortDirection,
     recentlyDeliveredIds
@@ -1320,6 +1342,7 @@ export function useInventoryData({
     posicionesList,
     sedesList,
     shelfGroups,
+    shelfPackageCounts,
 
     // Filtros Mapa Anaqueles
     shelfSearchTerm,

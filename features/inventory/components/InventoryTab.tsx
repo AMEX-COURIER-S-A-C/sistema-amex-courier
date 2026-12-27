@@ -52,6 +52,7 @@ export default function InventoryTab({
     setLocationFilter,
     shelfFilter,
     setShelfFilter,
+    shelfPackageCounts,
     floorFilter,
     setFloorFilter,
     packageTypeFilter,
@@ -288,6 +289,7 @@ export default function InventoryTab({
         setLocationFilter={setLocationFilter}
         shelfFilter={shelfFilter}
         setShelfFilter={setShelfFilter}
+        shelfPackageCounts={shelfPackageCounts}
         floorFilter={floorFilter}
         setFloorFilter={setFloorFilter}
         packageTypeFilter={packageTypeFilter}
