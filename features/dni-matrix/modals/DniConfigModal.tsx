@@ -1,5 +1,5 @@
 import React from 'react';
-import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2, HardDrive, Download, Upload, Ruler } from 'lucide-react';
+import { SlidersHorizontal, X, Layers, AlertTriangle, Trash2, HardDrive, Download, Upload, Ruler, Volume2, VolumeX } from 'lucide-react';
 import { DniPrintSize } from '@/lib/dni-matrix/docx-exporter';
 import { dniDb, DniLocalStorageStats } from '@/lib/dni-matrix/db';
 
@@ -10,6 +10,8 @@ interface DniConfigModalProps {
   setTotalSlots: (val: number) => void;
   printSize: DniPrintSize;
   setPrintSize: (val: DniPrintSize) => void;
+  soundEnabled: boolean;
+  setSoundEnabled: (val: boolean) => void;
   loadedCount: number;
   onExportLocalBackup: () => void;
   onImportLocalBackup: (file: File) => Promise<boolean>;
@@ -30,6 +32,8 @@ export function DniConfigModal({
   setTotalSlots,
   printSize,
   setPrintSize,
+  soundEnabled,
+  setSoundEnabled,
   loadedCount,
   onExportLocalBackup,
   onImportLocalBackup,
@@ -222,6 +226,73 @@ export function DniConfigModal({
                 </div>
               </label>
             </div>
+          </div>
+
+          <hr className="dni-modal-divider" />
+
+          {/* Preferencia de sonido / volumen */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              background: 'var(--amex-surface-subtle, #f1f5f9)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
+              borderRadius: '8px',
+              padding: '12px 14px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '8px',
+                  background: soundEnabled ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-neutral-bg, #e2e8f0)',
+                  border: `1px solid ${soundEnabled ? 'var(--amex-brand-border, #bfdbfe)' : 'var(--amex-border-strong, #cbd2df)'}`,
+                  color: soundEnabled ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-muted, #64748b)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--amex-ink, #0f172a)' }}>
+                  Sonidos de confirmación
+                </div>
+                <div style={{ fontSize: '0.73rem', color: 'var(--amex-ink-secondary, #475569)' }}>
+                  {soundEnabled ? 'Activados al pegar, completar o cambiar de cupo' : 'Silenciados en este navegador'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                await dniDb.saveSetting('soundEnabled', next);
+                showToast(next ? 'Sonido activado' : 'Sonido silenciado', 'info');
+              }}
+              aria-pressed={soundEnabled}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+                background: soundEnabled ? 'var(--amex-brand, #1e40af)' : 'var(--amex-surface, #ffffff)',
+                border: `1px solid ${soundEnabled ? 'var(--amex-brand, #1e40af)' : 'var(--amex-border-strong, #cbd2df)'}`,
+                color: soundEnabled ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              {soundEnabled ? 'Activado' : 'Silenciado'}
+            </button>
           </div>
 
           <hr className="dni-modal-divider" />

@@ -2,10 +2,6 @@ import React from 'react';
 import { LocalSaveStatus, DniStats } from '../types';
 
 interface DniToolbarProps {
-  soundEnabled: boolean;
-  setSoundEnabled: (val: boolean) => void;
-  onSaveSetting: (key: string, val: unknown) => void;
-  showToast: (text: string) => void;
   isExporting: boolean;
   exportStatusMessage: string;
   showExportMenu: boolean;
@@ -25,15 +21,12 @@ interface DniToolbarProps {
   setShowPdfModal: (val: boolean) => void;
   setShowPreviewModal: (val: boolean) => void;
   setShowConfigModal: (val: boolean) => void;
+  onOpenDeleteConfirm: () => void;
   onGlobalRefresh?: () => void;
   isRefreshing?: boolean;
 }
 
 export function DniToolbar({
-  soundEnabled,
-  setSoundEnabled,
-  onSaveSetting,
-  showToast,
   isExporting,
   exportStatusMessage,
   showExportMenu,
@@ -52,33 +45,10 @@ export function DniToolbar({
   setShowPdfModal,
   setShowPreviewModal,
   setShowConfigModal,
+  onOpenDeleteConfirm,
 }: DniToolbarProps) {
   return (
     <div className="matrix-top-toolbar">
-      <button
-        onClick={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          onSaveSetting('soundEnabled', next);
-          showToast(next ? 'Sonido activado' : 'Sonido silenciado');
-        }}
-        className="icon-button"
-        title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-      >
-        {soundEnabled ? (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          </svg>
-        ) : (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-        )}
-      </button>
-
       {/* BOTÓN MASTER DESPLEGABLE DE EXPORTACIÓN */}
       <div className="export-dropdown-wrapper" ref={exportMenuRef}>
         <button
@@ -355,6 +325,36 @@ export function DniToolbar({
                 <div className="export-item-text">
                   <div className="export-item-title">Vista A4</div>
                   <div className="export-item-desc">Previsualizar hoja de impresión A4</div>
+                </div>
+              </button>
+
+              <div className="export-menu-divider"></div>
+
+              {/* Opción Peligro: Borrar Todos los Datos del Lote */}
+              <button
+                type="button"
+                className="export-menu-item opt-clear-batch"
+                disabled={isExporting}
+                onClick={() => {
+                  setShowExportMenu(false);
+                  onOpenDeleteConfirm();
+                }}
+                title="Borra todos los DNIs, números y fotos guardadas en este navegador"
+              >
+                <div className="export-item-icon pdf-icon">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </div>
+                <div className="export-item-text">
+                  <div className="export-item-title" style={{ color: 'var(--amex-danger, #b91c1c)' }}>
+                    Borrar Todos los Datos del Lote
+                  </div>
+                  <div className="export-item-desc">Elimina todos los expedientes y fotos locales</div>
                 </div>
               </button>
             </div>

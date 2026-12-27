@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import './dni-matrix.css';
 import '../styles/dni-matrix-mobile.css';
 import '../styles/dni-matrix-light.css';
-import { dniDb } from '@/lib/dni-matrix/db';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import type { DniMatrixTabProps } from '../types';
 import { useDniMatrixState } from '../hooks/useDniMatrixState';
@@ -152,10 +151,6 @@ export default function DniMatrixTab({
 
           {/* Barra de Acciones, Estado Local y Herramientas Globales */}
           <DniToolbar
-            soundEnabled={state.soundEnabled}
-            setSoundEnabled={state.setSoundEnabled}
-            onSaveSetting={(key, val) => dniDb.saveSetting(key, val)}
-            showToast={state.showToast}
             isExporting={exportOps.isExporting}
             exportStatusMessage={exportOps.exportStatusMessage}
             showExportMenu={exportOps.showExportMenu}
@@ -175,6 +170,7 @@ export default function DniMatrixTab({
             setShowPdfModal={state.setShowPdfModal}
             setShowPreviewModal={state.setShowPreviewModal}
             setShowConfigModal={state.setShowConfigModal}
+            onOpenDeleteConfirm={() => state.setShowDeleteConfirmModal(true)}
             onGlobalRefresh={onGlobalRefresh}
             isRefreshing={isRefreshing}
           />
@@ -209,6 +205,8 @@ export default function DniMatrixTab({
         setTotalSlots={state.setTotalSlots}
         printSize={state.printSize}
         setPrintSize={state.setPrintSize}
+        soundEnabled={state.soundEnabled}
+        setSoundEnabled={state.setSoundEnabled}
         loadedCount={state.stats.ready + state.stats.partial}
         onExportLocalBackup={state.exportLocalBackup}
         onImportLocalBackup={state.importLocalBackup}

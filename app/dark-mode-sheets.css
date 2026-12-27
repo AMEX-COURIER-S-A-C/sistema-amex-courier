@@ -687,4 +687,66 @@
     background: #2c313d !important;
     color: var(--amex-ink) !important;
   }
+
+  /* ── Huecos detectados en SheetsHub / Presencia / Chrome móvil ────────── */
+  html[data-theme="dark"] .gsheet-hub-trash-banner {
+    background: var(--amex-ok-bg) !important;
+    border-color: var(--amex-ok-border) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-trash-empty {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-tab-chip {
+    background: var(--amex-amber-bg) !important;
+    border-color: var(--amex-amber-border) !important;
+    color: var(--amex-amber) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-presence-count {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-avatar-you-indicator {
+    border-color: var(--amex-surface) !important;
+  }
+
+  html[data-theme="dark"] .msheet-saved-chip {
+    background: var(--amex-ok-bg) !important;
+    border-color: var(--amex-ok-border) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .msheet-presence-mini,
+  html[data-theme="dark"] .msheet-progress-pill,
+  html[data-theme="dark"] .msheet-sheet-section,
+  html[data-theme="dark"] .msheet-fx-cell-ref {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .msheet-progress-pill__ratio,
+  html[data-theme="dark"] .msheet-search-row__count {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .msheet-scan-form__clear,
+  html[data-theme="dark"] .msheet-search-row__close,
+  html[data-theme="dark"] .msheet-sheet-mini-btn.is-muted,
+  html[data-theme="dark"] .msheet-fx-btn.is-clear {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .msheet-offline-banner {
+    background: var(--amex-amber-bg) !important;
+    border-color: var(--amex-amber-border) !important;
+    color: var(--amex-amber) !important;
+  }
 }

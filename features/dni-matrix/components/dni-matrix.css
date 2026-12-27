@@ -1462,6 +1462,7 @@ kbd {
 }
 
 .matrix-slot-metadata .metadata-label {
+  flex: 0 0 132px;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -1469,7 +1470,8 @@ kbd {
 }
 
 .matrix-slot-metadata .metadata-input {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
@@ -1478,7 +1480,6 @@ kbd {
   font-size: 0.82rem;
   text-transform: uppercase;
   transition: all 0.15s ease;
-  width: 100%;
 }
 
 .matrix-slot-metadata .metadata-input:focus {
