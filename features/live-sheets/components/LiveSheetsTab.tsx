@@ -19,6 +19,8 @@ import { useLiveSheetsKeyboard } from '../hooks/useLiveSheetsKeyboard';
 import { sheetsService } from '../services/sheets.service';
 import { LiveSheetsHeader } from './LiveSheetsHeader';
 import { LiveSheetsBottomBar } from './LiveSheetsBottomBar';
+import ExtractCotejoWrsModal from './ExtractCotejoWrsModal';
+import type { CotejoExtractionCategory } from '../utils/extractCotejoWrs';
 
 const UniverAmexSheet = dynamic(() => import('./UniverAmexSheet'), {
   ssr: false,
@@ -54,6 +56,10 @@ export default function LiveSheetsTab({
   const operatorName = currentUser?.nombre || 'Operador Lince';
   const [isMobileCanvasFullscreen, setIsMobileCanvasFullscreen] = useState(false);
   const [dismissedLandscapeHint, setDismissedLandscapeHint] = useState(false);
+  const [extractModalState, setExtractModalState] = useState<{
+    open: boolean;
+    category: CotejoExtractionCategory;
+  }>({ open: false, category: 'correctos' });
 
   const toggleMobileFullscreen = () => {
     setIsMobileCanvasFullscreen((prev) => {
@@ -193,6 +199,9 @@ export default function LiveSheetsTab({
         voiceSpeed={keyboard.voiceSpeed}
         setVoiceSpeed={keyboard.setVoiceSpeed}
         onSyncToMainPackages={data.handleSyncToMainPackages}
+        onOpenExtractWrsModal={(category = 'correctos') =>
+          setExtractModalState({ open: true, category })
+        }
       />
 
       {/* Motor de hoja de cálculo Univer (Canvas de alto rendimiento, barra de herramientas y fx nativos) */}
@@ -284,6 +293,16 @@ export default function LiveSheetsTab({
         }}
         paquetes={paquetes}
         clientes={clientes}
+      />
+
+      <ExtractCotejoWrsModal
+        isOpen={extractModalState.open}
+        initialCategory={extractModalState.category}
+        docTitle={data.docTitle}
+        templateMode={data.activeTemplateMode}
+        sheetRows={data.sheetRows}
+        inheritedConsignees={data.inheritedConsignees}
+        onClose={() => setExtractModalState(prev => ({ ...prev, open: false }))}
       />
     </div>
   );

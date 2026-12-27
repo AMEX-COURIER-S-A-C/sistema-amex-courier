@@ -18,6 +18,7 @@ import {
   syncPaquetesDetalle,
   type TibCrossApiRow,
 } from '../utils/actaPackages';
+import { consumeFormatoEntregaHandoff } from '../utils/actaHandoff';
 import { generateActaEntregaPdf } from '../services/acta-pdf.service';
 import { generateActaEntregaDocx } from '../services/acta-docx.service';
 import { ActaCloudService } from '../services/actaCloud.service';
@@ -128,6 +129,7 @@ export function useFormatoEntrega(
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('synced');
 
   const isHydratedRef = useRef<boolean>(false);
+  const handoffAppliedRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const formDataRef = useRef<ActaEntregaData>(formData);
   formDataRef.current = formData;
@@ -139,7 +141,72 @@ export function useFormatoEntrega(
     }, 4000);
   }, []);
 
-  // Carga inicial (Prioridad: Supabase Nube -> Fallback: localStorage)
+  // Ejecutor reutilizable del cruce con TIB (RAM del VPS)
+  const executeTibCrossForItems = useCallback(
+    async (workingItems: ActaPaqueteItem[], sourceNotice?: string) => {
+      if (workingItems.length === 0) return;
+
+      const uniqueWrs = Array.from(new Set(workingItems.map((i) => i.wr).filter(Boolean)));
+      setIsCrossingTib(true);
+
+      try {
+        const res = await fetch('/api/cobros/cruzar-planilla', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            wrs: uniqueWrs,
+            fuente: 'sent',
+          }),
+        });
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(json?.error || `Error al cruzar con TIB (HTTP ${res.status}).`);
+        }
+
+        const filasApi: TibCrossApiRow[] = Array.isArray(json.filas) ? json.filas : [];
+        const { items: mergedItems, matchedCount, notFoundWrs } = mergeTibMatchResults(
+          workingItems,
+          filasApi
+        );
+
+        // Nunca tocar formData.destinatario automáticamente (decisión del usuario)
+        setFormData((prev) => ({
+          ...prev,
+          paquetes: mergedItems.map((d) => d.wr),
+          paquetesDetalle: mergedItems,
+        }));
+
+        setLastCrossSummary({
+          total: mergedItems.length,
+          matched: matchedCount,
+          notFoundWrs,
+          vpsProcesado: Boolean(json.vps_procesado),
+          duracionMs: typeof json.duracion_ms === 'number' ? json.duracion_ms : undefined,
+        });
+
+        const prefix = sourceNotice ? `${sourceNotice} · ` : '';
+        const msInfo = typeof json.duracion_ms === 'number' ? ` en ${json.duracion_ms} ms` : '';
+        if (notFoundWrs.length > 0) {
+          showToast(
+            `${prefix}Cruce TIB completado${msInfo}: ${matchedCount}/${mergedItems.length} encontrados (${notFoundWrs.length} sin match).`
+          );
+        } else {
+          showToast(
+            `${prefix}¡Cruce TIB 100% completado${msInfo}! ${matchedCount}/${mergedItems.length} paquetes cargados.`
+          );
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Error inesperado al cruzar con TIB.';
+        showToast(msg);
+      } finally {
+        setIsCrossingTib(false);
+      }
+    },
+    [showToast]
+  );
+
+  // Carga inicial (Prioridad: Handoff desde Amex Excel -> Supabase Nube -> localStorage)
   useEffect(() => {
     let isMounted = true;
     async function loadData() {
@@ -171,10 +238,53 @@ export function useFormatoEntrega(
         }
       }
 
+      // Si ya se aplicó un handoff desde Amex Excel en esta sesión, no pisar con borrador antiguo
+      if (handoffAppliedRef.current) {
+        return;
+      }
+
+      // Revisar handoff entrante desde Amex Excel (nueva pestaña)
+      const handoff = consumeFormatoEntregaHandoff();
+      if (handoff && handoff.wrs.length > 0) {
+        handoffAppliedRef.current = true;
+        const normalizedWrs = handoff.wrs
+          .map((w) => normalizeActaWrCode(w))
+          .filter(Boolean)
+          .slice(0, MAX_ACTA_PAQUETES);
+        const handoffItems = normalizedWrs.map((wr) => createEmptyActaItem(wr));
+
+        if (typeof window !== 'undefined' && window.location.search.includes('from=amex-excel')) {
+          window.history.replaceState(null, '', '/formato-entrega');
+        }
+
+        if (isMounted) {
+          setFormData({
+            ...DEFAULT_ACTA_DATA,
+            fecha: getTodayFormatted(),
+            paquetes: handoffItems.map((i) => i.wr),
+            paquetesDetalle: handoffItems,
+          });
+          setCloudSyncStatus('synced');
+          isHydratedRef.current = true;
+
+          const sourceLabel = handoff.sourceTitle
+            ? `Importados ${handoffItems.length} WRs de "${handoff.sourceTitle}"`
+            : `Importados ${handoffItems.length} WRs desde Amex Excel`;
+
+          if (handoff.autoCrossTib) {
+            showToast(`${sourceLabel}. Cruzando con TIB (VPS RAM)...`);
+            void executeTibCrossForItems(handoffItems, sourceLabel);
+          } else {
+            showToast(sourceLabel);
+          }
+        }
+        return;
+      }
+
       if (currentUser?.email) {
         setCloudSyncStatus('saving');
         const cloudDraft = await ActaCloudService.loadDraftFromCloud(currentUser.email);
-        if (isMounted && cloudDraft) {
+        if (isMounted && cloudDraft && !handoffAppliedRef.current) {
           setFormData(hydrateActaData(cloudDraft));
           setCloudSyncStatus('synced');
           isHydratedRef.current = true;
@@ -186,7 +296,7 @@ export function useFormatoEntrega(
         { ...ACTA_DRAFT_STORAGE_CONFIG, schema: ActaEntregaSchema.nullable() },
         null
       );
-      if (isMounted && localDraft) {
+      if (isMounted && localDraft && !handoffAppliedRef.current) {
         setFormData(hydrateActaData(localDraft));
       }
 
@@ -200,7 +310,7 @@ export function useFormatoEntrega(
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.email]);
+  }, [currentUser?.email, executeTibCrossForItems, showToast]);
 
   // Guardado automático debounced en la nube
   useEffect(() => {
@@ -451,62 +561,8 @@ export function useFormatoEntrega(
       return;
     }
 
-    const uniqueWrs = Array.from(new Set(workingItems.map((i) => i.wr).filter(Boolean)));
-    setIsCrossingTib(true);
-
-    try {
-      const res = await fetch('/api/cobros/cruzar-planilla', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          wrs: uniqueWrs,
-          fuente: 'sent',
-        }),
-      });
-
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json?.error || `Error al cruzar con TIB (HTTP ${res.status}).`);
-      }
-
-      const filasApi: TibCrossApiRow[] = Array.isArray(json.filas) ? json.filas : [];
-      const { items: mergedItems, matchedCount, notFoundWrs } = mergeTibMatchResults(
-        workingItems,
-        filasApi
-      );
-
-      // Nunca tocar formData.destinatario automáticamente (decisión del usuario)
-      setFormData((prev) => ({
-        ...prev,
-        paquetes: mergedItems.map((d) => d.wr),
-        paquetesDetalle: mergedItems,
-      }));
-
-      setLastCrossSummary({
-        total: mergedItems.length,
-        matched: matchedCount,
-        notFoundWrs,
-        vpsProcesado: Boolean(json.vps_procesado),
-        duracionMs: typeof json.duracion_ms === 'number' ? json.duracion_ms : undefined,
-      });
-
-      const msInfo = typeof json.duracion_ms === 'number' ? ` en ${json.duracion_ms} ms` : '';
-      if (notFoundWrs.length > 0) {
-        showToast(
-          `Cruce TIB completado${msInfo}: ${matchedCount}/${mergedItems.length} encontrados (${notFoundWrs.length} sin match).`
-        );
-      } else {
-        showToast(
-          `¡Cruce TIB 100% completado${msInfo}! ${matchedCount}/${mergedItems.length} paquetes cargados.`
-        );
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error inesperado al cruzar con TIB.';
-      showToast(msg);
-    } finally {
-      setIsCrossingTib(false);
-    }
-  }, [isCrossingTib, rawPasteText, showToast]);
+    await executeTibCrossForItems(workingItems);
+  }, [executeTibCrossForItems, isCrossingTib, rawPasteText, showToast]);
 
   // Edición inline de una fila específica (Consignatario, Tracking, Tipo, Peso)
   const handleUpdatePackageDetail = useCallback(

@@ -16,9 +16,11 @@ import {
   Mic,
   Gauge,
   ArrowRight,
-  Undo2
+  Undo2,
+  ListChecks
 } from 'lucide-react';
 import { Collaborator, SheetStats, SheetTemplateMode } from '../types';
+import type { CotejoExtractionCategory } from '../utils/extractCotejoWrs';
 import { soundEffects, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
 
 interface LiveSheetsHeaderProps {
@@ -50,6 +52,7 @@ interface LiveSheetsHeaderProps {
   voiceSpeed?: VoiceSpeedPreset;
   setVoiceSpeed?: (val: VoiceSpeedPreset) => void;
   onSyncToMainPackages?: () => void;
+  onOpenExtractWrsModal?: (category?: CotejoExtractionCategory) => void;
 }
 
 const VOICE_SPEED_CYCLE: VoiceSpeedPreset[] = ['rapido', 'turbo', 'normal'];
@@ -109,7 +112,8 @@ export function LiveSheetsHeader({
   setIsVoiceEnabled,
   voiceSpeed = 'rapido',
   setVoiceSpeed,
-  onSyncToMainPackages
+  onSyncToMainPackages,
+  onOpenExtractWrsModal
 }: LiveSheetsHeaderProps) {
   const isBlankMode = templateMode === 'BLANK';
   const isWrLookupMode = templateMode === 'WR_LOOKUP';
@@ -297,6 +301,32 @@ export function LiveSheetsHeader({
           <span>XLSX</span>
         </button>
 
+        {!isBlankMode && onOpenExtractWrsModal && (
+          <button
+            type="button"
+            onClick={() => onOpenExtractWrsModal('correctos')}
+            title={`Extraer los ${stats.encontrados} WRs correctos (y ver faltantes / no encontrados)`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              height: '30px',
+              padding: '0 10px',
+              borderRadius: '6px',
+              border: '1px solid #15803d',
+              background: '#f0fdf4',
+              color: '#166534',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <ListChecks size={13} />
+            <span>Extraer WRs ({stats.encontrados})</span>
+          </button>
+        )}
+
         {!isBlankMode && (
           <button
             type="button"
@@ -322,13 +352,37 @@ export function LiveSheetsHeader({
               Total: <strong>{stats.total}</strong>
             </span>
             <span className="text-slate-300">|</span>
-            <span className="gsheet-stat-tag found">
+            <button
+              type="button"
+              className="gsheet-stat-tag found"
+              onClick={() => onOpenExtractWrsModal?.('correctos')}
+              title="Clic para extraer los WRs correctos"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                cursor: onOpenExtractWrsModal ? 'pointer' : 'default',
+                font: 'inherit',
+              }}
+            >
               <CheckCircle2 size={12} /> <strong>{stats.encontrados}</strong>
-            </span>
+            </button>
             <span className="text-slate-300">|</span>
-            <span className="gsheet-stat-tag not-found">
+            <button
+              type="button"
+              className="gsheet-stat-tag not-found"
+              onClick={() => onOpenExtractWrsModal?.(templateMode === 'COTEJO' ? 'faltantes' : 'no_encontrados')}
+              title="Clic para ver faltantes y no encontrados"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                cursor: onOpenExtractWrsModal ? 'pointer' : 'default',
+                font: 'inherit',
+              }}
+            >
               <AlertTriangle size={12} /> <strong>{stats.noEncontrados + stats.pendientes}</strong>
-            </span>
+            </button>
             <span className="text-slate-300">|</span>
             <span className="text-sky-700 font-mono">
               <strong>{stats.progreso}%</strong>
