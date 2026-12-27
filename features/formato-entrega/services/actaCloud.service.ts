@@ -3,6 +3,7 @@ import { ActaEntregaData, ActaHistorialItem } from '../types';
 import {
   deserializeHistorialPaquetes,
   getResolvedActaItems,
+  sanitizeActaRecibidoDni,
   syncPaquetesDetalle,
 } from '../utils/actaPackages';
 
@@ -27,6 +28,7 @@ export const ActaCloudService = {
       const detalle = syncPaquetesDetalle(raw.paquetes || [], raw.paquetesDetalle);
       return {
         ...raw,
+        recibidoPorDni: sanitizeActaRecibidoDni(raw.recibidoPorDni),
         paquetes: detalle.map((d) => d.wr),
         paquetesDetalle: detalle,
       };
@@ -113,7 +115,7 @@ export const ActaCloudService = {
           paquetesDetalle,
           cargoTexto: row.observaciones || '',
           recibidoPorNombre: row.destinatario || '',
-          recibidoPorDni: row.destinatario_dni || '',
+          recibidoPorDni: sanitizeActaRecibidoDni(row.destinatario_dni),
           recibidoPorFecha: row.fecha || '',
           recibidoPorHora: '',
           logoStyle: 'clean',

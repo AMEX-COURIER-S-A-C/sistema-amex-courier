@@ -14,6 +14,7 @@ import {
   mergeTibMatchResults,
   normalizeActaWrCode,
   parseRawWrInput,
+  sanitizeActaRecibidoDni,
   sortActaItemsByConsignatario,
   syncPaquetesDetalle,
   type TibCrossApiRow,
@@ -104,6 +105,7 @@ function hydrateActaData(raw: ActaEntregaData): ActaEntregaData {
   const detalle = syncPaquetesDetalle(raw.paquetes || [], raw.paquetesDetalle);
   return {
     ...raw,
+    recibidoPorDni: sanitizeActaRecibidoDni(raw.recibidoPorDni),
     paquetes: detalle.map((d) => d.wr),
     paquetesDetalle: detalle,
   };
@@ -375,7 +377,7 @@ export function useFormatoEntrega(
     []
   );
 
-  // Seleccionar un cliente existente y autocompletar destinatario
+  // Seleccionar un cliente existente y autocompletar destinatario (sin rellenar DNI/CE con ID TIB)
   const handleSelectCliente = useCallback(
     (cliente: Cliente) => {
       const fullName = `${cliente.nombre} ${cliente.apellido || ''}`.trim();
@@ -383,7 +385,7 @@ export function useFormatoEntrega(
         ...prev,
         destinatario: fullName,
         recibidoPorNombre: prev.recibidoPorNombre || fullName,
-        recibidoPorDni: prev.recibidoPorDni || cliente.documentoIdentidad || '',
+        recibidoPorDni: sanitizeActaRecibidoDni(prev.recibidoPorDni),
       }));
 
       const clientPkgs = paquetesAlmacen.filter((p) => {

@@ -278,6 +278,18 @@ export function calculateActaTotals(items: ActaPaqueteItem[]): {
   };
 }
 
+/**
+ * Filtra valores basura o IDs internos de TIB (ej. "#14874", "POR_REGISTRAR")
+ * para que nunca aparezcan en el campo DNI / CE del Acta de Entrega.
+ */
+export function sanitizeActaRecibidoDni(rawDni: string | undefined | null): string {
+  const clean = String(rawDni || '').trim();
+  if (!clean) return '';
+  if (/^#\d+$/.test(clean)) return '';
+  if (clean.toUpperCase() === 'POR_REGISTRAR') return '';
+  return clean;
+}
+
 export function formatPesoKg(pesoKg: number | null | undefined): string {
   if (pesoKg === null || pesoKg === undefined || !Number.isFinite(pesoKg)) return '—';
   return pesoKg.toFixed(2);

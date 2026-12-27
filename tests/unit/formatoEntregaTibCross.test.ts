@@ -7,6 +7,7 @@ import {
   mergeTibMatchResults,
   normalizeActaWrCode,
   parseRawWrInput,
+  sanitizeActaRecibidoDni,
   sortActaItemsByConsignatario,
   syncPaquetesDetalle,
 } from '@/features/formato-entrega/utils/actaPackages';
@@ -194,5 +195,14 @@ describe('Módulo 10 Formato de Entrega — Cruce TIB (VPS RAM) y Tabla en Colum
     expect(synced[0].consignatario).toBe('AMEX CARLOS GAMBOA');
     expect(synced[1].matchStatus).toBe('pending');
     expect(MAX_ACTA_PAQUETES).toBe(500);
+  });
+
+  it('limpia IDs internos de TIB y placeholders del campo DNI/CE dejando documentos reales intactos', () => {
+    expect(sanitizeActaRecibidoDni('#14874')).toBe('');
+    expect(sanitizeActaRecibidoDni(' #31147 ')).toBe('');
+    expect(sanitizeActaRecibidoDni('POR_REGISTRAR')).toBe('');
+    expect(sanitizeActaRecibidoDni('')).toBe('');
+    expect(sanitizeActaRecibidoDni('45891234')).toBe('45891234');
+    expect(sanitizeActaRecibidoDni('CE 001234567')).toBe('CE 001234567');
   });
 });
