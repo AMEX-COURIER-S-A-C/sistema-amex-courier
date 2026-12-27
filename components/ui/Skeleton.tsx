@@ -115,7 +115,7 @@ export function TableSkeleton({
           {showHeader && (
             <div
               style={{
-                background: isDark ? 'rgba(14, 20, 34, 0.85)' : '#f8fafc',
+                background: isDark ? 'rgba(14, 20, 34, 0.85)' : 'var(--amex-canvas, #f8fafc)',
                 borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
                 padding: '12px 16px',
                 display: 'flex',
@@ -199,7 +199,7 @@ export function MatrixSkeleton({ shelvesCount = 3 }: { shelvesCount?: number }) 
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              borderBottom: '1px solid #e2e8f0',
+              borderBottom: '1px solid var(--amex-border, #e2e8f0)',
               paddingBottom: '10px'
             }}
           >
@@ -212,8 +212,8 @@ export function MatrixSkeleton({ shelvesCount = 3 }: { shelvesCount?: number }) 
               <div
                 key={fIdx}
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '10px',
                   padding: '10px 12px',
                   display: 'flex',
@@ -283,7 +283,7 @@ export function DashboardSkeleton() {
           <Skeleton width="180px" height="18px" borderRadius="6px" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                 <Skeleton width="40%" height="14px" />
                 <Skeleton width="25%" height="14px" />
               </div>
@@ -432,7 +432,7 @@ export function CobrosSkeleton() {
         <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <Skeleton width="150px" height="16px" borderRadius="4px" />
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
               <Skeleton width="45%" height="14px" />
               <Skeleton width="25%" height="14px" />
             </div>
@@ -551,7 +551,7 @@ export function ScannerSkeleton() {
           <div className="skeleton-card-light" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <Skeleton width="160px" height="16px" />
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                 <Skeleton width="35%" height="13px" />
                 <Skeleton width="30%" height="13px" />
               </div>
@@ -818,7 +818,7 @@ export function InvoicesSkeleton() {
       </div>
 
       {/* Hoja Derecha */}
-      <div className="skeleton-split-a4__preview" style={{ background: '#ffffff', borderRadius: '4px', padding: '36px', minHeight: '560px', display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+      <div className="skeleton-split-a4__preview" style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '4px', padding: '36px', minHeight: '560px', display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
         <Skeleton width="120px" height="32px" borderRadius="4px" />
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <Skeleton width="180px" height="60px" borderRadius="4px" />

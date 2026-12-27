@@ -44,19 +44,19 @@ const LABEL_STYLE: React.CSSProperties = {
   fontWeight: 700,
   textTransform: 'uppercase',
   letterSpacing: '0.03em',
-  color: '#334155',
+  color: 'var(--amex-ink-secondary, #334155)',
   marginBottom: '6px'
 };
 
 const INPUT_STYLE: React.CSSProperties = {
   width: '100%',
   padding: '10px 12px',
-  background: '#f8fafc',
-  border: '1px solid #cbd5e1',
+  background: 'var(--amex-surface-subtle, #f8fafc)',
+  border: '1px solid var(--amex-border-strong, #cbd5e1)',
   borderRadius: '10px',
   fontSize: '13px',
   fontWeight: 600,
-  color: '#0f172a',
+  color: 'var(--amex-ink, #0f172a)',
   outline: 'none'
 };
 

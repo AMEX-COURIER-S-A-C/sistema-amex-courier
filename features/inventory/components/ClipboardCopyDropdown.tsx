@@ -141,7 +141,7 @@ export default function ClipboardCopyDropdown({
   };
 
   const itemHover = (e: React.MouseEvent<HTMLButtonElement>, isHover: boolean) => {
-    e.currentTarget.style.background = isHover ? '#f8fafc' : 'transparent';
+    e.currentTarget.style.background = isHover ? 'var(--amex-surface-hover, #f8fafc)' : 'transparent';
   };
 
   return (
@@ -153,9 +153,9 @@ export default function ClipboardCopyDropdown({
         disabled={copyStatus === 'copying'}
         className="btn"
         style={{
-          background: copyStatus === 'copied' ? '#ecfdf5' : '#ffffff',
-          border: copyStatus === 'copied' ? '1px solid #10b981' : '1px solid #cbd5e1',
-          color: copyStatus === 'copied' ? '#065f46' : '#1e293b',
+          background: copyStatus === 'copied' ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
+          border: copyStatus === 'copied' ? '1px solid #10b981' : '1px solid var(--amex-border-strong, #cbd5e1)',
+          color: copyStatus === 'copied' ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink, #1e293b)',
           height: '33px',
           padding: '0 12px',
           borderRadius: '8px',
@@ -206,9 +206,9 @@ export default function ClipboardCopyDropdown({
             top: 'calc(100% + 6px)',
             width: '330px',
             maxWidth: 'calc(100vw - 32px)',
-            background: '#ffffff',
+            background: 'var(--amex-surface, #ffffff)',
             borderRadius: '10px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.16), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
             padding: '6px',
             zIndex: 1000,
@@ -222,21 +222,21 @@ export default function ClipboardCopyDropdown({
           <div
             style={{
               padding: '6px 8px 8px 8px',
-              borderBottom: '1px solid #f1f5f9',
+              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
               marginBottom: '4px'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Opciones de Copiado
               </span>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '1.5px 6px', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
+              <span style={{ fontSize: '10px', fontWeight: 800, color: '#059669', background: 'var(--amex-ok-bg, #ecfdf5)', padding: '1.5px 6px', borderRadius: '4px', border: '1px solid var(--amex-ok-border, #a7f3d0)' }}>
                 {activePackages.length} {activePackages.length === 1 ? 'bulto' : 'bultos'}
               </span>
             </div>
 
             {/* Selector de ámbito de copiado */}
-            <div style={{ display: 'flex', gap: '3px', background: '#f1f5f9', padding: '2px', borderRadius: '6px' }}>
+            <div style={{ display: 'flex', gap: '3px', background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '2px', borderRadius: '6px' }}>
               <button
                 type="button"
                 onClick={() => setScope('selected')}
@@ -244,8 +244,8 @@ export default function ClipboardCopyDropdown({
                 style={{
                   flex: 1,
                   border: 'none',
-                  background: effectiveScope === 'selected' ? '#ffffff' : 'transparent',
-                  color: effectiveScope === 'selected' ? '#1e293b' : '#64748b',
+                  background: effectiveScope === 'selected' ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                  color: effectiveScope === 'selected' ? 'var(--amex-ink, #1e293b)' : 'var(--amex-ink-muted, #64748b)',
                   fontWeight: effectiveScope === 'selected' ? 800 : 600,
                   fontSize: '10.5px',
                   padding: '3px 4px',
@@ -266,8 +266,8 @@ export default function ClipboardCopyDropdown({
                 style={{
                   flex: 1,
                   border: 'none',
-                  background: effectiveScope === 'filtered' ? '#ffffff' : 'transparent',
-                  color: effectiveScope === 'filtered' ? '#1e293b' : '#64748b',
+                  background: effectiveScope === 'filtered' ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                  color: effectiveScope === 'filtered' ? 'var(--amex-ink, #1e293b)' : 'var(--amex-ink-muted, #64748b)',
                   fontWeight: effectiveScope === 'filtered' ? 800 : 600,
                   fontSize: '10.5px',
                   padding: '3px 4px',
@@ -287,8 +287,8 @@ export default function ClipboardCopyDropdown({
                 style={{
                   flex: 1,
                   border: 'none',
-                  background: effectiveScope === 'all' ? '#ffffff' : 'transparent',
-                  color: effectiveScope === 'all' ? '#1e293b' : '#64748b',
+                  background: effectiveScope === 'all' ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                  color: effectiveScope === 'all' ? 'var(--amex-ink, #1e293b)' : 'var(--amex-ink-muted, #64748b)',
                   fontWeight: effectiveScope === 'all' ? 800 : 600,
                   fontSize: '10.5px',
                   padding: '3px 4px',
@@ -313,21 +313,21 @@ export default function ClipboardCopyDropdown({
             onMouseLeave={e => itemHover(e, false)}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={iconBoxStyle('#ecfdf5', '#059669')}>
+              <div style={iconBoxStyle('var(--amex-ok-bg, #ecfdf5)', 'var(--amex-ok, #059669)')}>
                 <Camera className="w-4 h-4 text-emerald-600" />
               </div>
               <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '12px' }}>
+                <div style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)', fontSize: '12px' }}>
                   Copiar Imagen de Tabla (WhatsApp)
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#64748b' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Render HD con logo corporativo, WR, cliente, peso y ubicación
                 </div>
               </div>
             </div>
           </button>
 
-          <div style={{ height: '1px', background: '#f1f5f9', margin: '4px 0' }} />
+          <div style={{ height: '1px', background: 'var(--amex-surface-subtle, #f1f5f9)', margin: '4px 0' }} />
 
           {/* 2. Opción: 2 Columnas: Nombre a la izquierda y WR a la derecha (Tabulado para Excel) */}
           <button
@@ -338,14 +338,14 @@ export default function ClipboardCopyDropdown({
             onMouseLeave={e => itemHover(e, false)}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={iconBoxStyle('#eff6ff', '#2563eb')}>
+              <div style={iconBoxStyle('var(--amex-brand-subtle, #eff6ff)', 'var(--amex-brand, #2563eb)')}>
                 <Columns className="w-4 h-4 text-blue-600" />
               </div>
               <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '12px' }}>
+                <div style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)', fontSize: '12px' }}>
                   2 Columnas: Nombre + WR (Excel)
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#64748b' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Nombre a la izq. y WR a la der. (pega en 2 columnas separadas)
                 </div>
               </div>

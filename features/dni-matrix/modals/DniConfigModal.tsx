@@ -70,21 +70,21 @@ export function DniConfigModal({
                 width: '36px',
                 height: '36px',
                 borderRadius: '8px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#1e40af'
+                color: 'var(--amex-brand, #1e40af)'
               }}
             >
               <SlidersHorizontal size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                 Configuración de Lote y Cupos
               </h3>
-              <p style={{ margin: 0, fontSize: '0.74rem', color: '#475569' }}>
+              <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)' }}>
                 Ajusta la capacidad de la matriz y el tamaño para Word/PDF
               </p>
             </div>
@@ -100,8 +100,8 @@ export function DniConfigModal({
         </div>
         <div className="dni-modal-body">
           <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#0f172a', fontWeight: 600, fontSize: '0.86rem' }}>
-              <Layers size={16} style={{ color: '#1e40af' }} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: '7px', color: 'var(--amex-ink, #0f172a)', fontWeight: 600, fontSize: '0.86rem' }}>
+              <Layers size={16} style={{ color: 'var(--amex-brand, #1e40af)' }} />
               Cantidad total de cupos en la matriz:
             </label>
             <select
@@ -121,7 +121,7 @@ export function DniConfigModal({
               <option value="500">500 Cupos (#001 a #500)</option>
               <option value="1000">1000 Cupos (#0001 a #1000)</option>
             </select>
-            <small style={{ color: '#475569', fontSize: '0.74rem', marginTop: '5px', display: 'block' }}>
+            <small style={{ color: 'var(--amex-ink-secondary, #475569)', fontSize: '0.74rem', marginTop: '5px', display: 'block' }}>
               Si cambias la cantidad, los expedientes ya cargados dentro del nuevo rango se conservan.
             </small>
           </div>
@@ -130,7 +130,7 @@ export function DniConfigModal({
 
           {/* Selector de Tamaño de DNI */}
           <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#1e40af', fontWeight: 700, fontSize: '0.86rem', marginBottom: '8px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--amex-brand, #1e40af)', fontWeight: 700, fontSize: '0.86rem', marginBottom: '8px' }}>
               <Ruler size={15} />
               Tamaño de los DNI en Hoja Word y PDF:
             </label>
@@ -151,14 +151,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--amex-ink, #0f172a)' }}>
                       Extra Grande (17.5 &times; 11.0 cm)
                     </span>
                     <span className="badge badge-ready" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
                       Por Defecto • Máximo Detalle
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)', marginTop: '3px', lineHeight: 1.4 }}>
                     Ocupación máxima de margen a margen (1.5 cm) en la hoja A4 para máxima nitidez y visibilidad de cada detalle.
                   </div>
                 </div>
@@ -180,14 +180,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--amex-ink, #0f172a)' }}>
                       Grande (16.5 &times; 10.4 cm)
                     </span>
-                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: '#dbeafe', border: '1px solid #93c5fd', color: '#1e40af', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: 'var(--amex-brand-subtle, #dbeafe)', border: '1px solid var(--amex-brand-border, #93c5fd)', color: 'var(--amex-brand, #1e40af)', fontWeight: 700 }}>
                       Ajustado
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)', marginTop: '3px', lineHeight: 1.4 }}>
                     Ocupa la mayor parte de la hoja A4 sin dejar espacios vacíos exagerados. Información y sellos del DNI 100% nítidos y legibles (1 sola página exacta).
                   </div>
                 </div>
@@ -209,14 +209,14 @@ export function DniConfigModal({
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--amex-ink, #0f172a)' }}>
                       Estándar (12.0 &times; 7.5 cm)
                     </span>
-                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: '#f1f5f9', border: '1px solid #cbd2df', color: '#334155', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '4px', background: 'var(--amex-surface-subtle, #f1f5f9)', border: '1px solid var(--amex-border-strong, #cbd2df)', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                       Reglamentario
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)', marginTop: '3px', lineHeight: 1.4 }}>
                     Medida reglamentaria tradicional más pequeña, centrada en la hoja con amplios márgenes alrededor.
                   </div>
                 </div>
@@ -291,17 +291,17 @@ export function DniConfigModal({
           {/* Zona de peligro */}
           <div
             style={{
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
               borderRadius: '8px',
               padding: '14px 16px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b91c1c', fontWeight: 700, fontSize: '0.88rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--amex-danger, #b91c1c)', fontWeight: 700, fontSize: '0.88rem' }}>
               <AlertTriangle size={16} />
               <span>Zona de Peligro</span>
             </div>
-            <p style={{ fontSize: '0.78rem', color: '#7f1d1d', margin: '6px 0 12px 0', lineHeight: 1.4 }}>
+            <p style={{ fontSize: '0.78rem', color: 'var(--amex-danger, #7f1d1d)', margin: '6px 0 12px 0', lineHeight: 1.4 }}>
               Borra todos los DNIs, números y fotos guardadas en este navegador para iniciar un nuevo lote de trabajo en blanco.
             </p>
             <button
@@ -315,18 +315,18 @@ export function DniConfigModal({
                 fontSize: '0.82rem',
                 fontWeight: 600,
                 borderRadius: '6px',
-                background: '#ffffff',
+                background: 'var(--amex-surface, #ffffff)',
                 border: '1px solid #f87171',
-                color: '#b91c1c',
+                color: 'var(--amex-danger, #b91c1c)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = '#fee2e2';
+                e.currentTarget.style.background = 'var(--amex-danger-bg, #fee2e2)';
                 e.currentTarget.style.borderColor = '#dc2626';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#ffffff';
+                e.currentTarget.style.background = 'var(--amex-surface, #ffffff)';
                 e.currentTarget.style.borderColor = '#f87171';
               }}
             >

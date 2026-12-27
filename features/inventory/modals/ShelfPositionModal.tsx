@@ -41,7 +41,7 @@ export default function ShelfPositionModal({
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
           >
             ✕
           </button>
@@ -56,9 +56,9 @@ export default function ShelfPositionModal({
               flex: 1,
               padding: '8px',
               borderRadius: '8px',
-              border: newPositionMode === 'batch' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-              background: newPositionMode === 'batch' ? '#eff6ff' : '#ffffff',
-              color: newPositionMode === 'batch' ? '#1d4ed8' : '#64748b',
+              border: newPositionMode === 'batch' ? '2px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
+              background: newPositionMode === 'batch' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+              color: newPositionMode === 'batch' ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
               fontWeight: 800,
               fontSize: '12px',
               cursor: 'pointer'
@@ -74,9 +74,9 @@ export default function ShelfPositionModal({
               flex: 1,
               padding: '8px',
               borderRadius: '8px',
-              border: newPositionMode === 'single' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-              background: newPositionMode === 'single' ? '#eff6ff' : '#ffffff',
-              color: newPositionMode === 'single' ? '#1d4ed8' : '#64748b',
+              border: newPositionMode === 'single' ? '2px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
+              background: newPositionMode === 'single' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+              color: newPositionMode === 'single' ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
               fontWeight: 800,
               fontSize: '12px',
               cursor: 'pointer'
@@ -89,13 +89,13 @@ export default function ShelfPositionModal({
         {/* MODO 1: CREAR EN LOTE */}
         {newPositionMode === 'batch' ? (
           <form onSubmit={onCreateBatchShelf} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '16px 20px' }}>
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: '#166534' }}>
+            <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: 'var(--amex-ok, #166534)' }}>
               💡 <b>Creación Rápida:</b> Genera automáticamente todos los pisos (P1, P2, P3...) con sus límites de capacidad para el nuevo anaquel en un solo paso.
             </div>
 
             <div className="wms-modal-grid-2">
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Código de Anaquel</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Código de Anaquel</label>
                 <input
                   type="text"
                   placeholder="Ej: A3, B1, C2"
@@ -108,7 +108,7 @@ export default function ShelfPositionModal({
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Cantidad de Pisos / Niveles</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Cantidad de Pisos / Niveles</label>
                 <select
                   value={batchShelfData.cantidadPisos}
                   onChange={e => setBatchShelfData({ ...batchShelfData, cantidadPisos: Number(e.target.value) })}
@@ -126,7 +126,7 @@ export default function ShelfPositionModal({
 
             <div className="wms-modal-grid-2">
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Tipo de Zona</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Tipo de Zona</label>
                 <select
                   value={batchShelfData.zonaTipo}
                   onChange={e => setBatchShelfData({ ...batchShelfData, zonaTipo: e.target.value })}
@@ -140,7 +140,7 @@ export default function ShelfPositionModal({
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Sede Almacén</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Sede Almacén</label>
                 <select
                   value={batchShelfData.almacenCodigo}
                   onChange={e => setBatchShelfData({ ...batchShelfData, almacenCodigo: e.target.value })}
@@ -152,7 +152,7 @@ export default function ShelfPositionModal({
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Descripción / Referencia Física</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Descripción / Referencia Física</label>
               <input
                 type="text"
                 placeholder="Ej: Pasillo central lado izquierdo"
@@ -164,8 +164,8 @@ export default function ShelfPositionModal({
 
             {/* Vista Previa de Posiciones a Generar */}
             {batchShelfData.codigoEstante && (
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+              <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '10px 12px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', marginBottom: '6px' }}>
                   Vista Previa de Códigos a Generar:
                 </div>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -173,9 +173,9 @@ export default function ShelfPositionModal({
                     <span
                       key={idx}
                       style={{
-                        background: '#eff6ff',
-                        border: '1px solid #bfdbfe',
-                        color: '#1d4ed8',
+                        background: 'var(--amex-brand-subtle, #eff6ff)',
+                        border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                        color: 'var(--amex-brand, #1d4ed8)',
                         fontFamily: 'monospace',
                         fontWeight: 800,
                         padding: '3px 8px',
@@ -208,7 +208,7 @@ export default function ShelfPositionModal({
           <form onSubmit={onCreatePosition} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px 20px' }}>
             <div className="wms-modal-grid-2">
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Almacén Sede</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Almacén Sede</label>
                 <select
                   value={newPositionData.almacenCodigo}
                   onChange={e => setNewPositionData({ ...newPositionData, almacenCodigo: e.target.value })}
@@ -219,7 +219,7 @@ export default function ShelfPositionModal({
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Código Anaquel</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Código Anaquel</label>
                 <input
                   type="text"
                   placeholder="Ej: A3, B1, S1"
@@ -233,7 +233,7 @@ export default function ShelfPositionModal({
 
             <div className="wms-modal-grid-2">
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Nivel de Piso</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Nivel de Piso</label>
                 <select
                   value={newPositionData.nivelPiso}
                   onChange={e => setNewPositionData({ ...newPositionData, nivelPiso: e.target.value })}
@@ -248,7 +248,7 @@ export default function ShelfPositionModal({
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Tipo de Zona</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Tipo de Zona</label>
                 <select
                   value={newPositionData.zonaTipo}
                   onChange={e => setNewPositionData({ ...newPositionData, zonaTipo: e.target.value })}
@@ -263,7 +263,7 @@ export default function ShelfPositionModal({
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Descripción / Ubicación Física</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Descripción / Ubicación Física</label>
               <input
                 type="text"
                 placeholder="Ej: Anaquel sector derecho pasillo 2"

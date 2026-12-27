@@ -21,6 +21,7 @@ import { AuthTransitionCurtain } from '@/components/themes/AuthTransitionCurtain
 import TopSyncBar from '@/components/ui/TopSyncBar';
 import SessionExpiryBanner from '@/components/ui/SessionExpiryBanner';
 import { useGlobalActivityAndPresence } from '@/features/auditoria/hooks/useGlobalActivityAndPresence';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 const NewClientModal = dynamic(() => import('@/components/modals/NewClientModal'), { ssr: false });
 const NewPackageModal = dynamic(() => import('@/components/modals/NewPackageModal'), { ssr: false });
@@ -28,7 +29,8 @@ const ThermalLabelModal = dynamic(() => import('@/components/modals/ThermalLabel
 const PdfViewerModal = dynamic(() => import('@/components/modals/PdfViewerModal'), { ssr: false });
 
 export default function DashboardPage() {
-  const loginTheme = getLoginThemeTokens();
+  const { isDark } = useTheme();
+  const loginTheme = getLoginThemeTokens(undefined, isDark ? 'dark' : 'light');
   const {
     activeTab,
     isSidebarCollapsed,

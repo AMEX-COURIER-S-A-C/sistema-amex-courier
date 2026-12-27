@@ -21,13 +21,13 @@ export default function EditPositionModal({
     <div className="modal-backdrop">
       <div className="modal-dialog" style={{ maxWidth: '480px' }}>
         <div className="modal-header">
-          <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#2563eb' }}>
+          <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--amex-brand, #2563eb)' }}>
             <Edit3 className="w-5 h-5" /> Configurar Posición: {editingPosition.codigoPosicion}
           </span>
           <button
             type="button"
             onClick={() => setEditingPosition(null)}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
           >
             ✕
           </button>
@@ -36,30 +36,30 @@ export default function EditPositionModal({
         <form onSubmit={onSave} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="wms-modal-grid-2">
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Anaquel</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Anaquel</label>
               <input
                 type="text"
                 value={editingPosition.codigoEstante}
                 disabled
                 className="form-control"
-                style={{ background: '#f1f5f9', fontWeight: 800 }}
+                style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', fontWeight: 800 }}
               />
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Nivel / Piso</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Nivel / Piso</label>
               <input
                 type="text"
                 value={editingPosition.nivelPiso}
                 disabled
                 className="form-control"
-                style={{ background: '#f1f5f9', fontWeight: 800 }}
+                style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', fontWeight: 800 }}
               />
             </div>
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Tipo de Zona</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Tipo de Zona</label>
             <select
               value={editingPosition.zonaTipo}
               onChange={e => setEditingPosition({ ...editingPosition, zonaTipo: e.target.value })}
@@ -73,7 +73,7 @@ export default function EditPositionModal({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Descripción / Referencia</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Descripción / Referencia</label>
             <input
               type="text"
               value={editingPosition.descripcion || ''}

@@ -36,7 +36,7 @@ export function AnalyticsChartsSection({
         <div className="ops-panel-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h2 className="ops-panel-title">Ocupación WMS · Lince</h2>
-            <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
+            <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
               {totalLinceCount.toLocaleString('es-PE')} bultos ·{' '}
               {totalLinceWeightKg.toLocaleString('es-PE', {
                 minimumFractionDigits: 1,
@@ -66,9 +66,9 @@ export function AnalyticsChartsSection({
                 textAlign: 'left',
                 padding: '7px 10px',
                 borderRadius: 6,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#b91c1c',
+                background: 'var(--amex-danger-bg, #fef2f2)',
+                border: '1px solid var(--amex-danger-border, #fecaca)',
+                color: 'var(--amex-danger, #b91c1c)',
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -79,7 +79,7 @@ export function AnalyticsChartsSection({
           )}
 
           {shelfStats.length === 0 ? (
-            <span style={{ fontSize: 12, color: '#64748b' }}>
+            <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
               Sin bultos en custodia actualmente.
             </span>
           ) : (
@@ -104,17 +104,17 @@ export function AnalyticsChartsSection({
                       fontSize: 12,
                     }}
                   >
-                    <span style={{ fontWeight: 600, color: '#0f172a', minWidth: 0 }}>
+                    <span style={{ fontWeight: 600, color: 'var(--amex-ink, #0f172a)', minWidth: 0 }}>
                       <span className="amex-mono" style={{ marginRight: 6 }}>
                         {shelf.code}
                       </span>
-                      <span style={{ fontWeight: 400, color: '#64748b' }}>{shelf.name}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--amex-ink-muted, #64748b)' }}>{shelf.name}</span>
                     </span>
                     <span
                       className="amex-mono"
-                      style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'nowrap' }}
+                      style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)', whiteSpace: 'nowrap' }}
                     >
-                      <strong style={{ color: '#0f172a' }}>
+                      <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>
                         {shelf.count.toLocaleString('es-PE')}
                       </strong>{' '}
                       bultos · {shelf.weightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · {shelf.percentage}%
@@ -125,7 +125,7 @@ export function AnalyticsChartsSection({
                       width: '100%',
                       height: 4,
                       borderRadius: 999,
-                      background: '#f1f3f6',
+                      background: 'var(--amex-surface-subtle, #f1f3f6)',
                       overflow: 'hidden',
                     }}
                   >
@@ -148,7 +148,7 @@ export function AnalyticsChartsSection({
       <div className="amex-panel" style={{ overflow: 'hidden' }}>
         <div className="ops-panel-head">
           <h2 className="ops-panel-title">Entregas por Canal y Empaques</h2>
-          <span className="amex-mono" style={{ fontSize: 12, fontWeight: 600, color: '#0f172a' }}>
+          <span className="amex-mono" style={{ fontSize: 12, fontWeight: 600, color: 'var(--amex-ink, #0f172a)' }}>
             {totalDeliveredCount.toLocaleString('es-PE')} entregados
           </span>
         </div>
@@ -160,7 +160,7 @@ export function AnalyticsChartsSection({
               fontWeight: 600,
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
             }}
           >
             Canales de entrega reales
@@ -187,12 +187,12 @@ export function AnalyticsChartsSection({
                     fontSize: 12,
                   }}
                 >
-                  <span style={{ color: '#0f172a', fontWeight: 500 }}>{ch.label}</span>
+                  <span style={{ color: 'var(--amex-ink, #0f172a)', fontWeight: 500 }}>{ch.label}</span>
                   <span
                     className="amex-mono"
-                    style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'nowrap' }}
+                    style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)', whiteSpace: 'nowrap' }}
                   >
-                    <strong style={{ color: '#0f172a' }}>
+                    <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>
                       {ch.count.toLocaleString('es-PE')}
                     </strong>{' '}
                     · {ch.weightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · {ch.percentage}%
@@ -203,7 +203,7 @@ export function AnalyticsChartsSection({
                     width: '100%',
                     height: 4,
                     borderRadius: 999,
-                    background: '#f1f3f6',
+                    background: 'var(--amex-surface-subtle, #f1f3f6)',
                     overflow: 'hidden',
                   }}
                 >
@@ -220,14 +220,14 @@ export function AnalyticsChartsSection({
           })}
 
           {packageTypes.length > 0 && (
-            <div style={{ borderTop: '1px solid #edf0f5', paddingTop: 10, marginTop: 4 }}>
+            <div style={{ borderTop: '1px solid var(--amex-border-subtle, #edf0f5)', paddingTop: 10, marginTop: 4 }}>
               <div
                 style={{
                   fontSize: 10.5,
                   fontWeight: 600,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
-                  color: '#64748b',
+                  color: 'var(--amex-ink-muted, #64748b)',
                   marginBottom: 8,
                 }}
               >
@@ -244,11 +244,11 @@ export function AnalyticsChartsSection({
                       fontSize: 12,
                       padding: '5px 8px',
                       borderRadius: 6,
-                      background: '#f8fafc',
-                      border: '1px solid #edf0f5',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-border-subtle, #edf0f5)',
                     }}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#0f172a', fontWeight: 500 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--amex-ink, #0f172a)', fontWeight: 500 }}>
                       <span
                         className="amex-dot"
                         style={{ background: pt.color }}
@@ -256,8 +256,8 @@ export function AnalyticsChartsSection({
                       />
                       <span>{pt.label}</span>
                     </span>
-                    <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
-                      <strong style={{ color: '#0f172a' }}>
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
+                      <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>
                         {pt.count.toLocaleString('es-PE')}
                       </strong>{' '}
                       bultos · {pt.totalWeightKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg ({pt.percentage}%)

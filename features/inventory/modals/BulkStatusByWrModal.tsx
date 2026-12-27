@@ -248,8 +248,8 @@ export default function BulkStatusByWrModal({
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: '#eff6ff',
-                color: '#2563eb',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                color: 'var(--amex-brand, #2563eb)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -258,10 +258,10 @@ export default function BulkStatusByWrModal({
               <Zap className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <span className="modal-title" style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+              <span className="modal-title" style={{ fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                 Actualizar Estados por Lista de WRs
               </span>
-              <p style={{ margin: 0, fontSize: '11.5px', color: '#64748b' }}>
+              <p style={{ margin: 0, fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Pega múltiples Guías WR o Trackings para marcar entregas o cambiar estados en lote
               </p>
             </div>
@@ -275,7 +275,7 @@ export default function BulkStatusByWrModal({
               border: 'none',
               fontSize: '18px',
               cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               opacity: submitStatus !== 'idle' ? 0.4 : 1
             }}
           >
@@ -296,10 +296,10 @@ export default function BulkStatusByWrModal({
         >
           {/* Textarea de Entrada */}
           <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155', display: 'flex', justifyContent: 'space-between' }}>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', display: 'flex', justifyContent: 'space-between' }}>
               <span>Pegar lista de Guías WR (una por línea, comas o espacios):</span>
               {parsedCodes.length > 0 && (
-                <span style={{ color: '#2563eb', fontWeight: 700 }}>
+                <span style={{ color: 'var(--amex-brand, #2563eb)', fontWeight: 700 }}>
                   {parsedCodes.length} código(s) detectado(s)
                 </span>
               )}
@@ -316,7 +316,7 @@ export default function BulkStatusByWrModal({
                 lineHeight: '1.4',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1'
+                border: '1px solid var(--amex-border-strong, #cbd5e1)'
               }}
               required
             />
@@ -329,21 +329,21 @@ export default function BulkStatusByWrModal({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '8px',
                 padding: '10px 14px'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#166534', fontWeight: 800 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--amex-ok, #166534)', fontWeight: 800 }}>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     {matchedPackages.length} Encontrados en Inventario
                   </span>
 
                   {missingCodes.length > 0 && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#b91c1c', fontWeight: 800 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--amex-danger, #b91c1c)', fontWeight: 800 }}>
                       <AlertTriangle className="w-4 h-4 text-rose-600" />
                       {missingCodes.length} No Encontrados
                     </span>
@@ -357,7 +357,7 @@ export default function BulkStatusByWrModal({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#dc2626',
+                      color: 'var(--amex-danger, #dc2626)',
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -376,12 +376,12 @@ export default function BulkStatusByWrModal({
               {showMissingDetails && missingCodes.length > 0 && (
                 <div
                   style={{
-                    background: '#fff1f2',
-                    border: '1px solid #fecdd3',
+                    background: 'var(--amex-danger-bg, #fff1f2)',
+                    border: '1px solid var(--amex-danger-border, #fecdd3)',
                     borderRadius: '6px',
                     padding: '8px 10px',
                     fontSize: '11px',
-                    color: '#9f1239'
+                    color: 'var(--amex-danger, #9f1239)'
                   }}
                 >
                   <p style={{ margin: '0 0 4px 0', fontWeight: 800 }}>
@@ -392,10 +392,10 @@ export default function BulkStatusByWrModal({
                       <span
                         key={code}
                         style={{
-                          background: '#ffffff',
+                          background: 'var(--amex-surface, #ffffff)',
                           padding: '2px 6px',
                           borderRadius: '4px',
-                          border: '1px solid #fca5a5',
+                          border: '1px solid var(--amex-danger-border, #fca5a5)',
                           fontFamily: 'monospace',
                           fontSize: '10.5px'
                         }}
@@ -410,7 +410,7 @@ export default function BulkStatusByWrModal({
               {/* Vista Previa de Bultos Encontrados */}
               {matchedPackages.length > 0 && (
                 <div style={{ marginTop: '4px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
                     Bultos que se actualizarán ({matchedPackages.length}):
                   </div>
                   <div
@@ -420,8 +420,8 @@ export default function BulkStatusByWrModal({
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '4px',
-                      background: '#ffffff',
-                      border: '1px solid #e2e8f0',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid var(--amex-border, #e2e8f0)',
                       borderRadius: '6px',
                       padding: '6px'
                     }}
@@ -436,14 +436,14 @@ export default function BulkStatusByWrModal({
                           fontSize: '11px',
                           padding: '3px 6px',
                           borderRadius: '4px',
-                          background: '#f8fafc'
+                          background: 'var(--amex-canvas, #f8fafc)'
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
+                          <span style={{ fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>
                             {pkg.numeroReciboBodega}
                           </span>
-                          <span style={{ color: '#475569' }}>
+                          <span style={{ color: 'var(--amex-ink-secondary, #475569)' }}>
                             {pkg.nombreConsignatario || 'Sin nombre'}
                           </span>
                         </div>
@@ -453,9 +453,9 @@ export default function BulkStatusByWrModal({
                             fontWeight: 800,
                             padding: '1px 6px',
                             borderRadius: '4px',
-                            background: pkg.estadoAmex === 'entregado' ? '#dcfce7' : '#e0f2fe',
-                            color: pkg.estadoAmex === 'entregado' ? '#15803d' : '#0369a1',
-                            border: pkg.estadoAmex === 'entregado' ? '1px solid #86efac' : 'none'
+                            background: pkg.estadoAmex === 'entregado' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-info-bg, #e0f2fe)',
+                            color: pkg.estadoAmex === 'entregado' ? 'var(--amex-ok, #15803d)' : 'var(--amex-info, #0369a1)',
+                            border: pkg.estadoAmex === 'entregado' ? '1px solid var(--amex-ok-border, #86efac)' : 'none'
                           }}
                         >
                           {pkg.estadoAmex === 'entregado'
@@ -472,7 +472,7 @@ export default function BulkStatusByWrModal({
 
           {/* Selector de Nuevo Estado AMEX */}
           <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-info, #0369a1)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               ⭐ Nuevo Estado Operativo AMEX <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <select
@@ -482,9 +482,9 @@ export default function BulkStatusByWrModal({
               className="form-control"
               style={{
                 fontWeight: targetStatusAmex ? 800 : 600,
-                border: targetStatusAmex ? '1px solid #93c5fd' : '1.5px dashed #60a5fa',
-                background: targetStatusAmex ? '#f0f9ff' : '#ffffff',
-                color: targetStatusAmex ? '#0369a1' : '#64748b',
+                border: targetStatusAmex ? '1px solid var(--amex-brand-border, #93c5fd)' : '1.5px dashed #60a5fa',
+                background: targetStatusAmex ? 'var(--amex-info-bg, #f0f9ff)' : 'var(--amex-surface, #ffffff)',
+                color: targetStatusAmex ? 'var(--amex-info, #0369a1)' : 'var(--amex-ink-muted, #64748b)',
                 padding: '8px 12px',
                 borderRadius: '8px',
                 cursor: submitStatus !== 'idle' ? 'not-allowed' : 'pointer',
@@ -512,8 +512,8 @@ export default function BulkStatusByWrModal({
           {hasDeliveredConflict && (
             <div
               style={{
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
+                background: 'var(--amex-amber-bg, #fffbeb)',
+                border: '1px solid var(--amex-amber-border, #fde68a)',
                 borderRadius: '8px',
                 padding: '10px 12px',
                 display: 'flex',
@@ -526,7 +526,7 @@ export default function BulkStatusByWrModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  color: '#b45309',
+                  color: 'var(--amex-amber, #b45309)',
                   fontSize: '12px',
                   fontWeight: 700
                 }}
@@ -534,7 +534,7 @@ export default function BulkStatusByWrModal({
                 <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
                 <span>Atención: {deliveredCount} de las {matchedPackages.length} guías ya figuran como ENTREGADAS</span>
               </div>
-              <p style={{ margin: 0, fontSize: '11px', color: '#78350f' }}>
+              <p style={{ margin: 0, fontSize: '11px', color: 'var(--amex-amber, #78350f)' }}>
                 Para evitar que se sobreescriba su historial de entrega, se recomienda omitirlos de la actualización.
               </p>
               <label
@@ -543,7 +543,7 @@ export default function BulkStatusByWrModal({
                   alignItems: 'center',
                   gap: '8px',
                   fontSize: '11.5px',
-                  color: '#92400e',
+                  color: 'var(--amex-amber, #92400e)',
                   cursor: 'pointer',
                   fontWeight: 600,
                   marginTop: '2px'
@@ -571,13 +571,13 @@ export default function BulkStatusByWrModal({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '12px',
                 fontWeight: 600,
-                color: '#1d4ed8'
+                color: 'var(--amex-brand, #1d4ed8)'
               }}
             >
               <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />

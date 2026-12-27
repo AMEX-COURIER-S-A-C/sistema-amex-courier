@@ -330,7 +330,7 @@ export const RotulosHistoryModal: React.FC<RotulosHistoryModalProps> = ({
         <div className="rotulo-history-modal-footer">
           <div className="footer-legend">
             <span>
-              <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#1e40af' }} /> Registro auditado en Supabase Cloud
+              <AppIcon className="fa-solid fa-shield-halved" style={{ color: 'var(--amex-brand, #1e40af)' }} /> Registro auditado en Supabase Cloud
             </span>
           </div>
 

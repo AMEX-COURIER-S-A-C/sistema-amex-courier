@@ -157,7 +157,7 @@
   justify-content: space-between;
   padding: 8px 14px;
   border-bottom: 1px solid var(--amex-border-subtle, #edf0f5);
-  background: #fafbfc;
+  background: var(--amex-surface-header, #fafbfc);
 }
 
 .ops-pipeline-strip__title {
@@ -274,7 +274,7 @@
   gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--amex-border, #e2e6ed);
-  background: #fafbfc;
+  background: var(--amex-surface-header, #fafbfc);
   flex-wrap: wrap;
 }
 
@@ -362,7 +362,7 @@
   padding: 0 10px 0 28px;
   border-radius: 6px;
   border: 1px solid var(--amex-border-strong, #cbd2df);
-  background: #ffffff;
+  background: var(--amex-surface, #ffffff);
   font-size: 12px;
   color: var(--amex-ink, #0f172a);
   width: 210px;
@@ -406,7 +406,7 @@
 }
 
 .ops-table tbody tr:hover {
-  background: #fafbfc;
+  background: var(--amex-surface-hover, #fafbfc);
 }
 
 /* 5. Fila analítica secundaria (compacta y colapsable visualmente) */

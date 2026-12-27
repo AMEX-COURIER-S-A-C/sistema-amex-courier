@@ -1,0 +1,447 @@
+/* ============================================================================
+ * AMEX READER COMFORT — MODO CLARO MARFIL / SEPIA SUAVE (@media screen)
+ *
+ * Objetivo: eliminar el deslumbramiento del blanco puro (#ffffff) en toda la
+ * interfaz operativa usando tres planos cálidos suaves:
+ *   - Canvas:          #e6e2d8  (--amex-canvas)
+ *   - Shell/Cabeceras: #eeeae1  (--amex-surface-header)
+ *   - Tarjetas/Tablas: #f7f4ee  (--amex-surface)
+ *   - Tinta:           #221f1a  (--amex-ink)
+ *
+ * REGLA ESTRICTA (WYSIWYG):
+ *   - Hojas físicas A4/térmicas (.rotulos-a4-sheet, .rotulo-strip-preview,
+ *     .acta-a4-sheet, .invoice-paper, .dni-a4-sheet, .shipping-label-card)
+ *     y celdas de Amex Excel (UniverJS, .gsheet-table, .msheet-table)
+ *     permanecen SIEMPRE en blanco puro #ffffff.
+ *   - @media print, PDF y DOCX jamás son alterados.
+ * ============================================================================ */
+
+@media screen {
+  /* ── Shell principal (HeaderBar, Sidebar, Canvas) ──────────────────────── */
+  html[data-theme="light"] body {
+    background-color: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .sap-header {
+    background: var(--amex-surface-header) !important;
+    border-bottom-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .sap-sidebar {
+    background: var(--amex-surface-header) !important;
+    border-right-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .sap-sidebar .sidebar-mobile-header {
+    background: var(--amex-surface-header) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .header-module-crumb__pill {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .header-user-pill__avatar {
+    background: #2e2a23 !important;
+    color: #f7f4ee !important;
+  }
+
+  /* Corrección de visibilidad del chevron al pasar el mouse en modo claro */
+  html[data-theme="light"] .header-user-pill:hover .header-user-pill__chevron,
+  html[data-theme="light"] .header-user-pill.is-open .header-user-pill__chevron {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .header-user-menu {
+    background: var(--amex-surface-elevated) !important;
+    border-color: var(--amex-border-strong) !important;
+    box-shadow: var(--amex-shadow-overlay) !important;
+  }
+
+  html[data-theme="light"] .main-content {
+    background-color: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  /* Botón primario del dashboard / acciones */
+  html[data-theme="light"] .ops-btn-primary,
+  html[data-theme="light"] .amex-btn--primary {
+    background: var(--amex-brand) !important;
+    border-color: var(--amex-brand) !important;
+    color: #f7f4ee !important;
+  }
+
+  /* ── Controles de formulario suaves (evita cajas #ffffff brillantes) ───── */
+  html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *):not(.gsheet-table *):not(.msheet-table *):not([data-univer-container] *),
+  html[data-theme="light"] select:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *),
+  html[data-theme="light"] textarea:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color-scheme: light;
+  }
+
+  /* ── Modales y diálogos sobre papel marfil ─────────────────────────────── */
+  html[data-theme="light"] .modal-content,
+  html[data-theme="light"] .modal-dialog,
+  html[data-theme="light"] .modal-content--pkg,
+  html[data-theme="light"] .amex-modal-card--light {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+    box-shadow: var(--amex-shadow-overlay) !important;
+  }
+
+  html[data-theme="light"] .amex-modal-card--light .amex-modal-footer {
+    background: var(--amex-surface-header) !important;
+    border-top-color: var(--amex-border) !important;
+  }
+
+  /* ── Panel Operativo (módulo 01) ───────────────────────────────────────── */
+  html[data-theme="light"] .ops-table th,
+  html[data-theme="light"] .inv-table-scroll-container thead th {
+    background: var(--amex-surface-header) !important;
+    color: var(--amex-ink-muted) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  /* ── 02. Amex Excel: chrome marfil cálido + celdas blanco puro #ffffff ── */
+  html[data-theme="light"] .gsheet-header-top,
+  html[data-theme="light"] .gsheet-header-minimal,
+  html[data-theme="light"] .gsheet-bottom-bar,
+  html[data-theme="light"] .msheet-header,
+  html[data-theme="light"] .msheet-fx-bar {
+    background: var(--amex-surface-header) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-container {
+    background: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-header {
+    background: var(--amex-surface-header) !important;
+    border-bottom-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-logo-icon {
+    background: var(--amex-ok) !important;
+    color: #f7f4ee !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-search-box {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-search-box:focus-within {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-brand) !important;
+    box-shadow: var(--amex-shadow-focus) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-search-input,
+  html[data-theme="light"] .gsheet-hub-templates-title,
+  html[data-theme="light"] .gsheet-hub-card-label,
+  html[data-theme="light"] .gsheet-hub-group-heading,
+  html[data-theme="light"] .gsheet-hub-doc-name,
+  html[data-theme="light"] .gsheet-hub-row td,
+  html[data-theme="light"] .gsheet-hub-grid-title,
+  html[data-theme="light"] .gsheet-hub-menu-option {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-search-icon,
+  html[data-theme="light"] .gsheet-hub-search-input::placeholder,
+  html[data-theme="light"] .gsheet-hub-icon-btn,
+  html[data-theme="light"] .gsheet-hub-template-gallery-btn,
+  html[data-theme="light"] .gsheet-hub-dropdown-btn,
+  html[data-theme="light"] .gsheet-hub-view-btn,
+  html[data-theme="light"] .gsheet-hub-table-head th,
+  html[data-theme="light"] .gsheet-hub-owner-cell,
+  html[data-theme="light"] .gsheet-hub-time-cell,
+  html[data-theme="light"] .gsheet-hub-shared-icon,
+  html[data-theme="light"] .gsheet-hub-grid-time,
+  html[data-theme="light"] .gsheet-hub-trash-toggle {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-avatar {
+    background: var(--amex-brand) !important;
+    color: #f7f4ee !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-templates-section {
+    background: var(--amex-surface) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-card-preview,
+  html[data-theme="light"] .gsheet-hub-card-preview.blank {
+    background: #f0ece3 !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-card-item:hover .gsheet-hub-card-preview {
+    border-color: var(--amex-ok) !important;
+    box-shadow: 0 2px 6px rgba(39, 103, 73, 0.2) !important;
+  }
+
+  html[data-theme="light"] .template-mock-cell {
+    background: #dfd9cc !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-icon-btn:hover,
+  html[data-theme="light"] .gsheet-hub-template-gallery-btn:hover,
+  html[data-theme="light"] .gsheet-hub-dropdown-btn:hover,
+  html[data-theme="light"] .gsheet-hub-view-btn:hover,
+  html[data-theme="light"] .gsheet-hub-view-btn.active,
+  html[data-theme="light"] .gsheet-hub-menu-option:hover,
+  html[data-theme="light"] .gsheet-hub-trash-toggle:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-type-tab {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-type-tab:hover {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-type-tab.is-active {
+    background: #2e2a23 !important;
+    border-color: #2e2a23 !important;
+    color: #f7f4ee !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-type-count {
+    background: rgba(34, 31, 26, 0.08) !important;
+    color: inherit !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-type-tab.is-active .gsheet-hub-type-count {
+    background: rgba(247, 244, 238, 0.2) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-table-head th {
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-row {
+    border-bottom-color: var(--amex-border-subtle) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-row:hover,
+  html[data-theme="light"] .gsheet-hub-trash-row:hover {
+    background: var(--amex-surface-subtle) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-long-code-badge {
+    background: var(--amex-info-bg) !important;
+    border-color: var(--amex-info-border) !important;
+    color: var(--amex-info) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-copy-code-btn {
+    color: var(--amex-info) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-trash-toggle {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-trash-badge {
+    background: var(--amex-danger) !important;
+    color: #f7f4ee !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-trash-banner {
+    background: var(--amex-ok-bg) !important;
+    border-color: var(--amex-ok-border) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-trash-empty,
+  html[data-theme="light"] .gsheet-hub-grid-thumbnail {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-context-menu,
+  html[data-theme="light"] .gsheet-hub-grid-card {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .gsheet-hub-tab-chip {
+    background: var(--amex-amber-bg) !important;
+    border-color: var(--amex-amber-border) !important;
+    color: var(--amex-amber) !important;
+  }
+
+  /* Celdas de hoja de cálculo SIEMPRE en blanco puro */
+  html[data-theme="light"] .gsheet-viewport,
+  html[data-theme="light"] .gsheet-table,
+  html[data-theme="light"] .gsheet-cell,
+  html[data-theme="light"] .msheet-grid-scroll,
+  html[data-theme="light"] .msheet-table,
+  html[data-theme="light"] .msheet-td {
+    background-color: #ffffff;
+  }
+
+  /* ── Módulos documentales: chrome marfil (NO toca hojas A4 físicas) ────── */
+  html[data-theme="light"] .dni-matrix-theme,
+  html[data-theme="light"] .rotulos-module-wrapper,
+  html[data-theme="light"] .boletas-shalom-theme,
+  html[data-theme="light"] .info-amex-container,
+  html[data-theme="light"] .herramientas-page {
+    background: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] .dni-matrix-theme .panel-card,
+  html[data-theme="light"] .dni-matrix-theme .slot-editor-panel,
+  html[data-theme="light"] .dni-matrix-theme .dni-toolbar,
+  html[data-theme="light"] .dni-matrix-theme .slot-card,
+  html[data-theme="light"] .rotulos-editor-card,
+  html[data-theme="light"] .rotulos-top-bar,
+  html[data-theme="light"] .acta-control-panel,
+  html[data-theme="light"] .invoice-control-panel,
+  html[data-theme="light"] .herramientas-card,
+  html[data-theme="light"] .herramientas-kpi,
+  html[data-theme="light"] .info-card {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  /* ── Papel físico WYSIWYG: blanco puro invariable para impresión ───────── */
+  html[data-theme="light"] .amex-paper-wysiwyg,
+  html[data-theme="light"] .rotulos-a4-sheet,
+  html[data-theme="light"] .rotulo-strip-preview,
+  html[data-theme="light"] .acta-a4-sheet,
+  html[data-theme="light"] .invoice-paper,
+  html[data-theme="light"] .dni-a4-sheet,
+  html[data-theme="light"] .shipping-label-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    box-shadow: 0 8px 28px rgba(34, 31, 26, 0.14), 0 0 0 1px var(--amex-border) !important;
+  }
+
+  /* ── Utilidades Tailwind suavizadas al sistema Marfil / Orgánico ───────── */
+  html[data-theme="light"] .bg-white:not(.amex-paper-wysiwyg):not(.rotulos-a4-sheet):not(.rotulos-a4-sheet *):not(.acta-a4-sheet):not(.acta-a4-sheet *):not(.invoice-paper):not(.invoice-paper *):not(.dni-a4-sheet):not(.dni-a4-sheet *):not(.shipping-label-card):not(.shipping-label-card *):not(.gsheet-table *):not(.msheet-table *):not([data-univer-container] *) {
+    background-color: var(--amex-surface) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-slate-50, .bg-gray-50):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-canvas) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-slate-100, .bg-gray-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-surface-subtle) !important;
+  }
+
+  html[data-theme="light"] :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="light"] :is(.text-slate-700, .text-slate-600):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="light"] .text-slate-500:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="light"] :is(.border-slate-200, .border-slate-100, .border-gray-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="light"] .border-slate-300:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-border-strong) !important;
+  }
+
+  /* Pastel de Tailwind armonizados a tonos orgánicos mate */
+  html[data-theme="light"] :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-sky-100, .bg-indigo-50, .bg-indigo-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-brand-subtle) !important;
+  }
+
+  html[data-theme="light"] :is(.border-blue-100, .border-blue-200, .border-sky-100, .border-sky-200, .border-indigo-100, .border-indigo-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-brand-border) !important;
+  }
+
+  html[data-theme="light"] :is(.text-blue-800, .text-blue-900, .text-sky-800, .text-sky-900, .text-indigo-800, .text-indigo-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-brand) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100, .bg-teal-50, .bg-teal-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-ok-bg) !important;
+  }
+
+  html[data-theme="light"] :is(.border-emerald-100, .border-emerald-200, .border-green-100, .border-green-200, .border-teal-100, .border-teal-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-ok-border) !important;
+  }
+
+  html[data-theme="light"] :is(.text-emerald-800, .text-emerald-900, .text-green-800, .text-green-900, .text-teal-800, .text-teal-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100, .bg-orange-50, .bg-orange-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-amber-bg) !important;
+  }
+
+  html[data-theme="light"] :is(.border-amber-100, .border-amber-200, .border-yellow-100, .border-yellow-200, .border-orange-100, .border-orange-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-amber-border) !important;
+  }
+
+  html[data-theme="light"] :is(.text-amber-800, .text-amber-900, .text-yellow-800, .text-yellow-900, .text-orange-800, .text-orange-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-amber) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-danger-bg) !important;
+  }
+
+  html[data-theme="light"] :is(.border-red-100, .border-red-200, .border-rose-100, .border-rose-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-danger-border) !important;
+  }
+
+  html[data-theme="light"] :is(.text-red-800, .text-red-900, .text-rose-800, .text-rose-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-danger) !important;
+  }
+
+  html[data-theme="light"] :is(.bg-purple-50, .bg-purple-100, .bg-violet-50, .bg-violet-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-purple-bg) !important;
+  }
+
+  html[data-theme="light"] :is(.border-purple-100, .border-purple-200, .border-violet-100, .border-violet-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-purple-border) !important;
+  }
+
+  html[data-theme="light"] :is(.text-purple-800, .text-purple-900, .text-violet-800, .text-violet-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: var(--amex-purple) !important;
+  }
+
+  /* Switch de tema ligeramente más mate sobre cabecera marfil */
+  html[data-theme="light"] .amex-theme-switch {
+    background: rgba(34, 31, 26, 0.11);
+    border-color: rgba(34, 31, 26, 0.12);
+  }
+
+  html[data-theme="light"] .amex-theme-switch__thumb {
+    background: #faf8f3;
+  }
+}

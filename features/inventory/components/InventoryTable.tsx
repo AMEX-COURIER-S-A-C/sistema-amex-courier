@@ -96,7 +96,7 @@ export default function InventoryTable({
           gap: '4px',
           fontWeight: 700,
           fontSize: 'inherit',
-          color: isActive ? '#1d4ed8' : '#334155',
+          color: isActive ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-secondary, #334155)',
           whiteSpace: 'nowrap'
         }}
       >
@@ -109,14 +109,14 @@ export default function InventoryTable({
   const renderTimestampCell = (isoValue?: string | null) => {
     const parts = formatFechaModificadoParts(isoValue);
     if (!parts) {
-      return <span style={{ color: '#94a3b8' }}>—</span>;
+      return <span style={{ color: 'var(--amex-ink-faint, #94a3b8)' }}>—</span>;
     }
     return (
       <div className="flex flex-col gap-0.5">
-        <span className="amex-mono text-[11.5px] font-medium text-[#0f172a]">
+        <span className="amex-mono text-[11.5px] font-medium text-[var(--amex-ink,#0f172a)]">
           {parts.fecha}
         </span>
-        <span className="amex-mono text-[10.5px] text-[#64748b]">
+        <span className="amex-mono text-[10.5px] text-[var(--amex-ink-muted,#64748b)]">
           {parts.hora}
         </span>
       </div>
@@ -128,18 +128,20 @@ export default function InventoryTable({
 
     return (
       <div
-        className={`flex flex-wrap items-center justify-between gap-2.5 bg-[#fafbfc] px-3.5 py-2 text-[12px] ${
-          position === 'top' ? 'border-b border-[#e2e6ed]' : 'border-t border-[#e2e6ed]'
+        className={`flex flex-wrap items-center justify-between gap-2.5 bg-[var(--amex-surface-header,#fafbfc)] px-3.5 py-2 text-[12px] ${
+          position === 'top'
+            ? 'border-b border-[var(--amex-border,#e2e6ed)]'
+            : 'border-t border-[var(--amex-border,#e2e6ed)]'
         }`}
       >
-        <div className="flex items-center gap-2 text-[#64748b]">
+        <div className="flex items-center gap-2 text-[var(--amex-ink-muted,#64748b)]">
           <span>
-            Mostrando <b className="amex-mono text-[#0f172a]">{total > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b>–
-            <b className="amex-mono text-[#0f172a]">{Math.min(currentPage * pageSize, total)}</b> de{' '}
-            <b className="amex-mono text-[#0f172a]">{total}</b>
+            Mostrando <b className="amex-mono text-[var(--amex-ink,#0f172a)]">{total > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b>–
+            <b className="amex-mono text-[var(--amex-ink,#0f172a)]">{Math.min(currentPage * pageSize, total)}</b> de{' '}
+            <b className="amex-mono text-[var(--amex-ink,#0f172a)]">{total}</b>
           </span>
 
-          <span className="text-[#cbd2df]">|</span>
+          <span className="text-[var(--amex-border-strong,#cbd2df)]">|</span>
 
           <label className="flex items-center gap-1.5">
             <span>Filas:</span>
@@ -149,7 +151,7 @@ export default function InventoryTable({
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="amex-mono rounded-[5px] border border-[#cbd2df] bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-[#0f172a]"
+              className="amex-mono rounded-[5px] border border-[var(--amex-border-strong,#cbd2df)] bg-[var(--amex-surface,#ffffff)] px-1.5 py-0.5 text-[11.5px] font-semibold text-[var(--amex-ink,#0f172a)]"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
@@ -170,7 +172,7 @@ export default function InventoryTable({
             Anterior
           </button>
 
-          <span className="amex-mono px-2 text-[11.5px] font-semibold text-[#0f172a]">
+          <span className="amex-mono px-2 text-[11.5px] font-semibold text-[var(--amex-ink,#0f172a)]">
             {currentPage} / {totalPages}
           </span>
 
@@ -189,13 +191,13 @@ export default function InventoryTable({
   };
 
   return (
-    <div className="w-full overflow-hidden rounded-[8px] border border-[#e2e6ed] bg-white">
+    <div className="w-full overflow-hidden rounded-[8px] border border-[var(--amex-border,#e2e6ed)] bg-[var(--amex-surface,#ffffff)]">
       {renderPagination('top')}
 
       <div className="inv-table-scroll-container overflow-x-auto">
         <table className="w-full min-w-[1060px] border-collapse text-left text-[12px]">
-          <thead className="sticky top-0 z-10 bg-[#f6f7f9]">
-            <tr className="border-b border-[#e2e6ed] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#475569]">
+          <thead className="sticky top-0 z-10 bg-[var(--amex-surface-subtle,#f6f7f9)]">
+            <tr className="border-b border-[var(--amex-border,#e2e6ed)] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[var(--amex-ink-secondary,#475569)]">
               <th className="w-10 px-3 py-2.5">
                 <input
                   type="checkbox"
@@ -223,9 +225,9 @@ export default function InventoryTable({
           <tbody>
             {filteredPaquetes.length === 0 ? (
               <tr>
-                <td colSpan={12} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
-                  <Boxes style={{ width: '40px', height: '40px', margin: '0 auto 8px auto', color: '#cbd5e1' }} />
-                  <div style={{ fontWeight: 800, color: '#64748b' }}>
+                <td colSpan={12} style={{ textAlign: 'center', padding: '36px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
+                  <Boxes style={{ width: '40px', height: '40px', margin: '0 auto 8px auto', color: 'var(--amex-ink-faint, #cbd5e1)' }} />
+                  <div style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)' }}>
                     No se encontraron paquetes con los filtros seleccionados
                   </div>
                 </td>
@@ -239,20 +241,20 @@ export default function InventoryTable({
                 const isDelivering = deliveringIds?.includes(pkg.id);
                 const isRecentlyDelivered = recentlyDeliveredIds?.includes(pkg.id);
 
-                let rowBg = '#ffffff';
+                let rowBg = 'var(--amex-surface, #ffffff)';
                 if (isRecentlyDelivered) {
-                  rowBg = '#ecfdf5';
+                  rowBg = 'var(--amex-ok-bg, #ecfdf5)';
                 } else if (isSelected) {
-                  rowBg = '#eff6ff';
+                  rowBg = 'var(--amex-brand-subtle, #eff6ff)';
                 } else if (isDelivering) {
-                  rowBg = '#f8fafc';
+                  rowBg = 'var(--amex-canvas, #f8fafc)';
                 }
 
                 return (
                   <tr
                     key={pkg.id}
                     style={{
-                      borderBottom: isRecentlyDelivered ? '1px solid #a7f3d0' : '1px solid #f1f5f9',
+                      borderBottom: isRecentlyDelivered ? '1px solid var(--amex-ok-border, #a7f3d0)' : '1px solid var(--amex-border-subtle, #f1f5f9)',
                       background: rowBg,
                       transition: 'background-color 0.35s ease, border-color 0.35s ease, opacity 0.25s ease',
                       opacity: isDelivering ? 0.7 : 1
@@ -270,7 +272,7 @@ export default function InventoryTable({
                         <div
                           style={{
                             fontWeight: 800,
-                            color: '#0f172a',
+                            color: 'var(--amex-ink, #0f172a)',
                             fontFamily: 'monospace',
                             fontSize: '13px'
                           }}
@@ -303,9 +305,9 @@ export default function InventoryTable({
                               }
                               onClick={() => onOpenTibImage(pkg)}
                               style={{
-                                background: hasRealFoto ? '#eff6ff' : '#f8fafc',
-                                border: hasRealFoto ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                                color: hasRealFoto ? '#1e40af' : isNoImage ? '#94a3b8' : '#64748b',
+                                background: hasRealFoto ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
+                                border: hasRealFoto ? '1px solid var(--amex-brand-border, #bfdbfe)' : '1px solid var(--amex-border, #e2e8f0)',
+                                color: hasRealFoto ? 'var(--amex-brand, #1e40af)' : isNoImage ? 'var(--amex-ink-faint, #94a3b8)' : 'var(--amex-ink-muted, #64748b)',
                                 padding: '3px 8px',
                                 borderRadius: '6px',
                                 cursor: 'pointer',
@@ -330,7 +332,7 @@ export default function InventoryTable({
                       <div
                         style={{
                           fontSize: '11.5px',
-                          color: '#475569',
+                          color: 'var(--amex-ink-secondary, #475569)',
                           fontFamily: 'monospace',
                           fontWeight: 600
                         }}
@@ -339,7 +341,7 @@ export default function InventoryTable({
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      <div className="font-semibold text-[#0f172a]">
+                      <div className="font-semibold text-[var(--amex-ink,#0f172a)]">
                         {pkg.nombreConsignatario || ''}
                       </div>
                     </td>
@@ -358,7 +360,7 @@ export default function InventoryTable({
                       })()}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap text-right">
-                      <span className="amex-mono font-semibold text-[#0f172a]">
+                      <span className="amex-mono font-semibold text-[var(--amex-ink,#0f172a)]">
                         {pkg.pesoKg !== null && pkg.pesoKg !== undefined && Number(pkg.pesoKg) > 0 ? Number(pkg.pesoKg).toFixed(2) : '—'}
                       </span>
                     </td>
@@ -449,13 +451,13 @@ export default function InventoryTable({
                             type="button"
                             title="Modificar modalidad de entrega"
                             onClick={() => setDeliveryModalPkg(pkg)}
-                            className="inline-flex items-center rounded-[4px] p-1 text-[#94a3b8] hover:bg-[#f1f3f6] hover:text-[#1e40af]"
+                            className="inline-flex items-center rounded-[4px] p-1 text-[var(--amex-ink-faint,#94a3b8)] hover:bg-[var(--amex-surface-subtle,#f1f3f6)] hover:text-[var(--amex-brand,#1e40af)]"
                           >
                             <Edit3 style={{ width: 12, height: 12 }} />
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[#94a3b8]">—</span>
+                        <span className="text-[var(--amex-ink-faint,#94a3b8)]">—</span>
                       )}
                     </td>
 

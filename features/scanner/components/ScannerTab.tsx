@@ -610,7 +610,7 @@ export default function ScannerTab({
             style={{
               fontSize: 16,
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               margin: 0,
               letterSpacing: '-0.015em',
               display: 'inline-flex',
@@ -621,7 +621,7 @@ export default function ScannerTab({
             <span>Escáner de Códigos</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>06</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Lectura QR/barras, slotting, consulta 360° y despacho
           </span>
         </div>
@@ -645,7 +645,7 @@ export default function ScannerTab({
                 className={`amex-segmented-btn ${isActive ? 'is-active' : ''}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 28 }}
               >
-                <span className="amex-mono" style={{ fontSize: 10, color: isActive ? '#1e40af' : '#94a3b8' }}>
+                <span className="amex-mono" style={{ fontSize: 10, color: isActive ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>
                   {item.code}
                 </span>
                 <span>{item.label}</span>
@@ -659,9 +659,9 @@ export default function ScannerTab({
       {syncNotification && (
         <div
           style={{
-            background: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: '#15803d',
+            background: 'var(--amex-ok-bg, #f0fdf4)',
+            border: '1px solid var(--amex-ok-border, #bbf7d0)',
+            color: 'var(--amex-ok, #15803d)',
             padding: '10px 14px',
             borderRadius: 6,
             fontWeight: 600,
@@ -680,9 +680,9 @@ export default function ScannerTab({
       {!isOnline && (
         <div
           style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
-            color: '#b45309',
+            background: 'var(--amex-amber-bg, #fffbeb)',
+            border: '1px solid var(--amex-amber-border, #fde68a)',
+            color: 'var(--amex-amber, #b45309)',
             padding: '10px 14px',
             borderRadius: 6,
             fontWeight: 500,
@@ -726,18 +726,18 @@ export default function ScannerTab({
               <div
                 onClick={() => setStatusFilter('PENDING')}
                 style={{
-                  background: statusFilter === 'PENDING' ? '#fef3c7' : '#ffffff',
-                  border: statusFilter === 'PENDING' ? '2px solid #f59e0b' : '1px solid #e2e8f0',
+                  background: statusFilter === 'PENDING' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
+                  border: statusFilter === 'PENDING' ? '2px solid #f59e0b' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '10px',
                   padding: '10px',
                   cursor: 'pointer',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
                 }}
               >
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-amber, #b45309)', textTransform: 'uppercase' }}>
                   🟡 Cola Local (Pendientes)
                 </div>
-                <div style={{ fontSize: '18px', fontWeight: 900, color: '#92400e', marginTop: '2px' }}>
+                <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-amber, #92400e)', marginTop: '2px' }}>
                   {pendingLogs.length} <span style={{ fontSize: '11px', fontWeight: 700 }}>lecturas</span>
                 </div>
               </div>
@@ -745,18 +745,18 @@ export default function ScannerTab({
               <div
                 onClick={() => setStatusFilter('SYNCED')}
                 style={{
-                  background: statusFilter === 'SYNCED' ? '#dcfce7' : '#ffffff',
-                  border: statusFilter === 'SYNCED' ? '2px solid #16a34a' : '1px solid #e2e8f0',
+                  background: statusFilter === 'SYNCED' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-surface, #ffffff)',
+                  border: statusFilter === 'SYNCED' ? '2px solid #16a34a' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '10px',
                   padding: '10px',
                   cursor: 'pointer',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
                 }}
               >
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#15803d', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-ok, #15803d)', textTransform: 'uppercase' }}>
                   🟢 Sincronizados Master
                 </div>
-                <div style={{ fontSize: '18px', fontWeight: 900, color: '#166534', marginTop: '2px' }}>
+                <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-ok, #166534)', marginTop: '2px' }}>
                   {syncedLogs.length} <span style={{ fontSize: '11px', fontWeight: 700 }}>guardados</span>
                 </div>
               </div>
@@ -764,18 +764,18 @@ export default function ScannerTab({
               <div
                 onClick={() => setStatusFilter('ALL')}
                 style={{
-                  background: statusFilter === 'ALL' ? '#eff6ff' : '#ffffff',
-                  border: statusFilter === 'ALL' ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                  background: statusFilter === 'ALL' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                  border: statusFilter === 'ALL' ? '2px solid #2563eb' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '10px',
                   padding: '10px',
                   cursor: 'pointer',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
                 }}
               >
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-brand, #1e40af)', textTransform: 'uppercase' }}>
                   📦 Total en Sesión
                 </div>
-                <div style={{ fontSize: '18px', fontWeight: 900, color: '#1e3a8a', marginTop: '2px' }}>
+                <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-brand, #1e3a8a)', marginTop: '2px' }}>
                   {scannedLogs.length} <span style={{ fontSize: '11px', fontWeight: 700 }}>totales</span>
                 </div>
               </div>
@@ -785,7 +785,7 @@ export default function ScannerTab({
             <div className="card-panel">
               <div className="panel-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Barcode className="w-4 h-4 text-blue-600" /> Cola de Lecturas & Confirmación Master
                   </h3>
                   <span className="panel-count">{filteredLogs.length}</span>
@@ -820,7 +820,7 @@ export default function ScannerTab({
                     <button
                       onClick={handleDeleteSelected}
                       className="btn"
-                      style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca', fontWeight: 700 }}
+                      style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', background: 'var(--amex-danger-bg, #fee2e2)', color: 'var(--amex-danger, #dc2626)', border: '1px solid var(--amex-danger-border, #fecaca)', fontWeight: 700 }}
                       title="Descartar lecturas seleccionadas"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -839,7 +839,7 @@ export default function ScannerTab({
                   <button
                     onClick={handleExportExcel}
                     className="btn btn-secondary"
-                    style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', fontWeight: 700, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534' }}
+                    style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', fontWeight: 700, background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', color: 'var(--amex-ok, #166534)' }}
                     title="Exportar cola de lecturas a Excel (.xlsx)"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Excel (.xlsx)
@@ -849,7 +849,7 @@ export default function ScannerTab({
                     <button
                       onClick={onRefreshData}
                       className="btn btn-secondary"
-                      style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', fontWeight: 700, background: '#ffffff', border: '1px solid #cbd5e1', color: '#0f172a' }}
+                      style={{ height: '34px', padding: '0 8px', fontSize: '11.5px', borderRadius: '8px', fontWeight: 700, background: 'var(--amex-surface, #ffffff)', border: '1px solid var(--amex-border-strong, #cbd5e1)', color: 'var(--amex-ink, #0f172a)' }}
                       title="Sincronizar base de datos con lector"
                     >
                       <RefreshCw className="w-3.5 h-3.5 text-blue-600" /> Actualizar
@@ -864,8 +864,8 @@ export default function ScannerTab({
                   <button
                     onClick={handleSelectAllFiltered}
                     style={{
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
+                      background: 'var(--amex-surface-subtle, #f1f5f9)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       borderRadius: '6px',
                       padding: '4px 8px',
                       fontSize: '11.5px',
@@ -874,7 +874,7 @@ export default function ScannerTab({
                       display: 'flex',
                       alignItems: 'center',
                       gap: '4px',
-                      color: '#334155'
+                      color: 'var(--amex-ink-secondary, #334155)'
                     }}
                   >
                     {selectedIds.length > 0 && selectedIds.length === filteredLogs.length ? (
@@ -889,14 +889,14 @@ export default function ScannerTab({
                     <button
                       onClick={handleSelectOnlyPending}
                       style={{
-                        background: '#fef3c7',
-                        border: '1px solid #fde68a',
+                        background: 'var(--amex-amber-bg, #fef3c7)',
+                        border: '1px solid var(--amex-amber-border, #fde68a)',
                         borderRadius: '6px',
                         padding: '4px 8px',
                         fontSize: '11.5px',
                         fontWeight: 800,
                         cursor: 'pointer',
-                        color: '#92400e'
+                        color: 'var(--amex-amber, #92400e)'
                       }}
                     >
                       Seleccionar Solo Pendientes ({pendingLogs.length})
@@ -917,7 +917,7 @@ export default function ScannerTab({
                       paddingLeft: '28px',
                       paddingRight: '8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11.5px',
                       outline: 'none'
                     }}
@@ -930,7 +930,7 @@ export default function ScannerTab({
                 <div className="table-responsive" style={{ maxHeight: '380px', overflowY: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                      <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                         <th style={{ width: '36px', padding: '8px 10px', textAlign: 'center' }}>✓</th>
                         <th style={{ padding: '8px 10px' }}>Código / WR</th>
                         <th style={{ padding: '8px 10px' }}>Ubicación Asignada</th>
@@ -950,8 +950,8 @@ export default function ScannerTab({
                           <tr
                             key={log.id}
                             style={{
-                              borderBottom: '1px solid #f1f5f9',
-                              background: isSelected ? '#eff6ff' : '#ffffff',
+                              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                              background: isSelected ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
                               transition: 'background 0.15s ease'
                             }}
                           >
@@ -963,11 +963,11 @@ export default function ScannerTab({
                               />
                             </td>
                             <td style={{ padding: '8px 10px' }}>
-                              <div style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#0f172a' }}>
+                              <div style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                                 {log.code}
                               </div>
                               {log.nombreConsignatario && (
-                                <div style={{ fontSize: '10.5px', color: '#64748b' }}>
+                                <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                                   {log.nombreConsignatario}
                                 </div>
                               )}
@@ -984,20 +984,20 @@ export default function ScannerTab({
                                     fontSize: '11px',
                                     fontWeight: 800,
                                     fontFamily: 'JetBrains Mono, monospace',
-                                    background: isA1 ? '#dbeafe' : isA2 ? '#dcfce7' : '#fef3c7',
-                                    color: isA1 ? '#1e40af' : isA2 ? '#166534' : '#92400e',
-                                    border: `1px solid ${isA1 ? '#93c5fd' : isA2 ? '#86efac' : '#fde68a'}`
+                                    background: isA1 ? 'var(--amex-brand-subtle, #dbeafe)' : isA2 ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
+                                    color: isA1 ? 'var(--amex-brand, #1e40af)' : isA2 ? 'var(--amex-ok, #166534)' : 'var(--amex-amber, #92400e)',
+                                    border: `1px solid ${isA1 ? 'var(--amex-brand-border, #93c5fd)' : isA2 ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-amber-border, #fde68a)'}`
                                   }}
                                 >
                                   <Layers className="w-3 h-3" />
                                   {log.location}
                                 </span>
                               ) : (
-                                <span style={{ color: '#94a3b8', fontSize: '11px' }}>Recepción General</span>
+                                <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px' }}>Recepción General</span>
                               )}
                             </td>
                             <td style={{ padding: '8px 10px' }}>
-                              <div style={{ fontSize: '11px', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--amex-ink-secondary, #334155)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 <User className="w-3 h-3 text-slate-400" />
                                 {log.operadorNombre || formatOperatorName(currentUser || { email: log.operadorEmail })}
                               </div>
@@ -1012,7 +1012,7 @@ export default function ScannerTab({
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '3px',
-                                    background: '#dcfce7',
+                                    background: 'var(--amex-ok-bg, #dcfce7)',
                                     padding: '2px 6px',
                                     borderRadius: '4px'
                                   }}
@@ -1025,11 +1025,11 @@ export default function ScannerTab({
                                   style={{
                                     fontSize: '10.5px',
                                     fontWeight: 800,
-                                    color: '#2563eb',
+                                    color: 'var(--amex-brand, #2563eb)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '3px',
-                                    background: '#dbeafe',
+                                    background: 'var(--amex-brand-subtle, #dbeafe)',
                                     padding: '2px 6px',
                                     borderRadius: '4px'
                                   }}
@@ -1041,11 +1041,11 @@ export default function ScannerTab({
                                   style={{
                                     fontSize: '10.5px',
                                     fontWeight: 800,
-                                    color: '#b45309',
+                                    color: 'var(--amex-amber, #b45309)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '3px',
-                                    background: '#fef3c7',
+                                    background: 'var(--amex-amber-bg, #fef3c7)',
                                     padding: '2px 6px',
                                     borderRadius: '4px'
                                   }}
@@ -1054,7 +1054,7 @@ export default function ScannerTab({
                                 </span>
                               )}
                             </td>
-                            <td style={{ padding: '8px 10px', fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
+                            <td style={{ padding: '8px 10px', fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontFamily: 'monospace' }}>
                               {log.time}
                             </td>
                             <td style={{ padding: '8px 10px', textAlign: 'center' }}>
@@ -1063,9 +1063,9 @@ export default function ScannerTab({
                                   onClick={() => setEditingLog(log)}
                                   title="Editar ubicación o código antes de sincronizar"
                                   style={{
-                                    background: '#f8fafc',
-                                    border: '1px solid #cbd5e1',
-                                    color: '#334155',
+                                    background: 'var(--amex-canvas, #f8fafc)',
+                                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                    color: 'var(--amex-ink-secondary, #334155)',
                                     width: '28px',
                                     height: '28px',
                                     borderRadius: '6px',
@@ -1083,8 +1083,8 @@ export default function ScannerTab({
                                     onClick={() => handleSyncSingleLog(log)}
                                     title="Subir solo este paquete a la base de datos master"
                                     style={{
-                                      background: '#f0fdf4',
-                                      border: '1px solid #86efac',
+                                      background: 'var(--amex-ok-bg, #f0fdf4)',
+                                      border: '1px solid var(--amex-ok-border, #86efac)',
                                       color: '#16a34a',
                                       width: '28px',
                                       height: '28px',
@@ -1103,9 +1103,9 @@ export default function ScannerTab({
                                   onClick={() => handleDeleteLog(log.id)}
                                   title="Descartar de la cola local"
                                   style={{
-                                    background: '#fef2f2',
-                                    border: '1px solid #fecaca',
-                                    color: '#dc2626',
+                                    background: 'var(--amex-danger-bg, #fef2f2)',
+                                    border: '1px solid var(--amex-danger-border, #fecaca)',
+                                    color: 'var(--amex-danger, #dc2626)',
                                     width: '28px',
                                     height: '28px',
                                     borderRadius: '6px',
@@ -1126,17 +1126,17 @@ export default function ScannerTab({
                   </table>
                 </div>
               ) : (
-                <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+                <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '13px' }}>
                   <Barcode style={{ width: '36px', height: '36px', margin: '0 auto 10px auto', color: '#cbd5e1' }} />
                   {scannedLogs.length === 0 ? (
                     <>
-                      <p style={{ fontWeight: 700, color: '#475569', margin: 0 }}>Sin lecturas en cola</p>
-                      <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                      <p style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', margin: 0 }}>Sin lecturas en cola</p>
+                      <p style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)', marginTop: '4px' }}>
                         Escanea o escribe guías WR con la cámara. Se guardarán en tu navegador para que las revises antes de subirlas.
                       </p>
                     </>
                   ) : (
-                    <p style={{ fontWeight: 600, color: '#64748b', margin: 0 }}>
+                    <p style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)', margin: 0 }}>
                       No se encontraron registros con los filtros seleccionados.
                     </p>
                   )}
@@ -1154,18 +1154,18 @@ export default function ScannerTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           {/* BARRA DE BÚSQUEDA HERO 360° */}
-          <div style={{ background: '#ffffff', border: '1.5px solid #16a34a', borderRadius: '12px', padding: '16px', boxShadow: '0 4px 14px rgba(22,163,74,0.08)' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', border: '1.5px solid #16a34a', borderRadius: '12px', padding: '16px', boxShadow: '0 4px 14px rgba(22,163,74,0.08)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <span style={{ fontSize: '14px', fontWeight: 800, color: '#15803d', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--amex-ok, #15803d)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Search className="w-5 h-5 text-green-600" /> Búsqueda 360° & Localizador en Almacén
               </span>
-              <span style={{ fontSize: '11px', background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '999px', fontWeight: 800 }}>
+              <span style={{ fontSize: '11px', background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #166534)', padding: '3px 10px', borderRadius: '999px', fontWeight: 800 }}>
                 Instantáneo & Sin Modificar BD
               </span>
             </div>
 
             <div style={{ position: 'relative' }}>
-              <Search style={{ position: 'absolute', left: '12px', top: '12px', width: '18px', height: '18px', color: '#15803d' }} />
+              <Search style={{ position: 'absolute', left: '12px', top: '12px', width: '18px', height: '18px', color: 'var(--amex-ok, #15803d)' }} />
               <input
                 type="text"
                 placeholder="Ingresa o pega Guía WR#, Tracking USA, DNI o Nombre de Consignatario..."
@@ -1178,12 +1178,12 @@ export default function ScannerTab({
                   width: '100%',
                   padding: '10px 38px 10px 38px',
                   borderRadius: '10px',
-                  border: '2px solid #86efac',
+                  border: '2px solid var(--amex-ok-border, #86efac)',
                   fontSize: '14px',
-                  background: '#f0fdf4',
+                  background: 'var(--amex-ok-bg, #f0fdf4)',
                   outline: 'none',
                   fontWeight: 600,
-                  color: '#0f172a'
+                  color: 'var(--amex-ink, #0f172a)'
                 }}
               />
               {liveSearchQuery && (
@@ -1192,7 +1192,7 @@ export default function ScannerTab({
                     setLiveSearchQuery('');
                     setSelectedPackage360(null);
                   }}
-                  style={{ position: 'absolute', right: '12px', top: '10px', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '16px', fontWeight: 700 }}
+                  style={{ position: 'absolute', right: '12px', top: '10px', background: 'none', border: 'none', color: 'var(--amex-ink-faint, #94a3b8)', cursor: 'pointer', fontSize: '16px', fontWeight: 700 }}
                 >
                   ✕
                 </button>
@@ -1218,32 +1218,32 @@ export default function ScannerTab({
                 hideWorkflowSelector={true}
               />
 
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px', fontSize: '11.5px', color: '#64748b' }}>
-                <span style={{ fontWeight: 800, color: '#334155' }}>💡 Tip de Operación 360°:</span> Apunta con la cámara a cualquier guía para cargar automáticamente su ficha completa con ubicación física, datos de contacto y estado de pago sin alterar el inventario.
+              <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px', padding: '10px 12px', fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                <span style={{ fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>💡 Tip de Operación 360°:</span> Apunta con la cámara a cualquier guía para cargar automáticamente su ficha completa con ubicación física, datos de contacto y estado de pago sin alterar el inventario.
               </div>
             </div>
 
             {/* LADO DERECHO: GRAN FICHA 360° DEL PAQUETE / CLIENTE */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {activePackageIn360 ? (
-                <div style={{ background: '#ffffff', border: '2px solid #86efac', borderRadius: '14px', padding: '16px', boxShadow: '0 4px 16px rgba(22,163,74,0.1)' }}>
+                <div style={{ background: 'var(--amex-surface, #ffffff)', border: '2px solid var(--amex-ok-border, #86efac)', borderRadius: '14px', padding: '16px', boxShadow: '0 4px 16px rgba(22,163,74,0.1)' }}>
                   
                   {/* Encabezado con Ubicación Física Destacada */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid var(--amex-border, #e2e8f0)', paddingBottom: '12px', marginBottom: '14px' }}>
                     <div>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
                         Guía de Entrada AMEX
                       </div>
-                      <div style={{ fontFamily: 'JetBrains Mono', fontSize: '20px', fontWeight: 900, color: '#15803d' }}>
+                      <div style={{ fontFamily: 'JetBrains Mono', fontSize: '20px', fontWeight: 900, color: 'var(--amex-ok, #15803d)' }}>
                         {activePackageIn360.numeroReciboBodega}
                       </div>
-                      <div style={{ fontSize: '11.5px', color: '#64748b', fontFamily: 'monospace', marginTop: '2px' }}>
+                      <div style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)', fontFamily: 'monospace', marginTop: '2px' }}>
                         Tracking: <strong>{activePackageIn360.tracking || 'N/A'}</strong>
                       </div>
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '2px' }}>
+                      <div style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', marginBottom: '2px' }}>
                         Ubicación Física en Almacén:
                       </div>
                       <span
@@ -1268,23 +1268,23 @@ export default function ScannerTab({
                   </div>
 
                   {/* Datos del Consignatario & Contacto Rápido WhatsApp */}
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', marginBottom: '12px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px', padding: '12px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                       <User className="w-4 h-4 text-blue-600" /> Información del Consignatario
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px', fontSize: '12px' }}>
                       <div>
-                        <span style={{ color: '#64748b', fontSize: '11px', display: 'block' }}>Nombre Completo:</span>
-                        <strong style={{ color: '#0f172a' }}>{activePackageIn360.nombreConsignatario || 'Sin nombre'}</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: '11px', display: 'block' }}>Nombre Completo:</span>
+                        <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{activePackageIn360.nombreConsignatario || 'Sin nombre'}</strong>
                       </div>
                       <div>
-                        <span style={{ color: '#64748b', fontSize: '11px', display: 'block' }}>Documento Cliente:</span>
-                        <strong style={{ color: '#0f172a', fontFamily: 'monospace' }}>{matchingClientFor360?.documentoIdentidad || 'N/A'}</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: '11px', display: 'block' }}>Documento Cliente:</span>
+                        <strong style={{ color: 'var(--amex-ink, #0f172a)', fontFamily: 'monospace' }}>{matchingClientFor360?.documentoIdentidad || 'N/A'}</strong>
                       </div>
                       <div>
-                        <span style={{ color: '#64748b', fontSize: '11px', display: 'block' }}>Teléfono:</span>
-                        <strong style={{ color: '#0f172a' }}>{activeConsigneePhone || 'N/A'}</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: '11px', display: 'block' }}>Teléfono:</span>
+                        <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{activeConsigneePhone || 'N/A'}</strong>
                       </div>
                     </div>
 
@@ -1317,11 +1317,11 @@ export default function ScannerTab({
 
                   {/* Estado de Pago y Especificaciones */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
-                    <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '10px' }}>
-                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', display: 'block', textTransform: 'uppercase' }}>
+                    <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', borderRadius: '10px', padding: '10px' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ok, #166534)', display: 'block', textTransform: 'uppercase' }}>
                         Estado de Pago
                       </span>
-                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? '#dc2626' : '#15803d' }}>
+                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? 'var(--amex-danger, #dc2626)' : 'var(--amex-ok, #15803d)' }}>
                         {typeof activePkgDebt === 'number' && activePkgDebt > 0 ? (
                           `⚠️ Pendiente de Pago: S/ ${activePkgDebt}`
                         ) : (
@@ -1330,11 +1330,11 @@ export default function ScannerTab({
                       </div>
                     </div>
 
-                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '10px' }}>
-                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#1e40af', display: 'block', textTransform: 'uppercase' }}>
+                    <div style={{ background: 'var(--amex-brand-subtle, #eff6ff)', border: '1px solid var(--amex-brand-border, #bfdbfe)', borderRadius: '10px', padding: '10px' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-brand, #1e40af)', display: 'block', textTransform: 'uppercase' }}>
                         Peso & Medidas
                       </span>
-                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: '#1e3a8a' }}>
+                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: 'var(--amex-brand, #1e3a8a)' }}>
                         {activePackageIn360.pesoKg ? `${activePackageIn360.pesoKg} kg` : '0.50 kg'}
                       </div>
                     </div>
@@ -1356,18 +1356,18 @@ export default function ScannerTab({
                 </div>
               ) : (
                 /* Catálogo interactivo de paquetes si aún no ha seleccionado ninguno */
-                <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '14px' }}>
+                <div style={{ background: 'var(--amex-surface, #ffffff)', border: '1.5px solid var(--amex-border, #e2e8f0)', borderRadius: '14px', padding: '14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                       📋 Catálogo de Ubicaciones en Almacén ({catalog360List.length} mostrados)
                     </span>
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>Selecciona uno para ver su ficha 360°</span>
+                    <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>Selecciona uno para ver su ficha 360°</span>
                   </div>
 
                   <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                       <thead>
-                        <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                        <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                           <th style={{ padding: '8px 10px', textAlign: 'left' }}>Guía WR#</th>
                           <th style={{ padding: '8px 10px', textAlign: 'left' }}>Consignatario</th>
                           <th style={{ padding: '8px 10px', textAlign: 'left' }}>Ubicación</th>
@@ -1378,13 +1378,13 @@ export default function ScannerTab({
                         {catalog360List.map(pkg => (
                           <tr
                             key={pkg.id || pkg.numeroReciboBodega}
-                            style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}
+                            style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)', cursor: 'pointer' }}
                             onClick={() => setSelectedPackage360(pkg)}
                           >
-                            <td style={{ padding: '8px 10px', fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#1e40af' }}>
+                            <td style={{ padding: '8px 10px', fontFamily: 'JetBrains Mono', fontWeight: 800, color: 'var(--amex-brand, #1e40af)' }}>
                               {pkg.numeroReciboBodega}
                             </td>
-                            <td style={{ padding: '8px 10px', color: '#334155' }}>
+                            <td style={{ padding: '8px 10px', color: 'var(--amex-ink-secondary, #334155)' }}>
                               {pkg.nombreConsignatario || 'Cliente AMEX'}
                             </td>
                             <td style={{ padding: '8px 10px' }}>
@@ -1395,8 +1395,8 @@ export default function ScannerTab({
                                   fontFamily: 'monospace',
                                   padding: '2px 6px',
                                   borderRadius: '4px',
-                                  background: pkg.posicionEstante?.startsWith('A1') ? '#dbeafe' : pkg.posicionEstante?.startsWith('A2') ? '#dcfce7' : '#fef3c7',
-                                  color: pkg.posicionEstante?.startsWith('A1') ? '#1e40af' : pkg.posicionEstante?.startsWith('A2') ? '#166534' : '#92400e'
+                                  background: pkg.posicionEstante?.startsWith('A1') ? 'var(--amex-brand-subtle, #dbeafe)' : pkg.posicionEstante?.startsWith('A2') ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
+                                  color: pkg.posicionEstante?.startsWith('A1') ? 'var(--amex-brand, #1e40af)' : pkg.posicionEstante?.startsWith('A2') ? 'var(--amex-ok, #166534)' : 'var(--amex-amber, #92400e)'
                                 }}
                               >
                                 {pkg.posicionEstante || 'REC'}
@@ -1409,8 +1409,8 @@ export default function ScannerTab({
                                   setSelectedPackage360(pkg);
                                 }}
                                 style={{
-                                  background: '#f0fdf4',
-                                  border: '1px solid #86efac',
+                                  background: 'var(--amex-ok-bg, #f0fdf4)',
+                                  border: '1px solid var(--amex-ok-border, #86efac)',
                                   color: '#16a34a',
                                   padding: '3px 8px',
                                   borderRadius: '6px',
@@ -1440,11 +1440,11 @@ export default function ScannerTab({
       {currentSub === 'relocate' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px', alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)', border: '1.5px solid #fdba74', borderRadius: '12px', padding: '10px 14px' }}>
+            <div style={{ background: 'var(--amex-amber-bg, linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%))', border: '1.5px solid var(--amex-amber-border, #fdba74)', borderRadius: '12px', padding: '10px 14px' }}>
               <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#c2410c', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <RefreshCw className="w-4 h-4" /> Modo Reasignación de Ubicación
               </div>
-              <div style={{ fontSize: '11px', color: '#9a3412', marginTop: '2px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-amber, #9a3412)', marginTop: '2px', lineHeight: 1.4 }}>
                 Elige el nuevo anaquel/piso, escanea o escribe la guía WR y confirma. <strong>La ubicación se actualiza al instante</strong> en el inventario.
               </div>
             </div>
@@ -1462,31 +1462,31 @@ export default function ScannerTab({
             />
           </div>
 
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid #e2e8f0', background: '#fff7ed' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '12px', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid var(--amex-border, #e2e8f0)', background: 'var(--amex-amber-bg, #fff7ed)' }}>
               <span style={{ fontSize: '13px', fontWeight: 800, color: '#c2410c' }}>Reasignaciones de esta sesión</span>
-              <span style={{ fontSize: '11px', fontWeight: 800, background: '#ffedd5', color: '#9a3412', padding: '2px 10px', borderRadius: '999px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, background: 'var(--amex-amber-bg, #ffedd5)', color: 'var(--amex-amber, #9a3412)', padding: '2px 10px', borderRadius: '999px' }}>
                 {relocatedSessionLogs.length}
               </span>
             </div>
             {relocatedSessionLogs.length === 0 ? (
-              <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px' }}>
+              <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12.5px' }}>
                 <RefreshCw style={{ width: '32px', height: '32px', margin: '0 auto 8px auto', color: '#cbd5e1' }} />
                 Aún no has reasignado paquetes en esta sesión.
               </div>
             ) : (
               <div style={{ maxHeight: '460px', overflowY: 'auto' }}>
                 {relocatedSessionLogs.map(item => (
-                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '10px 14px', borderBottom: '1px solid #f1f5f9' }}>
+                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '10px 14px', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 800, color: '#1e40af', fontSize: '12.5px' }}>{item.code}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.consignatario}</div>
+                      <div style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 800, color: 'var(--amex-brand, #1e40af)', fontSize: '12.5px' }}>{item.code}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.consignatario}</div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      <span style={{ fontSize: '11px', fontWeight: 800, fontFamily: 'monospace', background: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>{item.from}</span>
+                      <span style={{ fontSize: '11px', fontWeight: 800, fontFamily: 'monospace', background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', padding: '2px 6px', borderRadius: '4px' }}>{item.from}</span>
                       <ArrowRight className="w-3.5 h-3.5 text-orange-500" />
-                      <span style={{ fontSize: '11px', fontWeight: 800, fontFamily: 'monospace', background: '#ffedd5', color: '#c2410c', padding: '2px 6px', borderRadius: '4px' }}>{item.to}</span>
-                      <span style={{ fontSize: '10.5px', color: '#94a3b8', fontFamily: 'monospace' }}>{item.time}</span>
+                      <span style={{ fontSize: '11px', fontWeight: 800, fontFamily: 'monospace', background: 'var(--amex-amber-bg, #ffedd5)', color: '#c2410c', padding: '2px 6px', borderRadius: '4px' }}>{item.to}</span>
+                      <span style={{ fontSize: '10.5px', color: 'var(--amex-ink-faint, #94a3b8)', fontFamily: 'monospace' }}>{item.time}</span>
                     </div>
                   </div>
                 ))}
@@ -1503,7 +1503,7 @@ export default function ScannerTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           {/* SELECTOR DE MODALIDAD DE DESPACHO */}
-          <div style={{ background: '#ffffff', border: '1.5px solid #d8b4fe', borderRadius: '12px', padding: '14px', boxShadow: '0 2px 8px rgba(147,51,234,0.06)' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', border: '1.5px solid var(--amex-purple-border, #d8b4fe)', borderRadius: '12px', padding: '14px', boxShadow: '0 2px 8px rgba(147,51,234,0.06)' }}>
             <div style={{ fontSize: '13px', fontWeight: 800, color: '#7e22ce', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
               <Truck className="w-4 h-4 text-purple-600" /> Modalidad y Destino de Salida Activo
             </div>
@@ -1512,8 +1512,8 @@ export default function ScannerTab({
               <div
                 onClick={() => setDispatchType('AMEX')}
                 style={{
-                  background: dispatchType === 'AMEX' ? '#eff6ff' : '#f8fafc',
-                  border: dispatchType === 'AMEX' ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                  background: dispatchType === 'AMEX' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
+                  border: dispatchType === 'AMEX' ? '2px solid #2563eb' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '8px',
                   padding: '10px',
                   cursor: 'pointer',
@@ -1524,18 +1524,18 @@ export default function ScannerTab({
               >
                 <span style={{ fontSize: '18px' }}>🚐</span>
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'AMEX' ? '#1e40af' : '#334155' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'AMEX' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #334155)' }}>
                     Reparto AMEX
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#64748b' }}>Motorizado / Móvil Lima</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>Motorizado / Móvil Lima</div>
                 </div>
               </div>
 
               <div
                 onClick={() => setDispatchType('SHALOM')}
                 style={{
-                  background: dispatchType === 'SHALOM' ? '#fef2f2' : '#f8fafc',
-                  border: dispatchType === 'SHALOM' ? '2px solid #ef4444' : '1px solid #e2e8f0',
+                  background: dispatchType === 'SHALOM' ? 'var(--amex-danger-bg, #fef2f2)' : 'var(--amex-canvas, #f8fafc)',
+                  border: dispatchType === 'SHALOM' ? '2px solid #ef4444' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '8px',
                   padding: '10px',
                   cursor: 'pointer',
@@ -1546,18 +1546,18 @@ export default function ScannerTab({
               >
                 <span style={{ fontSize: '18px' }}>📦</span>
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'SHALOM' ? '#991b1b' : '#334155' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'SHALOM' ? 'var(--amex-danger, #991b1b)' : 'var(--amex-ink-secondary, #334155)' }}>
                     Shalom Express
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#64748b' }}>Agencia Provincia</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>Agencia Provincia</div>
                 </div>
               </div>
 
               <div
                 onClick={() => setDispatchType('OLVA')}
                 style={{
-                  background: dispatchType === 'OLVA' ? '#fffbeb' : '#f8fafc',
-                  border: dispatchType === 'OLVA' ? '2px solid #f59e0b' : '1px solid #e2e8f0',
+                  background: dispatchType === 'OLVA' ? 'var(--amex-amber-bg, #fffbeb)' : 'var(--amex-canvas, #f8fafc)',
+                  border: dispatchType === 'OLVA' ? '2px solid #f59e0b' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '8px',
                   padding: '10px',
                   cursor: 'pointer',
@@ -1568,18 +1568,18 @@ export default function ScannerTab({
               >
                 <span style={{ fontSize: '18px' }}>🚚</span>
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'OLVA' ? '#92400e' : '#334155' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'OLVA' ? 'var(--amex-amber, #92400e)' : 'var(--amex-ink-secondary, #334155)' }}>
                     Olva Courier
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#64748b' }}>Agencia / Domicilio</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>Agencia / Domicilio</div>
                 </div>
               </div>
 
               <div
                 onClick={() => setDispatchType('TIENDA')}
                 style={{
-                  background: dispatchType === 'TIENDA' ? '#f0fdf4' : '#f8fafc',
-                  border: dispatchType === 'TIENDA' ? '2px solid #16a34a' : '1px solid #e2e8f0',
+                  background: dispatchType === 'TIENDA' ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
+                  border: dispatchType === 'TIENDA' ? '2px solid #16a34a' : '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '8px',
                   padding: '10px',
                   cursor: 'pointer',
@@ -1590,10 +1590,10 @@ export default function ScannerTab({
               >
                 <span style={{ fontSize: '18px' }}>🏢</span>
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'TIENDA' ? '#166534' : '#334155' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: dispatchType === 'TIENDA' ? 'var(--amex-ok, #166534)' : 'var(--amex-ink-secondary, #334155)' }}>
                     Entrega en Almacén
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#64748b' }}>Retiro en Tienda / Mostrador</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>Retiro en Tienda / Mostrador</div>
                 </div>
               </div>
             </div>
@@ -1618,9 +1618,9 @@ export default function ScannerTab({
               />
 
               {/* CARD DE SEGURIDAD CONTRA ENTREGAS CON DEUDA */}
-              <div style={{ background: '#fef2f2', border: '1.5px solid #fecaca', borderRadius: '10px', padding: '12px', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <div style={{ background: 'var(--amex-danger-bg, #fef2f2)', border: '1.5px solid var(--amex-danger-border, #fecaca)', borderRadius: '10px', padding: '12px', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                 <ShieldCheck className="w-5 h-5 text-red-600 shrink-0" style={{ marginTop: '2px' }} />
-                <div style={{ fontSize: '12px', color: '#991b1b', lineHeight: '1.4' }}>
+                <div style={{ fontSize: '12px', color: 'var(--amex-danger, #991b1b)', lineHeight: '1.4' }}>
                   <strong>Control Estricto de Deudas:</strong> Si el paquete escaneado tiene saldo pendiente en el Módulo de Cobros, el sistema emitirá una alerta sonora de bloqueo para prevenir entregas no autorizadas.
                 </div>
               </div>
@@ -1630,7 +1630,7 @@ export default function ScannerTab({
             <div className="card-panel">
               <div className="panel-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Truck className="w-4 h-4 text-purple-600" /> Manifiesto de Salidas & Despachos Hoy
                   </h3>
                   <span className="panel-count">{dispatchedSessionLogs.length}</span>
@@ -1655,7 +1655,7 @@ export default function ScannerTab({
                         exportScannerLogsToExcel(exportData, `Manifiesto_Despacho_${dispatchType}`);
                       }}
                       className="btn btn-secondary"
-                      style={{ height: '32px', fontSize: '11.5px', fontWeight: 700, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534' }}
+                      style={{ height: '32px', fontSize: '11.5px', fontWeight: 700, background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', color: 'var(--amex-ok, #166534)' }}
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Exportar Manifiesto
                     </button>
@@ -1668,7 +1668,7 @@ export default function ScannerTab({
                 <div className="table-responsive" style={{ maxHeight: '380px', overflowY: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                      <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                         <th style={{ padding: '8px 10px', textAlign: 'left' }}>Guía WR#</th>
                         <th style={{ padding: '8px 10px', textAlign: 'left' }}>Consignatario</th>
                         <th style={{ padding: '8px 10px', textAlign: 'left' }}>Destino / Courier</th>
@@ -1678,22 +1678,22 @@ export default function ScannerTab({
                     </thead>
                     <tbody>
                       {dispatchedSessionLogs.map(item => (
-                        <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <tr key={item.id} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                           <td style={{ padding: '8px 10px', fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#7e22ce' }}>
                             {item.code}
                           </td>
-                          <td style={{ padding: '8px 10px', color: '#0f172a', fontWeight: 600 }}>
+                          <td style={{ padding: '8px 10px', color: 'var(--amex-ink, #0f172a)', fontWeight: 600 }}>
                             {item.consignatario}
                           </td>
                           <td style={{ padding: '8px 10px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 800, background: '#faf5ff', color: '#7e22ce', border: '1px solid #d8b4fe', padding: '2px 7px', borderRadius: '4px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 800, background: 'var(--amex-purple-bg, #faf5ff)', color: '#7e22ce', border: '1px solid var(--amex-purple-border, #d8b4fe)', padding: '2px 7px', borderRadius: '4px' }}>
                               {item.dispatchType}
                             </span>
                           </td>
-                          <td style={{ padding: '8px 10px', color: '#64748b', fontFamily: 'monospace' }}>
+                          <td style={{ padding: '8px 10px', color: 'var(--amex-ink-muted, #64748b)', fontFamily: 'monospace' }}>
                             {item.time}
                           </td>
-                          <td style={{ padding: '8px 10px', color: '#334155', fontSize: '11.5px' }}>
+                          <td style={{ padding: '8px 10px', color: 'var(--amex-ink-secondary, #334155)', fontSize: '11.5px' }}>
                             {item.operator}
                           </td>
                         </tr>
@@ -1702,10 +1702,10 @@ export default function ScannerTab({
                   </table>
                 </div>
               ) : (
-                <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+                <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '13px' }}>
                   <Truck style={{ width: '36px', height: '36px', margin: '0 auto 10px auto', color: '#cbd5e1' }} />
-                  <p style={{ fontWeight: 700, color: '#475569', margin: 0 }}>Sin despachos registrados en esta sesión</p>
-                  <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                  <p style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', margin: 0 }}>Sin despachos registrados en esta sesión</p>
+                  <p style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)', marginTop: '4px' }}>
                     Escanea los paquetes que salen a reparto o se entregan en mostrador para incluirlos en el manifiesto.
                   </p>
                 </div>
@@ -1736,18 +1736,18 @@ export default function ScannerTab({
               </span>
               <button
                 onClick={() => !isSyncing && setIsConfirmSyncModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
               >
                 ✕
               </button>
             </div>
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '12px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#166534', marginBottom: '4px' }}>
+              <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', borderRadius: '10px', padding: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ok, #166534)', marginBottom: '4px' }}>
                   Resumen del Lote a Guardar:
                 </div>
-                <div style={{ fontSize: '12px', color: '#334155' }}>
+                <div style={{ fontSize: '12px', color: 'var(--amex-ink-secondary, #334155)' }}>
                   Vas a procesar y guardar permanentemente{' '}
                   <strong>
                     {selectedIds.length > 0 ? selectedIds.length : pendingLogs.length} paquete(s)
@@ -1757,11 +1757,11 @@ export default function ScannerTab({
               </div>
 
               {/* Lista previa compacta */}
-              <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', background: '#f8fafc' }}>
+              <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px', background: 'var(--amex-canvas, #f8fafc)' }}>
                 {(selectedIds.length > 0 ? scannedLogs.filter(l => selectedIds.includes(l.id)) : pendingLogs).map(l => (
-                  <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 6px', borderBottom: '1px solid #f1f5f9', fontSize: '11.5px' }}>
-                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>{l.code}</span>
-                    <span style={{ fontWeight: 700, color: '#2563eb' }}>➔ {l.location || 'REC'}</span>
+                  <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 6px', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)', fontSize: '11.5px' }}>
+                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>{l.code}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--amex-brand, #2563eb)' }}>➔ {l.location || 'REC'}</span>
                   </div>
                 ))}
               </div>
@@ -1772,7 +1772,7 @@ export default function ScannerTab({
                     <span>Guardando en Supabase Master...</span>
                     <span>{syncProgress.current} / {syncProgress.total}</span>
                   </div>
-                  <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: '8px', background: 'var(--amex-surface-hover, #e2e8f0)', borderRadius: '4px', overflow: 'hidden' }}>
                     <div
                       style={{
                         height: '100%',
@@ -1825,7 +1825,7 @@ export default function ScannerTab({
               </span>
               <button
                 onClick={() => setEditingLog(null)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
               >
                 ✕
               </button>
@@ -1833,7 +1833,7 @@ export default function ScannerTab({
 
             <form onSubmit={handleSaveEditLog} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div className="form-group">
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Código / Guía WR</label>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Código / Guía WR</label>
                 <input
                   type="text"
                   value={editingLog.code}
@@ -1850,7 +1850,7 @@ export default function ScannerTab({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: isNoFloor ? '1fr' : '1fr 1fr', gap: '12px' }}>
                       <div className="form-group" style={{ margin: 0 }}>
-                        <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+                        <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                           {isNoFloor ? 'Zona / Ubicación Destino' : 'Anaquel Físico'}
                         </label>
                         <select
@@ -1878,7 +1878,7 @@ export default function ScannerTab({
 
                       {!isNoFloor && (
                         <div className="form-group" style={{ margin: 0 }}>
-                          <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Piso / Nivel</label>
+                          <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Piso / Nivel</label>
                           <select
                             value={editingLog.piso || 'P1'}
                             onChange={e => setEditingLog({ ...editingLog, piso: e.target.value })}
@@ -1896,8 +1896,8 @@ export default function ScannerTab({
                     {isNoFloor && (
                       <div
                         style={{
-                          background: '#eff6ff',
-                          border: '1px solid #bfdbfe',
+                          background: 'var(--amex-brand-subtle, #eff6ff)',
+                          border: '1px solid var(--amex-brand-border, #bfdbfe)',
                           borderLeft: '4px solid #2563eb',
                           borderRadius: '8px',
                           padding: '8px 12px',
@@ -1906,7 +1906,7 @@ export default function ScannerTab({
                           gap: '8px'
                         }}
                       >
-                        <span style={{ fontSize: '11.5px', color: '#1e40af', fontWeight: 700 }}>
+                        <span style={{ fontSize: '11.5px', color: 'var(--amex-brand, #1e40af)', fontWeight: 700 }}>
                           {editingLog.anaquel?.startsWith('DSP')
                             ? '🚚 Zona de Despacho en piso: No tiene niveles ni estantería.'
                             : '🏢 Oficina / Custodia interna (sin niveles de estantería).'}

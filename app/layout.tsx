@@ -3,10 +3,16 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./tokens.css";
 import "./globals.css";
 import "./documentary-light.css";
+import "./light-mode-comfort.css";
 import "@/components/ui/overlays.css";
+import "./dark-mode.css";
+import "./dark-mode-sheets.css";
+import "./dark-mode-documentary.css";
 import DialogProvider from "@/components/providers/DialogProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
 import VersionGuard from "@/components/providers/VersionGuard";
+import ThemeProvider from "@/components/providers/ThemeProvider";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme/themeStorage";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -44,7 +50,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#ffffff"
+  themeColor: "#eeeae1"
 };
 
 export default function RootLayout({
@@ -53,14 +59,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`h-full antialiased ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="es"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`h-full antialiased ${inter.variable} ${jetbrainsMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
-        <DialogProvider>
-          <ToastProvider>
-            <VersionGuard />
-            {children}
-          </ToastProvider>
-        </DialogProvider>
+        <ThemeProvider>
+          <DialogProvider>
+            <ToastProvider>
+              <VersionGuard />
+              {children}
+            </ToastProvider>
+          </DialogProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

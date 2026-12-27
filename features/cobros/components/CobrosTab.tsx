@@ -96,7 +96,7 @@ export default function CobrosTab({
             style={{
               fontSize: 16,
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               margin: 0,
               letterSpacing: '-0.015em',
               display: 'inline-flex',
@@ -109,7 +109,7 @@ export default function CobrosTab({
               {vista === 'armar-planilla' ? '04.2' : '04.1'}
             </span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             {vista === 'armar-planilla'
               ? 'Cruce de instructivo de embarque con TIB para planilla de cobros'
               : 'Control simple de cobros: pagado, parcial o no pagado en $ y S/'}
@@ -149,7 +149,7 @@ export default function CobrosTab({
               <span className="amex-status-tag amex-mono" style={{ fontSize: 10 }}>
                 {allClientNames.length}
               </span>
-              <ArrowRight size={12} strokeWidth={1.75} style={{ color: '#64748b' }} />
+              <ArrowRight size={12} strokeWidth={1.75} style={{ color: 'var(--amex-ink-muted, #64748b)' }} />
             </button>
           )}
         </div>

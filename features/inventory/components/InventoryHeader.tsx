@@ -100,7 +100,7 @@ export default function InventoryHeader({
             style={{
               fontSize: 16,
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               margin: 0,
               letterSpacing: '-0.015em',
               display: 'inline-flex',
@@ -111,7 +111,7 @@ export default function InventoryHeader({
             <span>Inventario</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>03</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Existencias activas, ubicaciones WMS y entregas
           </span>
         </div>
@@ -162,7 +162,7 @@ export default function InventoryHeader({
               }`}
               style={
                 refreshState === 'success'
-                  ? { background: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
+                  ? { background: 'var(--amex-ok-bg, #f0fdf4)', borderColor: 'var(--amex-ok-border, #bbf7d0)', color: 'var(--amex-ok, #15803d)' }
                   : undefined
               }
               title={
@@ -186,7 +186,7 @@ export default function InventoryHeader({
                   : 'Actualizar'}
               </span>
               {lastRefreshedAt && refreshState === 'idle' && (
-                <span className="amex-mono" style={{ fontSize: 10.5, color: '#64748b' }}>
+                <span className="amex-mono" style={{ fontSize: 10.5, color: 'var(--amex-ink-muted, #64748b)' }}>
                   {lastRefreshedAt.slice(0, 5)}
                 </span>
               )}

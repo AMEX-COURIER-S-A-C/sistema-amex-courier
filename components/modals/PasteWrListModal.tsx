@@ -174,20 +174,20 @@ export default function PasteWrListModal({
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {error && (
-          <div style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '10px', fontSize: '12.5px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ padding: '10px 12px', background: 'var(--amex-danger-bg, #fef2f2)', border: '1px solid var(--amex-danger-border, #fecaca)', color: 'var(--amex-danger, #b91c1c)', borderRadius: '10px', fontSize: '12.5px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <AlertTriangle size={15} style={{ flexShrink: 0 }} />
             <span>{error}</span>
           </div>
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-          <label style={{ fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', color: '#334155' }}>
+          <label style={{ fontSize: '11.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--amex-ink-secondary, #334155)' }}>
             Pega aquí la columna de códigos WR de Excel:
           </label>
           <button
             type="button"
             onClick={handlePasteSample}
-            style={{ fontSize: '12px', fontWeight: 700, color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-brand, #2563eb)', background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
           >
             <Sparkles size={13} color="#d97706" />
             Cargar ejemplo de prueba
@@ -199,10 +199,10 @@ export default function PasteWrListModal({
           value={rawText}
           onChange={e => setRawText(e.target.value)}
           placeholder="WR000451&#10;WR000452&#10;WR000453&#10;WR000454..."
-          style={{ width: '100%', padding: '11px 13px', background: '#f8fafc', border: '1.5px solid #cbd5e1', borderRadius: '10px', fontSize: '13px', fontFamily: "'JetBrains Mono', monospace", color: '#0f172a', outline: 'none' }}
+          style={{ width: '100%', padding: '11px 13px', background: 'var(--amex-surface-subtle, #f8fafc)', border: '1.5px solid var(--amex-border-strong, #cbd5e1)', borderRadius: '10px', fontSize: '13px', fontFamily: "'JetBrains Mono', monospace", color: 'var(--amex-ink, #0f172a)', outline: 'none' }}
         />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '9px', background: '#f1f5f9', padding: '10px 12px', borderRadius: '10px', fontSize: '12.5px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '9px', background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '10px 12px', borderRadius: '10px', fontSize: '12.5px' }}>
           <input
             type="checkbox"
             id="autoEnrich"
@@ -210,14 +210,14 @@ export default function PasteWrListModal({
             onChange={e => setAutoEnrich(e.target.checked)}
             style={{ cursor: 'pointer' }}
           />
-          <label htmlFor="autoEnrich" style={{ fontWeight: 700, color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label htmlFor="autoEnrich" style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #334155)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Database size={14} color="#2563eb" />
             Auto-completar datos desde inventario principal (Consignatario, Peso y Estante)
           </label>
         </div>
 
         {parsedResults.items.length > 0 && (
-          <div style={{ padding: '10px 12px', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12.5px', fontWeight: 800, color: '#047857' }}>
+          <div style={{ padding: '10px 12px', background: 'var(--amex-ok-bg, #ecfdf5)', border: '1px solid var(--amex-ok-border, #a7f3d0)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ok, #047857)' }}>
             <span>✓ {parsedResults.items.length} códigos detectados</span>
             {autoEnrich && <span>({matchedCount} encontrados en base de datos)</span>}
           </div>

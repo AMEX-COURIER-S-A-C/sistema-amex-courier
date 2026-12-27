@@ -63,10 +63,10 @@ export function DailyTasksSection({
             alignItems: 'center',
             gap: 10,
             fontSize: 12.5,
-            color: '#475569',
+            color: 'var(--amex-ink-secondary, #475569)',
           }}
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} style={{ color: '#15803d', flexShrink: 0 }} />
+          <CheckCircle2 size={16} strokeWidth={1.75} style={{ color: 'var(--amex-ok, #15803d)', flexShrink: 0 }} />
           <span>Sin excepciones abiertas. Almacén Lince al día.</span>
         </div>
       ) : (
@@ -83,7 +83,7 @@ export function DailyTasksSection({
                 className="ops-task-item"
                 style={
                   isSelected
-                    ? { background: '#eff6ff', boxShadow: 'inset 3px 0 0 #1e40af' }
+                    ? { background: 'var(--amex-brand-subtle, #eff6ff)', boxShadow: 'inset 3px 0 0 #1e40af' }
                     : undefined
                 }
                 onClick={() => {
@@ -107,7 +107,7 @@ export function DailyTasksSection({
                   {task.amountText && (
                     <div
                       className="amex-mono"
-                      style={{ fontSize: 11, color: '#475569', marginTop: 4 }}
+                      style={{ fontSize: 11, color: 'var(--amex-ink-secondary, #475569)', marginTop: 4 }}
                     >
                       {task.amountText}
                     </div>
@@ -118,7 +118,7 @@ export function DailyTasksSection({
                   <span className="ops-task-item__count">
                     {task.count.toLocaleString('es-PE')}
                   </span>
-                  <ChevronRight size={14} strokeWidth={1.75} style={{ color: '#94a3b8' }} />
+                  <ChevronRight size={14} strokeWidth={1.75} style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
                 </div>
               </button>
             );

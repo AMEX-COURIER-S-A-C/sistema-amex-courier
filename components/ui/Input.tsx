@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-[11px] font-semibold text-[#475569] uppercase tracking-[0.04em]"
+            className="block text-[11px] font-semibold text-[var(--amex-ink-secondary,#475569)] uppercase tracking-[0.04em]"
           >
             {label}
           </label>
@@ -27,7 +27,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-2.5 text-[#64748b] pointer-events-none shrink-0">
+            <div className="absolute left-2.5 text-[var(--amex-ink-muted,#64748b)] pointer-events-none shrink-0">
               {leftIcon}
             </div>
           )}
@@ -35,26 +35,26 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            className={`amex-touch-field w-full h-8 bg-white border rounded-[6px] px-2.5 text-[12.5px] text-[#0f172a] placeholder-[#94a3b8] focus:outline-hidden focus:ring-2 focus:ring-[#1e40af]/18 focus:border-[#1e40af] transition-colors disabled:opacity-50 disabled:bg-[#f1f3f6] ${
+            className={`amex-touch-field w-full h-8 bg-[var(--amex-surface,#ffffff)] border rounded-[6px] px-2.5 text-[12.5px] text-[var(--amex-ink,#0f172a)] placeholder-[var(--amex-ink-faint,#94a3b8)] focus:outline-hidden focus:ring-2 focus:ring-[var(--amex-brand,#1e40af)]/25 focus:border-[var(--amex-brand,#1e40af)] transition-colors disabled:opacity-50 disabled:bg-[var(--amex-surface-subtle,#f1f3f6)] ${
               leftIcon ? 'pl-8' : ''
             } ${rightIcon ? 'pr-8' : ''} ${
               error
-                ? 'border-[#b91c1c] focus:border-[#b91c1c] focus:ring-[#b91c1c]/18'
-                : 'border-[#cbd2df]'
+                ? 'border-[var(--amex-danger,#b91c1c)] focus:border-[var(--amex-danger,#b91c1c)] focus:ring-[var(--amex-danger,#b91c1c)]/25'
+                : 'border-[var(--amex-border-strong,#cbd2df)]'
             } ${className}`}
             {...props}
           />
 
           {rightIcon && (
-            <div className="absolute right-2.5 text-[#64748b] pointer-events-none shrink-0">
+            <div className="absolute right-2.5 text-[var(--amex-ink-muted,#64748b)] pointer-events-none shrink-0">
               {rightIcon}
             </div>
           )}
         </div>
 
-        {error && <p className="text-xs text-[#b91c1c] font-medium">{error}</p>}
+        {error && <p className="text-xs text-[var(--amex-danger,#b91c1c)] font-medium">{error}</p>}
         {helperText && !error && (
-          <p className="text-xs text-[#64748b]">{helperText}</p>
+          <p className="text-xs text-[var(--amex-ink-muted,#64748b)]">{helperText}</p>
         )}
       </div>
     );
@@ -79,7 +79,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-[11px] font-semibold text-[#475569] uppercase tracking-[0.04em]"
+            className="block text-[11px] font-semibold text-[var(--amex-ink-secondary,#475569)] uppercase tracking-[0.04em]"
           >
             {label}
           </label>
@@ -88,10 +88,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         <select
           ref={ref}
           id={selectId}
-          className={`amex-touch-field w-full h-8 bg-white border rounded-[6px] px-2.5 text-[12.5px] text-[#0f172a] focus:outline-hidden focus:ring-2 focus:ring-[#1e40af]/18 focus:border-[#1e40af] transition-colors disabled:opacity-50 disabled:bg-[#f1f3f6] cursor-pointer ${
+          className={`amex-touch-field w-full h-8 bg-[var(--amex-surface,#ffffff)] border rounded-[6px] px-2.5 text-[12.5px] text-[var(--amex-ink,#0f172a)] focus:outline-hidden focus:ring-2 focus:ring-[var(--amex-brand,#1e40af)]/25 focus:border-[var(--amex-brand,#1e40af)] transition-colors disabled:opacity-50 disabled:bg-[var(--amex-surface-subtle,#f1f3f6)] cursor-pointer ${
             error
-              ? 'border-[#b91c1c] focus:border-[#b91c1c] focus:ring-[#b91c1c]/18'
-              : 'border-[#cbd2df]'
+              ? 'border-[var(--amex-danger,#b91c1c)] focus:border-[var(--amex-danger,#b91c1c)] focus:ring-[var(--amex-danger,#b91c1c)]/25'
+              : 'border-[var(--amex-border-strong,#cbd2df)]'
           } ${className}`}
           {...props}
         >
@@ -104,9 +104,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             : children}
         </select>
 
-        {error && <p className="text-xs text-[#b91c1c] font-medium">{error}</p>}
+        {error && <p className="text-xs text-[var(--amex-danger,#b91c1c)] font-medium">{error}</p>}
         {helperText && !error && (
-          <p className="text-xs text-[#64748b]">{helperText}</p>
+          <p className="text-xs text-[var(--amex-ink-muted,#64748b)]">{helperText}</p>
         )}
       </div>
     );

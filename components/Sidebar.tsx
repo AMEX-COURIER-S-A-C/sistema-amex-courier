@@ -32,6 +32,7 @@ import {
 } from '@/lib/navigation/registry';
 import { useRiskSummaryBadge } from '@/features/auditoria/hooks/useRiskSummaryBadge';
 import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 interface SidebarProps {
   activeTab: string;
@@ -117,6 +118,7 @@ function Sidebar({
   onDesktopMouseEnter,
   onDesktopMouseLeave,
 }: SidebarProps) {
+  const { isDark } = useTheme();
   const isScannerActive = activeTab === 'mobile-scanner' || activeTab.startsWith('scanner-');
   const [isScannerOpen, setIsScannerOpen] = React.useState(isScannerActive);
 
@@ -176,7 +178,7 @@ function Sidebar({
       {/* Encabezado Móvil */}
       <div className="sidebar-mobile-header">
         <span className="sidebar-mobile-brand">
-          <SistemaAmexLogo variant="full" height={23} />
+          <SistemaAmexLogo variant="full" tone={isDark ? 'on-dark' : 'on-light'} height={23} />
         </span>
         <button
           type="button"

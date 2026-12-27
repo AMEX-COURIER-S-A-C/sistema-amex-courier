@@ -35,6 +35,7 @@ import {
   resolveSheetMeta,
   type SheetTypeFilter
 } from '../utils/sheetTemplateMeta';
+import { groupSheetsByDateBucket } from '../utils/sheetDateGroups';
 import { SheetTemplateMode } from '../types';
 import { confirmDialog, promptDialog } from '@/lib/dialog';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -246,7 +247,7 @@ export default function SheetsHub({
       message: (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+            <span style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600 }}>
               Tipo fijo (no modificable):
             </span>
             {renderFixedTypeBadge(resolvedMode)}
@@ -279,7 +280,7 @@ export default function SheetsHub({
       message: (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+            <span style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600 }}>
               Tipo fijo (no se puede cambiar):
             </span>
             {renderFixedTypeBadge(meta.mode)}
@@ -477,35 +478,34 @@ export default function SheetsHub({
     });
   };
 
-  // Agrupación por fechas (Hoy, Últimos 7 días, Últimos 30 días, Anteriores)
-  const groupedHojas = useMemo(() => {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const sevenDaysAgo = todayStart - 7 * 24 * 60 * 60 * 1000;
-    const thirtyDaysAgo = todayStart - 30 * 24 * 60 * 60 * 1000;
+  // Agrupación por fechas (Hoy, Ayer, Últimos 7 días, Últimos 15 días, Últimos 30 días, Anteriores)
+  const groupedHojas = useMemo(() => groupSheetsByDateBucket(filteredHojas), [filteredHojas]);
 
-    const groups: { [key: string]: HojaCotejo[] } = {
-      Hoy: [],
-      'Últimos 7 días': [],
-      'Últimos 30 días': [],
-      Anteriores: []
-    };
-
-    filteredHojas.forEach(h => {
-      const t = new Date(h.actualizadoEn || h.creadoEn).getTime();
-      if (t >= todayStart) {
-        groups.Hoy.push(h);
-      } else if (t >= sevenDaysAgo) {
-        groups['Últimos 7 días'].push(h);
-      } else if (t >= thirtyDaysAgo) {
-        groups['Últimos 30 días'].push(h);
-      } else {
-        groups.Anteriores.push(h);
-      }
-    });
-
-    return groups;
-  }, [filteredHojas]);
+  const renderDateGroupHeading = (label: string, count: number) => (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        fontSize: '13.5px',
+        fontWeight: 600,
+        color: 'var(--amex-ink-muted, #5f6368)',
+        padding: '6px 0',
+        marginBottom: '6px',
+      }}
+    >
+      <span>{label}</span>
+      <span
+        style={{
+          fontSize: '11.5px',
+          fontWeight: 600,
+          color: 'var(--amex-ink-faint, #8c8376)',
+        }}
+      >
+        ({count})
+      </span>
+    </div>
+  );
 
   // Formateador de fechas estilo Google Sheets
   const formatGoogleDate = (dateStr: string) => {
@@ -630,7 +630,7 @@ export default function SheetsHub({
                 </svg>
               </div>
               <span className="gsheet-hub-card-label">En blanco</span>
-              <span style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                 Hoja libre desde fila 1
               </span>
             </div>
@@ -647,12 +647,12 @@ export default function SheetsHub({
                   <div className="template-mock-row">
                     <div className="template-mock-cell" style={{ width: '35%' }} />
                     <div className="template-mock-cell" style={{ width: '30%', background: '#c6f6d5' }} />
-                    <div className="template-mock-cell" style={{ width: '35%', background: '#dcfce7' }} />
+                    <div className="template-mock-cell" style={{ width: '35%', background: 'var(--amex-ok-bg, #dcfce7)' }} />
                   </div>
                   <div className="template-mock-row">
                     <div className="template-mock-cell" style={{ width: '35%' }} />
                     <div className="template-mock-cell" style={{ width: '30%', background: '#c6f6d5' }} />
-                    <div className="template-mock-cell" style={{ width: '35%', background: '#dcfce7' }} />
+                    <div className="template-mock-cell" style={{ width: '35%', background: 'var(--amex-ok-bg, #dcfce7)' }} />
                   </div>
                   <div className="template-mock-row">
                     <div className="template-mock-cell" style={{ width: '35%' }} />
@@ -662,7 +662,7 @@ export default function SheetsHub({
                 </div>
               </div>
               <span className="gsheet-hub-card-label">Hoja de Cotejo</span>
-              <span style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                 Compara Col D con Col A y B
               </span>
             </div>
@@ -677,24 +677,24 @@ export default function SheetsHub({
                 <div className="template-mock-grid">
                   <div className="template-mock-header" style={{ background: '#1a73e8' }} />
                   <div className="template-mock-row">
-                    <div className="template-mock-cell" style={{ width: '28%', background: '#dbeafe' }} />
-                    <div className="template-mock-cell" style={{ width: '42%', background: '#dcfce7' }} />
+                    <div className="template-mock-cell" style={{ width: '28%', background: 'var(--amex-brand-subtle, #dbeafe)' }} />
+                    <div className="template-mock-cell" style={{ width: '42%', background: 'var(--amex-ok-bg, #dcfce7)' }} />
                     <div className="template-mock-cell" style={{ width: '30%' }} />
                   </div>
                   <div className="template-mock-row">
-                    <div className="template-mock-cell" style={{ width: '28%', background: '#dbeafe' }} />
-                    <div className="template-mock-cell" style={{ width: '42%', background: '#dcfce7' }} />
+                    <div className="template-mock-cell" style={{ width: '28%', background: 'var(--amex-brand-subtle, #dbeafe)' }} />
+                    <div className="template-mock-cell" style={{ width: '42%', background: 'var(--amex-ok-bg, #dcfce7)' }} />
                     <div className="template-mock-cell" style={{ width: '30%' }} />
                   </div>
                   <div className="template-mock-row">
-                    <div className="template-mock-cell" style={{ width: '28%', background: '#dbeafe' }} />
-                    <div className="template-mock-cell" style={{ width: '42%', background: '#dcfce7' }} />
+                    <div className="template-mock-cell" style={{ width: '28%', background: 'var(--amex-brand-subtle, #dbeafe)' }} />
+                    <div className="template-mock-cell" style={{ width: '42%', background: 'var(--amex-ok-bg, #dcfce7)' }} />
                     <div className="template-mock-cell" style={{ width: '30%' }} />
                   </div>
                 </div>
               </div>
               <span className="gsheet-hub-card-label">Escáner WR Consulta BD</span>
-              <span style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                 WR → Cliente, Tracking y Ubicación
               </span>
             </div>
@@ -856,7 +856,7 @@ export default function SheetsHub({
               ) : trashedEntries.length === 0 ? (
                 <div className="gsheet-hub-trash-empty">
                   <Trash2 size={40} className="text-slate-300 mx-auto mb-2" />
-                  <p style={{ fontSize: '15px', fontWeight: 600, color: '#202124', margin: '0 0 6px 0' }}>
+                  <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--amex-ink, #202124)', margin: '0 0 6px 0' }}>
                     {searchTerm ? 'No hay coincidencias en la papelera' : 'La papelera está vacía'}
                   </p>
                   <p style={{ fontSize: '13px', color: '#5f6368', margin: 0 }}>
@@ -948,14 +948,14 @@ export default function SheetsHub({
               style={{
                 padding: '60px 20px',
                 textAlign: 'center',
-                background: '#f8f9fa',
+                background: 'var(--amex-canvas, #f8f9fa)',
                 borderRadius: '8px',
-                border: '1px dashed #dadce0',
+                border: '1px dashed var(--amex-border, #dadce0)',
                 margin: '20px 0'
               }}
             >
               <FileSpreadsheet size={42} className="text-slate-300 mx-auto mb-2" />
-              <p style={{ fontSize: '15px', fontWeight: 600, color: '#202124', margin: '0 0 6px 0' }}>
+              <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--amex-ink, #202124)', margin: '0 0 6px 0' }}>
                 No se encontraron libros de cálculo
               </p>
               <p style={{ fontSize: '13px', color: '#5f6368', margin: '0 0 16px 0' }}>
@@ -985,24 +985,11 @@ export default function SheetsHub({
               </button>
             </div>
           ) : viewMode === 'list' ? (
-            /* Vista en Lista (Exacta a la Imagen 1) */
+            /* Vista en Lista (agrupada por fecha) */
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {Object.entries(groupedHojas).map(([groupName, itemsInGroup]) => {
-                if (itemsInGroup.length === 0) return null;
-
-                return (
-                  <div key={groupName}>
-                    <div
-                      style={{
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                        color: '#5f6368',
-                        padding: '6px 0',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      {groupName}
-                    </div>
+              {groupedHojas.map(({ label: groupName, items: itemsInGroup }) => (
+                <div key={groupName}>
+                  {renderDateGroupHeading(groupName, itemsInGroup.length)}
 
                     <table className="gsheet-hub-table">
                       <thead className="gsheet-hub-table-head">
@@ -1096,13 +1083,16 @@ export default function SheetsHub({
                       </tbody>
                     </table>
                   </div>
-                );
-              })}
+              ))}
             </div>
           ) : (
-            /* Vista en Cuadrícula (Cards) */
-            <div className="gsheet-hub-grid">
-              {filteredHojas.map(sheet => {
+            /* Vista en Cuadrícula (Cards agrupadas por fecha) */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {groupedHojas.map(({ label: groupName, items: itemsInGroup }) => (
+                <div key={groupName}>
+                  {renderDateGroupHeading(groupName, itemsInGroup.length)}
+                  <div className="gsheet-hub-grid">
+                    {itemsInGroup.map(sheet => {
                 const longCode = getSheetLongCode(sheet.id);
                 const sheetMeta = resolveSheetMeta(sheet as HojaCotejo & { templateMode?: SheetTemplateMode });
 
@@ -1173,8 +1163,11 @@ export default function SheetsHub({
                       </span>
                     </div>
                   </div>
-                );
-              })}
+                    );
+                  })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

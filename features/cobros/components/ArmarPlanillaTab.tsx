@@ -442,12 +442,12 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
 
   const inputCell: React.CSSProperties = {
     width: '100%',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--amex-border-strong, #cbd5e1)',
     borderRadius: '6px',
     padding: '6px 8px',
     fontSize: '12.5px',
     boxSizing: 'border-box',
-    background: '#ffffff',
+    background: 'var(--amex-surface, #ffffff)',
   };
 
   return (
@@ -455,8 +455,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {/* Banner: Selector de Fuente TIB */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           padding: '14px 18px',
           display: 'flex',
@@ -468,18 +468,18 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       >
         <FileSpreadsheet style={{ width: '22px', height: '22px', color: '#16a34a', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: '260px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span>Motor de Procesamiento VPS Hostinger:</span>
             {cargandoFuentes ? (
-              <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>Conectando…</span>
+              <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>Conectando…</span>
             ) : vpsOnline && fuentes.length > 0 ? (
               <span
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#15803d',
-                  background: '#dcfce7',
-                  border: '1px solid #86efac',
+                  color: 'var(--amex-ok, #15803d)',
+                  background: 'var(--amex-ok-bg, #dcfce7)',
+                  border: '1px solid var(--amex-ok-border, #86efac)',
                   padding: '2px 8px',
                   borderRadius: '12px',
                   display: 'inline-flex',
@@ -499,9 +499,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#92400e',
-                  background: '#fef3c7',
-                  border: '1px solid #fcd34d',
+                  color: 'var(--amex-amber, #92400e)',
+                  background: 'var(--amex-amber-bg, #fef3c7)',
+                  border: '1px solid var(--amex-amber-border, #fcd34d)',
                   padding: '2px 8px',
                   borderRadius: '12px',
                   display: 'inline-flex',
@@ -517,8 +517,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#b91c1c',
-                  background: '#fee2e2',
+                  color: 'var(--amex-danger, #b91c1c)',
+                  background: 'var(--amex-danger-bg, #fee2e2)',
                   padding: '2px 8px',
                   borderRadius: '12px',
                 }}
@@ -529,19 +529,19 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
           </div>
 
           {cargandoFuentes ? (
-            <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginTop: '3px' }}>
+            <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', display: 'block', marginTop: '3px' }}>
               Consultando archivo activo en el VPS…
             </span>
           ) : vpsOnline && fuentes.length > 0 ? (
-            <div style={{ marginTop: '3px', fontSize: '12.5px', color: '#334155' }}>
-              Archivo activo en disco local SSD: <strong style={{ color: '#0369a1' }}>{fuentes[0].nombre.replace(/^⚡\s*/, '')}</strong>
+            <div style={{ marginTop: '3px', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)' }}>
+              Archivo activo en disco local SSD: <strong style={{ color: 'var(--amex-info, #0369a1)' }}>{fuentes[0].nombre.replace(/^⚡\s*/, '')}</strong>
             </div>
           ) : fuentes.length > 0 ? (
-            <div style={{ marginTop: '3px', fontSize: '12.5px', color: '#92400e' }}>
-              VPS Hostinger no disponible. Usando respaldo en la nube: <strong style={{ color: '#b45309' }}>{fuentes[0].nombre}</strong>
+            <div style={{ marginTop: '3px', fontSize: '12.5px', color: 'var(--amex-amber, #92400e)' }}>
+              VPS Hostinger no disponible. Usando respaldo en la nube: <strong style={{ color: 'var(--amex-amber, #b45309)' }}>{fuentes[0].nombre}</strong>
             </div>
           ) : (
-            <span style={{ color: '#b91c1c', fontSize: '12px', fontWeight: 600, display: 'block', marginTop: '3px' }}>
+            <span style={{ color: 'var(--amex-danger, #b91c1c)', fontSize: '12px', fontWeight: 600, display: 'block', marginTop: '3px' }}>
               No se pudo conectar al VPS ni se encontró respaldo en R2. Usa &quot;Sincronizar TIB Hoy&quot; o verifica el worker en el puerto 10000.
             </span>
           )}
@@ -577,8 +577,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
             type="button"
             onClick={() => void cargarFuentes()}
             style={{
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '8px',
               padding: '7px 12px',
               fontSize: '12px',
@@ -587,7 +587,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              color: '#334155',
+              color: 'var(--amex-ink-secondary, #334155)',
             }}
           >
             <RefreshCw style={{ width: '13px', height: '13px' }} /> Actualizar
@@ -595,15 +595,15 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
         </div>
 
         {/* Sub-barra informativa de Cruce Multi-Estado y Cuentas Portal */}
-        <div style={{ width: '100%', borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ width: '100%', borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)', paddingTop: '10px', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span
               style={{
                 fontSize: '11px',
                 fontWeight: 800,
-                color: '#065f46',
-                background: '#d1fae5',
-                border: '1px solid #a7f3d0',
+                color: 'var(--amex-ok, #065f46)',
+                background: 'var(--amex-ok-bg, #d1fae5)',
+                border: '1px solid var(--amex-ok-border, #a7f3d0)',
                 padding: '2px 8px',
                 borderRadius: '6px',
                 display: 'inline-flex',
@@ -619,9 +619,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#64748b',
-                  background: '#f1f5f9',
-                  border: '1px solid #e2e8f0',
+                  color: 'var(--amex-ink-muted, #64748b)',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   display: 'inline-flex',
@@ -637,8 +637,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   fontSize: '11px',
                   fontWeight: 800,
                   color: '#c2410c',
-                  background: '#fff7ed',
-                  border: '1px solid #fed7aa',
+                  background: 'var(--amex-amber-bg, #fff7ed)',
+                  border: '1px solid var(--amex-amber-border, #fed7aa)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   display: 'inline-flex',
@@ -655,9 +655,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#92400e',
-                  background: '#fef3c7',
-                  border: '1px solid #fcd34d',
+                  color: 'var(--amex-amber, #92400e)',
+                  background: 'var(--amex-amber-bg, #fef3c7)',
+                  border: '1px solid var(--amex-amber-border, #fcd34d)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   display: 'inline-flex',
@@ -680,13 +680,13 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               gap: '8px',
               padding: '4px 10px',
               borderRadius: '999px',
-              background: portalActivo ? '#fff7ed' : '#f8fafc',
-              border: portalActivo ? '1px solid #fdba74' : '1px solid #cbd5e1',
+              background: portalActivo ? 'var(--amex-amber-bg, #fff7ed)' : 'var(--amex-canvas, #f8fafc)',
+              border: portalActivo ? '1px solid #fdba74' : '1px solid var(--amex-border-strong, #cbd5e1)',
               cursor: portalIndex.totalCuentas > 0 ? 'pointer' : 'not-allowed',
               opacity: portalIndex.totalCuentas > 0 ? 1 : 0.6,
               fontSize: '11.5px',
               fontWeight: 800,
-              color: portalActivo ? '#9a3412' : '#475569',
+              color: portalActivo ? '#9a3412' : 'var(--amex-ink-secondary, #475569)',
               userSelect: 'none',
             }}
             title="Al activarlo, las hojas COBRO DD.MM y COBRO CONSOLIDADO agrupan por el nombre de la Cuenta del Portal conservando el Consignatario oficial de TIB en su columna dedicada."
@@ -706,9 +706,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {syncSuccessMsg && (
         <div
           style={{
-            background: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: '#15803d',
+            background: 'var(--amex-ok-bg, #f0fdf4)',
+            border: '1px solid var(--amex-ok-border, #bbf7d0)',
+            color: 'var(--amex-ok, #15803d)',
             borderRadius: '10px',
             padding: '12px 16px',
             fontSize: '13px',
@@ -725,9 +725,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {error && (
         <div
           style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
+            background: 'var(--amex-danger-bg, #fef2f2)',
+            border: '1px solid var(--amex-danger-border, #fecaca)',
+            color: 'var(--amex-danger, #b91c1c)',
             borderRadius: '10px',
             padding: '12px 16px',
             fontSize: '13px',
@@ -744,8 +744,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {/* Paso 1: Subida de Instructivo */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           padding: '20px',
           display: 'flex',
@@ -755,8 +755,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
         }}
       >
         <div>
-          <strong style={{ fontSize: '15px', color: '#0f172a' }}>1. Sube el Instructivo de Embarque (.xlsx)</strong>
-          <p style={{ margin: '3px 0 0 0', fontSize: '12.5px', color: '#64748b' }}>
+          <strong style={{ fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>1. Sube el Instructivo de Embarque (.xlsx)</strong>
+          <p style={{ margin: '3px 0 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
             Se mantendrán en la misma fila las celdas con WRs agrupados con guiones o barras (ej: <code>WR0001-WR0002</code>), cruzando automáticamente sus pesos y trackings.
           </p>
         </div>
@@ -766,18 +766,18 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
-            border: '2px dashed #cbd5e1',
+            border: '2px dashed var(--amex-border-strong, #cbd5e1)',
             borderRadius: '10px',
             padding: '16px',
             fontSize: '13.5px',
             cursor: 'pointer',
-            background: instructivo ? '#f0fdf4' : '#f8fafc',
-            borderColor: instructivo ? '#86efac' : '#cbd5e1',
+            background: instructivo ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
+            borderColor: instructivo ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-border-strong, #cbd5e1)',
             transition: 'all 0.2s ease',
           }}
         >
-          <Upload style={{ width: '20px', height: '20px', color: instructivo ? '#16a34a' : '#64748b' }} />
-          <span style={{ flex: 1, color: instructivo ? '#166534' : '#475569', fontWeight: instructivo ? 700 : 500 }}>
+          <Upload style={{ width: '20px', height: '20px', color: instructivo ? '#16a34a' : 'var(--amex-ink-muted, #64748b)' }} />
+          <span style={{ flex: 1, color: instructivo ? 'var(--amex-ok, #166534)' : 'var(--amex-ink-secondary, #475569)', fontWeight: instructivo ? 700 : 500 }}>
             {parseando
               ? 'Leyendo y analizando instructivo…'
               : instructivo
@@ -800,16 +800,16 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               flexWrap: 'wrap',
               fontSize: '12.5px',
               padding: '10px 14px',
-              background: '#f8fafc',
+              background: 'var(--amex-canvas, #f8fafc)',
               borderRadius: '8px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--amex-border, #e2e8f0)',
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#0f172a' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--amex-ink, #0f172a)' }}>
               <CheckCircle2 style={{ width: '15px', height: '15px', color: '#16a34a' }} />
               <strong>{instructivo.totalFilas}</strong> filas detectadas
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#2563eb' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--amex-brand, #2563eb)' }}>
               <Box style={{ width: '15px', height: '15px' }} />
               <strong>{instructivo.totalWrsIndividuales}</strong> paquetes WR totales
             </span>
@@ -819,8 +819,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: '#fef3c7',
-                  color: '#92400e',
+                  background: 'var(--amex-amber-bg, #fef3c7)',
+                  color: 'var(--amex-amber, #92400e)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   fontWeight: 800,
@@ -836,9 +836,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: '#f3e8ff',
-                  color: '#6b21a8',
-                  border: '1px solid #d8b4fe',
+                  background: 'var(--amex-purple-bg, #f3e8ff)',
+                  color: 'var(--amex-purple, #6b21a8)',
+                  border: '1px solid var(--amex-purple-border, #d8b4fe)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   fontWeight: 800,
@@ -856,8 +856,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
         {instructivo && instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
           <div
             style={{
-              background: '#faf5ff',
-              border: '1px solid #d8b4fe',
+              background: 'var(--amex-purple-bg, #faf5ff)',
+              border: '1px solid var(--amex-purple-border, #d8b4fe)',
               borderRadius: '10px',
               padding: '12px 14px',
               fontSize: '12.5px',
@@ -865,7 +865,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
             }}
           >
             <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <AlertTriangle style={{ width: '15px', height: '15px', color: '#7c3aed', flexShrink: 0 }} />
+              <AlertTriangle style={{ width: '15px', height: '15px', color: 'var(--amex-purple, #7c3aed)', flexShrink: 0 }} />
               <span>
                 Se detectaron {instructivoDuplicates.totalWrsUnicosRepetidos}{' '}
                 {instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? 'código WR repetido' : 'códigos WR repetidos'} en el archivo (
@@ -873,7 +873,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 {instructivoDuplicates.totalOcurrenciasExtra === 1 ? 'repetición extra' : 'repeticiones extras'})
               </span>
             </div>
-            <div style={{ marginTop: '4px', fontSize: '12px', color: '#6b21a8' }}>
+            <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--amex-purple, #6b21a8)' }}>
               El cruce y la hoja <strong>Cruce Planilla</strong> conservarán todas las filas sin eliminar ninguna. En{' '}
               <strong>COBRO DD.MM</strong> y <strong>COBRO CONSOLIDADO</strong> solo pasará la 1ª ocurrencia elegible de cada WR.
             </div>
@@ -892,7 +892,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                     fontFamily: 'monospace',
                     fontSize: '11.5px',
                     fontWeight: 700,
-                    background: '#f3e8ff',
+                    background: 'var(--amex-purple-bg, #f3e8ff)',
                     border: '1px solid #c4b5fd',
                     color: '#581c87',
                     padding: '3px 8px',
@@ -947,8 +947,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               type="button"
               onClick={limpiar}
               style={{
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '10px',
                 padding: '12px 18px',
                 fontSize: '13px',
@@ -957,7 +957,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                color: '#475569',
+                color: 'var(--amex-ink-secondary, #475569)',
               }}
             >
               <Eraser style={{ width: '15px', height: '15px' }} /> Limpiar
@@ -970,12 +970,12 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {fase === 'listo' && sinMatch.length > 0 && (
         <div
           style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
+            background: 'var(--amex-amber-bg, #fffbeb)',
+            border: '1px solid var(--amex-amber-border, #fde68a)',
             borderRadius: '12px',
             padding: '14px 18px',
             fontSize: '13px',
-            color: '#92400e',
+            color: 'var(--amex-amber, #92400e)',
           }}
         >
           <strong>
@@ -988,7 +988,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               marginTop: '6px',
               fontFamily: 'monospace',
               fontSize: '12px',
-              background: '#fef3c7',
+              background: 'var(--amex-amber-bg, #fef3c7)',
               padding: '6px 10px',
               borderRadius: '6px',
             }}
@@ -1002,7 +1002,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {fase === 'listo' && cruceDuplicates.totalWrsUnicosRepetidos > 0 && (
         <div
           style={{
-            background: '#faf5ff',
+            background: 'var(--amex-purple-bg, #faf5ff)',
             border: '1px solid #c4b5fd',
             borderRadius: '12px',
             padding: '14px 18px',
@@ -1011,7 +1011,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
           }}
         >
           <strong>
-            <AlertTriangle style={{ width: '15px', height: '15px', display: 'inline', verticalAlign: '-2px', color: '#7c3aed' }} />{' '}
+            <AlertTriangle style={{ width: '15px', height: '15px', display: 'inline', verticalAlign: '-2px', color: 'var(--amex-purple, #7c3aed)' }} />{' '}
             {cruceDuplicates.totalWrsUnicosRepetidos}{' '}
             {cruceDuplicates.totalWrsUnicosRepetidos === 1 ? 'WR repetido detectado' : 'WRs repetidos detectados'} (
             {cruceDuplicates.totalOcurrenciasExtra}{' '}
@@ -1035,8 +1035,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   fontFamily: 'monospace',
                   fontSize: '12px',
                   fontWeight: 700,
-                  background: '#f3e8ff',
-                  border: '1px solid #d8b4fe',
+                  background: 'var(--amex-purple-bg, #f3e8ff)',
+                  border: '1px solid var(--amex-purple-border, #d8b4fe)',
                   color: '#581c87',
                   padding: '4px 9px',
                   borderRadius: '6px',
@@ -1056,8 +1056,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       {fase === 'listo' && filas.length > 0 && (
         <div
           style={{
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '12px',
             padding: '20px',
             display: 'flex',
@@ -1074,15 +1074,15 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
               justifyContent: 'space-between',
               gap: '14px',
               flexWrap: 'wrap',
-              borderBottom: '1px solid #f1f5f9',
+              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
               paddingBottom: '14px',
             }}
           >
             <div>
-              <strong style={{ fontSize: '15px', color: '#0f172a' }}>
+              <strong style={{ fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>
                 3. Planilla Armada — {stats.totalFilas} Filas ({stats.totalWrs} WRs Totales)
               </strong>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '4px', fontSize: '12.5px', color: '#64748b', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '12px', marginTop: '4px', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span>
                   Clientes: <strong>{stats.clientes}</strong>
                 </span>
@@ -1092,9 +1092,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                 </span>
                 <span>·</span>
                 <span>
-                  Agrupados Multi-WR: <strong style={{ color: '#d97706' }}>{stats.multiCount}</strong>
+                  Agrupados Multi-WR: <strong style={{ color: 'var(--amex-amber, #d97706)' }}>{stats.multiCount}</strong>
                   {stats.gruposMovidosCompletos > 0 && (
-                    <span style={{ color: '#15803d', fontWeight: 700, marginLeft: '6px' }}>
+                    <span style={{ color: 'var(--amex-ok, #15803d)', fontWeight: 700, marginLeft: '6px' }}>
                       ({stats.gruposMovidosCompletos} completo(s) a Cobro
                       {stats.gruposParciales > 0 ? `, ${stats.gruposParciales} parcial(es)` : ''})
                     </span>
@@ -1109,9 +1109,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                         fontWeight: 700,
                         padding: '1px 8px',
                         borderRadius: '999px',
-                        background: ultimoCruceMeta.vpsProcesado ? '#dcfce7' : '#fef3c7',
-                        color: ultimoCruceMeta.vpsProcesado ? '#166534' : '#92400e',
-                        border: ultimoCruceMeta.vpsProcesado ? '1px solid #86efac' : '1px solid #fcd34d',
+                        background: ultimoCruceMeta.vpsProcesado ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
+                        color: ultimoCruceMeta.vpsProcesado ? 'var(--amex-ok, #166534)' : 'var(--amex-amber, #92400e)',
+                        border: ultimoCruceMeta.vpsProcesado ? '1px solid var(--amex-ok-border, #86efac)' : '1px solid var(--amex-amber-border, #fcd34d)',
                       }}
                     >
                       {ultimoCruceMeta.vpsProcesado
@@ -1160,7 +1160,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                   left: '10px',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: '#94a3b8',
+                  color: 'var(--amex-ink-faint, #94a3b8)',
                 }}
               />
               <input
@@ -1198,25 +1198,25 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                     cursor: 'pointer',
                     border: isActive
                       ? isDupTab
-                        ? '1px solid #7c3aed'
-                        : '1px solid #059669'
+                        ? '1px solid var(--amex-purple-border, #7c3aed)'
+                        : '1px solid var(--amex-ok-border, #059669)'
                       : isDupTab && hasDup
-                        ? '1px solid #d8b4fe'
-                        : '1px solid #e2e8f0',
+                        ? '1px solid var(--amex-purple-border, #d8b4fe)'
+                        : '1px solid var(--amex-border, #e2e8f0)',
                     background: isActive
                       ? isDupTab
-                        ? '#f3e8ff'
-                        : '#ecfdf5'
+                        ? 'var(--amex-purple-bg, #f3e8ff)'
+                        : 'var(--amex-ok-bg, #ecfdf5)'
                       : isDupTab && hasDup
-                        ? '#faf5ff'
-                        : '#ffffff',
+                        ? 'var(--amex-purple-bg, #faf5ff)'
+                        : 'var(--amex-surface, #ffffff)',
                     color: isActive
                       ? isDupTab
-                        ? '#6b21a8'
-                        : '#047857'
+                        ? 'var(--amex-purple, #6b21a8)'
+                        : 'var(--amex-ok, #047857)'
                       : isDupTab && hasDup
-                        ? '#7e22ce'
-                        : '#64748b',
+                        ? 'var(--amex-purple, #7e22ce)'
+                        : 'var(--amex-ink-muted, #64748b)',
                   }}
                 >
                   {tab.label}
@@ -1227,26 +1227,26 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
           </div>
 
           {/* Tabla de Resultados */}
-          <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+          <div style={{ overflowX: 'auto', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1.5px solid #e2e8f0' }}>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', width: '40px' }}>#</th>
+                <tr style={{ background: 'var(--amex-canvas, #f8fafc)', textAlign: 'left', borderBottom: '1.5px solid var(--amex-border, #e2e8f0)' }}>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', width: '40px' }}>#</th>
                   <th style={{ padding: '10px 12px', color: '#c2410c', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '185px' }}>CUENTA PORTAL</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CONSIGNATARIO TIB</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '150px' }}>PESO (kg)</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CODIGO WAREHOUSE (WR)</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>TRACKING USA</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'center' }}>TARIFA ($/kg)</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'right' }}>PRECIO $</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', width: '110px' }}>TIPO</th>
-                  <th style={{ padding: '10px 12px', color: '#475569', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '140px' }}>CASILLERO / OBS</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CONSIGNATARIO TIB</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '150px' }}>PESO (kg)</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CODIGO WAREHOUSE (WR)</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>TRACKING USA</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'center' }}>TARIFA ($/kg)</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'right' }}>PRECIO $</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', width: '110px' }}>TIPO</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '140px' }}>CASILLERO / OBS</th>
                 </tr>
               </thead>
               <tbody>
                 {filasFiltradas.length === 0 ? (
                   <tr>
-                    <td colSpan={10} style={{ textAlign: 'center', padding: '24px', color: '#94a3b8' }}>
+                    <td colSpan={10} style={{ textAlign: 'center', padding: '24px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                       No hay registros que coincidan con el filtro aplicado.
                     </td>
                   </tr>
@@ -1268,7 +1268,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                     const renderPortalBadge = (match: PortalCuentaMatch | null) => {
                       if (!match) {
                         return (
-                          <span style={{ color: '#94a3b8', fontSize: '11px' }} title="Sin coincidencia en clientes_portal (se agrupa por Consignatario TIB)">
+                          <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px' }} title="Sin coincidencia en clientes_portal (se agrupa por Consignatario TIB)">
                             —
                           </span>
                         );
@@ -1291,9 +1291,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               borderRadius: '6px',
                               fontSize: '11px',
                               fontWeight: 800,
-                              background: portalActivo ? '#fff7ed' : '#f1f5f9',
-                              color: portalActivo ? '#c2410c' : '#64748b',
-                              border: portalActivo ? '1px solid #fed7aa' : '1px solid #cbd5e1',
+                              background: portalActivo ? 'var(--amex-amber-bg, #fff7ed)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                              color: portalActivo ? '#c2410c' : 'var(--amex-ink-muted, #64748b)',
+                              border: portalActivo ? '1px solid var(--amex-amber-border, #fed7aa)' : '1px solid var(--amex-border-strong, #cbd5e1)',
                               textDecoration: portalActivo ? 'none' : 'line-through',
                               maxWidth: '100%',
                             }}
@@ -1302,7 +1302,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                             <Users style={{ width: '11px', height: '11px', flexShrink: 0 }} />
                             <span>{match.nombreCuenta}</span>
                           </span>
-                          <span style={{ fontSize: '10px', color: match.conflictoCon?.length ? '#b45309' : '#64748b', fontWeight: 600 }}>
+                          <span style={{ fontSize: '10px', color: match.conflictoCon?.length ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                             {match.matchType === 'exacto' ? 'Exacto' : `Grupo: ${match.matchedRule}`}
                             {match.conflictoCon?.length ? ' · ⚠ Compartida' : ''}
                           </span>
@@ -1337,39 +1337,39 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               headerBg: 'linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%)',
                               badgeBg: '#16a34a',
                               titleColor: '#166534',
-                              pillBg: '#bbf7d0',
-                              pillText: '#14532d',
-                              pillBorder: '#86efac',
+                              pillBg: 'var(--amex-ok-bg, #bbf7d0)',
+                              pillText: 'var(--amex-ok, #14532d)',
+                              pillBorder: 'var(--amex-ok-border, #86efac)',
                               statusLabel: fullMatchUiStatus,
-                              statusColor: '#15803d',
+                              statusColor: 'var(--amex-ok, #15803d)',
                               footerNote: fullMatchUiFooter,
                             }
                           : cls.status === 'partial-match'
                             ? {
                                 borderColor: '#ea580c',
-                                headerBg: 'linear-gradient(90deg, #ffedd5 0%, #fff7ed 100%)',
+                                headerBg: 'var(--amex-amber-bg, linear-gradient(90deg, #ffedd5 0%, #fff7ed 100%))',
                                 badgeBg: '#ea580c',
-                                titleColor: '#9a3412',
-                                pillBg: '#fed7aa',
-                                pillText: '#7c2d12',
-                                pillBorder: '#fdba74',
+                                titleColor: 'var(--amex-amber, #9a3412)',
+                                pillBg: 'var(--amex-amber-bg, #fed7aa)',
+                                pillText: 'var(--amex-amber, #7c2d12)',
+                                pillBorder: 'var(--amex-amber-border, #fdba74)',
                                 statusLabel: `⚡ Parcial: ${cls.matchedCount} pasado(s) a Cobro · ${cls.pendingCount} pendiente(s)`,
-                                statusColor: '#c2410c',
+                                statusColor: 'var(--amex-amber, #c2410c)',
                                 footerNote:
                                   'En verde: WRs extraídos a las hojas de Cobro por coincidir con WR simple. En rojo: WRs pendientes sin WR simple.',
                               }
                             : {
                                 borderColor: '#d97706',
-                                headerBg: 'linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%)',
+                                headerBg: 'var(--amex-amber-bg, linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%))',
                                 badgeBg: '#d97706',
-                                titleColor: '#92400e',
-                                pillBg: '#fde68a',
-                                pillText: '#78350f',
-                                pillBorder: '#fcd34d',
+                                titleColor: 'var(--amex-amber, #92400e)',
+                                pillBg: 'var(--amex-amber-bg, #fde68a)',
+                                pillText: 'var(--amex-amber, #78350f)',
+                                pillBorder: 'var(--amex-amber-border, #fcd34d)',
                                 statusLabel: f.encontrado
                                   ? '⚠ Sin coincidencia en WRs simples (solo en Cruce Planilla)'
                                   : '⚠ Verificación parcial',
-                                statusColor: '#b45309',
+                                statusColor: 'var(--amex-amber, #b45309)',
                                 footerNote:
                                   'Guías cruzadas individualmente. Quedan solo en Cruce Planilla por no coincidir con ningún WR simple.',
                               };
@@ -1423,8 +1423,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                   {groupDupCount > 0 && (
                                     <span
                                       style={{
-                                        background: '#f3e8ff',
-                                        color: '#6b21a8',
+                                        background: 'var(--amex-purple-bg, #f3e8ff)',
+                                        color: 'var(--amex-purple, #6b21a8)',
                                         border: '1px solid #c4b5fd',
                                         borderRadius: '12px',
                                         padding: '1px 8px',
@@ -1487,19 +1487,19 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               : '';
 
                             const rowBg = isChildDup
-                              ? '#faf5ff'
+                              ? 'var(--amex-purple-bg, #faf5ff)'
                               : cls.status === 'full-match'
-                                ? '#f0fdf4'
+                                ? 'var(--amex-ok-bg, #f0fdf4)'
                                 : cls.status === 'partial-match'
-                                  ? (d.matchesSimple ? '#dcfce7' : '#fee2e2')
-                                  : '#fffdf5';
+                                  ? (d.matchesSimple ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-danger-bg, #fee2e2)')
+                                  : 'var(--amex-amber-bg, #fffdf5)';
                             const wrChipStyle = isChildDup
-                              ? { background: '#f3e8ff', border: '1px solid #a855f7', color: '#581c87' }
+                              ? { background: 'var(--amex-purple-bg, #f3e8ff)', border: '1px solid var(--amex-purple-border, #a855f7)', color: 'var(--amex-purple, #581c87)' }
                               : cls.status === 'full-match' || (cls.status === 'partial-match' && d.matchesSimple)
-                                ? { background: '#bbf7d0', border: '1px solid #86efac', color: '#14532d' }
+                                ? { background: 'var(--amex-ok-bg, #bbf7d0)', border: '1px solid var(--amex-ok-border, #86efac)', color: 'var(--amex-ok, #14532d)' }
                                 : cls.status === 'partial-match'
-                                  ? { background: '#fecaca', border: '1px solid #fca5a5', color: '#7f1d1d' }
-                                  : { background: '#fef3c7', border: '1px solid #fde68a', color: '#1e293b' };
+                                  ? { background: 'var(--amex-danger-bg, #fecaca)', border: '1px solid var(--amex-danger-border, #fca5a5)', color: 'var(--amex-danger, #7f1d1d)' }
+                                  : { background: 'var(--amex-amber-bg, #fef3c7)', border: '1px solid var(--amex-amber-border, #fde68a)', color: 'var(--amex-ink, #1e293b)' };
 
                             return (
                               <tr
@@ -1530,8 +1530,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                       padding: '4px 7px',
                                       fontSize: '12px',
                                       fontWeight: 700,
-                                      color: '#0f172a',
-                                      background: 'rgba(255,255,255,0.85)',
+                                      color: 'var(--amex-ink, #0f172a)',
+                                      background: 'var(--amex-surface, rgba(255,255,255,0.85))',
                                     }}
                                     placeholder="Nombre del cliente…"
                                   />
@@ -1562,12 +1562,12 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                         fontSize: '12px',
                                         fontFamily: 'monospace',
                                         fontWeight: 700,
-                                        color: '#047857',
-                                        background: 'rgba(255,255,255,0.85)',
+                                        color: 'var(--amex-ok, #047857)',
+                                        background: 'var(--amex-surface, rgba(255,255,255,0.85))',
                                       }}
                                       placeholder="0.00"
                                     />
-                                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>kg</span>
+                                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>kg</span>
                                   </div>
                                 </td>
                                 <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 800 }}>
@@ -1582,8 +1582,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                           fontFamily: 'inherit',
                                           fontSize: '10px',
                                           fontWeight: 800,
-                                          color: '#6b21a8',
-                                          background: '#e9d5ff',
+                                          color: 'var(--amex-purple, #6b21a8)',
+                                          background: 'var(--amex-purple-bg, #e9d5ff)',
                                           border: '1px solid #c4b5fd',
                                           borderRadius: '4px',
                                           padding: '1px 5px',
@@ -1613,30 +1613,30 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                       padding: '4px 7px',
                                       fontFamily: 'monospace',
                                       fontSize: '11.5px',
-                                      color: '#334155',
-                                      background: 'rgba(255,255,255,0.85)',
+                                      color: 'var(--amex-ink-secondary, #334155)',
+                                      background: 'var(--amex-surface, rgba(255,255,255,0.85))',
                                     }}
                                     placeholder="Tracking…"
                                   />
                                 </td>
                                 <td style={{ padding: '6px 10px', textAlign: 'center' }}>
                                   {dTieneTarifa ? (
-                                    <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '1px 6px', fontWeight: 700, fontSize: '11px' }}>
+                                    <span style={{ background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #1d4ed8)', border: '1px solid var(--amex-brand-border, #bfdbfe)', borderRadius: '6px', padding: '1px 6px', fontWeight: 700, fontSize: '11px' }}>
                                       ${dTarifaVal!.toFixed(2)}
                                     </span>
                                   ) : (
-                                    <span style={{ color: '#94a3b8', fontSize: '11px' }}>—</span>
+                                    <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px' }}>—</span>
                                   )}
                                 </td>
-                                <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: dPrecio !== null ? '#047857' : '#94a3b8' }}>
+                                <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: dPrecio !== null ? 'var(--amex-ok, #047857)' : 'var(--amex-ink-faint, #94a3b8)' }}>
                                   {dPrecio !== null ? `$${dPrecio.toFixed(2)}` : '—'}
                                 </td>
                                 <td style={{ padding: '6px 10px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#475569', background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--amex-ink-secondary, #475569)', background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '2px 6px', borderRadius: '4px' }}>
                                     {d.tipo || 'CAJA'}
                                   </span>
                                 </td>
-                                <td style={{ padding: '6px 10px', fontSize: '11px', fontWeight: 700, color: isChildDup ? '#6b21a8' : d.matchesSimple ? '#166534' : cls.status === 'partial-match' ? '#991b1b' : '#64748b' }}>
+                                <td style={{ padding: '6px 10px', fontSize: '11px', fontWeight: 700, color: isChildDup ? '#6b21a8' : d.matchesSimple ? 'var(--amex-ok, #166534)' : cls.status === 'partial-match' ? 'var(--amex-danger, #991b1b)' : 'var(--amex-ink-muted, #64748b)' }}>
                                   {isChildDup
                                     ? childDupCobroStatus === 'omitted'
                                       ? '⚠ Omitido en Cobro (repetido)'
@@ -1665,7 +1665,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                             <td colSpan={3} style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 800, fontSize: '11.5px', color: groupUiPalette.titleColor }}>
                               SUBTOTAL GRUPO ({cantPaquetes} PAQUETES):
                             </td>
-                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 800, fontSize: '12.5px', color: '#047857' }}>
+                            <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 800, fontSize: '12.5px', color: 'var(--amex-ok, #047857)' }}>
                               {f.pesoTotal !== null ? `${f.pesoTotal.toFixed(2)} kg` : (f.pesoFormateado || '—')}
                             </td>
                             <td colSpan={6} style={{ padding: '6px 10px', fontSize: '11px', color: groupUiPalette.titleColor, fontWeight: 600 }}>
@@ -1694,17 +1694,17 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                         key={`${f.filaOriginal ?? idx}-${f.wr}`}
                         style={{
                           background: isSimpleDup
-                            ? '#faf5ff'
+                            ? 'var(--amex-purple-bg, #faf5ff)'
                             : f.encontrado
                               ? idx % 2 === 0
-                                ? '#ffffff'
-                                : '#f8fafc'
-                              : '#fef2f2',
-                          borderBottom: '1px solid #f1f5f9',
+                                ? 'var(--amex-surface, #ffffff)'
+                                : 'var(--amex-canvas, #f8fafc)'
+                              : 'var(--amex-danger-bg, #fef2f2)',
+                          borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
                           borderLeft: isSimpleDup ? '3px solid #7c3aed' : undefined,
                         }}
                       >
-                        <td style={{ padding: '8px 10px', color: '#94a3b8', fontSize: '11px', textAlign: 'center' }}>
+                        <td style={{ padding: '8px 10px', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px', textAlign: 'center' }}>
                           {idx + 1}
                         </td>
 
@@ -1723,7 +1723,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                             style={{
                               ...inputCell,
                               fontWeight: 700,
-                              color: '#0f172a',
+                              color: 'var(--amex-ink, #0f172a)',
                             }}
                             placeholder="Nombre del cliente…"
                           />
@@ -1745,7 +1745,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               ...inputCell,
                               fontWeight: 700,
                               fontFamily: 'monospace',
-                              color: '#047857',
+                              color: 'var(--amex-ok, #047857)',
                             }}
                           />
                         </td>
@@ -1753,7 +1753,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                         {/* Celda WR (Exacta del instructivo, sin desglosar) */}
                         <td style={{ padding: '8px 10px', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
-                            <span style={{ fontWeight: 800, color: isSimpleDup ? '#6b21a8' : '#1e293b' }}>{f.wr}</span>
+                            <span style={{ fontWeight: 800, color: isSimpleDup ? '#6b21a8' : 'var(--amex-ink, #1e293b)' }}>{f.wr}</span>
                             {simpleDupOcc && (
                               <span
                                 title={simpleDupTitle}
@@ -1761,8 +1761,8 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                                   fontFamily: 'inherit',
                                   fontSize: '10px',
                                   fontWeight: 800,
-                                  color: '#6b21a8',
-                                  background: '#e9d5ff',
+                                  color: 'var(--amex-purple, #6b21a8)',
+                                  background: 'var(--amex-purple-bg, #e9d5ff)',
                                   border: '1px solid #c4b5fd',
                                   borderRadius: '4px',
                                   padding: '1px 6px',
@@ -1801,9 +1801,9 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                           {tieneTarifa ? (
                             <span
                               style={{
-                                background: '#eff6ff',
-                                color: '#1d4ed8',
-                                border: '1px solid #bfdbfe',
+                                background: 'var(--amex-brand-subtle, #eff6ff)',
+                                color: 'var(--amex-brand, #1d4ed8)',
+                                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                                 borderRadius: '6px',
                                 padding: '2px 7px',
                                 fontWeight: 800,
@@ -1815,7 +1815,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                               ${tarifaVal!.toFixed(2)}
                             </span>
                           ) : (
-                            <span style={{ color: '#94a3b8', fontSize: '11px' }} title="Sin tarifa personalizada (manual)">
+                            <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px' }} title="Sin tarifa personalizada (manual)">
                               —
                             </span>
                           )}
@@ -1824,22 +1824,22 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                         {/* PRECIO $ Calculado o pendiente */}
                         <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'monospace' }}>
                           {precioCalculado !== null ? (
-                            <span style={{ color: '#047857', fontWeight: 800, fontSize: '12.5px' }}>
+                            <span style={{ color: 'var(--amex-ok, #047857)', fontWeight: 800, fontSize: '12.5px' }}>
                               ${precioCalculado.toFixed(2)}
                             </span>
                           ) : (
-                            <span style={{ color: '#94a3b8', fontSize: '11px' }} title="Pendiente de cálculo manual">
+                            <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px' }} title="Pendiente de cálculo manual">
                               —
                             </span>
                           )}
                         </td>
 
                         {/* Tipo de paquete */}
-                        <td style={{ padding: '8px 10px', color: '#475569', fontWeight: 600, fontSize: '11.5px' }}>
+                        <td style={{ padding: '8px 10px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600, fontSize: '11.5px' }}>
                           <span
                             style={{
-                              background: '#e0f2fe',
-                              color: '#0369a1',
+                              background: 'var(--amex-info-bg, #e0f2fe)',
+                              color: 'var(--amex-info, #0369a1)',
                               padding: '3px 8px',
                               borderRadius: '4px',
                               fontWeight: 700,
@@ -1854,7 +1854,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                           <input
                             value={f.observaciones}
                             onChange={(e) => actualizarFila(f.filaOriginal, f.wr, { observaciones: e.target.value })}
-                            style={{ ...inputCell, color: '#475569' }}
+                            style={{ ...inputCell, color: 'var(--amex-ink-secondary, #475569)' }}
                             placeholder="Casillero…"
                           />
                         </td>

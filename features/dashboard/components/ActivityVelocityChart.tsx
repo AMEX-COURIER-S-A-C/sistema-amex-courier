@@ -45,17 +45,17 @@ export function ActivityVelocityChart({ data }: ActivityVelocityChartProps) {
       <div className="ops-panel-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <h2 className="ops-panel-title">Actividad diaria</h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11.5, color: '#64748b' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11.5, color: 'var(--amex-ink-muted, #64748b)' }}>
             <span>
               <span className="amex-dot" style={{ display: 'inline-block', background: '#1e40af', marginRight: 5 }} />
-              Ingresos <strong className="amex-mono" style={{ color: '#0f172a' }}>{totalIngresos}</strong>
+              Ingresos <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>{totalIngresos}</strong>
             </span>
             <span>
               <span className="amex-dot" style={{ display: 'inline-block', background: '#15803d', marginRight: 5 }} />
-              Entregas <strong className="amex-mono" style={{ color: '#0f172a' }}>{totalEntregas}</strong>
+              Entregas <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>{totalEntregas}</strong>
             </span>
             <span>
-              Prom. <strong className="amex-mono" style={{ color: '#0f172a' }}>{promedioDiario}/día</strong>
+              Prom. <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>{promedioDiario}/día</strong>
             </span>
           </div>
         </div>
@@ -88,12 +88,12 @@ export function ActivityVelocityChart({ data }: ActivityVelocityChartProps) {
               position: 'absolute',
               top: 12,
               right: 16,
-              background: '#ffffff',
-              border: '1px solid #cbd2df',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd2df)',
               borderRadius: 6,
               padding: '6px 10px',
               fontSize: 11.5,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'flex',
               alignItems: 'center',
               gap: 10,
@@ -102,8 +102,8 @@ export function ActivityVelocityChart({ data }: ActivityVelocityChartProps) {
             }}
           >
             <strong>{activePoint.label}</strong>
-            <span className="amex-mono" style={{ color: '#1e40af' }}>Ing: {activePoint.ingresos}</span>
-            <span className="amex-mono" style={{ color: '#15803d' }}>Ent: {activePoint.entregas}</span>
+            <span className="amex-mono" style={{ color: 'var(--amex-brand, #1e40af)' }}>Ing: {activePoint.ingresos}</span>
+            <span className="amex-mono" style={{ color: 'var(--amex-ok, #15803d)' }}>Ent: {activePoint.entregas}</span>
           </div>
         )}
 
@@ -119,7 +119,7 @@ export function ActivityVelocityChart({ data }: ActivityVelocityChartProps) {
                 y1={getY(val)}
                 x2={width - padding.right}
                 y2={getY(val)}
-                stroke="#edf0f5"
+                stroke="var(--amex-border-subtle, #edf0f5)"
                 strokeWidth="1"
               />
               <text
@@ -170,16 +170,16 @@ export function ActivityVelocityChart({ data }: ActivityVelocityChartProps) {
                     y1={padding.top}
                     x2={x}
                     y2={padding.top + chartHeight}
-                    stroke="#cbd2df"
+                    stroke="var(--amex-border-strong, #cbd2df)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
                 )}
                 {(activeSeries === 'ALL' || activeSeries === 'INGRESOS') && (
-                  <circle cx={x} cy={getY(d.ingresos)} r={isHovered ? 3.5 : 2} fill="#1e40af" />
+                  <circle cx={x} cy={getY(d.ingresos)} r={isHovered ? 3.5 : 2} fill="var(--amex-brand, #1e40af)" />
                 )}
                 {(activeSeries === 'ALL' || activeSeries === 'ENTREGAS') && (
-                  <circle cx={x} cy={getY(d.entregas)} r={isHovered ? 3.5 : 2} fill="#15803d" />
+                  <circle cx={x} cy={getY(d.entregas)} r={isHovered ? 3.5 : 2} fill="var(--amex-ok, #15803d)" />
                 )}
                 {showLabel && (
                   <text

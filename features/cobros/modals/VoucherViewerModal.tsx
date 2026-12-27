@@ -55,7 +55,7 @@ export const VoucherViewerModal: React.FC<VoucherViewerModalProps> = ({
               <Receipt className="w-5 h-5 text-emerald-400" />
               Voucher: {voucher.codigo_cobro} ({voucher.metodo_pago})
             </span>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+            <span style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
               Cliente: {voucher.cliente_nombre} · Monto: {voucher.moneda === 'PEN' ? 'S/' : '$'} {Number(voucher.monto).toFixed(2)}
             </span>
           </div>
@@ -130,7 +130,7 @@ export const VoucherViewerModal: React.FC<VoucherViewerModalProps> = ({
             alignItems: 'center'
           }}
         >
-          <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
             N° Operación: <strong style={{ color: '#ffffff' }}>{voucher.numero_operacion || 'S/N'}</strong>
           </div>
 

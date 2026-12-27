@@ -419,56 +419,56 @@ export default function ManifiestosTibHistorial({
           gap: '16px',
         }}
       >
-        <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Manifiestos Guardados</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: '#eff6ff', color: '#2563eb' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Manifiestos Guardados</span>
+            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #2563eb)' }}>
               <FileSpreadsheet className="w-4 h-4" />
             </div>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#0f172a', margin: '8px 0 2px 0' }}>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', margin: '8px 0 2px 0' }}>
             {stats.totalManifiestos}
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>Documentos registrados en base de datos</div>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Documentos registrados en base de datos</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Total Guías AMX</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: '#e0f2fe', color: '#0284c7' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Total Guías AMX</span>
+            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-info-bg, #e0f2fe)', color: 'var(--amex-info, #0284c7)' }}>
               <FileText className="w-4 h-4" />
             </div>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#0284c7', margin: '8px 0 2px 0' }}>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-info, #0284c7)', margin: '8px 0 2px 0' }}>
             {stats.totalGuias}
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>Guías auditadas acumuladas</div>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Guías auditadas acumuladas</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Total Paquetes WR</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: '#f5f3ff', color: '#7c3aed' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Total Paquetes WR</span>
+            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #7c3aed)' }}>
               <Boxes className="w-4 h-4" />
             </div>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#7c3aed', margin: '8px 0 2px 0' }}>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)', margin: '8px 0 2px 0' }}>
             {stats.totalPaquetes}
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>Bultos y paquetes embarcados</div>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Bultos y paquetes embarcados</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Tasa Cuadre Perfecto</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: '#ecfdf5', color: '#059669' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Tasa Cuadre Perfecto</span>
+            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-ok-bg, #ecfdf5)', color: '#059669' }}>
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', margin: '8px 0 2px 0' }}>
             {stats.tasaCuadre}%
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
             {stats.totalCuadrePerfecto} de {stats.totalManifiestos} sin discrepancias
           </div>
         </div>
@@ -477,10 +477,10 @@ export default function ManifiestosTibHistorial({
       {/* 2. Barra de Búsqueda y Filtros */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--amex-surface, #ffffff)',
           padding: '16px 20px',
           borderRadius: '12px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -504,7 +504,7 @@ export default function ManifiestosTibHistorial({
                 width: '100%',
                 padding: '9px 12px 9px 36px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 fontSize: '13px',
                 outline: 'none',
               }}
@@ -518,9 +518,9 @@ export default function ManifiestosTibHistorial({
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               fontSize: '13px',
               fontWeight: 700,
               cursor: isLoading ? 'wait' : 'pointer',
@@ -537,18 +537,18 @@ export default function ManifiestosTibHistorial({
         {/* Filtros Modalidad y Cuadre */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>Modalidad:</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Modalidad:</span>
             <select
               value={filterModalidad}
               onChange={(e) => setFilterModalidad(e.target.value)}
               style={{
                 padding: '6px 10px',
                 borderRadius: '6px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 fontSize: '12px',
                 fontWeight: 700,
-                color: '#1e293b',
-                background: '#ffffff',
+                color: 'var(--amex-ink, #1e293b)',
+                background: 'var(--amex-surface, #ffffff)',
                 cursor: 'pointer',
               }}
             >
@@ -560,18 +560,18 @@ export default function ManifiestosTibHistorial({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>Cuadre:</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Cuadre:</span>
             <select
               value={filterCuadre}
               onChange={(e) => setFilterCuadre(e.target.value)}
               style={{
                 padding: '6px 10px',
                 borderRadius: '6px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 fontSize: '12px',
                 fontWeight: 700,
-                color: '#1e293b',
-                background: '#ffffff',
+                color: 'var(--amex-ink, #1e293b)',
+                background: 'var(--amex-surface, #ffffff)',
                 cursor: 'pointer',
               }}
             >
@@ -586,9 +586,9 @@ export default function ManifiestosTibHistorial({
       {/* 3. Tabla Principal de Manifiestos */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--amex-surface, #ffffff)',
           borderRadius: '12px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           overflow: 'hidden',
           boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         }}
@@ -598,9 +598,9 @@ export default function ManifiestosTibHistorial({
             <thead>
               <tr
                 style={{
-                  background: '#f8fafc',
-                  borderBottom: '1px solid #e2e8f0',
-                  color: '#475569',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  borderBottom: '1px solid var(--amex-border, #e2e8f0)',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   fontWeight: 800,
                   fontSize: '12px',
                   textTransform: 'uppercase',
@@ -621,16 +621,16 @@ export default function ManifiestosTibHistorial({
             <tbody>
               {isLoading && manifiestos.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
-                    <RefreshCw className="w-6 h-6 animate-spin" style={{ margin: '0 auto 8px auto', color: '#2563eb' }} />
+                  <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
+                    <RefreshCw className="w-6 h-6 animate-spin" style={{ margin: '0 auto 8px auto', color: 'var(--amex-brand, #2563eb)' }} />
                     Cargando historial de manifiestos...
                   </td>
                 </tr>
               ) : manifiestos.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: '48px 24px', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan={9} style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
                     <FileSpreadsheet className="w-10 h-10" style={{ margin: '0 auto 10px auto', color: '#cbd5e1' }} />
-                    <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '15px', color: '#0f172a' }}>
+                    <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>
                       No se encontraron manifiestos guardados
                     </p>
                     <p style={{ margin: 0, fontSize: '13px' }}>
@@ -657,7 +657,7 @@ export default function ManifiestosTibHistorial({
                     <tr
                       key={m.id}
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
+                        borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
                         transition: 'background 0.15s ease',
                       }}
                       className="hover:bg-slate-50/80"
@@ -667,8 +667,8 @@ export default function ManifiestosTibHistorial({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span
                             style={{
-                              background: '#eff6ff',
-                              color: '#1d4ed8',
+                              background: 'var(--amex-brand-subtle, #eff6ff)',
+                              color: 'var(--amex-brand, #1d4ed8)',
                               fontWeight: 900,
                               fontSize: '13.5px',
                               padding: '4px 10px',
@@ -690,24 +690,22 @@ export default function ManifiestosTibHistorial({
                             borderRadius: '6px',
                             fontSize: '11px',
                             fontWeight: 800,
-                            background:
-                              m.modalidad === 'OFICINA'
-                                ? '#ecfdf5'
+                            background: m.modalidad === 'OFICINA'
+                                ? 'var(--amex-ok-bg, #ecfdf5)'
                                 : m.modalidad === 'DOMICILIO'
-                                ? '#eff6ff'
-                                : '#fef3c7',
+                                ? 'var(--amex-brand-subtle, #eff6ff)'
+                                : 'var(--amex-amber-bg, #fef3c7)',
                             color:
                               m.modalidad === 'OFICINA'
-                                ? '#059669'
+                                ? 'var(--amex-ok, #059669)'
                                 : m.modalidad === 'DOMICILIO'
-                                ? '#2563eb'
-                                : '#b45309',
-                            border:
-                              m.modalidad === 'OFICINA'
-                                ? '1px solid #a7f3d0'
+                                ? 'var(--amex-brand, #2563eb)'
+                                : 'var(--amex-amber, #b45309)',
+                            border: m.modalidad === 'OFICINA'
+                                ? '1px solid var(--amex-ok-border, #a7f3d0)'
                                 : m.modalidad === 'DOMICILIO'
-                                ? '1px solid #bfdbfe'
-                                : '1px solid #fde68a',
+                                ? '1px solid var(--amex-brand-border, #bfdbfe)'
+                                : '1px solid var(--amex-amber-border, #fde68a)',
                           }}
                         >
                           {m.modalidad}
@@ -740,7 +738,7 @@ export default function ManifiestosTibHistorial({
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
                                 whiteSpace: 'nowrap',
-                                color: m.archivo_url ? '#1e293b' : '#b45309',
+                                color: m.archivo_url ? 'var(--amex-ink, #1e293b)' : 'var(--amex-amber, #b45309)',
                                 fontWeight: 600,
                                 fontSize: '12.5px',
                               }}
@@ -755,7 +753,7 @@ export default function ManifiestosTibHistorial({
                                 ✓ Escaneo en nube
                               </span>
                             ) : (
-                              <span style={{ fontSize: '10px', color: '#d97706', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                              <span style={{ fontSize: '10px', color: 'var(--amex-amber, #d97706)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                                 ⚠ Falta vincular scan
                               </span>
                             )}
@@ -765,9 +763,9 @@ export default function ManifiestosTibHistorial({
 
                       {/* Guías AMX */}
                       <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: '#0284c7' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: 'var(--amex-info, #0284c7)' }}>
                           <span>{m.guias_extraidas}</span>
-                          <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>
+                          <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>
                             /{m.guias_declaradas}
                           </span>
                         </div>
@@ -775,9 +773,9 @@ export default function ManifiestosTibHistorial({
 
                       {/* Paquetes WR */}
                       <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: '#7c3aed' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: 'var(--amex-purple, #7c3aed)' }}>
                           <span>{m.paquetes_extraidos}</span>
-                          <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>
+                          <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>
                             /{m.paquetes_declarados}
                           </span>
                         </div>
@@ -791,13 +789,13 @@ export default function ManifiestosTibHistorial({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px',
-                              background: '#ecfdf5',
-                              color: '#065f46',
+                              background: 'var(--amex-ok-bg, #ecfdf5)',
+                              color: 'var(--amex-ok, #065f46)',
                               padding: '4px 9px',
                               borderRadius: '6px',
                               fontSize: '11.5px',
                               fontWeight: 800,
-                              border: '1px solid #a7f3d0',
+                              border: '1px solid var(--amex-ok-border, #a7f3d0)',
                             }}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -809,13 +807,13 @@ export default function ManifiestosTibHistorial({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px',
-                              background: '#fff1f2',
-                              color: '#9f1239',
+                              background: 'var(--amex-danger-bg, #fff1f2)',
+                              color: 'var(--amex-danger, #9f1239)',
                               padding: '4px 9px',
                               borderRadius: '6px',
                               fontSize: '11.5px',
                               fontWeight: 800,
-                              border: '1px solid #fecdd3',
+                              border: '1px solid var(--amex-danger-border, #fecdd3)',
                             }}
                           >
                             <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
@@ -825,7 +823,7 @@ export default function ManifiestosTibHistorial({
                       </td>
 
                       {/* Operador */}
-                      <td style={{ padding: '12px 16px', color: '#475569', fontSize: '12.5px' }}>
+                      <td style={{ padding: '12px 16px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '12.5px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <UserCheck className="w-3.5 h-3.5 text-slate-400" />
                           <span>{m.creado_por || 'Sistema'}</span>
@@ -833,9 +831,9 @@ export default function ManifiestosTibHistorial({
                       </td>
 
                       {/* Fecha de Registro */}
-                      <td style={{ padding: '12px 16px', color: '#64748b', fontSize: '12px' }}>
+                      <td style={{ padding: '12px 16px', color: 'var(--amex-ink-muted, #64748b)', fontSize: '12px' }}>
                         <div>{fechaFormateada}</div>
-                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>{horaFormateada}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)' }}>{horaFormateada}</div>
                       </td>
 
                       {/* Acciones */}
@@ -846,9 +844,9 @@ export default function ManifiestosTibHistorial({
                             onClick={() => handleOpenDetail(m.id)}
                             title="Ver Detalle y Auditoría"
                             style={{
-                              background: '#eff6ff',
-                              border: '1px solid #bfdbfe',
-                              color: '#1d4ed8',
+                              background: 'var(--amex-brand-subtle, #eff6ff)',
+                              border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                              color: 'var(--amex-brand, #1d4ed8)',
                               padding: '6px 10px',
                               borderRadius: '6px',
                               fontSize: '12px',
@@ -869,9 +867,9 @@ export default function ManifiestosTibHistorial({
                                 onClick={() => handleOpenPdf(m)}
                                 title="Visualizar escaneo físico original dentro del sistema"
                                 style={{
-                                  background: '#fef2f2',
-                                  border: '1px solid #fecaca',
-                                  color: '#dc2626',
+                                  background: 'var(--amex-danger-bg, #fef2f2)',
+                                  border: '1px solid var(--amex-danger-border, #fecaca)',
+                                  color: 'var(--amex-danger, #dc2626)',
                                   padding: '6px 10px',
                                   borderRadius: '6px',
                                   fontSize: '12px',
@@ -892,9 +890,9 @@ export default function ManifiestosTibHistorial({
                                 onClick={() => handleOpenPdfInNewTab(m)}
                                 title="Abrir PDF escaneado original directamente en nueva pestaña del navegador"
                                 style={{
-                                  background: '#f8fafc',
-                                  border: '1px solid #e2e8f0',
-                                  color: '#64748b',
+                                  background: 'var(--amex-canvas, #f8fafc)',
+                                  border: '1px solid var(--amex-border, #e2e8f0)',
+                                  color: 'var(--amex-ink-muted, #64748b)',
                                   padding: '6px 8px',
                                   borderRadius: '6px',
                                   fontSize: '12px',
@@ -915,9 +913,9 @@ export default function ManifiestosTibHistorial({
                               onClick={() => handleOpenPdf(m)}
                               title="Subir archivo escaneado original para este manifiesto"
                               style={{
-                                background: '#fffbeb',
-                                border: '1px solid #fde68a',
-                                color: '#b45309',
+                                background: 'var(--amex-amber-bg, #fffbeb)',
+                                border: '1px solid var(--amex-amber-border, #fde68a)',
+                                color: 'var(--amex-amber, #b45309)',
                                 padding: '6px 10px',
                                 borderRadius: '6px',
                                 fontSize: '12px',
@@ -939,9 +937,9 @@ export default function ManifiestosTibHistorial({
                             onClick={() => handleExportSingleExcel(m)}
                             title="Descargar Excel"
                             style={{
-                              background: '#f0fdf4',
-                              border: '1px solid #bbf7d0',
-                              color: '#15803d',
+                              background: 'var(--amex-ok-bg, #f0fdf4)',
+                              border: '1px solid var(--amex-ok-border, #bbf7d0)',
+                              color: 'var(--amex-ok, #15803d)',
                               padding: '6px 8px',
                               borderRadius: '6px',
                               cursor: 'pointer',
@@ -958,8 +956,8 @@ export default function ManifiestosTibHistorial({
                             disabled={isDeletingId === m.id}
                             title="Eliminar Manifiesto"
                             style={{
-                              background: '#fff1f2',
-                              border: '1px solid #fecdd3',
+                              background: 'var(--amex-danger-bg, #fff1f2)',
+                              border: '1px solid var(--amex-danger-border, #fecdd3)',
                               color: '#e11d48',
                               padding: '6px 8px',
                               borderRadius: '6px',
@@ -998,7 +996,7 @@ export default function ManifiestosTibHistorial({
         >
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               borderRadius: '16px',
               width: '100%',
               maxWidth: '1100px',
@@ -1070,7 +1068,7 @@ export default function ManifiestosTibHistorial({
                       </span>
                     )}
                   </div>
-                  <p style={{ margin: '3px 0 0 0', color: '#94a3b8', fontSize: '12.5px' }}>
+                  <p style={{ margin: '3px 0 0 0', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12.5px' }}>
                     Modalidad: <strong>{manifestDetail?.manifiesto.modalidad}</strong> • Registrado por:{' '}
                     <strong>{manifestDetail?.manifiesto.creado_por}</strong> • Archivo:{' '}
                     <strong>{manifestDetail?.manifiesto.archivo_nombre}</strong>
@@ -1132,7 +1130,7 @@ export default function ManifiestosTibHistorial({
                     style={{
                       background: 'rgba(255, 255, 255, 0.08)',
                       border: '1px dashed rgba(255, 255, 255, 0.3)',
-                      color: '#94a3b8',
+                      color: 'var(--amex-ink-faint, #94a3b8)',
                       padding: '7px 12px',
                       borderRadius: '8px',
                       fontWeight: 600,
@@ -1185,7 +1183,7 @@ export default function ManifiestosTibHistorial({
                   style={{
                     background: 'rgba(255, 255, 255, 0.1)',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: 'var(--amex-ink-faint, #94a3b8)',
                     padding: '8px',
                     borderRadius: '8px',
                     cursor: 'pointer',
@@ -1203,8 +1201,8 @@ export default function ManifiestosTibHistorial({
             {/* Modal Body */}
             <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, minHeight: 0 }}>
               {isLoadingDetail ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
-                  <RefreshCw className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px auto', color: '#2563eb' }} />
+                <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
+                  <RefreshCw className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--amex-brand, #2563eb)' }} />
                   Cargando desglose completo de filas y paquetes WR...
                 </div>
               ) : manifestDetail ? (
@@ -1217,44 +1215,44 @@ export default function ManifiestosTibHistorial({
                       gap: '12px',
                     }}
                   >
-                    <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Guías AMX</div>
+                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías AMX</div>
                       {manifestDetail.sinGuias ||
                       (manifestDetail.manifiesto.guias_declaradas === 0 &&
                         manifestDetail.filas.every((f) => !f.guia)) ? (
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#475569', margin: '6px 0' }}>
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--amex-ink-secondary, #475569)', margin: '6px 0' }}>
                           Solo WRs
                         </div>
                       ) : (
-                        <div style={{ fontSize: '20px', fontWeight: 900, color: '#0284c7', margin: '4px 0' }}>
+                        <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-info, #0284c7)', margin: '4px 0' }}>
                           {manifestDetail.filas.length}{' '}
-                          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                          <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                             / {manifestDetail.manifiesto.guias_declaradas}
                           </span>
                         </div>
                       )}
                     </div>
 
-                    <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Paquetes WR Total</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#7c3aed', margin: '4px 0' }}>
+                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Paquetes WR Total</div>
+                      <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)', margin: '4px 0' }}>
                         {manifestDetail.totalDetalles}{' '}
-                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                        <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                           / {manifestDetail.manifiesto.paquetes_declarados}
                         </span>
                       </div>
                     </div>
 
-                    <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Guías Multi-Bulto</div>
+                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías Multi-Bulto</div>
                       <div style={{ fontSize: '20px', fontWeight: 900, color: '#9333ea', margin: '4px 0' }}>
                         {manifestDetail.filas.filter((f) => (f.wrs || []).length > 1).length}
                       </div>
                     </div>
 
-                    <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Guías Sin WR</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#dc2626', margin: '4px 0' }}>
+                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías Sin WR</div>
+                      <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-danger, #dc2626)', margin: '4px 0' }}>
                         {manifestDetail.filas.filter((f) => (f.wrs || []).length === 0).length}
                       </div>
                     </div>
@@ -1263,10 +1261,10 @@ export default function ManifiestosTibHistorial({
                   {/* Barra de Filtros Internos del Detalle */}
                   <div
                     style={{
-                      background: '#f8fafc',
+                      background: 'var(--amex-canvas, #f8fafc)',
                       padding: '12px 16px',
                       borderRadius: '10px',
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid var(--amex-border, #e2e8f0)',
                       display: 'flex',
                       flexWrap: 'wrap',
                       alignItems: 'center',
@@ -1285,7 +1283,7 @@ export default function ManifiestosTibHistorial({
                           width: '100%',
                           padding: '7px 10px 7px 32px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
                           fontSize: '12.5px',
                         }}
                       />
@@ -1298,9 +1296,9 @@ export default function ManifiestosTibHistorial({
                         style={{
                           padding: '5px 10px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: detailFilterType === 'ALL' ? '#0f172a' : '#ffffff',
-                          color: detailFilterType === 'ALL' ? '#ffffff' : '#475569',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          background: detailFilterType === 'ALL' ? '#0f172a' : 'var(--amex-surface, #ffffff)',
+                          color: detailFilterType === 'ALL' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1314,9 +1312,9 @@ export default function ManifiestosTibHistorial({
                         style={{
                           padding: '5px 10px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: detailFilterType === 'MULTI' ? '#7c3aed' : '#ffffff',
-                          color: detailFilterType === 'MULTI' ? '#ffffff' : '#475569',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          background: detailFilterType === 'MULTI' ? '#7c3aed' : 'var(--amex-surface, #ffffff)',
+                          color: detailFilterType === 'MULTI' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1330,9 +1328,9 @@ export default function ManifiestosTibHistorial({
                         style={{
                           padding: '5px 10px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: detailFilterType === 'EMPTY' ? '#dc2626' : '#ffffff',
-                          color: detailFilterType === 'EMPTY' ? '#ffffff' : '#475569',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          background: detailFilterType === 'EMPTY' ? '#dc2626' : 'var(--amex-surface, #ffffff)',
+                          color: detailFilterType === 'EMPTY' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1346,25 +1344,25 @@ export default function ManifiestosTibHistorial({
                   {/* Tabla de Filas Guardadas */}
                   <div
                     style={{
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid var(--amex-border, #e2e8f0)',
                       borderRadius: '8px',
                       overflowY: 'auto',
                       overflowX: 'auto',
                       flex: 1,
                       minHeight: '260px',
                       maxHeight: '480px',
-                      background: '#ffffff',
+                      background: 'var(--amex-surface, #ffffff)',
                     }}
                   >
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
                       <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-                        <tr style={{ background: '#f8fafc', borderBottom: '2px solid #cbd5e1', color: '#475569', fontWeight: 800 }}>
-                          <th style={{ padding: '10px 14px', width: '50px', background: '#f8fafc' }}>#</th>
-                          <th style={{ padding: '10px 14px', background: '#f8fafc' }}>Guía AMX</th>
-                          <th style={{ padding: '10px 14px', width: '80px', textAlign: 'center', background: '#f8fafc' }}>Bultos</th>
-                          <th style={{ padding: '10px 14px', background: '#f8fafc' }}>Paquetes WR Asociados</th>
-                          <th style={{ padding: '10px 14px', background: '#f8fafc' }}>Observación</th>
-                          <th style={{ padding: '10px 14px', width: '100px', background: '#f8fafc' }}>Estado</th>
+                        <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '2px solid var(--amex-border-strong, #cbd5e1)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
+                          <th style={{ padding: '10px 14px', width: '50px', background: 'var(--amex-canvas, #f8fafc)' }}>#</th>
+                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Guía AMX</th>
+                          <th style={{ padding: '10px 14px', width: '80px', textAlign: 'center', background: 'var(--amex-canvas, #f8fafc)' }}>Bultos</th>
+                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Paquetes WR Asociados</th>
+                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Observación</th>
+                          <th style={{ padding: '10px 14px', width: '100px', background: 'var(--amex-canvas, #f8fafc)' }}>Estado</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1374,18 +1372,18 @@ export default function ManifiestosTibHistorial({
                             <tr
                               key={`${row.guia}-${idx}`}
                               style={{
-                                borderBottom: '1px solid #f1f5f9',
-                                background: wrCount > 1 ? '#faf5ff' : wrCount === 0 ? '#fff1f2' : '#ffffff',
+                                borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                                background: wrCount > 1 ? 'var(--amex-purple-bg, #faf5ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fff1f2)' : 'var(--amex-surface, #ffffff)',
                               }}
                             >
-                              <td style={{ padding: '8px 14px', color: '#94a3b8', fontWeight: 700 }}>
+                              <td style={{ padding: '8px 14px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
                                 {row.fila_index || idx + 1}
                               </td>
 
                               <td style={{ padding: '8px 14px' }}>
                                 {row.guia ? (
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
+                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>
                                       {row.guia}
                                     </span>
                                     <button
@@ -1396,7 +1394,7 @@ export default function ManifiestosTibHistorial({
                                         border: 'none',
                                         background: 'transparent',
                                         cursor: 'pointer',
-                                        color: '#94a3b8',
+                                        color: 'var(--amex-ink-faint, #94a3b8)',
                                         padding: '2px',
                                       }}
                                     >
@@ -1408,7 +1406,7 @@ export default function ManifiestosTibHistorial({
                                     </button>
                                   </div>
                                 ) : (
-                                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>—</span>
+                                  <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12px' }}>—</span>
                                 )}
                               </td>
 
@@ -1421,8 +1419,8 @@ export default function ManifiestosTibHistorial({
                                     width: '22px',
                                     height: '22px',
                                     borderRadius: '5px',
-                                    background: wrCount > 1 ? '#f3e8ff' : wrCount === 0 ? '#fee2e2' : '#f1f5f9',
-                                    color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? '#b91c1c' : '#475569',
+                                    background: wrCount > 1 ? 'var(--amex-purple-bg, #f3e8ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                                    color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-secondary, #475569)',
                                     fontWeight: 900,
                                     fontSize: '11px',
                                   }}
@@ -1441,9 +1439,9 @@ export default function ManifiestosTibHistorial({
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           gap: '4px',
-                                          background: '#eff6ff',
-                                          color: '#1d4ed8',
-                                          border: '1px solid #bfdbfe',
+                                          background: 'var(--amex-brand-subtle, #eff6ff)',
+                                          color: 'var(--amex-brand, #1d4ed8)',
+                                          border: '1px solid var(--amex-brand-border, #bfdbfe)',
                                           padding: '2px 6px',
                                           borderRadius: '5px',
                                           fontFamily: 'monospace',
@@ -1475,27 +1473,27 @@ export default function ManifiestosTibHistorial({
                                     ))}
                                   </div>
                                 ) : (
-                                  <span style={{ color: '#dc2626', fontWeight: 700, fontStyle: 'italic', fontSize: '11px' }}>
+                                  <span style={{ color: 'var(--amex-danger, #dc2626)', fontWeight: 700, fontStyle: 'italic', fontSize: '11px' }}>
                                     Sin código WR
                                   </span>
                                 )}
                               </td>
 
-                              <td style={{ padding: '8px 14px', color: '#64748b' }}>
+                              <td style={{ padding: '8px 14px', color: 'var(--amex-ink-muted, #64748b)' }}>
                                 {row.observacion || '—'}
                               </td>
 
                               <td style={{ padding: '8px 14px' }}>
                                 {wrCount > 1 ? (
-                                  <span style={{ color: '#7e22ce', background: '#f3e8ff', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
+                                  <span style={{ color: '#7e22ce', background: 'var(--amex-purple-bg, #f3e8ff)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
                                     📦 {wrCount} Bultos
                                   </span>
                                 ) : wrCount === 1 ? (
-                                  <span style={{ color: '#15803d', background: '#dcfce7', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
+                                  <span style={{ color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
                                     ✓ 1 Bulto
                                   </span>
                                 ) : (
-                                  <span style={{ color: '#b91c1c', background: '#fee2e2', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
+                                  <span style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fee2e2)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
                                     Pendiente
                                   </span>
                                 )}
@@ -1514,14 +1512,14 @@ export default function ManifiestosTibHistorial({
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       fontSize: '12px',
-                      color: '#64748b',
+                      color: 'var(--amex-ink-muted, #64748b)',
                       padding: '2px 4px',
                     }}
                   >
                     <span>
                       Mostrando <strong>{modalFilteredRows.length}</strong> de <strong>{manifestDetail.filas.length}</strong> guías (<strong>{modalFilteredRows.reduce((acc, r) => acc + (r.wrs || []).length, 0)}</strong> paquetes WR)
                     </span>
-                    <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                       ↕ Desplaza hacia abajo con el ratón para revisar todas las filas
                     </span>
                   </div>
@@ -1532,15 +1530,15 @@ export default function ManifiestosTibHistorial({
             {/* Modal Footer */}
             <div
               style={{
-                background: '#f8fafc',
+                background: 'var(--amex-canvas, #f8fafc)',
                 padding: '14px 24px',
-                borderTop: '1px solid #e2e8f0',
+                borderTop: '1px solid var(--amex-border, #e2e8f0)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600 }}>
                 Total auditado en BD:{' '}
                 {manifestDetail?.sinGuias ? (
                   <>
@@ -1644,7 +1642,7 @@ export default function ManifiestosTibHistorial({
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
                     Vincular Escaneo Físico Original
                   </h3>
-                  <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                     Vuelo: <strong>{manifestToAttachScan.fecha_vuelo}</strong> • Modalidad: <strong>{manifestToAttachScan.modalidad}</strong>
                   </span>
                 </div>
@@ -1657,7 +1655,7 @@ export default function ManifiestosTibHistorial({
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: 'var(--amex-ink-faint, #94a3b8)',
                   cursor: 'pointer',
                 }}
               >
@@ -1723,7 +1721,7 @@ export default function ManifiestosTibHistorial({
                     <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#60a5fa' }}>
                       Subiendo archivo escaneado a Cloudflare R2...
                     </span>
-                    <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                       Guardando enlace permanente y abriendo visor...
                     </span>
                   </div>
@@ -1747,7 +1745,7 @@ export default function ManifiestosTibHistorial({
                     <span style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff', marginBottom: '4px' }}>
                       Haz clic para seleccionar el PDF escaneado
                     </span>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                       (Ejemplo: desde A:\ o tu carpeta de escaneos)
                     </span>
                   </>

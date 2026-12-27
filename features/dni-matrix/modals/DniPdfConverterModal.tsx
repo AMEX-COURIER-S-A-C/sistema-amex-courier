@@ -45,12 +45,12 @@ export function DniPdfConverterModal({
       <div className="dni-modal-card dni-modal-large">
         <div className="dni-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h3 style={{ margin: 0, color: '#0f172a' }}>Conversor Masivo de Word (.docx) a PDF</h3>
+            <h3 style={{ margin: 0, color: 'var(--amex-ink, #0f172a)' }}>Conversor Masivo de Word (.docx) a PDF</h3>
             <span
               style={{
-                background: '#dcfce7',
-                border: '1px solid #86efac',
-                color: '#14532d',
+                background: 'var(--amex-ok-bg, #dcfce7)',
+                border: '1px solid var(--amex-ok-border, #86efac)',
+                color: 'var(--amex-ok, #14532d)',
                 padding: '2px 8px',
                 borderRadius: '4px',
                 fontSize: '0.75rem',
@@ -142,8 +142,8 @@ export function DniPdfConverterModal({
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               <div>
-                <h4 style={{ margin: 0, color: '#14532d', fontSize: '0.9rem' }}>Conversión a PDF finalizada con éxito</h4>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#334155' }}>
+                <h4 style={{ margin: 0, color: 'var(--amex-ok, #14532d)', fontSize: '0.9rem' }}>Conversión a PDF finalizada con éxito</h4>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--amex-ink-secondary, #334155)' }}>
                   Se han creado {pdfConvertedInfo?.total || pdfScanCount} archivos .pdf dentro de: <strong>{pdfConvertedInfo?.dest || 'la carpeta seleccionada'}</strong>.
                 </p>
               </div>
@@ -151,7 +151,7 @@ export function DniPdfConverterModal({
           )}
         </div>
         <div className="dni-modal-footer">
-          <span className="text-muted" style={{ fontSize: '0.74rem', color: '#475569' }}>
+          <span className="text-muted" style={{ fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)' }}>
             Convierte los Word a PDF A4 con medidas exactas y guarda los archivos directamente en tu equipo.
           </span>
           <div style={{ display: 'flex', gap: '8px' }}>

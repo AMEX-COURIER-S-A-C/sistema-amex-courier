@@ -458,15 +458,15 @@ export default function SyncTibImagesModal({
           borderRadius: '16px',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
           overflow: 'hidden',
-          background: '#ffffff',
-          border: '1px solid #e2e8f0'
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)'
         }}
       >
         {/* Header */}
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
             background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
             color: '#ffffff',
             display: 'flex',
@@ -509,7 +509,7 @@ export default function SyncTibImagesModal({
                   Fotos, Tracking, Peso y Datos de Bodega
                 </span>
               </div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#94a3b8' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                 Detecta y extrae automáticamente fotografías, tickets PDF, tracking, peso, consignatario y estado TIB.
               </p>
             </div>
@@ -523,7 +523,7 @@ export default function SyncTibImagesModal({
               background: 'none',
               border: 'none',
               cursor: step === 'running' ? 'not-allowed' : 'pointer',
-              color: '#94a3b8',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               padding: '6px',
               display: 'flex',
               alignItems: 'center',
@@ -542,7 +542,7 @@ export default function SyncTibImagesModal({
             display: 'flex',
             flexDirection: 'column',
             gap: '18px',
-            background: '#f8fafc'
+            background: 'var(--amex-canvas, #f8fafc)'
           }}
         >
           {/* PASO 1: AUDITORÍA Y CONFIRMACIÓN */}
@@ -562,21 +562,21 @@ export default function SyncTibImagesModal({
                   style={{
                     padding: '14px',
                     borderRadius: '12px',
-                    background: scope === 'current' ? '#ffffff' : '#f1f5f9',
-                    border: scope === 'current' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                    background: scope === 'current' ? 'var(--amex-surface, #ffffff)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                    border: scope === 'current' ? '2px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
                     boxShadow: scope === 'current' ? '0 4px 12px rgba(37, 99, 235, 0.12)' : 'none',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: '#1e293b' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: 'var(--amex-ink, #1e293b)' }}>
                       <Layers className="w-4 h-4 text-blue-600" /> Vista Actual
                     </div>
                     <span
                       style={{
-                        background: currentIncomplete.list.length > 0 ? '#fef3c7' : '#dcfce7',
-                        color: currentIncomplete.list.length > 0 ? '#b45309' : '#16a34a',
+                        background: currentIncomplete.list.length > 0 ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-ok-bg, #dcfce7)',
+                        color: currentIncomplete.list.length > 0 ? 'var(--amex-amber, #b45309)' : '#16a34a',
                         fontWeight: 800,
                         fontSize: '11px',
                         padding: '2px 8px',
@@ -586,7 +586,7 @@ export default function SyncTibImagesModal({
                       {currentIncomplete.list.length} incompletos
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Total analizados en tabla: <strong>{paquetesActuales.length}</strong>
                   </div>
                 </div>
@@ -597,15 +597,15 @@ export default function SyncTibImagesModal({
                   style={{
                     padding: '14px',
                     borderRadius: '12px',
-                    background: scope === 'database' ? '#ffffff' : '#f1f5f9',
-                    border: scope === 'database' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                    background: scope === 'database' ? 'var(--amex-surface, #ffffff)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                    border: scope === 'database' ? '2px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
                     boxShadow: scope === 'database' ? '0 4px 12px rgba(37, 99, 235, 0.12)' : 'none',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: '#1e293b' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: 'var(--amex-ink, #1e293b)' }}>
                       <Database className="w-4 h-4 text-purple-600" /> Toda la Base de Datos
                     </div>
                     {loadingDbStats ? (
@@ -613,8 +613,8 @@ export default function SyncTibImagesModal({
                     ) : (
                       <span
                         style={{
-                          background: (dbStats?.totalMissing || 0) > 0 ? '#fee2e2' : '#dcfce7',
-                          color: (dbStats?.totalMissing || 0) > 0 ? '#b91c1c' : '#16a34a',
+                          background: (dbStats?.totalMissing || 0) > 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-ok-bg, #dcfce7)',
+                          color: (dbStats?.totalMissing || 0) > 0 ? 'var(--amex-danger, #b91c1c)' : '#16a34a',
                           fontWeight: 800,
                           fontSize: '11px',
                           padding: '2px 8px',
@@ -625,7 +625,7 @@ export default function SyncTibImagesModal({
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Total con WR en BD: <strong>{dbStats?.totalPackages ?? '...'}</strong> paquetes
                   </div>
                 </div>
@@ -634,8 +634,8 @@ export default function SyncTibImagesModal({
               {/* Panel de Diagnóstico Detallado de Campos Faltantes */}
               <div
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '14px 16px',
                   display: 'flex',
@@ -643,7 +643,7 @@ export default function SyncTibImagesModal({
                   gap: '10px'
                 }}
               >
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Diagnóstico de datos faltantes en {scope === 'current' ? 'vista actual' : 'base de datos'}:
                 </div>
 
@@ -654,56 +654,56 @@ export default function SyncTibImagesModal({
                     gap: '8px'
                   }}
                 >
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Camera className="w-3 h-3 text-indigo-500" /> Sin Foto
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingImage > 0 ? '#dc2626' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingImage > 0 ? 'var(--amex-danger, #dc2626)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingImage}
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Tag className="w-3 h-3 text-blue-500" /> Sin Tracking
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingTracking > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingTracking > 0 ? 'var(--amex-amber, #d97706)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingTracking}
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Scale className="w-3 h-3 text-amber-500" /> Sin Peso (0 kg)
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingPeso > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingPeso > 0 ? 'var(--amex-amber, #d97706)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingPeso}
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <User className="w-3 h-3 text-emerald-500" /> Sin Cliente
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingCliente > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingCliente > 0 ? 'var(--amex-amber, #d97706)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingCliente}
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Box className="w-3 h-3 text-teal-500" /> Sin Empaque
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingEmpaque > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingEmpaque > 0 ? 'var(--amex-amber, #d97706)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingEmpaque}
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                    <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Activity className="w-3 h-3 text-purple-500" /> Sin Estado TIB
                     </div>
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingEstadoTib > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: activeStats.missingEstadoTib > 0 ? 'var(--amex-amber, #d97706)' : '#16a34a', marginTop: '2px' }}>
                       {activeStats.missingEstadoTib}
                     </div>
                   </div>
@@ -713,8 +713,8 @@ export default function SyncTibImagesModal({
               {/* Casillas de Verificación: Qué campos enriquecer */}
               <div
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '16px',
                   display: 'flex',
@@ -722,7 +722,7 @@ export default function SyncTibImagesModal({
                   gap: '12px'
                 }}
               >
-                <div style={{ fontWeight: 800, fontSize: '13px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Sparkles className="w-4 h-4 text-blue-600" /> ¿Qué campos deseas que TIB extraiga y complete automáticamente?
                 </div>
 
@@ -733,7 +733,7 @@ export default function SyncTibImagesModal({
                     gap: '10px'
                   }}
                 >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.images}
@@ -743,7 +743,7 @@ export default function SyncTibImagesModal({
                     <span>Fotos y Tickets PDF</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.tracking}
@@ -753,7 +753,7 @@ export default function SyncTibImagesModal({
                     <span>Número de Tracking</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.peso}
@@ -763,7 +763,7 @@ export default function SyncTibImagesModal({
                     <span>Peso de Balanza Miami (kg)</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.cliente}
@@ -773,7 +773,7 @@ export default function SyncTibImagesModal({
                     <span>Nombre de Cliente / Consignatario</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.empaque}
@@ -783,7 +783,7 @@ export default function SyncTibImagesModal({
                     <span>Tipo de Empaque (Caja/Sobre/etc.)</span>
                   </label>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: '#334155', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={syncOptions.estadoTib}
@@ -794,9 +794,9 @@ export default function SyncTibImagesModal({
                   </label>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '10px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)', paddingTop: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+                    <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--amex-ink-secondary, #334155)' }}>
                       Límite de guías:
                     </label>
                     <select
@@ -808,11 +808,11 @@ export default function SyncTibImagesModal({
                       style={{
                         padding: '6px 10px',
                         borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         fontSize: '12.5px',
                         fontWeight: 700,
-                        background: '#f8fafc',
-                        color: '#0f172a'
+                        background: 'var(--amex-canvas, #f8fafc)',
+                        color: 'var(--amex-ink, #0f172a)'
                       }}
                     >
                       <option value="all">Todos los incompletos ({itemsToProcess.length})</option>
@@ -829,7 +829,7 @@ export default function SyncTibImagesModal({
                       gap: '8px',
                       cursor: 'pointer',
                       fontSize: '12.5px',
-                      color: '#475569',
+                      color: 'var(--amex-ink-secondary, #475569)',
                       fontWeight: 600
                     }}
                   >
@@ -847,8 +847,8 @@ export default function SyncTibImagesModal({
               {/* Previsualización de Guías a Procesar */}
               <div
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '14px',
                   display: 'flex',
@@ -857,10 +857,10 @@ export default function SyncTibImagesModal({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                     Guías que serán procesadas ({itemsToProcess.length})
                   </span>
-                  <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                  <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Alcance: {scope === 'current' ? 'Vista actual' : 'Base de datos'}
                   </span>
                 </div>
@@ -871,7 +871,7 @@ export default function SyncTibImagesModal({
                       padding: '30px',
                       textAlign: 'center',
                       color: '#16a34a',
-                      background: '#f0fdf4',
+                      background: 'var(--amex-ok-bg, #f0fdf4)',
                       borderRadius: '8px',
                       fontWeight: 700,
                       fontSize: '13px',
@@ -889,14 +889,14 @@ export default function SyncTibImagesModal({
                     style={{
                       maxHeight: '180px',
                       overflowY: 'auto',
-                      border: '1px solid #f1f5f9',
+                      border: '1px solid var(--amex-border-subtle, #f1f5f9)',
                       borderRadius: '8px',
-                      background: '#f8fafc'
+                      background: 'var(--amex-canvas, #f8fafc)'
                     }}
                   >
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                       <thead>
-                        <tr style={{ background: '#e2e8f0', color: '#475569', textAlign: 'left' }}>
+                        <tr style={{ background: 'var(--amex-surface-hover, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', textAlign: 'left' }}>
                           <th style={{ padding: '6px 10px', fontWeight: 700 }}>WR</th>
                           <th style={{ padding: '6px 10px', fontWeight: 700 }}>Tracking</th>
                           <th style={{ padding: '6px 10px', fontWeight: 700 }}>Consignatario</th>
@@ -909,20 +909,20 @@ export default function SyncTibImagesModal({
                           <tr
                             key={item.id}
                             style={{
-                              borderBottom: '1px solid #e2e8f0',
-                              background: idx % 2 === 0 ? '#ffffff' : '#f8fafc'
+                              borderBottom: '1px solid var(--amex-border, #e2e8f0)',
+                              background: idx % 2 === 0 ? 'var(--amex-surface, #ffffff)' : 'var(--amex-canvas, #f8fafc)'
                             }}
                           >
-                            <td style={{ padding: '6px 10px', fontWeight: 800, fontFamily: 'monospace', color: '#1d4ed8' }}>
+                            <td style={{ padding: '6px 10px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-brand, #1d4ed8)' }}>
                               {item.numeroReciboBodega}
                             </td>
-                            <td style={{ padding: '6px 10px', color: '#475569' }}>
+                            <td style={{ padding: '6px 10px', color: 'var(--amex-ink-secondary, #475569)' }}>
                               {item.tracking || '—'}
                             </td>
-                            <td style={{ padding: '6px 10px', fontWeight: 600, color: '#1e293b' }}>
+                            <td style={{ padding: '6px 10px', fontWeight: 600, color: 'var(--amex-ink, #1e293b)' }}>
                               {item.nombreConsignatario || '—'}
                             </td>
-                            <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
+                            <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                               {item.pesoKg ? `${item.pesoKg} kg` : '—'}
                             </td>
                             <td style={{ padding: '6px 10px' }}>
@@ -931,8 +931,8 @@ export default function SyncTibImagesModal({
                                   <span
                                     key={f}
                                     style={{
-                                      background: '#fee2e2',
-                                      color: '#991b1b',
+                                      background: 'var(--amex-danger-bg, #fee2e2)',
+                                      color: 'var(--amex-danger, #991b1b)',
                                       fontSize: '10px',
                                       fontWeight: 700,
                                       padding: '1px 5px',
@@ -960,8 +960,8 @@ export default function SyncTibImagesModal({
               {/* Barra de progreso */}
               <div
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '18px',
                   display: 'flex',
@@ -972,11 +972,11 @@ export default function SyncTibImagesModal({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <RefreshCw className="w-4 h-4 text-blue-600 animate-spin" />
-                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                       Sincronizando {processedCount} de {totalToProcess} guías...
                     </span>
                   </div>
-                  <span style={{ fontSize: '16px', fontWeight: 900, color: '#2563eb' }}>
+                  <span style={{ fontSize: '16px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>
                     {progressPercent}%
                   </span>
                 </div>
@@ -986,7 +986,7 @@ export default function SyncTibImagesModal({
                     width: '100%',
                     height: '10px',
                     borderRadius: '999px',
-                    background: '#e2e8f0',
+                    background: 'var(--amex-surface-hover, #e2e8f0)',
                     overflow: 'hidden'
                   }}
                 >
@@ -1002,15 +1002,15 @@ export default function SyncTibImagesModal({
                 </div>
 
                 {phaseStatus && (
-                  <div style={{ fontSize: '12.5px', color: '#2563eb', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '12.5px', color: 'var(--amex-brand, #2563eb)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Sparkles className="w-3.5 h-3.5 text-blue-500 animate-pulse" />
                     <span>{phaseStatus}</span>
                   </div>
                 )}
                 {currentWr && (
-                  <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span>Consultando TIB para lote:</span>
-                    <strong style={{ fontFamily: 'monospace', color: '#1e293b' }}>{currentWr}</strong>
+                    <strong style={{ fontFamily: 'monospace', color: 'var(--amex-ink, #1e293b)' }}>{currentWr}</strong>
                   </div>
                 )}
               </div>
@@ -1019,31 +1019,31 @@ export default function SyncTibImagesModal({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                 <div
                   style={{
-                    background: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
+                    background: 'var(--amex-ok-bg, #f0fdf4)',
+                    border: '1px solid var(--amex-ok-border, #bbf7d0)',
                     borderRadius: '10px',
                     padding: '12px',
                     textAlign: 'center'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ok, #166534)', textTransform: 'uppercase' }}>
                     ✓ Sincronizados
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 900, color: '#15803d', marginTop: '4px' }}>
+                  <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ok, #15803d)', marginTop: '4px' }}>
                     {successCount}
                   </div>
                 </div>
 
                 <div
                   style={{
-                    background: '#fefce8',
+                    background: 'var(--amex-amber-bg, #fefce8)',
                     border: '1px solid #fef08a',
                     borderRadius: '10px',
                     padding: '12px',
                     textAlign: 'center'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#854d0e', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-amber, #854d0e)', textTransform: 'uppercase' }}>
                     ⚠ Sin Datos en TIB
                   </div>
                   <div style={{ fontSize: '22px', fontWeight: 900, color: '#a16207', marginTop: '4px' }}>
@@ -1053,17 +1053,17 @@ export default function SyncTibImagesModal({
 
                 <div
                   style={{
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
+                    background: 'var(--amex-danger-bg, #fef2f2)',
+                    border: '1px solid var(--amex-danger-border, #fecaca)',
                     borderRadius: '10px',
                     padding: '12px',
                     textAlign: 'center'
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#991b1b', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-danger, #991b1b)', textTransform: 'uppercase' }}>
                     ✕ Errores de Red
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 900, color: '#b91c1c', marginTop: '4px' }}>
+                  <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-danger, #b91c1c)', marginTop: '4px' }}>
                     {errorCount}
                   </div>
                 </div>
@@ -1083,7 +1083,7 @@ export default function SyncTibImagesModal({
                   gap: '6px'
                 }}
               >
-                <div style={{ color: '#94a3b8', fontSize: '11px', borderBottom: '1px solid #334155', paddingBottom: '6px', marginBottom: '4px' }}>
+                <div style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11px', borderBottom: '1px solid #334155', paddingBottom: '6px', marginBottom: '4px' }}>
                   REGISTRO DE ENRIQUECIMIENTO EN TIEMPO REAL:
                 </div>
                 <div
@@ -1098,7 +1098,7 @@ export default function SyncTibImagesModal({
                 >
                   {logs.map((log) => (
                     <div key={log.id} style={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
-                      <span style={{ color: '#64748b' }}>[{log.time}]</span>
+                      <span style={{ color: 'var(--amex-ink-muted, #64748b)' }}>[{log.time}]</span>
                       <span style={{ color: '#38bdf8', fontWeight: 700 }}>{log.wr}:</span>
                       <span
                         style={{
@@ -1123,8 +1123,8 @@ export default function SyncTibImagesModal({
           {step === 'done' && (
             <div
               style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '14px',
                 padding: '28px 20px',
                 textAlign: 'center',
@@ -1139,8 +1139,8 @@ export default function SyncTibImagesModal({
                   width: '60px',
                   height: '60px',
                   borderRadius: '50%',
-                  background: '#dcfce7',
-                  border: '2px solid #86efac',
+                  background: 'var(--amex-ok-bg, #dcfce7)',
+                  border: '2px solid var(--amex-ok-border, #86efac)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1151,10 +1151,10 @@ export default function SyncTibImagesModal({
               </div>
 
               <div>
-                <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+                <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Sincronización y Enriquecimiento Finalizado
                 </h4>
-                <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+                <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Se completó la verificación con el servidor de TIBCARGO y se guardaron los datos y fotos en la base de datos.
                 </p>
               </div>
@@ -1168,29 +1168,29 @@ export default function SyncTibImagesModal({
                   maxWidth: '680px'
                 }}
               >
-                <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>TOTAL PROCESADAS</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', marginTop: '2px' }}>
+                <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px', borderRadius: '10px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>TOTAL PROCESADAS</div>
+                  <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', marginTop: '2px' }}>
                     {processedCount}
                   </div>
                 </div>
 
-                <div style={{ background: '#eff6ff', padding: '12px', borderRadius: '10px', border: '1px solid #bfdbfe' }}>
-                  <div style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 700 }}>⚡ API OFICIAL TIB</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#1e40af', marginTop: '2px' }}>
+                <div style={{ background: 'var(--amex-brand-subtle, #eff6ff)', padding: '12px', borderRadius: '10px', border: '1px solid var(--amex-brand-border, #bfdbfe)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--amex-brand, #1d4ed8)', fontWeight: 700 }}>⚡ API OFICIAL TIB</div>
+                  <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-brand, #1e40af)', marginTop: '2px' }}>
                     {statsBreakdown?.oficial ?? successCount}
                   </div>
                 </div>
 
-                <div style={{ background: '#f0fdf4', padding: '12px', borderRadius: '10px', border: '1px solid #bbf7d0' }}>
-                  <div style={{ fontSize: '11px', color: '#166534', fontWeight: 700 }}>🌐 RESPALDO UNITARIO</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#15803d', marginTop: '2px' }}>
+                <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', padding: '12px', borderRadius: '10px', border: '1px solid var(--amex-ok-border, #bbf7d0)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--amex-ok, #166534)', fontWeight: 700 }}>🌐 RESPALDO UNITARIO</div>
+                  <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-ok, #15803d)', marginTop: '2px' }}>
                     {statsBreakdown?.fallback ?? 0}
                   </div>
                 </div>
 
-                <div style={{ background: '#fefce8', padding: '12px', borderRadius: '10px', border: '1px solid #fef08a' }}>
-                  <div style={{ fontSize: '11px', color: '#854d0e', fontWeight: 700 }}>SIN DATOS EN TIB</div>
+                <div style={{ background: 'var(--amex-amber-bg, #fefce8)', padding: '12px', borderRadius: '10px', border: '1px solid #fef08a' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--amex-amber, #854d0e)', fontWeight: 700 }}>SIN DATOS EN TIB</div>
                   <div style={{ fontSize: '20px', fontWeight: 900, color: '#a16207', marginTop: '2px' }}>
                     {notFoundCount}
                   </div>
@@ -1204,8 +1204,8 @@ export default function SyncTibImagesModal({
         <div
           style={{
             padding: '14px 22px',
-            borderTop: '1px solid #e2e8f0',
-            background: '#ffffff',
+            borderTop: '1px solid var(--amex-border, #e2e8f0)',
+            background: 'var(--amex-surface, #ffffff)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1214,7 +1214,7 @@ export default function SyncTibImagesModal({
         >
           {step === 'audit' && (
             <>
-              <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Info className="w-4 h-4 text-slate-400" />
                 <span>
                   Se consultará a la API de TIB y se actualizarán automáticamente los campos seleccionados en Supabase.
@@ -1226,9 +1226,9 @@ export default function SyncTibImagesModal({
                   type="button"
                   onClick={onClose}
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    color: '#475569',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     padding: '8px 16px',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -1267,7 +1267,7 @@ export default function SyncTibImagesModal({
 
           {step === 'running' && (
             <>
-              <div style={{ fontSize: '12px', color: '#64748b' }}>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Por favor mantén esta ventana abierta mientras se completan las consultas con TIB.
               </div>
 
@@ -1275,9 +1275,9 @@ export default function SyncTibImagesModal({
                 type="button"
                 onClick={handleCancel}
                 style={{
-                  background: '#fef2f2',
-                  border: '1px solid #fecaca',
-                  color: '#b91c1c',
+                  background: 'var(--amex-danger-bg, #fef2f2)',
+                  border: '1px solid var(--amex-danger-border, #fecaca)',
+                  color: 'var(--amex-danger, #b91c1c)',
                   padding: '8px 16px',
                   borderRadius: '8px',
                   fontWeight: 800,

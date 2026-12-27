@@ -36,9 +36,9 @@ export default function InventorySubTabs({
           type="button"
           onClick={() => setActiveSubTab('existencias')}
           style={{
-            background: activeSubTab === 'existencias' ? '#2563eb' : '#ffffff',
-            color: activeSubTab === 'existencias' ? '#ffffff' : '#475569',
-            border: activeSubTab === 'existencias' ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
+            background: activeSubTab === 'existencias' ? '#2563eb' : 'var(--amex-surface, #ffffff)',
+            color: activeSubTab === 'existencias' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
+            border: activeSubTab === 'existencias' ? '1px solid #1d4ed8' : '1px solid var(--amex-border-strong, #cbd5e1)',
             fontWeight: 800,
             fontSize: '12px',
             display: 'inline-flex',
@@ -56,8 +56,8 @@ export default function InventorySubTabs({
           <span>1. Existencias Lince</span>
           <span
             style={{
-              background: activeSubTab === 'existencias' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-              color: activeSubTab === 'existencias' ? '#ffffff' : '#475569',
+              background: activeSubTab === 'existencias' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-subtle, #f1f5f9)',
+              color: activeSubTab === 'existencias' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
               fontSize: '11px',
               padding: '1px 6px',
               borderRadius: '999px',
@@ -72,9 +72,9 @@ export default function InventorySubTabs({
           type="button"
           onClick={() => setActiveSubTab('gestor')}
           style={{
-            background: activeSubTab === 'gestor' ? '#1e40af' : '#ffffff',
-            color: activeSubTab === 'gestor' ? '#ffffff' : '#475569',
-            border: activeSubTab === 'gestor' ? '1px solid #1e3a8a' : '1px solid #cbd5e1',
+            background: activeSubTab === 'gestor' ? '#1e40af' : 'var(--amex-surface, #ffffff)',
+            color: activeSubTab === 'gestor' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
+            border: activeSubTab === 'gestor' ? '1px solid #1e3a8a' : '1px solid var(--amex-border-strong, #cbd5e1)',
             fontWeight: 800,
             fontSize: '12px',
             display: 'inline-flex',
@@ -92,8 +92,8 @@ export default function InventorySubTabs({
           <span>2. Configurar Anaqueles & Capacidad</span>
           <span
             style={{
-              background: activeSubTab === 'gestor' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-              color: activeSubTab === 'gestor' ? '#ffffff' : '#475569',
+              background: activeSubTab === 'gestor' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-subtle, #f1f5f9)',
+              color: activeSubTab === 'gestor' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
               fontSize: '11px',
               padding: '1px 6px',
               borderRadius: '999px',
@@ -108,9 +108,9 @@ export default function InventorySubTabs({
           type="button"
           onClick={() => setActiveSubTab('movimientos')}
           style={{
-            background: activeSubTab === 'movimientos' ? '#0f766e' : '#ffffff',
-            color: activeSubTab === 'movimientos' ? '#ffffff' : '#475569',
-            border: activeSubTab === 'movimientos' ? '1px solid #115e59' : '1px solid #cbd5e1',
+            background: activeSubTab === 'movimientos' ? '#0f766e' : 'var(--amex-surface, #ffffff)',
+            color: activeSubTab === 'movimientos' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
+            border: activeSubTab === 'movimientos' ? '1px solid #115e59' : '1px solid var(--amex-border-strong, #cbd5e1)',
             fontWeight: 800,
             fontSize: '12px',
             display: 'inline-flex',
@@ -128,8 +128,8 @@ export default function InventorySubTabs({
           <span>3. Bitácora de Movimientos y Custodia</span>
           <span
             style={{
-              background: activeSubTab === 'movimientos' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-              color: activeSubTab === 'movimientos' ? '#ffffff' : '#475569',
+              background: activeSubTab === 'movimientos' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-subtle, #f1f5f9)',
+              color: activeSubTab === 'movimientos' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
               fontSize: '11px',
               padding: '1px 6px',
               borderRadius: '999px',
@@ -147,7 +147,7 @@ export default function InventorySubTabs({
           type="button"
           onClick={onOpenNewPositionModal}
           style={{
-            background: '#2563eb',
+            background: 'var(--amex-brand, #2563eb)',
             color: '#ffffff',
             border: 'none',
             borderRadius: '8px',
@@ -162,8 +162,8 @@ export default function InventorySubTabs({
             boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
             transition: 'background 0.15s ease'
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = '#1d4ed8')}
-          onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
+          onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-brand-hover, #1d4ed8)')}
+          onMouseLeave={e => (e.currentTarget.style.background = 'var(--amex-brand, #2563eb)')}
         >
           <Plus className="w-4 h-4" />
           <span>Crear Anaquel</span>

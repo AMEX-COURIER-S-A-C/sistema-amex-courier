@@ -136,8 +136,8 @@ export default function PhysicalInventoryPdfButton({
           alignItems: 'center',
           height: '33px',
           borderRadius: '8px',
-          border: '1px solid #fecdd3',
-          background: '#fff1f2',
+          border: '1px solid var(--amex-danger-border, #fecdd3)',
+          background: 'var(--amex-danger-bg, #fff1f2)',
           overflow: 'hidden',
           opacity: isGenerating ? 0.75 : 1,
           transition: 'all 0.15s ease',
@@ -150,7 +150,7 @@ export default function PhysicalInventoryPdfButton({
           style={{
             background: 'transparent',
             border: 'none',
-            color: '#be123c',
+            color: 'var(--amex-danger, #be123c)',
             height: '100%',
             padding: '0 10px 0 11px',
             fontSize: '12px',
@@ -179,8 +179,8 @@ export default function PhysicalInventoryPdfButton({
           style={{
             background: 'transparent',
             border: 'none',
-            borderLeft: '1px solid #fda4af',
-            color: '#be123c',
+            borderLeft: '1px solid var(--amex-danger-border, #fda4af)',
+            color: 'var(--amex-danger, #be123c)',
             height: '100%',
             padding: '0 7px',
             display: 'inline-flex',
@@ -208,8 +208,8 @@ export default function PhysicalInventoryPdfButton({
             top: 'calc(100% + 6px)',
             left: 0,
             minWidth: '268px',
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '10px',
             boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
             zIndex: 60,
@@ -222,9 +222,9 @@ export default function PhysicalInventoryPdfButton({
             onClick={() => void handleDownload(undefined, cachedLivePackages)}
             style={{
               width: '100%',
-              background: '#fff1f2',
+              background: 'var(--amex-danger-bg, #fff1f2)',
               border: 'none',
-              borderBottom: '1px solid #ffe4e6',
+              borderBottom: '1px solid var(--amex-danger-border, #ffe4e6)',
               padding: '9px 12px',
               display: 'flex',
               alignItems: 'center',
@@ -241,7 +241,7 @@ export default function PhysicalInventoryPdfButton({
                 gap: '7px',
                 fontSize: '12px',
                 fontWeight: 800,
-                color: '#9f1239',
+                color: 'var(--amex-danger, #9f1239)',
               }}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -252,8 +252,8 @@ export default function PhysicalInventoryPdfButton({
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#be123c',
-                  background: '#ffe4e6',
+                  color: 'var(--amex-danger, #be123c)',
+                  background: 'var(--amex-danger-bg, #ffe4e6)',
                   padding: '2px 7px',
                   borderRadius: '999px',
                 }}
@@ -271,9 +271,9 @@ export default function PhysicalInventoryPdfButton({
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
-              color: '#64748b',
-              background: '#f8fafc',
-              borderBottom: '1px solid #f1f5f9',
+              color: 'var(--amex-ink-muted, #64748b)',
+              background: 'var(--amex-canvas, #f8fafc)',
+              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
             }}
           >
             Solo una ubicación / anaquel
@@ -289,7 +289,7 @@ export default function PhysicalInventoryPdfButton({
                   justifyContent: 'center',
                   gap: '7px',
                   fontSize: '12px',
-                  color: '#64748b',
+                  color: 'var(--amex-ink-muted, #64748b)',
                 }}
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
@@ -300,7 +300,7 @@ export default function PhysicalInventoryPdfButton({
                 style={{
                   padding: '12px',
                   fontSize: '12px',
-                  color: '#64748b',
+                  color: 'var(--amex-ink-muted, #64748b)',
                   textAlign: 'center',
                 }}
               >
@@ -314,7 +314,7 @@ export default function PhysicalInventoryPdfButton({
                   onClick={() => void handleDownload(zone.key, cachedLivePackages)}
                   style={{
                     width: '100%',
-                    background: zone.isRackSummary ? '#f8fafc' : 'transparent',
+                    background: zone.isRackSummary ? 'var(--amex-canvas, #f8fafc)' : 'transparent',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '7px 9px',
@@ -325,22 +325,22 @@ export default function PhysicalInventoryPdfButton({
                     cursor: 'pointer',
                     textAlign: 'left',
                     fontSize: '12px',
-                    color: '#0f172a',
+                    color: 'var(--amex-ink, #0f172a)',
                     fontWeight: zone.isRackSummary ? 800 : 600,
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#f1f5f9';
+                    e.currentTarget.style.background = 'var(--amex-surface-hover, #f1f5f9)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = zone.isRackSummary
-                      ? '#f8fafc'
+                      ? 'var(--amex-canvas, #f8fafc)'
                       : 'transparent';
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <MapPin
                       className="w-3.5 h-3.5"
-                      style={{ color: zone.isRackSummary ? '#be123c' : '#64748b' }}
+                      style={{ color: zone.isRackSummary ? 'var(--amex-danger, #be123c)' : 'var(--amex-ink-muted, #64748b)' }}
                     />
                     <span>{zone.label}</span>
                   </span>
@@ -348,8 +348,8 @@ export default function PhysicalInventoryPdfButton({
                     style={{
                       fontSize: '11px',
                       fontWeight: 700,
-                      color: '#475569',
-                      background: '#e2e8f0',
+                      color: 'var(--amex-ink-secondary, #475569)',
+                      background: 'var(--amex-surface-hover, #e2e8f0)',
                       padding: '1px 7px',
                       borderRadius: '999px',
                       flexShrink: 0,

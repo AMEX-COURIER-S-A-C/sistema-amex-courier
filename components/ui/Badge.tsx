@@ -10,21 +10,21 @@ export interface BadgeProps {
 }
 
 const VARIANT_MAP: Record<NonNullable<BadgeProps['variant']>, string> = {
-  slate: 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]',
-  blue: 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]',
-  green: 'bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]',
-  amber: 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]',
-  red: 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]',
-  purple: 'bg-[#f5f3ff] text-[#6d28d9] border-[#ddd6fe]'
+  slate: 'bg-[var(--amex-neutral-bg,#f1f5f9)] text-[var(--amex-ink-secondary,#475569)] border-[var(--amex-neutral-border,#e2e8f0)]',
+  blue: 'bg-[var(--amex-info-bg,#eff6ff)] text-[var(--amex-info,#1d4ed8)] border-[var(--amex-info-border,#bfdbfe)]',
+  green: 'bg-[var(--amex-ok-bg,#f0fdf4)] text-[var(--amex-ok,#15803d)] border-[var(--amex-ok-border,#bbf7d0)]',
+  amber: 'bg-[var(--amex-amber-bg,#fffbeb)] text-[var(--amex-amber,#b45309)] border-[var(--amex-amber-border,#fde68a)]',
+  red: 'bg-[var(--amex-danger-bg,#fef2f2)] text-[var(--amex-danger,#b91c1c)] border-[var(--amex-danger-border,#fecaca)]',
+  purple: 'bg-[var(--amex-purple-bg,#f5f3ff)] text-[var(--amex-purple,#6d28d9)] border-[var(--amex-purple-border,#ddd6fe)]'
 };
 
 const DOT_MAP: Record<NonNullable<BadgeProps['variant']>, string> = {
-  slate: 'bg-[#64748b]',
-  blue: 'bg-[#1d4ed8]',
-  green: 'bg-[#15803d]',
-  amber: 'bg-[#b45309]',
-  red: 'bg-[#b91c1c]',
-  purple: 'bg-[#6d28d9]'
+  slate: 'bg-[var(--amex-ink-muted,#64748b)]',
+  blue: 'bg-[var(--amex-info,#1d4ed8)]',
+  green: 'bg-[var(--amex-ok,#15803d)]',
+  amber: 'bg-[var(--amex-amber,#b45309)]',
+  red: 'bg-[var(--amex-danger,#b91c1c)]',
+  purple: 'bg-[var(--amex-purple,#6d28d9)]'
 };
 
 function getVariantFromStatus(status?: string): NonNullable<BadgeProps['variant']> {

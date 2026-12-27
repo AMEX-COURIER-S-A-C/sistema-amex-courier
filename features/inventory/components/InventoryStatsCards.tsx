@@ -51,8 +51,8 @@ export default function InventoryStatsCards({
       style={{
         display: 'inline-flex',
         alignItems: 'stretch',
-        background: '#ffffff',
-        border: '1px solid #e2e6ed',
+        background: 'var(--amex-surface, #ffffff)',
+        border: '1px solid var(--amex-border, #e2e6ed)',
         borderRadius: 8,
         overflow: 'hidden',
         flexShrink: 0,
@@ -61,7 +61,7 @@ export default function InventoryStatsCards({
       <div
         style={{
           padding: '8px 14px',
-          borderRight: '1px solid #e2e6ed',
+          borderRight: '1px solid var(--amex-border, #e2e6ed)',
           display: 'flex',
           flexDirection: 'column',
           gap: 2,
@@ -73,17 +73,17 @@ export default function InventoryStatsCards({
             : 'Existencias físicas actuales en Almacén Lince'
         }
       >
-        <span style={{ fontSize: 10, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Existencias activas
         </span>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-          <span className="amex-mono" style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.15 }}>
+          <span className="amex-mono" style={{ fontSize: 18, fontWeight: 700, color: 'var(--amex-ink, #0f172a)', lineHeight: 1.15 }}>
             {totalExistenciasReales.toLocaleString('es-PE')}
           </span>
-          <span style={{ fontSize: 11, color: '#64748b' }}>bultos</span>
+          <span style={{ fontSize: 11, color: 'var(--amex-ink-muted, #64748b)' }}>bultos</span>
         </div>
         {countEnRuta > 0 && (
-          <span className="amex-mono" style={{ fontSize: 10, color: '#64748b' }}>
+          <span className="amex-mono" style={{ fontSize: 10, color: 'var(--amex-ink-muted, #64748b)' }}>
             {countEnAlmacen || totalExistenciasReales - countEnRuta} alm · {countEnRuta} ruta
           </span>
         )}
@@ -99,14 +99,14 @@ export default function InventoryStatsCards({
         }}
         title="Peso físico actualmente bajo custodia en Almacén Lince"
       >
-        <span style={{ fontSize: 10, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Custodia total
         </span>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-          <span className="amex-mono" style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.15 }}>
+          <span className="amex-mono" style={{ fontSize: 18, fontWeight: 700, color: 'var(--amex-ink, #0f172a)', lineHeight: 1.15 }}>
             {totalPesoRealKg.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </span>
-          <span style={{ fontSize: 11, color: '#64748b' }}>kg</span>
+          <span style={{ fontSize: 11, color: 'var(--amex-ink-muted, #64748b)' }}>kg</span>
         </div>
       </div>
     </div>

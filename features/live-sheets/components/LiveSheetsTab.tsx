@@ -35,8 +35,8 @@ const UniverAmexSheet = dynamic(() => import('./UniverAmexSheet'), {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#f8fafc',
-        color: '#475569',
+        background: 'var(--amex-canvas, #f8fafc)',
+        color: 'var(--amex-ink-secondary, #475569)',
         gap: '10px',
         fontSize: '13px',
         fontWeight: 600

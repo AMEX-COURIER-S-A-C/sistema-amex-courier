@@ -346,8 +346,8 @@ export default function DistrictSearchSelect({
         left: coords.left,
         width: coords.width,
         maxHeight: coords.maxHeight,
-        background: '#ffffff',
-        border: '1px solid #cbd5e1',
+        background: 'var(--amex-surface, #ffffff)',
+        border: '1px solid var(--amex-border-strong, #cbd5e1)',
         borderRadius: '10px',
         boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.18), 0 8px 12px -4px rgba(15, 23, 42, 0.08)',
         zIndex: 100000,
@@ -376,8 +376,8 @@ export default function DistrictSearchSelect({
       <div
         style={{
           padding: '8px',
-          background: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0',
+          background: 'var(--amex-canvas, #f8fafc)',
+          borderBottom: '1px solid var(--amex-border, #e2e8f0)',
           display: 'flex',
           alignItems: 'center',
           gap: '6px'
@@ -399,10 +399,10 @@ export default function DistrictSearchSelect({
               padding: '6px 26px 6px 28px',
               borderRadius: '6px',
               border: '1px solid #94a3b8',
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               fontSize: '12px',
               fontWeight: 600,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               outline: 'none',
               boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
             }}
@@ -419,7 +419,7 @@ export default function DistrictSearchSelect({
                 right: '7px',
                 background: 'transparent',
                 border: 'none',
-                color: '#94a3b8',
+                color: 'var(--amex-ink-faint, #94a3b8)',
                 cursor: 'pointer',
                 padding: '2px',
                 display: 'flex',
@@ -444,11 +444,11 @@ export default function DistrictSearchSelect({
         }}
       >
         {groupedFiltered.length === 0 ? (
-          <div style={{ padding: '16px 12px', textAlign: 'center', color: '#64748b' }}>
+          <div style={{ padding: '16px 12px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
             <p style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: 600 }}>
               No se encontró &ldquo;{searchTerm}&rdquo;
             </p>
-            <p style={{ margin: 0, fontSize: '11px', color: '#94a3b8' }}>
+            <p style={{ margin: 0, fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
               Puedes usarlo como distrito libre o verificar la ortografía.
             </p>
           </div>
@@ -465,10 +465,10 @@ export default function DistrictSearchSelect({
                     fontWeight: 800,
                     textTransform: 'uppercase',
                     letterSpacing: '0.03em',
-                    color: '#475569',
-                    background: '#f1f5f9',
-                    borderTop: '1px solid #e2e8f0',
-                    borderBottom: '1px solid #e2e8f0',
+                    color: 'var(--amex-ink-secondary, #475569)',
+                    background: 'var(--amex-surface-subtle, #f1f5f9)',
+                    borderTop: '1px solid var(--amex-border, #e2e8f0)',
+                    borderBottom: '1px solid var(--amex-border, #e2e8f0)',
                     position: 'sticky',
                     top: 0,
                     zIndex: 2
@@ -501,11 +501,11 @@ export default function DistrictSearchSelect({
                           justifyContent: 'space-between',
                           cursor: 'pointer',
                           background: isSelected
-                            ? '#eff6ff'
+                            ? 'var(--amex-brand-subtle, #eff6ff)'
                             : isHighlighted
-                            ? '#f8fafc'
-                            : '#ffffff',
-                          color: isSelected ? '#1d4ed8' : '#1e293b',
+                            ? 'var(--amex-surface-hover, #f8fafc)'
+                            : 'var(--amex-surface, #ffffff)',
+                          color: isSelected ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink, #1e293b)',
                           fontWeight: isSelected ? 800 : 500,
                           fontSize: '12px',
                           borderLeft: isSelected
@@ -533,7 +533,7 @@ export default function DistrictSearchSelect({
 
         {/* Opción para usar un distrito personalizado fuera de Lima/Callao */}
         {searchTerm.trim() && !exactMatchExists && (
-          <div style={{ borderTop: '1px solid #e2e8f0', padding: '6px 8px', background: '#f8fafc' }}>
+          <div style={{ borderTop: '1px solid var(--amex-border, #e2e8f0)', padding: '6px 8px', background: 'var(--amex-canvas, #f8fafc)' }}>
             <button
               type="button"
               onClick={handleSelectCustom}
@@ -541,9 +541,9 @@ export default function DistrictSearchSelect({
                 width: '100%',
                 padding: '6px 10px',
                 borderRadius: '6px',
-                border: '1px dashed #93c5fd',
-                background: '#eff6ff',
-                color: '#1d4ed8',
+                border: '1px dashed var(--amex-brand-border, #93c5fd)',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                color: 'var(--amex-brand, #1d4ed8)',
                 fontSize: '11.5px',
                 fontWeight: 700,
                 display: 'flex',
@@ -566,13 +566,13 @@ export default function DistrictSearchSelect({
       <div
         style={{
           padding: '6px 10px',
-          background: '#f8fafc',
-          borderTop: '1px solid #e2e8f0',
+          background: 'var(--amex-canvas, #f8fafc)',
+          borderTop: '1px solid var(--amex-border, #e2e8f0)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: '10.5px',
-          color: '#64748b'
+          color: 'var(--amex-ink-muted, #64748b)'
         }}
       >
         <span>
@@ -586,7 +586,7 @@ export default function DistrictSearchSelect({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#dc2626',
+              color: 'var(--amex-danger, #dc2626)',
               fontWeight: 700,
               fontSize: '10.5px',
               cursor: 'pointer',
@@ -620,11 +620,11 @@ export default function DistrictSearchSelect({
           width: '100%',
           padding: '6px 8px',
           borderRadius: '4px',
-          border: isOpen ? '1px solid #2563eb' : '1px solid #cbd5e1',
-          background: isOpen ? '#eff6ff' : '#ffffff',
+          border: isOpen ? '1px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
+          background: isOpen ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
           fontSize: '12px',
           fontWeight: 600,
-          color: currentLabel ? '#0f172a' : '#94a3b8',
+          color: currentLabel ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-faint, #94a3b8)',
           cursor: disabled ? 'not-allowed' : 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -649,7 +649,7 @@ export default function DistrictSearchSelect({
           <MapPin
             className="w-3.5 h-3.5 shrink-0"
             style={{
-              color: currentLabel ? '#2563eb' : '#94a3b8'
+              color: currentLabel ? 'var(--amex-brand, #2563eb)' : 'var(--amex-ink-faint, #94a3b8)'
             }}
           />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -670,7 +670,7 @@ export default function DistrictSearchSelect({
                 }
               }}
               style={{
-                color: '#94a3b8',
+                color: 'var(--amex-ink-faint, #94a3b8)',
                 borderRadius: '3px',
                 padding: '1px',
                 display: 'inline-flex',
@@ -687,7 +687,7 @@ export default function DistrictSearchSelect({
             className="w-3.5 h-3.5 transition-transform"
             style={{
               transform: isOpen ? 'rotate(180deg)' : 'none',
-              color: isOpen ? '#2563eb' : '#64748b'
+              color: isOpen ? 'var(--amex-brand, #2563eb)' : 'var(--amex-ink-muted, #64748b)'
             }}
           />
         </span>

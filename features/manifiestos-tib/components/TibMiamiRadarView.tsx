@@ -265,7 +265,7 @@ export default function TibMiamiRadarView() {
                 ● TIB Miami Online
               </span>
             </div>
-            <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '13px', lineHeight: '1.4' }}>
+            <p style={{ margin: '4px 0 0 0', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '13px', lineHeight: '1.4' }}>
               Monitoreo matutino de paquetes ingresados en el almacén de Miami. Diseñado para consultar a las <strong>7:30 AM (Lima)</strong> el cierre completo del día anterior.
             </p>
           </div>
@@ -349,9 +349,9 @@ export default function TibMiamiRadarView() {
       {/* 2. Barra de Control Matutino y Filtros Rápidos */}
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--amex-surface, #ffffff)',
           borderRadius: '14px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           padding: '16px 20px',
           boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
           display: 'flex',
@@ -363,7 +363,7 @@ export default function TibMiamiRadarView() {
       >
         {/* Selector de Fechas Rápidas */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#475569', marginRight: '4px' }}>
+          <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginRight: '4px' }}>
             Fecha de Recepción:
           </span>
 
@@ -373,9 +373,9 @@ export default function TibMiamiRadarView() {
             style={{
               padding: '6px 14px',
               borderRadius: '8px',
-              border: selectedDate === getYesterdayIso() ? '2px solid #059669' : '1px solid #cbd5e1',
-              background: selectedDate === getYesterdayIso() ? '#ecfdf5' : '#f8fafc',
-              color: selectedDate === getYesterdayIso() ? '#065f46' : '#334155',
+              border: selectedDate === getYesterdayIso() ? '2px solid #059669' : '1px solid var(--amex-border-strong, #cbd5e1)',
+              background: selectedDate === getYesterdayIso() ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-canvas, #f8fafc)',
+              color: selectedDate === getYesterdayIso() ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #334155)',
               fontWeight: 800,
               fontSize: '12px',
               cursor: 'pointer',
@@ -393,9 +393,9 @@ export default function TibMiamiRadarView() {
             style={{
               padding: '6px 14px',
               borderRadius: '8px',
-              border: selectedDate === getTodayIso() ? '2px solid #059669' : '1px solid #cbd5e1',
-              background: selectedDate === getTodayIso() ? '#ecfdf5' : '#f8fafc',
-              color: selectedDate === getTodayIso() ? '#065f46' : '#334155',
+              border: selectedDate === getTodayIso() ? '2px solid #059669' : '1px solid var(--amex-border-strong, #cbd5e1)',
+              background: selectedDate === getTodayIso() ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-canvas, #f8fafc)',
+              color: selectedDate === getTodayIso() ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #334155)',
               fontWeight: 800,
               fontSize: '12px',
               cursor: 'pointer'
@@ -416,9 +416,9 @@ export default function TibMiamiRadarView() {
                 style={{
                   padding: '6px 12px',
                   borderRadius: '8px',
-                  border: isSelected ? '2px solid #059669' : '1px solid #e2e8f0',
-                  background: isSelected ? '#ecfdf5' : '#ffffff',
-                  color: isSelected ? '#065f46' : '#64748b',
+                  border: isSelected ? '2px solid #059669' : '1px solid var(--amex-border, #e2e8f0)',
+                  background: isSelected ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
+                  color: isSelected ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-muted, #64748b)',
                   fontWeight: 700,
                   fontSize: '11.5px',
                   cursor: 'pointer'
@@ -437,14 +437,14 @@ export default function TibMiamiRadarView() {
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
               style={{
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 padding: '5px 10px',
                 borderRadius: '6px',
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 outline: 'none',
-                background: '#f8fafc'
+                background: 'var(--amex-canvas, #f8fafc)'
               }}
             />
           </div>
@@ -463,7 +463,7 @@ export default function TibMiamiRadarView() {
                 width: '100%',
                 padding: '6px 10px 6px 32px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 fontSize: '12.5px',
                 outline: 'none',
                 boxSizing: 'border-box'
@@ -476,9 +476,9 @@ export default function TibMiamiRadarView() {
             onClick={() => fetchTibData(selectedDate)}
             disabled={isLoading}
             style={{
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               padding: '6px 12px',
               borderRadius: '8px',
               fontSize: '12px',
@@ -499,11 +499,11 @@ export default function TibMiamiRadarView() {
       {errorMsg && (
         <div
           style={{
-            background: '#fef2f2',
+            background: 'var(--amex-danger-bg, #fef2f2)',
             border: '1.5px solid #f87171',
             borderRadius: '12px',
             padding: '14px 18px',
-            color: '#991b1b',
+            color: 'var(--amex-danger, #991b1b)',
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
@@ -520,15 +520,15 @@ export default function TibMiamiRadarView() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
         
         {/* KPI 1: Total Paquetes */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-ok-bg, #ecfdf5)', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Package className="w-6 h-6" />
           </div>
           <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
               Paquetes AMEX Recibidos
             </span>
-            <div style={{ fontSize: '24px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px', marginTop: '2px' }}>
+            <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', letterSpacing: '-0.5px', marginTop: '2px' }}>
               {isLoading ? '...' : data?.metricas.totalPaquetes ?? 0}
             </div>
             <span style={{ fontSize: '11px', color: '#059669', fontWeight: 700 }}>
@@ -538,56 +538,56 @@ export default function TibMiamiRadarView() {
         </div>
 
         {/* KPI 2: Peso Acumulado */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #2563eb)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Weight className="w-6 h-6" />
           </div>
           <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
               Peso Total Estimado
             </span>
-            <div style={{ fontSize: '24px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px', marginTop: '2px' }}>
+            <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', letterSpacing: '-0.5px', marginTop: '2px' }}>
               {isLoading ? '...' : `${data?.metricas.totalPeso ?? 0} kg/lb`}
             </div>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
               Promedio: {data && data.metricas.totalPaquetes > 0 ? (data.metricas.totalPeso / data.metricas.totalPaquetes).toFixed(2) : 0} por bulto
             </span>
           </div>
         </div>
 
         {/* KPI 3: Hora de Corte Miami (El dato clave para el usuario) */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', border: '1.5px solid #cbd5e1', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1.5px solid var(--amex-border-strong, #cbd5e1)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-amber-bg, #fef3c7)', color: 'var(--amex-amber, #d97706)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Clock className="w-6 h-6" />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-amber, #b45309)', textTransform: 'uppercase' }}>
                 🚨 Hora de Última Recepción
               </span>
             </div>
-            <div style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', fontFamily: 'monospace', marginTop: '2px' }}>
+            <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', fontFamily: 'monospace', marginTop: '2px' }}>
               {isLoading ? '...' : data?.metricas.ultimaHora ?? 'Sin recepciones'}
             </div>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
               Corte de turno de Miami
             </span>
           </div>
         </div>
 
         {/* KPI 4: Primera Recepción */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
               Primera Recepción
             </span>
-            <div style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', fontFamily: 'monospace', marginTop: '2px' }}>
+            <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', fontFamily: 'monospace', marginTop: '2px' }}>
               {isLoading ? '...' : data?.metricas.primeraHora ?? 'Sin recepciones'}
             </div>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
               Apertura de recepción
             </span>
           </div>
@@ -595,29 +595,29 @@ export default function TibMiamiRadarView() {
       </div>
 
       {/* 5. Tabla Detallada de Paquetes Recibidos */}
-      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+      <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '14px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
         
         {/* Cabecera de la tabla */}
-        <div style={{ padding: '14px 20px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ padding: '14px 20px', background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#1e293b' }}>
+            <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)' }}>
               Listado de Bultos Recibidos en Miami
             </span>
-            <span style={{ background: '#e2e8f0', color: '#475569', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+            <span style={{ background: 'var(--amex-surface-hover, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
               {filteredPackages.length} de {data?.metricas.totalPaquetes ?? 0}
             </span>
           </div>
 
-          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+          <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
             Fecha consultada: <strong>{selectedDate}</strong>
           </span>
         </div>
 
         {/* Cuerpo de la tabla */}
         {isLoading ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: '#64748b' }}>
+          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
             <RefreshCw className="w-8 h-8 animate-spin text-emerald-600" style={{ margin: '0 auto 12px auto' }} />
-            <p style={{ margin: 0, fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>
+            <p style={{ margin: 0, fontWeight: 800, fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>
               Consultando servidor de TIBCARGO en Miami...
             </p>
             <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>
@@ -625,9 +625,9 @@ export default function TibMiamiRadarView() {
             </p>
           </div>
         ) : filteredPackages.length === 0 ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: '#94a3b8' }}>
+          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)' }}>
             <Package className="w-10 h-10 text-slate-300" style={{ margin: '0 auto 10px auto' }} />
-            <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>
+            <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>
               No se encontraron paquetes de AMEX para el {selectedDate}
             </p>
             <p style={{ margin: 0, fontSize: '12.5px' }}>
@@ -637,8 +637,8 @@ export default function TibMiamiRadarView() {
         ) : (
           <div style={{ maxHeight: '540px', overflowY: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
-              <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: '#f8fafc' }}>
-                <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800, fontSize: '11.5px', textTransform: 'uppercase' }}>
+              <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--amex-canvas, #f8fafc)' }}>
+                <tr style={{ borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800, fontSize: '11.5px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '10px 14px', width: '40px' }}>#</th>
                   <th style={{ padding: '10px 14px' }}>Guía WR</th>
                   <th style={{ padding: '10px 14px' }}>Consignatario AMEX</th>
@@ -655,30 +655,30 @@ export default function TibMiamiRadarView() {
                   <tr
                     key={p.id || idx}
                     style={{
-                      borderBottom: '1px solid #f1f5f9',
-                      background: idx % 2 === 0 ? '#ffffff' : '#fcfdfe'
+                      borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                      background: idx % 2 === 0 ? 'var(--amex-surface, #ffffff)' : '#fcfdfe'
                     }}
                   >
-                    <td style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 700 }}>
+                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
                       {idx + 1}
                     </td>
 
                     {/* WR */}
                     <td style={{ padding: '10px 14px' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 900, color: '#1e40af', fontSize: '12.5px' }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 900, color: 'var(--amex-brand, #1e40af)', fontSize: '12.5px' }}>
                         {p.wr}
                       </span>
                     </td>
 
                     {/* Cliente */}
-                    <td style={{ padding: '10px 14px', color: '#0f172a', fontWeight: 700, maxWidth: '200px' }}>
+                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 700, maxWidth: '200px' }}>
                       {p.cliente}
                     </td>
 
                     {/* Tracking */}
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span style={{ fontFamily: 'monospace', color: '#334155', fontSize: '11.5px' }}>
+                        <span style={{ fontFamily: 'monospace', color: 'var(--amex-ink-secondary, #334155)', fontSize: '11.5px' }}>
                           {p.tracking}
                         </span>
                         {p.tracking && p.tracking !== '—' && (
@@ -686,7 +686,7 @@ export default function TibMiamiRadarView() {
                             type="button"
                             onClick={() => handleCopyTracking(p.tracking)}
                             title="Copiar Tracking"
-                            style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: '#64748b' }}
+                            style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
                           >
                             {copiedTracking === p.tracking ? (
                               <Check className="w-3 h-3 text-emerald-600" />
@@ -699,7 +699,7 @@ export default function TibMiamiRadarView() {
                     </td>
 
                     {/* Peso */}
-                    <td style={{ padding: '10px 14px', color: '#0f172a', fontWeight: 800 }}>
+                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 800 }}>
                       {p.peso > 0 ? `${p.peso} kg` : '—'}
                     </td>
 
@@ -707,9 +707,9 @@ export default function TibMiamiRadarView() {
                     <td style={{ padding: '10px 14px' }}>
                       <span
                         style={{
-                          background: '#f1f5f9',
-                          color: '#475569',
-                          border: '1px solid #cbd5e1',
+                          background: 'var(--amex-surface-subtle, #f1f5f9)',
+                          color: 'var(--amex-ink-secondary, #475569)',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
                           padding: '2px 6px',
                           borderRadius: '4px',
                           fontSize: '10.5px',
@@ -724,9 +724,9 @@ export default function TibMiamiRadarView() {
                     <td style={{ padding: '10px 14px' }}>
                       <span
                         style={{
-                          background: '#ecfdf5',
-                          color: '#065f46',
-                          border: '1px solid #a7f3d0',
+                          background: 'var(--amex-ok-bg, #ecfdf5)',
+                          color: 'var(--amex-ok, #065f46)',
+                          border: '1px solid var(--amex-ok-border, #a7f3d0)',
                           padding: '2px 6px',
                           borderRadius: '4px',
                           fontSize: '11px',
@@ -739,7 +739,7 @@ export default function TibMiamiRadarView() {
                     </td>
 
                     {/* Hora */}
-                    <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 800, color: '#334155' }}>
+                    <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                       {p.horaRegistro}
                     </td>
 
@@ -765,9 +765,9 @@ export default function TibMiamiRadarView() {
                                   })
                                 }
                                 style={{
-                                  background: '#eff6ff',
-                                  border: '1px solid #bfdbfe',
-                                  color: '#1d4ed8',
+                                  background: 'var(--amex-brand-subtle, #eff6ff)',
+                                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                                  color: 'var(--amex-brand, #1d4ed8)',
                                   padding: '3px 6px',
                                   borderRadius: '4px',
                                   fontSize: '10.5px',
@@ -791,9 +791,9 @@ export default function TibMiamiRadarView() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style={{
-                                  background: '#fef3c7',
-                                  border: '1px solid #fde68a',
-                                  color: '#b45309',
+                                  background: 'var(--amex-amber-bg, #fef3c7)',
+                                  border: '1px solid var(--amex-amber-border, #fde68a)',
+                                  color: 'var(--amex-amber, #b45309)',
                                   padding: '3px 6px',
                                   borderRadius: '4px',
                                   fontSize: '10.5px',
@@ -838,7 +838,7 @@ export default function TibMiamiRadarView() {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               borderRadius: '16px',
               maxWidth: '680px',
               width: '100%',
@@ -856,12 +856,12 @@ export default function TibMiamiRadarView() {
               <button
                 type="button"
                 onClick={() => setPreviewImage(null)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '18px' }}
+                style={{ background: 'none', border: 'none', color: 'var(--amex-ink-faint, #94a3b8)', cursor: 'pointer', fontSize: '18px' }}
               >
                 <X className="w-5 h-5 hover:text-white" />
               </button>
             </div>
-            <div style={{ padding: '16px', background: '#f8fafc', textAlign: 'center' }}>
+            <div style={{ padding: '16px', background: 'var(--amex-canvas, #f8fafc)', textAlign: 'center' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewImage.urls[previewImage.index] || previewImage.urls[0]}
@@ -882,8 +882,8 @@ export default function TibMiamiRadarView() {
                       type="button"
                       onClick={() => setPreviewImage((prev) => (prev ? { ...prev, index: i } : null))}
                       style={{
-                        background: i === previewImage.index ? '#2563eb' : '#e2e8f0',
-                        color: i === previewImage.index ? '#ffffff' : '#334155',
+                        background: i === previewImage.index ? '#2563eb' : 'var(--amex-surface-hover, #e2e8f0)',
+                        color: i === previewImage.index ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                         border: 'none',
                         borderRadius: '999px',
                         padding: '4px 10px',
@@ -898,7 +898,7 @@ export default function TibMiamiRadarView() {
                 </div>
               )}
             </div>
-            <div style={{ padding: '10px 18px', background: '#ffffff', display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0' }}>
+            <div style={{ padding: '10px 18px', background: 'var(--amex-surface, #ffffff)', display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--amex-border, #e2e8f0)' }}>
               <a
                 href={previewImage.urls[previewImage.index] || previewImage.urls[0]}
                 target="_blank"

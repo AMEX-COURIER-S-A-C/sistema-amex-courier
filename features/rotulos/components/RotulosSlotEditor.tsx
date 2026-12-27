@@ -379,7 +379,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                 style={{
                   fontSize: '0.70rem',
                   fontWeight: 700,
-                  color: (activeSlot.destino?.length || 0) >= MAX_DESTINO_LENGTH - 10 ? '#f87171' : '#94a3b8'
+                  color: (activeSlot.destino?.length || 0) >= MAX_DESTINO_LENGTH - 10 ? '#f87171' : 'var(--amex-ink-faint, #94a3b8)'
                 }}
               >
                 {activeSlot.destino?.length || 0}/{MAX_DESTINO_LENGTH}
@@ -398,7 +398,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
           <div className="rotulo-field-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="rotulo-label">Siglas / Código:</label>
-              <span style={{ fontSize: '0.70rem', color: '#64748b' }}>Opcional</span>
+              <span style={{ fontSize: '0.70rem', color: 'var(--amex-ink-muted, #64748b)' }}>Opcional</span>
             </div>
             <input
               type="text"
@@ -433,7 +433,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Total Cajas:</label>
                 {isMissingCajas && (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#b91c1c' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--amex-danger, #b91c1c)' }}>
                     Mín. 1
                   </span>
                 )}
@@ -458,15 +458,15 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="rotulo-label" style={{ fontSize: '0.73rem' }}>Modalidad:</label>
                 {isMissingModalidad ? (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#b91c1c' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--amex-danger, #b91c1c)' }}>
                     Obligatorio
                   </span>
                 ) : hasValidModalidad(activeSlot.modalidad) ? (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#15803d' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--amex-ok, #15803d)' }}>
                     Listo
                   </span>
                 ) : (
-                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#475569' }}>
+                  <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>
                     Obligatorio
                   </span>
                 )}
@@ -542,7 +542,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
 
         {/* Pie Sutil: Remitente Predeterminado (Informativo, 0 estorbo) */}
         <div className="rotulo-fixed-remitente-micro">
-          <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#1e40af' }} />
+          <AppIcon className="fa-solid fa-shield-halved" style={{ color: 'var(--amex-brand, #1e40af)' }} />
           <span>Remitente: <strong>AMEX COURIER PERÚ</strong> (automático)</span>
         </div>
       </div>

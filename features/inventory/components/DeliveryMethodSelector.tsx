@@ -190,8 +190,8 @@ export default function DeliveryMethodSelector({
         display: 'flex',
         flexDirection: 'column',
         gap: '10px',
-        background: '#f8fafc',
-        border: '1px solid #cbd5e1',
+        background: 'var(--amex-canvas, #f8fafc)',
+        border: '1px solid var(--amex-border-strong, #cbd5e1)',
         borderRadius: '10px',
         padding: '12px 14px'
       }
@@ -215,7 +215,7 @@ export default function DeliveryMethodSelector({
       title: 'Presencial',
       description: 'Retiro en mostrador Lince',
       activeBorder: '2px solid #2563eb',
-      activeBg: '#eff6ff',
+      activeBg: 'var(--amex-brand-subtle, #eff6ff)',
       activeText: '#1d4ed8',
       icon: (isActive) => (
         <Building2 className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-slate-500'}`} />
@@ -226,7 +226,7 @@ export default function DeliveryMethodSelector({
       title: 'Agencia',
       description: 'Shalom / Olva / Provincias',
       activeBorder: '2px solid #d97706',
-      activeBg: '#fffbeb',
+      activeBg: 'var(--amex-amber-bg, #fffbeb)',
       activeText: '#b45309',
       icon: (isActive) => (
         <Package className={`w-4 h-4 ${isActive ? 'text-amber-600' : 'text-slate-500'}`} />
@@ -237,7 +237,7 @@ export default function DeliveryMethodSelector({
       title: 'A Domicilio',
       description: 'Móvil / Carro AMEX',
       activeBorder: '2px solid #16a34a',
-      activeBg: '#f0fdf4',
+      activeBg: 'var(--amex-ok-bg, #f0fdf4)',
       activeText: '#15803d',
       icon: (isActive) => (
         <Truck className={`w-4 h-4 ${isActive ? 'text-emerald-600' : 'text-slate-500'}`} />
@@ -248,7 +248,7 @@ export default function DeliveryMethodSelector({
       title: 'Motorizado o Carro',
       description: 'Contratado por el cliente',
       activeBorder: '2px solid #7e22ce',
-      activeBg: '#faf5ff',
+      activeBg: 'var(--amex-purple-bg, #faf5ff)',
       activeText: '#7e22ce',
       icon: (isActive) => (
         <Bike className={`w-4 h-4 ${isActive ? 'text-purple-600' : 'text-slate-500'}`} />
@@ -266,7 +266,7 @@ export default function DeliveryMethodSelector({
             gap: '6px',
             fontSize: '12.5px',
             fontWeight: 800,
-            color: '#1e293b',
+            color: 'var(--amex-ink, #1e293b)',
             margin: 0
           }}
         >
@@ -274,7 +274,7 @@ export default function DeliveryMethodSelector({
           <span style={{ color: '#ef4444' }}>*</span>
         </label>
         {subtitle && (
-          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
             {subtitle}
           </span>
         )}
@@ -292,8 +292,8 @@ export default function DeliveryMethodSelector({
               onClick={() => handleSelectModalidad(card.key)}
               style={{
                 textAlign: 'left',
-                border: isActive ? card.activeBorder : '1px solid #cbd5e1',
-                background: isActive ? card.activeBg : '#ffffff',
+                border: isActive ? card.activeBorder : '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: isActive ? card.activeBg : 'var(--amex-surface, #ffffff)',
                 borderRadius: '9px',
                 padding: '10px 12px',
                 cursor: disabled ? 'not-allowed' : 'pointer',
@@ -308,13 +308,13 @@ export default function DeliveryMethodSelector({
                   style={{
                     fontWeight: 800,
                     fontSize: '12.5px',
-                    color: isActive ? card.activeText : '#334155'
+                    color: isActive ? card.activeText : 'var(--amex-ink-secondary, #334155)'
                   }}
                 >
                   {card.title}
                 </span>
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.25 }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', lineHeight: 1.25 }}>
                 {card.description}
               </div>
             </button>
@@ -326,8 +326,8 @@ export default function DeliveryMethodSelector({
       {value.modalidad === 'Agencia' && (
         <div
           style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
+            background: 'var(--amex-amber-bg, #fffbeb)',
+            border: '1px solid var(--amex-amber-border, #fde68a)',
             borderRadius: '9px',
             padding: '12px',
             display: 'flex',
@@ -335,7 +335,7 @@ export default function DeliveryMethodSelector({
             gap: '8px'
           }}
         >
-          <label style={{ fontSize: '12px', fontWeight: 800, color: '#92400e', margin: 0 }}>
+          <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-amber, #92400e)', margin: 0 }}>
             Agencia de Transporte <span style={{ color: '#ef4444' }}>*</span>
           </label>
           <select
@@ -349,8 +349,8 @@ export default function DeliveryMethodSelector({
               border: value.agencia ? '1px solid #f59e0b' : '1.5px dashed #d97706',
               fontSize: '12.5px',
               fontWeight: value.agencia ? 700 : 600,
-              background: '#ffffff',
-              color: value.agencia ? '#78350f' : '#94a3b8',
+              background: 'var(--amex-surface, #ffffff)',
+              color: value.agencia ? 'var(--amex-amber, #78350f)' : 'var(--amex-ink-faint, #94a3b8)',
               cursor: disabled ? 'not-allowed' : 'pointer'
             }}
           >
@@ -378,7 +378,7 @@ export default function DeliveryMethodSelector({
                 borderRadius: '6px',
                 border: '1px solid #d97706',
                 fontSize: '12px',
-                background: '#ffffff'
+                background: 'var(--amex-surface, #ffffff)'
               }}
             />
           )}
@@ -389,8 +389,8 @@ export default function DeliveryMethodSelector({
       {isMotorizadoOCarro(value.modalidad) && (
         <div
           style={{
-            background: '#faf5ff',
-            border: '1px solid #e9d5ff',
+            background: 'var(--amex-purple-bg, #faf5ff)',
+            border: '1px solid var(--amex-purple-border, #e9d5ff)',
             borderRadius: '9px',
             padding: '12px',
             display: 'flex',
@@ -398,7 +398,7 @@ export default function DeliveryMethodSelector({
             gap: '8px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: '#6b21a8', fontWeight: 700 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--amex-purple, #6b21a8)', fontWeight: 700 }}>
             <AlertCircle className="w-4 h-4 text-purple-600 flex-shrink-0" />
             <span>Servicio de motorizado o carro contratado y pagado por el cliente (no por AMEX).</span>
           </div>
@@ -418,7 +418,7 @@ export default function DeliveryMethodSelector({
               borderRadius: '6px',
               border: '1px solid #a855f7',
               fontSize: '12px',
-              background: '#ffffff'
+              background: 'var(--amex-surface, #ffffff)'
             }}
           />
         </div>

@@ -38,15 +38,15 @@ export default function SessionExpiryBanner({
         zIndex: 9500,
         maxWidth: 'min(94vw, 660px)',
         width: 'max-content',
-        background: isUrgent ? '#fef2f2' : '#fffbeb',
-        border: isUrgent ? '1px solid #fecaca' : '1px solid #fde68a',
+        background: isUrgent ? 'var(--amex-danger-bg, #fef2f2)' : 'var(--amex-amber-bg, #fffbeb)',
+        border: isUrgent ? '1px solid var(--amex-danger-border, #fecaca)' : '1px solid var(--amex-amber-border, #fde68a)',
         borderRadius: '8px',
         padding: '10px 14px',
-        boxShadow: '0 8px 24px -6px rgba(15, 23, 42, 0.16)',
+        boxShadow: 'var(--amex-shadow-overlay, 0 8px 24px -6px rgba(15, 23, 42, 0.16))',
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        color: isUrgent ? '#991b1b' : '#92400e',
+        color: isUrgent ? 'var(--amex-danger, #991b1b)' : 'var(--amex-amber, #92400e)',
       }}
     >
       <div
@@ -55,12 +55,12 @@ export default function SessionExpiryBanner({
           width: '34px',
           height: '34px',
           borderRadius: '6px',
-          background: isUrgent ? '#fee2e2' : '#fef3c7',
-          border: isUrgent ? '1px solid #fecaca' : '1px solid #fde68a',
+          background: isUrgent ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-amber-bg, #fef3c7)',
+          border: isUrgent ? '1px solid var(--amex-danger-border, #fecaca)' : '1px solid var(--amex-amber-border, #fde68a)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: isUrgent ? '#b91c1c' : '#b45309',
+          color: isUrgent ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-amber, #b45309)',
           flexShrink: 0,
         }}
       >
@@ -68,13 +68,13 @@ export default function SessionExpiryBanner({
       </div>
 
       <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
-        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>
+        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
           Tu sesión de {SESSION_DURATION_HOURS} h cierra en{' '}
-          <span style={{ color: isUrgent ? '#b91c1c' : '#b45309' }}>
+          <span style={{ color: isUrgent ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-amber, #b45309)' }}>
             {remainingMinutes} {remainingMinutes === 1 ? 'minuto' : 'minutos'}
           </span>
         </div>
-        <div style={{ fontSize: '0.73rem', color: '#475569', marginTop: '1px' }}>
+        <div style={{ fontSize: '0.73rem', color: 'var(--amex-ink-secondary, #475569)', marginTop: '1px' }}>
           Guarda formularios abiertos. Tus DNIs en Matriz DNI permanecen guardados en esta PC.
         </div>
       </div>

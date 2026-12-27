@@ -159,12 +159,12 @@ export class DniMatrixErrorBoundary extends React.Component<
           style={{
             maxWidth: '580px',
             width: '100%',
-            background: '#ffffff',
-            border: '1px solid #fecaca',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-danger-border, #fecaca)',
             borderRadius: '10px',
             padding: '24px',
             boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
-            color: '#0f172a',
+            color: 'var(--amex-ink, #0f172a)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
@@ -173,22 +173,22 @@ export class DniMatrixErrorBoundary extends React.Component<
                 width: '44px',
                 height: '44px',
                 borderRadius: '8px',
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
+                background: 'var(--amex-danger-bg, #fef2f2)',
+                border: '1px solid var(--amex-danger-border, #fecaca)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#b91c1c',
+                color: 'var(--amex-danger, #b91c1c)',
                 flexShrink: 0,
               }}
             >
               <AlertTriangle size={22} />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a' }}>
+              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                 El Procesador de DNI (Módulo 7) encontró un error
               </h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#475569' }}>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: 'var(--amex-ink-secondary, #475569)' }}>
                 El error quedó aislado en este módulo: el resto del ERP sigue activo y tu lote en
                 esta PC (IndexedDB) permanece guardado.
               </p>
@@ -197,22 +197,22 @@ export class DniMatrixErrorBoundary extends React.Component<
 
           <div
             style={{
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
               borderRadius: '6px',
               padding: '12px 14px',
               marginTop: '14px',
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               fontSize: '0.78rem',
-              color: '#991b1b',
+              color: 'var(--amex-danger, #991b1b)',
               wordBreak: 'break-word',
             }}
           >
-            <strong style={{ color: '#b91c1c' }}>{errorName}:</strong> {errorMessage}
+            <strong style={{ color: 'var(--amex-danger, #b91c1c)' }}>{errorName}:</strong> {errorMessage}
           </div>
 
           {stackPreview && (
-            <details style={{ marginTop: '10px', fontSize: '0.74rem', color: '#475569' }}>
+            <details style={{ marginTop: '10px', fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)' }}>
               <summary style={{ cursor: 'pointer', userSelect: 'none' }}>
                 Ver detalle técnico para soporte
               </summary>
@@ -221,12 +221,12 @@ export class DniMatrixErrorBoundary extends React.Component<
                   marginTop: '8px',
                   maxHeight: '160px',
                   overflow: 'auto',
-                  background: '#f8fafc',
-                  border: '1px solid #cbd2df',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  border: '1px solid var(--amex-border-strong, #cbd2df)',
                   borderRadius: '6px',
                   padding: '10px',
                   fontSize: '0.7rem',
-                  color: '#334155',
+                  color: 'var(--amex-ink-secondary, #334155)',
                   whiteSpace: 'pre-wrap',
                 }}
               >
@@ -242,15 +242,13 @@ export class DniMatrixErrorBoundary extends React.Component<
                 padding: '9px 12px',
                 borderRadius: '6px',
                 fontSize: '0.78rem',
-                background:
-                  this.state.backupStatus === 'done'
+                background: this.state.backupStatus === 'done'
                     ? '#dcfce7'
                     : '#fef3c7',
-                border:
-                  this.state.backupStatus === 'done'
+                border: this.state.backupStatus === 'done'
                     ? '1px solid #86efac'
                     : '1px solid #fcd34d',
-                color: this.state.backupStatus === 'done' ? '#14532d' : '#78350f',
+                color: this.state.backupStatus === 'done' ? 'var(--amex-ok, #14532d)' : 'var(--amex-amber, #78350f)',
               }}
             >
               {this.state.backupMessage}
@@ -296,9 +294,9 @@ export class DniMatrixErrorBoundary extends React.Component<
                 gap: '7px',
                 padding: '9px 14px',
                 borderRadius: '6px',
-                border: '1px solid #93c5fd',
-                background: '#eff6ff',
-                color: '#1e40af',
+                border: '1px solid var(--amex-brand-border, #93c5fd)',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                color: 'var(--amex-brand, #1e40af)',
                 fontWeight: 600,
                 fontSize: '0.82rem',
                 cursor: 'pointer',
@@ -321,9 +319,9 @@ export class DniMatrixErrorBoundary extends React.Component<
                 gap: '7px',
                 padding: '9px 14px',
                 borderRadius: '6px',
-                border: '1px solid #cbd2df',
-                background: '#ffffff',
-                color: '#0f172a',
+                border: '1px solid var(--amex-border-strong, #cbd2df)',
+                background: 'var(--amex-surface, #ffffff)',
+                color: 'var(--amex-ink, #0f172a)',
                 fontWeight: 600,
                 fontSize: '0.82rem',
                 cursor: 'pointer',

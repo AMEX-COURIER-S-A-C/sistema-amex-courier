@@ -1163,9 +1163,9 @@ export default function MobileScannerModal({
   const scannerBody = (
     <div
       style={{
-        background: '#ffffff',
+        background: 'var(--amex-surface, #ffffff)',
         borderRadius: '16px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--amex-border, #e2e8f0)',
         padding: '16px',
         boxShadow: '0 10px 30px rgba(0,0,0,0.08)'
       }}
@@ -1174,8 +1174,8 @@ export default function MobileScannerModal({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <AppIcon className="fa-solid fa-barcode" style={{ color: '#2563eb' }} /> Escáner Logístico AMEX
+            <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <AppIcon className="fa-solid fa-barcode" style={{ color: 'var(--amex-brand, #2563eb)' }} /> Escáner Logístico AMEX
             </h3>
           </div>
         </div>
@@ -1185,9 +1185,9 @@ export default function MobileScannerModal({
             onClick={() => setSoundEnabled(!soundEnabled)}
             title={soundEnabled ? 'Silenciar Beep' : 'Activar Beep'}
             style={{
-              background: soundEnabled ? '#f1f5f9' : '#fee2e2',
-              border: '1px solid #cbd5e1',
-              color: soundEnabled ? '#334155' : '#dc2626',
+              background: soundEnabled ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-danger-bg, #fee2e2)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: soundEnabled ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-danger, #dc2626)',
               borderRadius: '8px',
               width: '34px',
               height: '34px',
@@ -1204,9 +1204,9 @@ export default function MobileScannerModal({
             onClick={() => setVibrationEnabled(!vibrationEnabled)}
             title={vibrationEnabled ? 'Desactivar Vibración' : 'Activar Vibración'}
             style={{
-              background: vibrationEnabled ? '#f1f5f9' : '#fee2e2',
-              border: '1px solid #cbd5e1',
-              color: vibrationEnabled ? '#334155' : '#dc2626',
+              background: vibrationEnabled ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-danger-bg, #fee2e2)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: vibrationEnabled ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-danger, #dc2626)',
               borderRadius: '8px',
               width: '34px',
               height: '34px',
@@ -1226,15 +1226,15 @@ export default function MobileScannerModal({
                 onClose();
               }}
               style={{
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '8px',
                 width: '34px',
                 height: '34px',
                 cursor: 'pointer',
                 fontSize: '16px',
                 fontWeight: 700,
-                color: '#64748b'
+                color: 'var(--amex-ink-muted, #64748b)'
               }}
             >
               ✕
@@ -1250,9 +1250,9 @@ export default function MobileScannerModal({
             onClick={() => setWorkflowMode('slotting')}
             className="scanner-workflow-btn"
             style={{
-              background: workflowMode === 'slotting' ? '#2563eb' : '#ffffff',
-              color: workflowMode === 'slotting' ? '#ffffff' : '#334155',
-              border: workflowMode === 'slotting' ? '1.5px solid #1d4ed8' : '1px solid #cbd5e1',
+              background: workflowMode === 'slotting' ? '#2563eb' : 'var(--amex-surface, #ffffff)',
+              color: workflowMode === 'slotting' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
+              border: workflowMode === 'slotting' ? '1.5px solid #1d4ed8' : '1px solid var(--amex-border-strong, #cbd5e1)',
               boxShadow: workflowMode === 'slotting' ? '0 2px 8px rgba(37,99,235,0.35)' : 'none'
             }}
           >
@@ -1263,9 +1263,9 @@ export default function MobileScannerModal({
             onClick={() => setWorkflowMode('lookup')}
             className="scanner-workflow-btn"
             style={{
-              background: workflowMode === 'lookup' ? '#16a34a' : '#ffffff',
-              color: workflowMode === 'lookup' ? '#ffffff' : '#334155',
-              border: workflowMode === 'lookup' ? '1.5px solid #15803d' : '1px solid #cbd5e1',
+              background: workflowMode === 'lookup' ? '#16a34a' : 'var(--amex-surface, #ffffff)',
+              color: workflowMode === 'lookup' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
+              border: workflowMode === 'lookup' ? '1.5px solid #15803d' : '1px solid var(--amex-border-strong, #cbd5e1)',
               boxShadow: workflowMode === 'lookup' ? '0 2px 8px rgba(22,163,74,0.35)' : 'none'
             }}
           >
@@ -1276,9 +1276,9 @@ export default function MobileScannerModal({
             onClick={() => setWorkflowMode('delivery')}
             className="scanner-workflow-btn"
             style={{
-              background: workflowMode === 'delivery' ? '#9333ea' : '#ffffff',
-              color: workflowMode === 'delivery' ? '#ffffff' : '#334155',
-              border: workflowMode === 'delivery' ? '1.5px solid #7e22ce' : '1px solid #cbd5e1',
+              background: workflowMode === 'delivery' ? '#9333ea' : 'var(--amex-surface, #ffffff)',
+              color: workflowMode === 'delivery' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
+              border: workflowMode === 'delivery' ? '1.5px solid #7e22ce' : '1px solid var(--amex-border-strong, #cbd5e1)',
               boxShadow: workflowMode === 'delivery' ? '0 2px 8px rgba(147,51,234,0.35)' : 'none'
             }}
           >
@@ -1291,8 +1291,8 @@ export default function MobileScannerModal({
       {(workflowMode === 'slotting' || workflowMode === 'relocate') && (
         <div
           style={{
-            background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-            border: '1.5px solid #93c5fd',
+            background: 'var(--amex-brand-subtle, linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%))',
+            border: '1.5px solid var(--amex-brand-border, #93c5fd)',
             borderRadius: '12px',
             padding: '10px 12px',
             marginBottom: '12px',
@@ -1300,7 +1300,7 @@ export default function MobileScannerModal({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: '#1e40af', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-brand, #1e40af)', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase' }}>
               <Layers className="w-3.5 h-3.5" /> Ubicación Destino Activa:
             </div>
             <div
@@ -1336,11 +1336,11 @@ export default function MobileScannerModal({
                   width: '100%',
                   height: '38px',
                   borderRadius: '8px',
-                  border: '1.5px solid #93c5fd',
-                  background: '#ffffff',
+                  border: '1.5px solid var(--amex-brand-border, #93c5fd)',
+                  background: 'var(--amex-surface, #ffffff)',
                   fontWeight: 800,
                   fontSize: '12px',
-                  color: '#1e3a8a',
+                  color: 'var(--amex-brand, #1e3a8a)',
                   padding: '0 8px',
                   outline: 'none'
                 }}
@@ -1371,11 +1371,11 @@ export default function MobileScannerModal({
                   width: '100%',
                   height: '38px',
                   borderRadius: '8px',
-                  border: '1.5px solid #93c5fd',
-                  background: isLevelLessCurrent ? '#f1f5f9' : '#ffffff',
+                  border: '1.5px solid var(--amex-brand-border, #93c5fd)',
+                  background: isLevelLessCurrent ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-surface, #ffffff)',
                   fontWeight: 800,
                   fontSize: '12.5px',
-                  color: isLevelLessCurrent ? '#94a3b8' : '#1e3a8a',
+                  color: isLevelLessCurrent ? 'var(--amex-ink-faint, #94a3b8)' : 'var(--amex-brand, #1e3a8a)',
                   padding: '0 8px',
                   outline: 'none',
                   cursor: isLevelLessCurrent ? 'not-allowed' : 'pointer'
@@ -1402,17 +1402,17 @@ export default function MobileScannerModal({
         <div
           style={{
             background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-            border: '1.5px solid #86efac',
+            border: '1.5px solid var(--amex-ok-border, #86efac)',
             borderRadius: '12px',
             padding: '10px 14px',
             marginBottom: '12px',
             boxShadow: '0 2px 8px rgba(22,163,74,0.08)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#15803d', fontWeight: 800, fontSize: '12.5px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--amex-ok, #15803d)', fontWeight: 800, fontSize: '12.5px' }}>
             <Search className="w-4 h-4 text-green-600" /> Modo Consulta 360° Instantánea
           </div>
-          <div style={{ fontSize: '11px', color: '#166534', marginTop: '2px', lineHeight: '1.4' }}>
+          <div style={{ fontSize: '11px', color: 'var(--amex-ok, #166534)', marginTop: '2px', lineHeight: '1.4' }}>
             Apunta a cualquier código o escríbelo para <strong>ver al instante en qué anaquel se encuentra</strong>, los datos del cliente y su estado, sin alterar su ubicación ni pedir confirmaciones de guardado.
           </div>
         </div>
@@ -1423,7 +1423,7 @@ export default function MobileScannerModal({
         <div
           style={{
             background: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
-            border: '1.5px solid #d8b4fe',
+            border: '1.5px solid var(--amex-purple-border, #d8b4fe)',
             borderRadius: '12px',
             padding: '10px 14px',
             marginBottom: '12px',
@@ -1433,7 +1433,7 @@ export default function MobileScannerModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#7e22ce', fontWeight: 800, fontSize: '12.5px' }}>
             <Truck className="w-4 h-4 text-purple-600" /> Modo Despacho y Reparto
           </div>
-          <div style={{ fontSize: '11px', color: '#6b21a8', marginTop: '2px', lineHeight: '1.4' }}>
+          <div style={{ fontSize: '11px', color: 'var(--amex-purple, #6b21a8)', marginTop: '2px', lineHeight: '1.4' }}>
             Escanea paquetes para registrar salida a reparto local en Carro Amex o traslado a agencias (Olva/Shalom).
           </div>
         </div>
@@ -1443,13 +1443,13 @@ export default function MobileScannerModal({
       {!isSecureContextState && (
         <div
           style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
+            background: 'var(--amex-amber-bg, #fffbeb)',
+            border: '1px solid var(--amex-amber-border, #fde68a)',
             borderRadius: '10px',
             padding: '10px 12px',
             marginBottom: '12px',
             fontSize: '11.5px',
-            color: '#92400e',
+            color: 'var(--amex-amber, #92400e)',
             display: 'flex',
             alignItems: 'flex-start',
             gap: '8px'
@@ -1651,7 +1651,7 @@ export default function MobileScannerModal({
                   style={{
                     background: isTorchOn ? '#eab308' : 'rgba(2, 6, 23, 0.85)',
                     border: '1px solid rgba(255,255,255,0.2)',
-                    color: isTorchOn ? '#0f172a' : '#ffffff',
+                    color: isTorchOn ? 'var(--amex-ink, #0f172a)' : '#ffffff',
                     padding: '5px 8px',
                     borderRadius: '20px',
                     fontSize: '11px',
@@ -1756,7 +1756,7 @@ export default function MobileScannerModal({
                 maxHeight: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                background: '#ffffff',
+                background: 'var(--amex-surface, #ffffff)',
                 borderRadius: '12px',
                 padding: '10px 12px',
                 boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)',
@@ -1773,7 +1773,7 @@ export default function MobileScannerModal({
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   marginBottom: '6px',
-                  borderBottom: '1px solid #e2e8f0',
+                  borderBottom: '1px solid var(--amex-border, #e2e8f0)',
                   paddingBottom: '6px',
                   flexShrink: 0
                 }}
@@ -1784,7 +1784,7 @@ export default function MobileScannerModal({
                       width: '28px',
                       height: '28px',
                       borderRadius: '50%',
-                      background: '#dcfce7',
+                      background: 'var(--amex-ok-bg, #dcfce7)',
                       color: '#16a34a',
                       display: 'flex',
                       alignItems: 'center',
@@ -1796,10 +1796,10 @@ export default function MobileScannerModal({
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#0f172a', lineHeight: '1.2' }}>
+                    <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', lineHeight: '1.2' }}>
                       Confirmar Código Escaneado
                     </h4>
-                    <span style={{ fontSize: '10px', color: '#64748b' }}>
+                    <span style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)' }}>
                       Asignación y clasificación WMS
                     </span>
                   </div>
@@ -1809,7 +1809,7 @@ export default function MobileScannerModal({
                   onClick={handleCancelScan}
                   title="Descartar lectura"
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--amex-surface-subtle, #f1f5f9)',
                     border: 'none',
                     borderRadius: '50%',
                     width: '26px',
@@ -1818,7 +1818,7 @@ export default function MobileScannerModal({
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    color: '#64748b',
+                    color: 'var(--amex-ink-muted, #64748b)',
                     fontWeight: 800,
                     fontSize: '12px'
                   }}
@@ -1852,7 +1852,7 @@ export default function MobileScannerModal({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                    <span style={{ fontSize: '9px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <span style={{ fontSize: '9px', fontWeight: 800, color: 'var(--amex-ink-faint, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       CÓDIGO DE BARRAS / QR:
                     </span>
                     <span style={{ fontSize: '9px', fontWeight: 800, padding: '1.5px 5px', borderRadius: '4px', background: '#3b82f6', color: '#ffffff' }}>
@@ -1866,8 +1866,8 @@ export default function MobileScannerModal({
 
                 {/* Información del Paquete si existe en BD */}
                 {pendingConfirmation.pkg && (
-                  <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '7px 9px', fontSize: '11px', flexShrink: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#1e3a8a', fontWeight: 800, marginBottom: '2px' }}>
+                  <div style={{ background: 'var(--amex-canvas, #f8fafc)', border: '1.5px solid var(--amex-border, #e2e8f0)', borderRadius: '8px', padding: '7px 9px', fontSize: '11px', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--amex-brand, #1e3a8a)', fontWeight: 800, marginBottom: '2px' }}>
                       <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {pendingConfirmation.pkg.nombreConsignatario || pendingConfirmation.cli?.nombre || 'Cliente'}
@@ -1875,20 +1875,20 @@ export default function MobileScannerModal({
                     </div>
 
                     {pendingConfirmation.pkg.descripcion && (
-                      <div style={{ color: '#475569', fontSize: '10.5px', fontWeight: 600, marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ color: 'var(--amex-ink-secondary, #475569)', fontSize: '10.5px', fontWeight: 600, marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         📦 {pendingConfirmation.pkg.descripcion}
                       </div>
                     )}
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', fontSize: '10px', background: '#ffffff', padding: '5px 7px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', fontSize: '10px', background: 'var(--amex-surface, #ffffff)', padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
                       <div>
-                        <span style={{ color: '#64748b' }}>Peso:</span> <strong>{pendingConfirmation.pkg.pesoKg} Kg</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)' }}>Peso:</span> <strong>{pendingConfirmation.pkg.pesoKg} Kg</strong>
                       </div>
                       <div>
-                        <span style={{ color: '#64748b' }}>Estado:</span> <strong style={{ color: '#16a34a' }}>{pendingConfirmation.pkg.estadoEntrega}</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)' }}>Estado:</span> <strong style={{ color: '#16a34a' }}>{pendingConfirmation.pkg.estadoEntrega}</strong>
                       </div>
                       <div style={{ gridColumn: 'span 2' }}>
-                        <span style={{ color: '#64748b' }}>Ubicación Actual:</span> <strong style={{ color: '#2563eb' }}>{pendingConfirmation.pkg.posicionEstante || pendingConfirmation.pkg.ubicacionActual || 'Recepción'}</strong>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)' }}>Ubicación Actual:</span> <strong style={{ color: 'var(--amex-brand, #2563eb)' }}>{pendingConfirmation.pkg.posicionEstante || pendingConfirmation.pkg.ubicacionActual || 'Recepción'}</strong>
                       </div>
                     </div>
                   </div>
@@ -1896,12 +1896,12 @@ export default function MobileScannerModal({
 
                 {/* Selector de Destino en Modo Asignar Anaquel (Slotting) */}
                 {(pendingConfirmation.workflow === 'slotting' || pendingConfirmation.workflow === 'relocate') && (
-                  <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '8px', padding: '7px 9px', flexShrink: 0 }}>
+                  <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1.5px solid var(--amex-ok-border, #86efac)', borderRadius: '8px', padding: '7px 9px', flexShrink: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
-                      <label style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <label style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ok, #166534)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Layers className="w-3.5 h-3.5 text-green-600" /> Asignar a Anaquel y Piso:
                       </label>
-                      <span style={{ fontFamily: 'JetBrains Mono', fontSize: '11px', fontWeight: 900, color: '#15803d', background: '#dcfce7', padding: '1px 6px', borderRadius: '4px' }}>
+                      <span style={{ fontFamily: 'JetBrains Mono', fontSize: '11px', fontWeight: 900, color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '1px 6px', borderRadius: '4px' }}>
                         {pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2'
                           ? pendingConfirmation.anaquel
                           : `${pendingConfirmation.anaquel}-${pendingConfirmation.piso}`}
@@ -1919,11 +1919,11 @@ export default function MobileScannerModal({
                         style={{
                           height: '32px',
                           borderRadius: '6px',
-                          border: '1.5px solid #86efac',
-                          background: '#ffffff',
+                          border: '1.5px solid var(--amex-ok-border, #86efac)',
+                          background: 'var(--amex-surface, #ffffff)',
                           fontWeight: 800,
                           fontSize: '11px',
-                          color: '#14532d',
+                          color: 'var(--amex-ok, #14532d)',
                           padding: '0 4px',
                           outline: 'none'
                         }}
@@ -1947,11 +1947,11 @@ export default function MobileScannerModal({
                         style={{
                           height: '32px',
                           borderRadius: '6px',
-                          border: '1.5px solid #86efac',
-                          background: pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2' ? '#f1f5f9' : '#ffffff',
+                          border: '1.5px solid var(--amex-ok-border, #86efac)',
+                          background: pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2' ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-surface, #ffffff)',
                           fontWeight: 800,
                           fontSize: '11.5px',
-                          color: '#14532d',
+                          color: 'var(--amex-ok, #14532d)',
                           padding: '0 6px',
                           outline: 'none'
                         }}
@@ -1967,7 +1967,7 @@ export default function MobileScannerModal({
 
                 {/* Alerta de bloqueo para reubicación de paquetes inexistentes */}
                 {pendingConfirmation.workflow === 'relocate' && !pendingConfirmation.pkg && (
-                  <div style={{ background: '#fef2f2', border: '1.5px solid #f87171', borderRadius: '8px', padding: '8px 10px', color: '#991b1b', fontSize: '11px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                  <div style={{ background: 'var(--amex-danger-bg, #fef2f2)', border: '1.5px solid #f87171', borderRadius: '8px', padding: '8px 10px', color: 'var(--amex-danger, #991b1b)', fontSize: '11px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                     <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
                     <span>Este paquete no está registrado en el inventario. Solo es posible reubicar paquetes existentes en bodega.</span>
                   </div>
@@ -1982,7 +1982,7 @@ export default function MobileScannerModal({
                   flexShrink: 0,
                   paddingTop: '8px',
                   marginTop: 'auto',
-                  borderTop: '1px solid #e2e8f0'
+                  borderTop: '1px solid var(--amex-border, #e2e8f0)'
                 }}
               >
                 <button
@@ -2028,9 +2028,9 @@ export default function MobileScannerModal({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '1.5px solid #cbd5e1',
-                    background: '#f8fafc',
-                    color: '#475569',
+                    border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-canvas, #f8fafc)',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     padding: '0 8px'
                   }}
                 >
@@ -2064,7 +2064,7 @@ export default function MobileScannerModal({
                 maxHeight: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                background: '#ffffff',
+                background: 'var(--amex-surface, #ffffff)',
                 borderRadius: '12px',
                 padding: '10px 12px',
                 boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
@@ -2081,20 +2081,20 @@ export default function MobileScannerModal({
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   marginBottom: '6px',
-                  borderBottom: '1px solid #e2e8f0',
+                  borderBottom: '1px solid var(--amex-border, #e2e8f0)',
                   paddingBottom: '6px',
                   flexShrink: 0
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Search className="w-4 h-4 text-blue-600" />
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>Ficha 360° de Localización</span>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>Ficha 360° de Localización</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setLookupResult(null)}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--amex-surface-subtle, #f1f5f9)',
                     border: 'none',
                     borderRadius: '50%',
                     width: '26px',
@@ -2102,7 +2102,7 @@ export default function MobileScannerModal({
                     cursor: 'pointer',
                     fontWeight: 700,
                     fontSize: '12px',
-                    color: '#64748b',
+                    color: 'var(--amex-ink-muted, #64748b)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -2149,23 +2149,23 @@ export default function MobileScannerModal({
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '11px', marginBottom: '8px' }}>
-                      <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <span style={{ color: '#64748b', display: 'block', fontSize: '9.5px' }}>Guía WR:</span>
-                        <strong style={{ fontFamily: 'JetBrains Mono', color: '#0f172a' }}>{lookupResult.pkg.numeroReciboBodega}</strong>
+                      <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', display: 'block', fontSize: '9.5px' }}>Guía WR:</span>
+                        <strong style={{ fontFamily: 'JetBrains Mono', color: 'var(--amex-ink, #0f172a)' }}>{lookupResult.pkg.numeroReciboBodega}</strong>
                       </div>
-                      <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <span style={{ color: '#64748b', display: 'block', fontSize: '9.5px' }}>Peso / Estado:</span>
+                      <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', display: 'block', fontSize: '9.5px' }}>Peso / Estado:</span>
                         <strong>{lookupResult.pkg.pesoKg} Kg</strong> · <span style={{ color: '#16a34a' }}>{lookupResult.pkg.estadoEntrega}</span>
                       </div>
                     </div>
 
                     {lookupResult.cli && (
-                      <div style={{ background: '#f1f5f9', padding: '8px', borderRadius: '6px', marginBottom: '8px', fontSize: '11px' }}>
+                      <div style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '8px', borderRadius: '6px', marginBottom: '8px', fontSize: '11px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
                           <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lookupResult.cli.nombre}</strong>
                         </div>
-                        <div style={{ color: '#64748b', fontSize: '10.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: '10.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           <MapPin className="w-3 h-3 inline mr-1 text-slate-400" />
                           {lookupResult.cli.distrito || 'Lima'} · {lookupResult.cli.direccionEntrega || 'Sede Central'}
                         </div>
@@ -2175,9 +2175,9 @@ export default function MobileScannerModal({
                 ) : (
                   <div style={{ textAlign: 'center', padding: '16px 8px' }}>
                     <Package className="w-10 h-10 text-slate-300" style={{ margin: '0 auto 8px auto' }} />
-                    <p style={{ fontWeight: 800, color: '#0f172a', fontSize: '13px', margin: 0 }}>Paquete no registrado en almacén</p>
-                    <p style={{ fontSize: '11px', color: '#64748b', margin: '4px 0 12px 0' }}>
-                      El código <code style={{ color: '#2563eb', fontWeight: 700 }}>{lookupResult.rawCode}</code> no se encuentra en el inventario activo.
+                    <p style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)', fontSize: '13px', margin: 0 }}>Paquete no registrado en almacén</p>
+                    <p style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', margin: '4px 0 12px 0' }}>
+                      El código <code style={{ color: 'var(--amex-brand, #2563eb)', fontWeight: 700 }}>{lookupResult.rawCode}</code> no se encuentra en el inventario activo.
                     </p>
                   </div>
                 )}
@@ -2191,7 +2191,7 @@ export default function MobileScannerModal({
                   flexShrink: 0,
                   paddingTop: '8px',
                   marginTop: 'auto',
-                  borderTop: '1px solid #e2e8f0',
+                  borderTop: '1px solid var(--amex-border, #e2e8f0)',
                   flexWrap: 'wrap'
                 }}
               >
@@ -2244,9 +2244,9 @@ export default function MobileScannerModal({
                         flex: 1,
                         minWidth: '95px',
                         height: '36px',
-                        background: '#eff6ff',
-                        color: '#2563eb',
-                        border: '1.5px solid #bfdbfe',
+                        background: 'var(--amex-brand-subtle, #eff6ff)',
+                        color: 'var(--amex-brand, #2563eb)',
+                        border: '1.5px solid var(--amex-brand-border, #bfdbfe)',
                         fontSize: '11.5px',
                         fontWeight: 800,
                         borderRadius: '8px',
@@ -2346,7 +2346,7 @@ export default function MobileScannerModal({
               justifyContent: 'center',
               textAlign: 'center',
               padding: '24px 16px',
-              color: '#94a3b8'
+              color: 'var(--amex-ink-faint, #94a3b8)'
             }}
           >
             {cameraError ? (
@@ -2361,7 +2361,7 @@ export default function MobileScannerModal({
               <>
                 <Camera style={{ width: '36px', height: '36px', color: '#3b82f6', margin: '0 auto 8px auto' }} />
                 <p style={{ fontWeight: 800, color: '#f8fafc', fontSize: '13.5px', margin: 0 }}>Cámara en Espera</p>
-                <p style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '4px' }}>
+                <p style={{ fontSize: '11.5px', color: 'var(--amex-ink-faint, #94a3b8)', marginTop: '4px' }}>
                   Presiona el botón para encender el visor o usa el ingreso manual
                 </p>
               </>
@@ -2410,9 +2410,9 @@ export default function MobileScannerModal({
             }}
             style={{
               maxWidth: '160px',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               fontSize: '11.5px',
               borderRadius: '8px',
               padding: '0 6px',
@@ -2432,13 +2432,13 @@ export default function MobileScannerModal({
       {imageError && (
         <div
           style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
+            background: 'var(--amex-danger-bg, #fef2f2)',
+            border: '1px solid var(--amex-danger-border, #fecaca)',
             borderRadius: '8px',
             padding: '8px 12px',
             marginTop: '10px',
             fontSize: '11.5px',
-            color: '#b91c1c'
+            color: 'var(--amex-danger, #b91c1c)'
           }}
         >
           {imageError}
@@ -2450,21 +2450,21 @@ export default function MobileScannerModal({
         style={{
           marginTop: '14px',
           paddingTop: '12px',
-          borderTop: '1px solid #e2e8f0'
+          borderTop: '1px solid var(--amex-border, #e2e8f0)'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Keyboard className="w-3.5 h-3.5 text-blue-600" /> Ingreso Manual Rápido:
           </span>
-          <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '2px', borderRadius: '6px' }}>
+          <div style={{ display: 'flex', gap: '4px', background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '2px', borderRadius: '6px' }}>
             <button
               type="button"
               onClick={() => setManualInputType('wr_preset')}
               style={{
                 border: 'none',
                 background: manualInputType === 'wr_preset' ? '#2563eb' : 'transparent',
-                color: manualInputType === 'wr_preset' ? '#ffffff' : '#64748b',
+                color: manualInputType === 'wr_preset' ? '#ffffff' : 'var(--amex-ink-muted, #64748b)',
                 fontSize: '10px',
                 fontWeight: 800,
                 padding: '2px 8px',
@@ -2480,7 +2480,7 @@ export default function MobileScannerModal({
               style={{
                 border: 'none',
                 background: manualInputType === 'free_code' ? '#2563eb' : 'transparent',
-                color: manualInputType === 'free_code' ? '#ffffff' : '#64748b',
+                color: manualInputType === 'free_code' ? '#ffffff' : 'var(--amex-ink-muted, #64748b)',
                 fontSize: '10px',
                 fontWeight: 800,
                 padding: '2px 8px',
@@ -2504,7 +2504,7 @@ export default function MobileScannerModal({
                   border: '2px solid #3b82f6',
                   overflow: 'hidden',
                   boxShadow: '0 2px 8px rgba(37,99,235,0.12)',
-                  background: '#ffffff'
+                  background: 'var(--amex-surface, #ffffff)'
                 }}
               >
                 {/* Prefijo Fijo WR000 */}
@@ -2549,9 +2549,9 @@ export default function MobileScannerModal({
                     fontSize: '15px',
                     fontFamily: 'JetBrains Mono, monospace',
                     fontWeight: 800,
-                    color: '#0f172a',
+                    color: 'var(--amex-ink, #0f172a)',
                     outline: 'none',
-                    background: '#ffffff'
+                    background: 'var(--amex-surface, #ffffff)'
                   }}
                 />
 
@@ -2564,8 +2564,8 @@ export default function MobileScannerModal({
                       padding: '0 8px',
                       fontSize: '11px',
                       fontWeight: 800,
-                      color: manualDigits.length === 6 ? '#16a34a' : '#64748b',
-                      background: '#f8fafc'
+                      color: manualDigits.length === 6 ? '#16a34a' : 'var(--amex-ink-muted, #64748b)',
+                      background: 'var(--amex-canvas, #f8fafc)'
                     }}
                   >
                     {manualDigits.length}/6
@@ -2606,9 +2606,9 @@ export default function MobileScannerModal({
               </div>
 
               {/* Vista previa en tiempo real de la guía completa */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', padding: '0 4px', fontSize: '11px', color: '#64748b' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', padding: '0 4px', fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 <span>
-                  Guía resultante: <strong style={{ color: '#2563eb', fontFamily: 'JetBrains Mono' }}>{manualPrefix}{manualDigits || '______'}</strong>
+                  Guía resultante: <strong style={{ color: 'var(--amex-brand, #2563eb)', fontFamily: 'JetBrains Mono' }}>{manualPrefix}{manualDigits || '______'}</strong>
                 </span>
                 {manualDigits && (
                   <button
@@ -2636,7 +2636,7 @@ export default function MobileScannerModal({
                     paddingLeft: '32px',
                     paddingRight: '10px',
                     borderRadius: '8px',
-                    border: '1.5px solid #cbd5e1',
+                    border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
                     fontSize: '12.5px',
                     fontFamily: 'JetBrains Mono, monospace',
                     fontWeight: 700,

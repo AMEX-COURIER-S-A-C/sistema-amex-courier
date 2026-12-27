@@ -65,7 +65,7 @@ export function DniDeleteConfirmModal({
           </h3>
 
           <p className="amex-dialog-message">
-            Esta acción eliminará de forma <strong style={{ color: '#0f172a' }}>permanente e irreversible</strong>{' '}
+            Esta acción eliminará de forma <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>permanente e irreversible</strong>{' '}
             todos los expedientes (#001 a #{padNum(totalSlots)}), nombres cargados y fotos de anverso y reverso guardadas en este navegador.
           </p>
 
@@ -73,12 +73,12 @@ export function DniDeleteConfirmModal({
             style={{
               marginTop: '16px',
               width: '100%',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
               borderRadius: '8px',
               padding: '10px 12px',
               fontSize: '12px',
-              color: '#991b1b',
+              color: 'var(--amex-danger, #991b1b)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',

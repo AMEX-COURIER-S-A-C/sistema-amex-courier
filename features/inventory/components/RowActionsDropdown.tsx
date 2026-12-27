@@ -71,9 +71,9 @@ export default function RowActionsDropdown({
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
         style={{
-          background: isOpen ? '#eff6ff' : '#ffffff',
-          border: isOpen ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-          color: isOpen ? '#1d4ed8' : '#334155',
+          background: isOpen ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+          border: isOpen ? '1px solid var(--amex-brand-border, #93c5fd)' : '1px solid var(--amex-border-strong, #cbd5e1)',
+          color: isOpen ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-secondary, #334155)',
           padding: '4px 9px',
           borderRadius: '7px',
           fontSize: '11.5px',
@@ -92,7 +92,7 @@ export default function RowActionsDropdown({
           className="w-3.5 h-3.5 transition-transform"
           style={{
             transform: isOpen ? 'rotate(180deg)' : 'none',
-            color: isOpen ? '#1d4ed8' : '#64748b'
+            color: isOpen ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)'
           }}
         />
       </button>
@@ -106,8 +106,8 @@ export default function RowActionsDropdown({
               ? { bottom: 'calc(100% + 4px)' }
               : { top: 'calc(100% + 4px)' }),
             width: '210px',
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '9px',
             boxShadow: '0 10px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)',
             zIndex: 60,
@@ -135,7 +135,7 @@ export default function RowActionsDropdown({
                 borderRadius: '6px',
                 border: 'none',
                 background: 'transparent',
-                color: isDelivering ? '#94a3b8' : '#15803d',
+                color: isDelivering ? 'var(--amex-ink-faint, #94a3b8)' : 'var(--amex-ok, #15803d)',
                 fontSize: '12px',
                 fontWeight: 700,
                 cursor: isDelivering ? 'not-allowed' : 'pointer',
@@ -143,7 +143,7 @@ export default function RowActionsDropdown({
                 transition: 'background 0.15s ease'
               }}
               onMouseEnter={e => {
-                if (!isDelivering) e.currentTarget.style.background = '#f0fdf4';
+                if (!isDelivering) e.currentTarget.style.background = 'var(--amex-ok-bg, #f0fdf4)';
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.background = 'transparent';
@@ -173,14 +173,14 @@ export default function RowActionsDropdown({
               borderRadius: '6px',
               border: 'none',
               background: 'transparent',
-              color: '#1e293b',
+              color: 'var(--amex-ink, #1e293b)',
               fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',
               width: '100%',
               transition: 'background 0.15s ease'
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
             <ArrowRightLeft className="w-4 h-4 text-blue-600 flex-shrink-0" />
@@ -202,14 +202,14 @@ export default function RowActionsDropdown({
               borderRadius: '6px',
               border: 'none',
               background: 'transparent',
-              color: '#1e293b',
+              color: 'var(--amex-ink, #1e293b)',
               fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',
               width: '100%',
               transition: 'background 0.15s ease'
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
             <Edit3 className="w-4 h-4 text-slate-600 flex-shrink-0" />
@@ -231,14 +231,14 @@ export default function RowActionsDropdown({
               borderRadius: '6px',
               border: 'none',
               background: 'transparent',
-              color: '#1e293b',
+              color: 'var(--amex-ink, #1e293b)',
               fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',
               width: '100%',
               transition: 'background 0.15s ease'
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
             <Printer className="w-4 h-4 text-emerald-600 flex-shrink-0" />
@@ -261,14 +261,14 @@ export default function RowActionsDropdown({
                 borderRadius: '6px',
                 border: 'none',
                 background: 'transparent',
-                color: '#1e293b',
+                color: 'var(--amex-ink, #1e293b)',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 width: '100%',
                 transition: 'background 0.15s ease'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <FileText className="w-4 h-4 text-rose-600 flex-shrink-0" />
@@ -292,14 +292,14 @@ export default function RowActionsDropdown({
                 borderRadius: '6px',
                 border: 'none',
                 background: 'transparent',
-                color: '#1e293b',
+                color: 'var(--amex-ink, #1e293b)',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 width: '100%',
                 transition: 'background 0.15s ease'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <Camera className="w-4 h-4 text-indigo-600 flex-shrink-0" />
@@ -336,7 +336,7 @@ export default function RowActionsDropdown({
               width: '100%',
               transition: 'background 0.15s ease'
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#ecfdf5')}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-ok-bg, #ecfdf5)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             title="Copiar tarjeta del paquete como imagen para WhatsApp"
           >
@@ -345,7 +345,7 @@ export default function RowActionsDropdown({
           </button>
 
           {/* Divisor */}
-          <div style={{ height: '1px', background: '#f1f5f9', margin: '3px 0' }} />
+          <div style={{ height: '1px', background: 'var(--amex-surface-subtle, #f1f5f9)', margin: '3px 0' }} />
 
           {/* 8. Eliminar */}
           <button
@@ -362,14 +362,14 @@ export default function RowActionsDropdown({
               borderRadius: '6px',
               border: 'none',
               background: 'transparent',
-              color: '#dc2626',
+              color: 'var(--amex-danger, #dc2626)',
               fontSize: '12px',
               fontWeight: 700,
               cursor: 'pointer',
               width: '100%',
               transition: 'background 0.15s ease'
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#fef2f2')}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-danger-bg, #fef2f2)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
             <Trash2 className="w-4 h-4 text-rose-600 flex-shrink-0" />

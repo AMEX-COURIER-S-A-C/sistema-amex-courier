@@ -180,7 +180,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
           width: '100%',
           maxWidth: '640px',
           maxHeight: '92vh',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--amex-surface, #ffffff)',
           borderRadius: '16px',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
           overflow: 'hidden',
@@ -268,17 +268,17 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
               style={{
                 padding: '10px 14px',
                 borderRadius: '10px',
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
+                background: 'var(--amex-amber-bg, #fffbeb)',
+                border: '1px solid var(--amex-amber-border, #fde68a)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                color: '#92400e',
+                color: 'var(--amex-amber, #92400e)',
                 fontSize: '12px',
                 fontWeight: 600
               }}
             >
-              <AlertTriangle style={{ width: '18px', height: '18px', color: '#d97706', flexShrink: 0 }} />
+              <AlertTriangle style={{ width: '18px', height: '18px', color: 'var(--amex-amber, #d97706)', flexShrink: 0 }} />
               <span>
                 <strong>Aviso de Cobranza:</strong> Hay paquetes seleccionados con pago pendiente. Asegúrate de cobrar antes o al momento de entregar.
               </span>
@@ -287,7 +287,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
 
           {/* SELECTOR DE TIPO DE RETIRANTE */}
           <div>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
               ¿Quién retira físicamente en almacén?
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
@@ -297,9 +297,9 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                 style={{
                   padding: '10px 8px',
                   borderRadius: '10px',
-                  border: tipoRetirante === 'TITULAR' ? '2px solid #2563eb' : '1px solid #e2e8f0',
-                  background: tipoRetirante === 'TITULAR' ? '#eff6ff' : '#f8fafc',
-                  color: tipoRetirante === 'TITULAR' ? '#1e40af' : '#475569',
+                  border: tipoRetirante === 'TITULAR' ? '2px solid #2563eb' : '1px solid var(--amex-border, #e2e8f0)',
+                  background: tipoRetirante === 'TITULAR' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
+                  color: tipoRetirante === 'TITULAR' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #475569)',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   display: 'flex',
@@ -320,9 +320,9 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                 style={{
                   padding: '10px 8px',
                   borderRadius: '10px',
-                  border: tipoRetirante === 'FAMILIAR' ? '2px solid #7c3aed' : '1px solid #e2e8f0',
-                  background: tipoRetirante === 'FAMILIAR' ? '#f5f3ff' : '#f8fafc',
-                  color: tipoRetirante === 'FAMILIAR' ? '#5b21b6' : '#475569',
+                  border: tipoRetirante === 'FAMILIAR' ? '2px solid #7c3aed' : '1px solid var(--amex-border, #e2e8f0)',
+                  background: tipoRetirante === 'FAMILIAR' ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-canvas, #f8fafc)',
+                  color: tipoRetirante === 'FAMILIAR' ? '#5b21b6' : 'var(--amex-ink-secondary, #475569)',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   display: 'flex',
@@ -343,9 +343,9 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                 style={{
                   padding: '10px 8px',
                   borderRadius: '10px',
-                  border: tipoRetirante === 'MOTORIZADO' ? '2px solid #059669' : '1px solid #e2e8f0',
-                  background: tipoRetirante === 'MOTORIZADO' ? '#ecfdf5' : '#f8fafc',
-                  color: tipoRetirante === 'MOTORIZADO' ? '#065f46' : '#475569',
+                  border: tipoRetirante === 'MOTORIZADO' ? '2px solid #059669' : '1px solid var(--amex-border, #e2e8f0)',
+                  background: tipoRetirante === 'MOTORIZADO' ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-canvas, #f8fafc)',
+                  color: tipoRetirante === 'MOTORIZADO' ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #475569)',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   display: 'flex',
@@ -367,8 +367,8 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
             style={{
               padding: '14px',
               borderRadius: '12px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               display: 'flex',
               flexDirection: 'column',
               gap: '12px'
@@ -377,7 +377,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
             {tipoRetirante === 'MOTORIZADO' && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                     Aplicativo / Servicio
                   </label>
                   <select
@@ -387,11 +387,11 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      background: '#ffffff',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
                       fontSize: '12.5px',
                       fontWeight: 700,
-                      color: '#0f172a'
+                      color: 'var(--amex-ink, #0f172a)'
                     }}
                   >
                     <option value="DIDI">Didi Entrega</option>
@@ -403,7 +403,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                     Placa / Vehículo (opcional)
                   </label>
                   <input
@@ -415,10 +415,10 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      background: '#ffffff',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
                       fontSize: '12.5px',
-                      color: '#0f172a'
+                      color: 'var(--amex-ink, #0f172a)'
                     }}
                   />
                 </div>
@@ -427,7 +427,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                   Nombre de quien retira *
                 </label>
                 <input
@@ -440,17 +440,17 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                     width: '100%',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-surface, #ffffff)',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#0f172a'
+                    color: 'var(--amex-ink, #0f172a)'
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                   DNI / Carnet (opcional)
                 </label>
                 <input
@@ -463,18 +463,18 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                     width: '100%',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-surface, #ffffff)',
                     fontSize: '12.5px',
                     fontFamily: 'monospace',
-                    color: '#0f172a'
+                    color: 'var(--amex-ink, #0f172a)'
                   }}
                 />
               </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                 Observaciones / Detalle adicional
               </label>
               <input
@@ -486,10 +486,10 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                   width: '100%',
                   padding: '8px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  background: 'var(--amex-surface, #ffffff)',
                   fontSize: '12.5px',
-                  color: '#0f172a'
+                  color: 'var(--amex-ink, #0f172a)'
                 }}
               />
             </div>
@@ -498,7 +498,7 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
           {/* LISTA DE WRs A ENTREGAR */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <label style={{ fontSize: '11px', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <label style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Paquetes WRs a Despachar ({selectedWrIds.length} seleccionados)
               </label>
               <button
@@ -520,11 +520,11 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
 
             <div
               style={{
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '10px',
                 maxHeight: '160px',
                 overflowY: 'auto',
-                background: '#ffffff'
+                background: 'var(--amex-surface, #ffffff)'
               }}
             >
               {lote.itemsWR.map((wrItem) => {
@@ -540,8 +540,8 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       padding: '8px 12px',
-                      borderBottom: '1px solid #f1f5f9',
-                      background: isAlreadyDelivered ? '#f8fafc' : isSelected ? '#f5f3ff' : '#ffffff',
+                      borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                      background: isAlreadyDelivered ? 'var(--amex-canvas, #f8fafc)' : isSelected ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-surface, #ffffff)',
                       cursor: isAlreadyDelivered ? 'not-allowed' : 'pointer',
                       transition: 'background 0.1s ease'
                     }}
@@ -556,16 +556,16 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
                       />
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: '#0f172a' }}>
+                          <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: 'var(--amex-ink, #0f172a)' }}>
                             {wrItem.wr}
                           </span>
                           {wrItem.cajaNumero && (
-                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: '#f1f5f9', color: '#475569' }}>
+                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)' }}>
                               Caja {wrItem.cajaNumero}
                             </span>
                           )}
                         </div>
-                        <span style={{ fontSize: '11px', color: '#64748b' }}>
+                        <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                           {wrItem.pesoKg.toFixed(2)} kg &bull; ${wrItem.precioUsd.toFixed(2)} USD
                         </span>
                       </div>
@@ -573,15 +573,15 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
 
                     <div>
                       {isAlreadyDelivered ? (
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: '#f1f5f9', color: '#64748b' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-muted, #64748b)' }}>
                           YA ENTREGADO
                         </span>
                       ) : wrItem.estadoPago === 'PAGADO' ? (
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: '#dcfce7', color: '#166534' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #166534)' }}>
                           PAGADO
                         </span>
                       ) : (
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: '#fef3c7', color: '#92400e' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'var(--amex-amber-bg, #fef3c7)', color: 'var(--amex-amber, #92400e)' }}>
                           FALTA PAGAR
                         </span>
                       )}
@@ -597,8 +597,8 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
         <div
           style={{
             padding: '14px 20px',
-            borderTop: '1px solid #e2e8f0',
-            background: '#f8fafc',
+            borderTop: '1px solid var(--amex-border, #e2e8f0)',
+            background: 'var(--amex-canvas, #f8fafc)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -611,11 +611,11 @@ const CobroDeliveryModalContent: React.FC<CobroDeliveryModalProps & { lote: Clie
             style={{
               padding: '8px 16px',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              background: 'var(--amex-surface, #ffffff)',
               fontSize: '13px',
               fontWeight: 700,
-              color: '#475569',
+              color: 'var(--amex-ink-secondary, #475569)',
               cursor: 'pointer'
             }}
             className="hover:bg-slate-100 hover:text-slate-900"

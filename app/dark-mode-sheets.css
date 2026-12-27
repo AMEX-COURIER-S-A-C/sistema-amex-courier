@@ -1,0 +1,690 @@
+/* ============================================================================
+ * MÓDULO 02 — AMEX EXCEL / LIVE SHEETS (Apple Numbers Graphite Pro Dark Mode)
+ * ============================================================================ */
+
+@media screen {
+  /* ── Contenedor, Header, Toolbar, Formula Bar y Bottom Tabs ───────────── */
+  html[data-theme="dark"] .gsheet-container,
+  html[data-theme="dark"] .gsheet-container--mobile-fullscreen,
+  html[data-theme="dark"] .msheet-root {
+    background-color: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Neutralizar el borde interno blanco que dejaba Univer entre barra y canvas */
+  html[data-theme="dark"] .gsheet-formula-bar,
+  html[data-theme="dark"] .msheet-fx-bar {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-header-top,
+  html[data-theme="dark"] .gsheet-header-minimal,
+  html[data-theme="dark"] .msheet-header,
+  html[data-theme="dark"] .gsheet-formula-bar,
+  html[data-theme="dark"] .msheet-fx-bar {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  /* ── Barra minimalista desktop (.gsheet-hm-*) ──────────────────────────── */
+  html[data-theme="dark"] .gsheet-hm-back,
+  html[data-theme="dark"] .gsheet-hm-btn {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-back:hover,
+  html[data-theme="dark"] .gsheet-hm-btn:hover,
+  html[data-theme="dark"] .gsheet-hm-btn.is-open {
+    background: var(--amex-surface-hover) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-btn.is-primary {
+    background: #1a7f37 !important;
+    border-color: #2ea043 !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-btn.is-primary:hover {
+    background: #238636 !important;
+    border-color: #3fb950 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-btn.is-audio-on {
+    background: var(--amex-ok-bg) !important;
+    border-color: var(--amex-ok-border) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-btn.is-audio-on:hover {
+    background: rgba(48, 209, 88, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-btn.is-audio-off {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-title {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-title:hover {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-title:focus {
+    background: #13161b !important;
+    border-color: var(--amex-brand) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-saved {
+    background: var(--amex-ok-bg) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-presence,
+  html[data-theme="dark"] .gsheet-hm-kpi {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-kpi-item.is-found {
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-kpi-total {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-kpi-item.is-warn {
+    color: var(--amex-danger) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-kpi-sep {
+    color: var(--amex-border-strong) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-kpi-pct {
+    color: var(--amex-info) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-offline-pill.is-offline {
+    background: var(--amex-amber-bg) !important;
+    border-color: var(--amex-amber-border) !important;
+    color: var(--amex-amber) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-offline-pill.is-pending {
+    background: var(--amex-info-bg) !important;
+    border-color: var(--amex-info-border) !important;
+    color: var(--amex-info) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-popover {
+    background: var(--amex-surface-elevated) !important;
+    border-color: var(--amex-border-strong) !important;
+    box-shadow: var(--amex-shadow-overlay) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-title,
+  html[data-theme="dark"] .gsheet-hm-pop-label {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-item,
+  html[data-theme="dark"] .gsheet-hm-pop-toggle {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-item:hover,
+  html[data-theme="dark"] .gsheet-hm-pop-toggle:hover {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-item.is-danger {
+    color: var(--amex-amber) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-item.is-danger:hover {
+    background: var(--amex-amber-bg) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pill-state {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pill-state.is-on {
+    background: var(--amex-ok-bg) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-segmented {
+    background: #13161b !important;
+    border: 1px solid var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-seg-btn {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-seg-btn.is-active {
+    background: #2c313d !important;
+    color: var(--amex-ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hm-pop-divider {
+    background: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-doc-title,
+  html[data-theme="dark"] .msheet-title-input {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-doc-title:hover,
+  html[data-theme="dark"] .gsheet-doc-title:focus,
+  html[data-theme="dark"] .msheet-title-input:focus {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-menu-item,
+  html[data-theme="dark"] .gsheet-star-btn,
+  html[data-theme="dark"] .gsheet-sync-badge,
+  html[data-theme="dark"] .gsheet-fx-symbol,
+  html[data-theme="dark"] .gsheet-bottom-right {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-menu-item:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-stats-pill,
+  html[data-theme="dark"] .gsheet-presence-pill {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-stat-tag.found { color: var(--amex-ok) !important; }
+  html[data-theme="dark"] .gsheet-stat-tag.not-found { color: var(--amex-danger) !important; }
+
+  html[data-theme="dark"] .gsheet-toolbar {
+    background: var(--amex-surface-subtle) !important;
+    border: 1px solid var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-divider { background: var(--amex-border-strong) !important; }
+  html[data-theme="dark"] .gsheet-btn-tool { color: var(--amex-ink-secondary) !important; }
+  html[data-theme="dark"] .gsheet-btn-tool:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+  html[data-theme="dark"] .gsheet-btn-tool.active {
+    background: var(--amex-brand-subtle) !important;
+    color: #5eb0ff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-gun-input-wrap {
+    background: #13161b !important;
+    border-color: var(--amex-brand) !important;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.2) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-gun-input {
+    background: transparent !important;
+    color: #5eb0ff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-btn-action.secondary {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-btn-action.secondary:hover {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-name-box {
+    color: var(--amex-ink) !important;
+    border-right-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-formula-input {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-header-minimal {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Las celdas de la cuadrícula Excel/Univer y la grilla HTML/móvil permanecen en blanco limpio
+     con tinta oscura nítida para máxima legibilidad en cotejo (estilo Excel Dark Chrome + hoja blanca). */
+  html[data-theme="dark"] .gsheet-viewport {
+    background: #f8f9fa !important;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] .gsheet-table,
+  html[data-theme="dark"] .gsheet-cell {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #e0e0e0 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-corner-header,
+  html[data-theme="dark"] .gsheet-col-letter,
+  html[data-theme="dark"] .gsheet-row-num {
+    background: #f8f9fa !important;
+    border-color: #dadce0 !important;
+    color: #5f6368 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-header-cell {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    border-bottom-color: #94a3b8 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-cell-mint,
+  html[data-theme="dark"] .gsheet-cell-found-match {
+    background-color: #d1fae5 !important;
+    color: #065f46 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-cell-red-alert {
+    background-color: #fee2e2 !important;
+    color: #b91c1c !important;
+  }
+
+  html[data-theme="dark"] .gsheet-separator-row td {
+    background: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-bottom-bar {
+    background: var(--amex-surface-header) !important;
+    border-top-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-add-tab-btn,
+  html[data-theme="dark"] .gsheet-tab-options-btn {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-add-tab-btn:hover,
+  html[data-theme="dark"] .gsheet-tab-options-btn:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-item {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-item.active {
+    background: var(--amex-surface-subtle) !important;
+    color: #30d158 !important;
+    border-top-color: #30d158 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-item:hover:not(.active) {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-dropdown,
+  html[data-theme="dark"] .gsheet-hub-context-menu,
+  html[data-theme="dark"] .gsheet-modal-card {
+    background: var(--amex-surface-elevated) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+    box-shadow: var(--amex-shadow-overlay) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-dropdown-item,
+  html[data-theme="dark"] .gsheet-hub-menu-option {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-dropdown-item:hover,
+  html[data-theme="dark"] .gsheet-hub-menu-option:hover {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-dropdown-item.danger,
+  html[data-theme="dark"] .gsheet-hub-menu-option.danger {
+    color: #ff6961 !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-dropdown-item.danger:hover,
+  html[data-theme="dark"] .gsheet-hub-menu-option.danger:hover {
+    background: rgba(255, 69, 58, 0.14) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-menu-divider {
+    background: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-tab-inline-input {
+    background: #13161b !important;
+    color: var(--amex-ink) !important;
+    border-color: var(--amex-brand) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-modal-header,
+  html[data-theme="dark"] .gsheet-modal-footer {
+    background: var(--amex-surface-header) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-modal-title {
+    color: var(--amex-ink) !important;
+  }
+
+  /* ── Sheets Hub (Galería de hojas) ─────────────────────────────────────── */
+  html[data-theme="dark"] .gsheet-hub-container {
+    background-color: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-header,
+  html[data-theme="dark"] .gsheet-hub-templates-section {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-templates-section {
+    background: var(--amex-surface-header) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-search-box {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-search-box:focus-within {
+    background: #13161b !important;
+    border-color: var(--amex-brand) !important;
+    box-shadow: var(--amex-shadow-focus) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-search-input {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-search-input::placeholder,
+  html[data-theme="dark"] .gsheet-hub-search-icon,
+  html[data-theme="dark"] .gsheet-hub-search-clear,
+  html[data-theme="dark"] .gsheet-hub-icon-btn,
+  html[data-theme="dark"] .gsheet-hub-template-gallery-btn,
+  html[data-theme="dark"] .gsheet-hub-dropdown-btn,
+  html[data-theme="dark"] .gsheet-hub-view-btn,
+  html[data-theme="dark"] .gsheet-hub-owner-cell,
+  html[data-theme="dark"] .gsheet-hub-time-cell,
+  html[data-theme="dark"] .gsheet-hub-grid-time,
+  html[data-theme="dark"] .gsheet-hub-quick-rename-btn,
+  html[data-theme="dark"] .gsheet-hub-quick-trash-btn,
+  html[data-theme="dark"] .gsheet-hub-more-btn,
+  html[data-theme="dark"] .gsheet-hub-shared-icon {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-icon-btn:hover,
+  html[data-theme="dark"] .gsheet-hub-template-gallery-btn:hover,
+  html[data-theme="dark"] .gsheet-hub-dropdown-btn:hover,
+  html[data-theme="dark"] .gsheet-hub-view-btn:hover,
+  html[data-theme="dark"] .gsheet-hub-view-btn.active,
+  html[data-theme="dark"] .gsheet-hub-more-btn:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-templates-title,
+  html[data-theme="dark"] .gsheet-hub-card-label,
+  html[data-theme="dark"] .gsheet-hub-group-heading,
+  html[data-theme="dark"] .gsheet-hub-doc-name,
+  html[data-theme="dark"] .gsheet-hub-grid-title,
+  html[data-theme="dark"] .gsheet-hub-row td {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-card-preview,
+  html[data-theme="dark"] .gsheet-hub-card-preview.blank,
+  html[data-theme="dark"] .gsheet-hub-grid-card {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-grid-thumbnail {
+    background: var(--amex-surface-subtle) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .template-mock-cell {
+    background: rgba(255, 255, 255, 0.1) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-table-head th {
+    color: var(--amex-ink-muted) !important;
+    border-bottom-color: var(--amex-border) !important;
+    background: transparent !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-row {
+    border-bottom-color: var(--amex-border-subtle) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-row:hover {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-type-tab {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-type-tab:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-type-tab.is-active {
+    background: var(--amex-brand) !important;
+    border-color: var(--amex-brand) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-type-count {
+    background: rgba(255, 255, 255, 0.1) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-long-code-badge {
+    background: var(--amex-brand-subtle) !important;
+    border-color: var(--amex-brand-border) !important;
+    color: #5eb0ff !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-copy-code-btn { color: #5eb0ff !important; }
+
+  html[data-theme="dark"] .gsheet-hub-trash-toggle {
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-trash-toggle:hover {
+    background: var(--amex-surface-hover) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-hub-trash-toggle.active {
+    background: var(--amex-ok-bg) !important;
+    color: var(--amex-ok) !important;
+    border-color: var(--amex-ok-border) !important;
+  }
+
+  html[data-theme="dark"] .gsheet-url-banner {
+    background: var(--amex-surface-header) !important;
+    border-bottom-color: var(--amex-border) !important;
+    color: var(--amex-ink-muted) !important;
+  }
+
+  /* ── Vista Móvil Nativa (MobileAmexSheet) ───────────────────────────────── */
+  html[data-theme="dark"] .msheet-icon-btn,
+  html[data-theme="dark"] .msheet-chip,
+  html[data-theme="dark"] .msheet-fx-btn,
+  html[data-theme="dark"] .msheet-jump-btn,
+  html[data-theme="dark"] .msheet-search-toggle,
+  html[data-theme="dark"] .msheet-sheet-item,
+  html[data-theme="dark"] .msheet-sheet-mini-btn {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .msheet-icon-btn.is-active,
+  html[data-theme="dark"] .msheet-chip.is-active,
+  html[data-theme="dark"] .msheet-search-toggle.is-active {
+    background: var(--amex-brand-subtle) !important;
+    border-color: var(--amex-brand-border) !important;
+    color: #5eb0ff !important;
+  }
+
+  html[data-theme="dark"] .msheet-icon-btn.is-voice-on,
+  html[data-theme="dark"] .msheet-chip.is-found.is-active {
+    background: var(--amex-ok-bg) !important;
+    border-color: var(--amex-ok-border) !important;
+    color: var(--amex-ok) !important;
+  }
+
+  html[data-theme="dark"] .msheet-chip.is-not-found.is-active {
+    background: var(--amex-danger-bg) !important;
+    border-color: var(--amex-danger-border) !important;
+    color: var(--amex-danger) !important;
+  }
+
+  html[data-theme="dark"] .msheet-scan-form,
+  html[data-theme="dark"] .msheet-search-row,
+  html[data-theme="dark"] .msheet-fx-input {
+    background: #13161b !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .msheet-scan-form__input,
+  html[data-theme="dark"] .msheet-search-row__input {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .msheet-filter-bar {
+    background: var(--amex-canvas) !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .msheet-grid-scroll {
+    background: #f8f9fa !important;
+    border-color: var(--amex-border) !important;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] .msheet-table {
+    background: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .msheet-corner-th,
+  html[data-theme="dark"] .msheet-col-letter-th,
+  html[data-theme="dark"] .msheet-col-title-th,
+  html[data-theme="dark"] .msheet-rownum-td {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+  }
+
+  html[data-theme="dark"] .msheet-col-letter-th.is-col-active,
+  html[data-theme="dark"] .msheet-rownum-td.is-row-active {
+    background: #dbeafe !important;
+    color: #1d4ed8 !important;
+  }
+
+  html[data-theme="dark"] .msheet-td {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="dark"] .msheet-td.is-tib {
+    background: #f8fafc !important;
+    color: #475569 !important;
+  }
+
+  html[data-theme="dark"] .msheet-td.is-manifest-found {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+  }
+
+  html[data-theme="dark"] .msheet-td.is-scan-found {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+  }
+
+  html[data-theme="dark"] .msheet-td.is-scan-not-found {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+  }
+
+  html[data-theme="dark"] .msheet-td.is-selected {
+    outline: 2px solid #0a84ff !important;
+  }
+
+  html[data-theme="dark"] .msheet-sheet-panel {
+    background: var(--amex-surface-elevated) !important;
+    color: var(--amex-ink) !important;
+    border-top: 1px solid var(--amex-border-strong) !important;
+  }
+
+  html[data-theme="dark"] .msheet-sheet-header {
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .msheet-sheet-title { color: var(--amex-ink) !important; }
+  html[data-theme="dark"] .msheet-sheet-subtitle,
+  html[data-theme="dark"] .msheet-sheet-section-label { color: var(--amex-ink-muted) !important; }
+
+  html[data-theme="dark"] .msheet-speed-segmented {
+    background: #13161b !important;
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .msheet-speed-segmented__btn {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .msheet-speed-segmented__btn.is-active {
+    background: #2c313d !important;
+    color: var(--amex-ink) !important;
+  }
+}

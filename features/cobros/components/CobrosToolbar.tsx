@@ -49,7 +49,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
           justifyContent: 'space-between',
           gap: '16px',
           marginBottom: '20px',
-          borderBottom: '1px solid #e2e8f0',
+          borderBottom: '1px solid var(--amex-border, #e2e8f0)',
           paddingBottom: '16px'
         }}
       >
@@ -58,7 +58,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             style={{
               fontSize: '16px',
               fontWeight: 800,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
@@ -66,8 +66,8 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
           >
             <Receipt className="w-5 h-5 text-emerald-600" /> Vouchers & Comprobantes Bancarios
           </div>
-          <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>
-            Pega con <strong style={{ color: '#0f172a' }}>Ctrl + V</strong> o arrastra comprobantes de Yape, Plin y transferencias bancarias para conciliar
+          <p style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', margin: '2px 0 0 0' }}>
+            Pega con <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>Ctrl + V</strong> o arrastra comprobantes de Yape, Plin y transferencias bancarias para conciliar
           </p>
         </div>
 
@@ -77,9 +77,9 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             onClick={onRefresh}
             disabled={refreshing}
             style={{
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -93,9 +93,9 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             className="btn"
             onClick={() => CobrosService.exportToExcel(allCobros)}
             style={{
-              background: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              color: '#065f46',
+              background: 'var(--amex-ok-bg, #ecfdf5)',
+              border: '1px solid var(--amex-ok-border, #a7f3d0)',
+              color: 'var(--amex-ok, #065f46)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -129,7 +129,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
           alignItems: 'center',
           gap: '8px',
           marginBottom: '16px',
-          borderBottom: '2px solid #e2e8f0',
+          borderBottom: '2px solid var(--amex-border, #e2e8f0)',
           paddingBottom: '2px'
         }}
       >
@@ -142,7 +142,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             border: 'none',
             background: 'none',
             cursor: 'pointer',
-            color: subtab === 'todos' ? '#059669' : '#64748b',
+            color: subtab === 'todos' ? '#059669' : 'var(--amex-ink-muted, #64748b)',
             borderBottom: subtab === 'todos' ? '3px solid #059669' : '3px solid transparent',
             display: 'flex',
             alignItems: 'center',
@@ -161,7 +161,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             border: 'none',
             background: 'none',
             cursor: 'pointer',
-            color: subtab === 'nuevo' ? '#059669' : '#64748b',
+            color: subtab === 'nuevo' ? '#059669' : 'var(--amex-ink-muted, #64748b)',
             borderBottom: subtab === 'nuevo' ? '3px solid #059669' : '3px solid transparent',
             display: 'flex',
             alignItems: 'center',
@@ -180,7 +180,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             border: 'none',
             background: 'none',
             cursor: 'pointer',
-            color: subtab === 'pendientes' ? '#059669' : '#64748b',
+            color: subtab === 'pendientes' ? '#059669' : 'var(--amex-ink-muted, #64748b)',
             borderBottom: subtab === 'pendientes' ? '3px solid #059669' : '3px solid transparent',
             display: 'flex',
             alignItems: 'center',
@@ -199,7 +199,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             border: 'none',
             background: 'none',
             cursor: 'pointer',
-            color: subtab === 'validados' ? '#059669' : '#64748b',
+            color: subtab === 'validados' ? '#059669' : 'var(--amex-ink-muted, #64748b)',
             borderBottom: subtab === 'validados' ? '3px solid #059669' : '3px solid transparent',
             display: 'flex',
             alignItems: 'center',
@@ -220,10 +220,10 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             marginBottom: '16px',
-            background: '#ffffff',
+            background: 'var(--amex-surface, #ffffff)',
             padding: '12px 16px',
             borderRadius: '10px',
-            border: '1px solid #e2e8f0'
+            border: '1px solid var(--amex-border, #e2e8f0)'
           }}
         >
           <div style={{ position: 'relative', flex: '1 1 300px' }}>
@@ -242,7 +242,7 @@ export const CobrosToolbar: React.FC<CobrosToolbarProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>Método:</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Método:</span>
             <select
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}

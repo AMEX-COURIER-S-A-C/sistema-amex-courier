@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-amex-canvas: var(--amex-canvas);
+  --color-amex-surface: var(--amex-surface);
+  --color-amex-subtle: var(--amex-surface-subtle);
+  --color-amex-hover: var(--amex-surface-hover);
+  --color-amex-elevated: var(--amex-surface-elevated);
+  --color-amex-header: var(--amex-surface-header);
+
+  --color-amex-border: var(--amex-border);
+  --color-amex-border-strong: var(--amex-border-strong);
+  --color-amex-border-subtle: var(--amex-border-subtle);
+
+  --color-amex-ink: var(--amex-ink);
+  --color-amex-secondary: var(--amex-ink-secondary);
+  --color-amex-muted: var(--amex-ink-muted);
+  --color-amex-faint: var(--amex-ink-faint);
+
+  --color-amex-brand: var(--amex-brand);
+  --color-amex-brand-hover: var(--amex-brand-hover);
+  --color-amex-brand-subtle: var(--amex-brand-subtle);
+  --color-amex-brand-border: var(--amex-brand-border);
+
+  --color-amex-ok: var(--amex-ok);
+  --color-amex-ok-bg: var(--amex-ok-bg);
+  --color-amex-ok-border: var(--amex-ok-border);
+
+  --color-amex-amber: var(--amex-amber);
+  --color-amex-amber-bg: var(--amex-amber-bg);
+  --color-amex-amber-border: var(--amex-amber-border);
+
+  --color-amex-danger: var(--amex-danger);
+  --color-amex-danger-bg: var(--amex-danger-bg);
+  --color-amex-danger-border: var(--amex-danger-border);
+
+  --color-amex-info: var(--amex-info);
+  --color-amex-info-bg: var(--amex-info-bg);
+  --color-amex-info-border: var(--amex-info-border);
+
+  --color-amex-purple: var(--amex-purple);
+  --color-amex-purple-bg: var(--amex-purple-bg);
+  --color-amex-purple-border: var(--amex-purple-border);
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -819,20 +862,21 @@ input[type="number"],
 @media (min-width: 769px) {
   .app-layout-shell {
     display: grid !important;
-    grid-template-columns: var(--amex-sidebar-rail-width, 56px) 1fr !important;
-    grid-template-rows: var(--amex-header-height, 44px) 1fr !important;
+    grid-template-columns: var(--amex-sidebar-rail-width, 56px) minmax(0, 1fr) !important;
+    grid-template-rows: var(--amex-header-height, 44px) minmax(0, 1fr) !important;
     grid-template-areas:
       "header header"
       "sidebar main" !important;
     height: 100vh !important;
     height: 100dvh !important;
-    width: 100vw !important;
+    width: 100% !important;
+    max-width: 100% !important;
     overflow: hidden !important;
   }
 
   .app-layout-shell.desktop-sidebar-pinned {
-    grid-template-columns: var(--amex-sidebar-width, 232px) 1fr !important;
-    grid-template-rows: var(--amex-header-height, 44px) 1fr !important;
+    grid-template-columns: var(--amex-sidebar-width, 232px) minmax(0, 1fr) !important;
+    grid-template-rows: var(--amex-header-height, 44px) minmax(0, 1fr) !important;
     grid-template-areas:
       "header header"
       "sidebar main" !important;
@@ -979,6 +1023,7 @@ input[type="number"],
     height: 100% !important;
     max-height: 100% !important;
     min-height: 0 !important;
+    min-width: 0 !important;
     overflow-y: auto !important;
     width: 100% !important;
     max-width: 100% !important;

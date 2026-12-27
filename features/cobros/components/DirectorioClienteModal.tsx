@@ -189,18 +189,18 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
           display: 'flex',
           flexDirection: 'column',
           borderRadius: '16px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.06)',
           overflow: 'hidden',
-          background: '#ffffff'
+          background: 'var(--amex-surface, #ffffff)'
         }}
       >
         {/* HEADER MODERNO BLANCO CON ACABADO ERP */}
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#ffffff',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
+            background: 'var(--amex-surface, #ffffff)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -213,12 +213,12 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                 width: '44px',
                 height: '44px',
                 borderRadius: '12px',
-                background: clienteResumen.esCorporativo ? '#fef3c7' : '#eff6ff',
-                border: clienteResumen.esCorporativo ? '1px solid #fde68a' : '1px solid #bfdbfe',
+                background: clienteResumen.esCorporativo ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-brand-subtle, #eff6ff)',
+                border: clienteResumen.esCorporativo ? '1px solid var(--amex-amber-border, #fde68a)' : '1px solid var(--amex-brand-border, #bfdbfe)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: clienteResumen.esCorporativo ? '#b45309' : '#2563eb'
+                color: clienteResumen.esCorporativo ? 'var(--amex-amber, #b45309)' : 'var(--amex-brand, #2563eb)'
               }}
             >
               {clienteResumen.esCorporativo ? (
@@ -234,7 +234,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                   style={{
                     fontSize: '17px',
                     fontWeight: 900,
-                    color: '#0f172a',
+                    color: 'var(--amex-ink, #0f172a)',
                     margin: 0,
                     letterSpacing: '-0.3px'
                   }}
@@ -251,9 +251,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       borderRadius: '12px',
                       fontSize: '10px',
                       fontWeight: 800,
-                      background: '#fef3c7',
-                      color: '#92400e',
-                      border: '1px solid #fde68a'
+                      background: 'var(--amex-amber-bg, #fef3c7)',
+                      color: 'var(--amex-amber, #92400e)',
+                      border: '1px solid var(--amex-amber-border, #fde68a)'
                     }}
                   >
                     <Building2 style={{ width: '10px', height: '10px' }} />
@@ -269,16 +269,16 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       borderRadius: '12px',
                       fontSize: '10px',
                       fontWeight: 700,
-                      background: '#f1f5f9',
-                      color: '#475569',
-                      border: '1px solid #e2e8f0'
+                      background: 'var(--amex-surface-subtle, #f1f5f9)',
+                      color: 'var(--amex-ink-secondary, #475569)',
+                      border: '1px solid var(--amex-border, #e2e8f0)'
                     }}
                   >
                     Particular
                   </span>
                 )}
               </div>
-              <p style={{ fontSize: '12px', color: '#64748b', margin: '3px 0 0 0', fontWeight: 500 }}>
+              <p style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', margin: '3px 0 0 0', fontWeight: 500 }}>
                 Ficha Oficial del Cliente en Directorio AMEX Courier
               </p>
             </div>
@@ -293,7 +293,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
               borderRadius: '8px',
               border: 'none',
               background: 'transparent',
-              color: '#94a3b8',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -310,8 +310,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
         <div
           style={{
             padding: '10px 24px',
-            background: '#f8fafc',
-            borderBottom: '1px solid #e2e8f0',
+            background: 'var(--amex-canvas, #f8fafc)',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -321,7 +321,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
           <div
             style={{
               display: 'inline-flex',
-              background: '#e2e8f0',
+              background: 'var(--amex-surface-hover, #e2e8f0)',
               padding: '3px',
               borderRadius: '10px',
               gap: '2px'
@@ -337,8 +337,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                 padding: '6px 14px',
                 fontSize: '12px',
                 fontWeight: tabInterna === 'ficha' ? 800 : 600,
-                color: tabInterna === 'ficha' ? '#0f172a' : '#64748b',
-                background: tabInterna === 'ficha' ? '#ffffff' : 'transparent',
+                color: tabInterna === 'ficha' ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
+                background: tabInterna === 'ficha' ? 'var(--amex-surface, #ffffff)' : 'transparent',
                 border: 'none',
                 borderRadius: '8px',
                 boxShadow: tabInterna === 'ficha' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
@@ -360,8 +360,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                 padding: '6px 14px',
                 fontSize: '12px',
                 fontWeight: tabInterna === 'wrs' ? 800 : 600,
-                color: tabInterna === 'wrs' ? '#0f172a' : '#64748b',
-                background: tabInterna === 'wrs' ? '#ffffff' : 'transparent',
+                color: tabInterna === 'wrs' ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
+                background: tabInterna === 'wrs' ? 'var(--amex-surface, #ffffff)' : 'transparent',
                 border: 'none',
                 borderRadius: '8px',
                 boxShadow: tabInterna === 'wrs' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
@@ -384,8 +384,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                   padding: '6px 14px',
                   fontSize: '12px',
                   fontWeight: tabInterna === 'consignatarios' ? 800 : 600,
-                  color: tabInterna === 'consignatarios' ? '#0f172a' : '#64748b',
-                  background: tabInterna === 'consignatarios' ? '#ffffff' : 'transparent',
+                  color: tabInterna === 'consignatarios' ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
+                  background: tabInterna === 'consignatarios' ? 'var(--amex-surface, #ffffff)' : 'transparent',
                   border: 'none',
                   borderRadius: '8px',
                   boxShadow: tabInterna === 'consignatarios' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
@@ -418,8 +418,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
               {/* TARJETA 1: CONFIGURACIÓN DE TARIFA PARA COBROS */}
               <div
                 style={{
-                  background: '#f0fdf4',
-                  border: '1px solid #bbf7d0',
+                  background: 'var(--amex-ok-bg, #f0fdf4)',
+                  border: '1px solid var(--amex-ok-border, #bbf7d0)',
                   borderRadius: '12px',
                   padding: '16px 18px',
                   display: 'flex',
@@ -446,10 +446,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       $
                     </div>
                     <div>
-                      <h3 style={{ fontSize: '12px', fontWeight: 800, color: '#166534', margin: 0, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                      <h3 style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ok, #166534)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                         Tarifa Asignada para Planilla de Cobros
                       </h3>
-                      <p style={{ fontSize: '11px', color: '#15803d', margin: '2px 0 0 0' }}>
+                      <p style={{ fontSize: '11px', color: 'var(--amex-ok, #15803d)', margin: '2px 0 0 0' }}>
                         Esta tarifa se cruzará automáticamente en el Módulo 4 (Armar Planilla de Cobros) para calcular el PRECIO $.
                       </p>
                     </div>
@@ -460,9 +460,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       style={{
                         fontSize: '11.5px',
                         fontWeight: 800,
-                        color: '#15803d',
-                        background: '#dcfce7',
-                        border: '1px solid #86efac',
+                        color: 'var(--amex-ok, #15803d)',
+                        background: 'var(--amex-ok-bg, #dcfce7)',
+                        border: '1px solid var(--amex-ok-border, #86efac)',
                         padding: '3px 9px',
                         borderRadius: '6px',
                         display: 'inline-flex',
@@ -477,7 +477,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ok, #166534)', textTransform: 'uppercase' }}>
                     Presets rápidos:
                   </span>
                   {[6.0, 6.5, 7.0, 7.5, 8.0, 8.5].map((preset) => (
@@ -492,9 +492,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontFamily: 'monospace',
                         borderRadius: '6px',
                         cursor: 'pointer',
-                        border: parseFloat(tarifaInput) === preset ? '1px solid #16a34a' : '1px solid #cbd5e1',
-                        background: parseFloat(tarifaInput) === preset ? '#16a34a' : '#ffffff',
-                        color: parseFloat(tarifaInput) === preset ? '#ffffff' : '#334155',
+                        border: parseFloat(tarifaInput) === preset ? '1px solid #16a34a' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                        background: parseFloat(tarifaInput) === preset ? '#16a34a' : 'var(--amex-surface, #ffffff)',
+                        color: parseFloat(tarifaInput) === preset ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                         boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
                         transition: 'all 0.15s ease'
                       }}
@@ -508,13 +508,13 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '6px',
                         padding: '3px 8px'
                       }}
                     >
-                      <span style={{ fontSize: '12px', fontWeight: 800, color: '#64748b', marginRight: '3px' }}>$</span>
+                      <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', marginRight: '3px' }}>$</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -538,12 +538,12 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                           fontWeight: 800,
                           fontFamily: 'monospace',
                           textAlign: 'right',
-                          color: '#0f172a'
+                          color: 'var(--amex-ink, #0f172a)'
                         }}
                         placeholder="0.00"
                         className="no-spinners"
                       />
-                      <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600, marginLeft: '3px' }}>/kg</span>
+                      <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600, marginLeft: '3px' }}>/kg</span>
                     </div>
 
                     <button
@@ -572,8 +572,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
               <form
                 onSubmit={handleGuardarDatosCliente}
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '12px',
                   padding: '20px',
                   display: 'flex',
@@ -582,14 +582,14 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                   boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)', paddingBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CreditCard style={{ width: '16px', height: '16px', color: '#2563eb' }} />
-                    <h3 style={{ fontSize: '13px', fontWeight: 900, color: '#0f172a', margin: 0, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    <CreditCard style={{ width: '16px', height: '16px', color: 'var(--amex-brand, #2563eb)' }} />
+                    <h3 style={{ fontSize: '13px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                       Datos de Identidad y Contacto
                     </h3>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                     Información oficial de la base de clientes
                   </span>
                 </div>
@@ -599,9 +599,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                     style={{
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      background: '#ecfdf5',
-                      border: '1px solid #a7f3d0',
-                      color: '#065f46',
+                      background: 'var(--amex-ok-bg, #ecfdf5)',
+                      border: '1px solid var(--amex-ok-border, #a7f3d0)',
+                      color: 'var(--amex-ok, #065f46)',
                       fontSize: '12px',
                       fontWeight: 700,
                       display: 'flex',
@@ -619,9 +619,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                     style={{
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      background: '#fef2f2',
-                      border: '1px solid #fecaca',
-                      color: '#991b1b',
+                      background: 'var(--amex-danger-bg, #fef2f2)',
+                      border: '1px solid var(--amex-danger-border, #fecaca)',
+                      color: 'var(--amex-danger, #991b1b)',
                       fontSize: '12px',
                       fontWeight: 700,
                       display: 'flex',
@@ -629,7 +629,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       gap: '8px'
                     }}
                   >
-                    <AlertCircle style={{ width: '15px', height: '15px', color: '#dc2626' }} />
+                    <AlertCircle style={{ width: '15px', height: '15px', color: 'var(--amex-danger, #dc2626)' }} />
                     <span>{clienteErrorMsg}</span>
                   </div>
                 )}
@@ -643,7 +643,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
@@ -660,10 +660,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '12.5px',
                         fontFamily: 'monospace',
                         fontWeight: 700,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -680,11 +680,11 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
-                      <Phone style={{ width: '12px', height: '12px', color: '#64748b' }} />
+                      <Phone style={{ width: '12px', height: '12px', color: 'var(--amex-ink-muted, #64748b)' }} />
                       Teléfono / WhatsApp
                     </label>
                     <input
@@ -697,10 +697,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -717,11 +717,11 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
-                      <Mail style={{ width: '12px', height: '12px', color: '#64748b' }} />
+                      <Mail style={{ width: '12px', height: '12px', color: 'var(--amex-ink-muted, #64748b)' }} />
                       Correo Electrónico
                     </label>
                     <input
@@ -734,10 +734,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -754,11 +754,11 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
-                      <MapPin style={{ width: '12px', height: '12px', color: '#64748b' }} />
+                      <MapPin style={{ width: '12px', height: '12px', color: 'var(--amex-ink-muted, #64748b)' }} />
                       Departamento
                     </label>
                     <select
@@ -769,10 +769,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 700,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box',
                         cursor: 'pointer'
@@ -792,7 +792,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
@@ -808,10 +808,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -826,7 +826,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
@@ -842,10 +842,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -860,7 +860,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         fontSize: '11px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         marginBottom: '5px'
                       }}
                     >
@@ -876,10 +876,10 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                         padding: '9px 12px',
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         borderRadius: '8px',
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         outline: 'none',
                         boxSizing: 'border-box'
                       }}
@@ -921,7 +921,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                 <div style={{ position: 'relative', flex: 1 }}>
-                  <Search style={{ width: '14px', height: '14px', position: 'absolute', left: '10px', top: '10px', color: '#94a3b8' }} />
+                  <Search style={{ width: '14px', height: '14px', position: 'absolute', left: '10px', top: '10px', color: 'var(--amex-ink-faint, #94a3b8)' }} />
                   <input
                     type="text"
                     placeholder="Filtrar por código WR o tracking..."
@@ -931,23 +931,23 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       width: '100%',
                       padding: '7px 10px 7px 32px',
                       fontSize: '12px',
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       borderRadius: '8px',
                       outline: 'none',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
-                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 700 }}>
+                <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>
                   {wrsFiltrados.length} paquetes
                 </span>
               </div>
 
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
+              <div style={{ border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px', overflow: 'hidden' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                   <thead>
-                    <tr style={{ background: '#f8fafc', color: '#64748b', borderBottom: '1px solid #e2e8f0', textTransform: 'uppercase', fontSize: '10.5px' }}>
+                    <tr style={{ background: 'var(--amex-canvas, #f8fafc)', color: 'var(--amex-ink-muted, #64748b)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', textTransform: 'uppercase', fontSize: '10.5px' }}>
                       <th style={{ padding: '10px 12px', fontWeight: 800 }}>WR</th>
                       <th style={{ padding: '10px 12px', fontWeight: 800 }}>TRACKING</th>
                       {clienteResumen.esCorporativo && <th style={{ padding: '10px 12px', fontWeight: 800 }}>CONSIGNATARIO</th>}
@@ -959,22 +959,22 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                   <tbody>
                     {wrsFiltrados.length === 0 ? (
                       <tr>
-                        <td colSpan={6} style={{ padding: '36px 16px', textAlign: 'center', color: '#94a3b8' }}>
+                        <td colSpan={6} style={{ padding: '36px 16px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                           <Package style={{ width: '28px', height: '28px', margin: '0 auto 6px auto', opacity: 0.4 }} />
                           <p style={{ margin: 0, fontWeight: 600, fontSize: '12px' }}>No hay paquetes registrados para este cliente.</p>
                         </td>
                       </tr>
                     ) : (
                       wrsFiltrados.map((item, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }} className="hover:bg-slate-50">
-                          <td style={{ padding: '10px 12px', fontFamily: 'monospace', fontWeight: 800, color: '#0f172a' }}>
+                        <tr key={idx} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }} className="hover:bg-slate-50">
+                          <td style={{ padding: '10px 12px', fontFamily: 'monospace', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                             {item.wr}
                           </td>
-                          <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#475569' }}>
+                          <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: 'var(--amex-ink-secondary, #475569)' }}>
                             {item.tracking || '—'}
                           </td>
                           {clienteResumen.esCorporativo && (
-                            <td style={{ padding: '10px 12px', color: '#4338ca', fontWeight: 700 }}>
+                            <td style={{ padding: '10px 12px', color: 'var(--amex-brand, #4338ca)', fontWeight: 700 }}>
                               {item.consignatarioNombre || '—'}
                             </td>
                           )}
@@ -983,16 +983,16 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                           </td>
                           <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                             {item.estadoEntrega === 'ENTREGADO' || item.estadoEntrega === 'RECOGIDO' ? (
-                              <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 800, background: '#f3e8ff', color: '#7e22ce' }}>
+                              <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 800, background: 'var(--amex-purple-bg, #f3e8ff)', color: '#7e22ce' }}>
                                 ENTREGADO
                               </span>
                             ) : (
-                              <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 800, background: '#fef3c7', color: '#b45309' }}>
+                              <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 800, background: 'var(--amex-amber-bg, #fef3c7)', color: 'var(--amex-amber, #b45309)' }}>
                                 EN ALMACÉN
                               </span>
                             )}
                           </td>
-                          <td style={{ padding: '10px 12px', color: '#64748b', fontSize: '11px' }}>
+                          <td style={{ padding: '10px 12px', color: 'var(--amex-ink-muted, #64748b)', fontSize: '11px' }}>
                             {item.cajaNumero ? `Caja: ${item.cajaNumero}` : (item.notas || '—')}
                           </td>
                         </tr>
@@ -1007,8 +1007,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
           {/* TAB 3: SUB-DESTINATARIOS CORPORATIVOS */}
           {tabInterna === 'consignatarios' && clienteResumen.subConsignatarios && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>
-                Destinatarios individuales asociados que consolidan bajo la cuenta de <strong style={{ color: '#0f172a' }}>{clienteResumen.clienteNombre}</strong>:
+              <p style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', margin: 0 }}>
+                Destinatarios individuales asociados que consolidan bajo la cuenta de <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{clienteResumen.clienteNombre}</strong>:
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 {clienteResumen.subConsignatarios.map((sub, idx) => {
@@ -1022,8 +1022,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                       style={{
                         padding: '12px 14px',
                         borderRadius: '10px',
-                        border: '1px solid #e2e8f0',
-                        background: '#ffffff',
+                        border: '1px solid var(--amex-border, #e2e8f0)',
+                        background: 'var(--amex-surface, #ffffff)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1036,21 +1036,21 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                             width: '28px',
                             height: '28px',
                             borderRadius: '8px',
-                            background: '#e0e7ff',
-                            border: '1px solid #c7d2fe',
+                            background: 'var(--amex-brand-subtle, #e0e7ff)',
+                            border: '1px solid var(--amex-brand-border, #c7d2fe)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: '#4338ca'
+                            color: 'var(--amex-brand, #4338ca)'
                           }}
                         >
                           <User style={{ width: '14px', height: '14px' }} />
                         </div>
                         <div>
-                          <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                          <h4 style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', margin: 0 }}>
                             {sub}
                           </h4>
-                          <span style={{ fontSize: '10.5px', color: '#94a3b8' }}>
+                          <span style={{ fontSize: '10.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                             {subWrs.length} paquetes vinculados
                           </span>
                         </div>
@@ -1067,8 +1067,8 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
         <div
           style={{
             padding: '14px 24px',
-            borderTop: '1px solid #e2e8f0',
-            background: '#f8fafc',
+            borderTop: '1px solid var(--amex-border, #e2e8f0)',
+            background: 'var(--amex-canvas, #f8fafc)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1077,7 +1077,7 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
             flexShrink: 0
           }}
         >
-          <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 500 }}>
+          <div style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 500 }}>
             AMEX Courier &bull; Directorio de Clientes
           </div>
 
@@ -1096,9 +1096,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                   padding: '7px 14px',
                   fontSize: '12px',
                   fontWeight: 800,
-                  color: '#047857',
-                  background: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
+                  color: 'var(--amex-ok, #047857)',
+                  background: 'var(--amex-ok-bg, #ecfdf5)',
+                  border: '1px solid var(--amex-ok-border, #a7f3d0)',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1117,9 +1117,9 @@ const DirectorioClienteModalContent: React.FC<DirectorioClienteModalProps & { cl
                 padding: '7px 16px',
                 fontSize: '12px',
                 fontWeight: 700,
-                color: '#334155',
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
+                color: 'var(--amex-ink-secondary, #334155)',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '8px',
                 cursor: 'pointer',
                 boxShadow: '0 1px 2px rgba(0,0,0,0.03)',

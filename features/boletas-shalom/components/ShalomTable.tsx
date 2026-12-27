@@ -62,7 +62,7 @@ export const ShalomTable: React.FC<ShalomTableProps> = ({
         <ShalomTableSkeleton rows={6} />
       ) : fetchError ? (
         <div className="shalom-empty-state">
-          <div className="shalom-empty-icon" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca' }}>
+          <div className="shalom-empty-icon" style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fef2f2)', border: '1px solid var(--amex-danger-border, #fecaca)' }}>
             <AlertCircle size={28} />
           </div>
           <h3 className="shalom-empty-title">Estado de Conexión</h3>

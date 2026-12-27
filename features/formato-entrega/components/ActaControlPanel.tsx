@@ -353,7 +353,7 @@ export default function ActaControlPanel({
                     transform: 'translateY(-50%)',
                     background: 'none',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: 'var(--amex-ink-faint, #94a3b8)',
                     cursor: 'pointer',
                   }}
                   onClick={() => onUpdateField('destinatario', '')}
@@ -413,7 +413,7 @@ export default function ActaControlPanel({
               className={`acta-counter-pill ${validPkgsCount >= MAX_ACTA_PAQUETES ? 'is-max' : ''}`}
               style={
                 validPkgsCount >= MAX_ACTA_PAQUETES
-                  ? { background: '#fef2f2', color: '#dc2626', borderColor: '#fca5a5' }
+                  ? { background: 'var(--amex-danger-bg, #fef2f2)', color: 'var(--amex-danger, #dc2626)', borderColor: 'var(--amex-danger-border, #fca5a5)' }
                   : {}
               }
             >
@@ -422,7 +422,7 @@ export default function ActaControlPanel({
               {totals.conPesoCount > 0 && ` · ${totals.totalPesoKg.toFixed(2)} kg`}
               {duplicateCount > 0 && (
                 <span
-                  style={{ marginLeft: '6px', color: '#b45309', fontWeight: 700 }}
+                  style={{ marginLeft: '6px', color: 'var(--amex-amber, #b45309)', fontWeight: 700 }}
                   title="Existen códigos repetidos en la lista"
                 >
                   ({duplicateCount} {duplicateCount === 1 ? 'repetido' : 'repetidos'})
@@ -435,7 +435,7 @@ export default function ActaControlPanel({
           <div className="acta-field-group">
             <label className="acta-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Pegado rápido multilínea (Códigos WR)</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>
                 Hasta {MAX_ACTA_PAQUETES} paquetes
               </span>
             </label>
@@ -467,7 +467,7 @@ export default function ActaControlPanel({
                 display: 'flex',
                 justifyContent: 'space-between',
                 fontSize: '0.74rem',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginTop: '4px',
               }}
             >
@@ -885,10 +885,10 @@ export default function ActaControlPanel({
         <div className="acta-modal-backdrop" onClick={() => onOpenHistorial(false)}>
           <div className="acta-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="acta-modal-header">
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                 <AppIcon
                   className="fa-solid fa-clock-rotate-left"
-                  style={{ color: '#1e40af', marginRight: '6px' }}
+                  style={{ color: 'var(--amex-brand, #1e40af)', marginRight: '6px' }}
                 />{' '}
                 Historial de Actas Guardadas
               </h3>
@@ -896,11 +896,11 @@ export default function ActaControlPanel({
                 type="button"
                 onClick={() => onOpenHistorial(false)}
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #cbd2df',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border-strong, #cbd2df)',
                   borderRadius: '6px',
                   padding: '4px 10px',
-                  color: '#334155',
+                  color: 'var(--amex-ink-secondary, #334155)',
                   fontSize: '0.95rem',
                   cursor: 'pointer',
                 }}
@@ -911,7 +911,7 @@ export default function ActaControlPanel({
 
             <div className="acta-modal-body">
               {historial.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '30px', color: '#475569' }}>
+                <div style={{ textAlign: 'center', padding: '30px', color: 'var(--amex-ink-secondary, #475569)' }}>
                   No hay actas guardadas en el historial reciente.
                 </div>
               ) : (
@@ -923,10 +923,10 @@ export default function ActaControlPanel({
                       onClick={() => onRestoreHistorial(item)}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--amex-ink, #0f172a)', fontSize: '0.95rem' }}>
                           {item.destinatario || 'Sin destinatario'}
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--amex-ink-secondary, #475569)' }}>
                           Fecha: {item.fecha} • {item.paquetes?.length || 0} paquetes
                         </div>
                       </div>

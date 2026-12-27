@@ -146,8 +146,8 @@ export default function ChoferCardParada({
   return (
     <div
       style={{
-        background: isEntregado ? '#f8fafc' : '#ffffff',
-        border: isEntregado ? '1px solid #cbd5e1' : isNoEntregado ? '1px solid #fecaca' : '1px solid #e2e8f0',
+        background: isEntregado ? 'var(--amex-canvas, #f8fafc)' : 'var(--amex-surface, #ffffff)',
+        border: isEntregado ? '1px solid var(--amex-border-strong, #cbd5e1)' : isNoEntregado ? '1px solid var(--amex-danger-border, #fecaca)' : '1px solid var(--amex-border, #e2e8f0)',
         borderRadius: '14px',
         padding: '16px',
         display: 'flex',
@@ -178,7 +178,7 @@ export default function ChoferCardParada({
               margin: 0,
               fontSize: '16px',
               fontWeight: 800,
-              color: isEntregado ? '#64748b' : '#0f172a',
+              color: isEntregado ? 'var(--amex-ink-muted, #64748b)' : 'var(--amex-ink, #0f172a)',
               lineHeight: 1.2
             }}
           >
@@ -191,8 +191,8 @@ export default function ChoferCardParada({
           {isEntregado && (
             <span
               style={{
-                background: '#dcfce7',
-                color: '#15803d',
+                background: 'var(--amex-ok-bg, #dcfce7)',
+                color: 'var(--amex-ok, #15803d)',
                 fontSize: '11px',
                 fontWeight: 800,
                 padding: '4px 8px',
@@ -209,8 +209,8 @@ export default function ChoferCardParada({
           {isNoEntregado && (
             <span
               style={{
-                background: '#fee2e2',
-                color: '#b91c1c',
+                background: 'var(--amex-danger-bg, #fee2e2)',
+                color: 'var(--amex-danger, #b91c1c)',
                 fontSize: '11px',
                 fontWeight: 800,
                 padding: '4px 8px',
@@ -237,9 +237,9 @@ export default function ChoferCardParada({
               <>
                 <span
                   style={{
-                    background: '#eff6ff',
-                    color: '#1d4ed8',
-                    border: '1px solid #bfdbfe',
+                    background: 'var(--amex-brand-subtle, #eff6ff)',
+                    color: 'var(--amex-brand, #1d4ed8)',
+                    border: '1px solid var(--amex-brand-border, #bfdbfe)',
                     fontSize: '12px',
                     fontWeight: 800,
                     padding: '3px 10px',
@@ -255,9 +255,9 @@ export default function ChoferCardParada({
                   <span
                     key={i}
                     style={{
-                      background: '#f8fafc',
-                      color: '#0f172a',
-                      border: '1px solid #cbd5e1',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      color: 'var(--amex-ink, #0f172a)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11px',
                       fontFamily: 'monospace',
                       fontWeight: 800,
@@ -278,9 +278,9 @@ export default function ChoferCardParada({
           return (
             <span
               style={{
-                background: '#eff6ff',
-                color: '#1d4ed8',
-                border: '1px solid #bfdbfe',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                color: 'var(--amex-brand, #1d4ed8)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 fontSize: '12px',
                 fontWeight: 800,
                 padding: '3px 10px',
@@ -298,9 +298,9 @@ export default function ChoferCardParada({
         {parada.montoCobro > 0 && (
           <span
             style={{
-              background: '#fef3c7',
-              color: '#b45309',
-              border: '1px solid #fde68a',
+              background: 'var(--amex-amber-bg, #fef3c7)',
+              color: 'var(--amex-amber, #b45309)',
+              border: '1px solid var(--amex-amber-border, #fde68a)',
               fontSize: '12px',
               fontWeight: 800,
               padding: '3px 10px',
@@ -314,10 +314,10 @@ export default function ChoferCardParada({
 
       {/* Dirección y Distrito */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-        <div style={{ fontSize: '13px', color: '#334155', minWidth: 0, flex: 1, wordBreak: 'break-word' }}>
-          <div style={{ fontWeight: 700, color: '#0f172a' }}>{parada.direccion}</div>
-          <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-            Distrito: <span style={{ color: '#2563eb', fontWeight: 800 }}>{parada.distrito}</span>
+        <div style={{ fontSize: '13px', color: 'var(--amex-ink-secondary, #334155)', minWidth: 0, flex: 1, wordBreak: 'break-word' }}>
+          <div style={{ fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>{parada.direccion}</div>
+          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
+            Distrito: <span style={{ color: 'var(--amex-brand, #2563eb)', fontWeight: 800 }}>{parada.distrito}</span>
           </div>
         </div>
 
@@ -326,9 +326,9 @@ export default function ChoferCardParada({
           target="_blank"
           rel="noopener noreferrer"
           style={{
-            background: '#f1f5f9',
-            color: '#334155',
-            border: '1px solid #cbd5e1',
+            background: 'var(--amex-surface-subtle, #f1f5f9)',
+            color: 'var(--amex-ink-secondary, #334155)',
+            border: '1px solid var(--amex-border-strong, #cbd5e1)',
             borderRadius: '8px',
             padding: '8px 10px',
             display: 'flex',
@@ -376,8 +376,8 @@ export default function ChoferCardParada({
           <button
             disabled
             style={{
-              background: '#e2e8f0',
-              color: '#94a3b8',
+              background: 'var(--amex-surface-hover, #e2e8f0)',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               borderRadius: '10px',
               padding: '10px',
               border: 'none',
@@ -419,8 +419,8 @@ export default function ChoferCardParada({
           <button
             disabled
             style={{
-              background: '#e2e8f0',
-              color: '#94a3b8',
+              background: 'var(--amex-surface-hover, #e2e8f0)',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               borderRadius: '10px',
               padding: '10px',
               border: 'none',
@@ -439,16 +439,16 @@ export default function ChoferCardParada({
 
       {/* Subsección: Número de teléfono visible */}
       {phoneInfo.isValid && (
-        <div style={{ textAlign: 'center', fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-          Teléfono: <span style={{ fontFamily: 'monospace', color: '#0f172a' }}>{phoneInfo.display}</span>
+        <div style={{ textAlign: 'center', fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
+          Teléfono: <span style={{ fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>{phoneInfo.display}</span>
         </div>
       )}
 
       {/* Sección: Fotos / Evidencias de Entrega vinculadas a la parada */}
       <div
         style={{
-          background: '#f8fafc',
-          border: '1px dashed #cbd5e1',
+          background: 'var(--amex-canvas, #f8fafc)',
+          border: '1px dashed var(--amex-border-strong, #cbd5e1)',
           borderRadius: '10px',
           padding: '10px 12px',
           display: 'flex',
@@ -458,15 +458,15 @@ export default function ChoferCardParada({
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
           <div>
-            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              📸 Fotos / Evidencias de la Parada {fotos.length > 0 && <span style={{ background: '#dcfce7', color: '#15803d', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>{fotos.length}</span>}
+            <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              📸 Fotos / Evidencias de la Parada {fotos.length > 0 && <span style={{ background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #15803d)', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>{fotos.length}</span>}
             </span>
-            <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '2px' }}>
+            <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
               Disponible en cualquier momento (antes, durante o después de la entrega)
             </div>
           </div>
           {isUploading && (
-            <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-brand, #2563eb)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {uploadStatusText || 'Subiendo...'}
             </span>
           )}
@@ -501,7 +501,7 @@ export default function ChoferCardParada({
                   height: '68px',
                   borderRadius: '8px',
                   overflow: 'hidden',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                   background: '#0f172a'
                 }}
@@ -583,9 +583,9 @@ export default function ChoferCardParada({
               onClick={() => cameraInputRef.current?.click()}
               disabled={isUploading}
               style={{
-                background: '#ffffff',
+                background: 'var(--amex-surface, #ffffff)',
                 border: '1px solid #3b82f6',
-                color: '#2563eb',
+                color: 'var(--amex-brand, #2563eb)',
                 borderRadius: '8px',
                 padding: '7px 10px',
                 fontSize: '11.5px',
@@ -606,9 +606,9 @@ export default function ChoferCardParada({
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
               style={{
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
-                color: '#475569',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                color: 'var(--amex-ink-secondary, #475569)',
                 borderRadius: '8px',
                 padding: '7px 10px',
                 fontSize: '11.5px',
@@ -673,9 +673,9 @@ export default function ChoferCardParada({
               disabled={isUpdating || isUploading}
               style={{
                 flex: 1,
-                background: '#f0fdf4',
-                color: '#15803d',
-                border: '1px solid #bbf7d0',
+                background: 'var(--amex-ok-bg, #f0fdf4)',
+                color: 'var(--amex-ok, #15803d)',
+                border: '1px solid var(--amex-ok-border, #bbf7d0)',
                 borderRadius: '10px',
                 padding: '10px 12px',
                 fontSize: '12.5px',
@@ -696,9 +696,9 @@ export default function ChoferCardParada({
               onClick={() => setIsPromptingNoEntrega(true)}
               disabled={isUpdating || isUploading}
               style={{
-                background: '#fff1f2',
+                background: 'var(--amex-danger-bg, #fff1f2)',
                 color: '#e11d48',
-                border: '1px solid #fecdd3',
+                border: '1px solid var(--amex-danger-border, #fecdd3)',
                 borderRadius: '10px',
                 padding: '10px 14px',
                 fontSize: '12.5px',
@@ -720,8 +720,8 @@ export default function ChoferCardParada({
       {isPromptingNoEntrega && (
         <div
           style={{
-            background: '#fff1f2',
-            border: '1px solid #fecdd3',
+            background: 'var(--amex-danger-bg, #fff1f2)',
+            border: '1px solid var(--amex-danger-border, #fecdd3)',
             borderRadius: '10px',
             padding: '12px',
             display: 'flex',
@@ -729,7 +729,7 @@ export default function ChoferCardParada({
             gap: '8px'
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 800, color: '#9f1239' }}>
+          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-danger, #9f1239)' }}>
             ¿Por qué no se pudo entregar?
           </div>
 
@@ -740,9 +740,9 @@ export default function ChoferCardParada({
                 onClick={() => handleConfirmarNoEntrega(motivo)}
                 disabled={isUpdating}
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #fda4af',
-                  color: '#be123c',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-danger-border, #fda4af)',
+                  color: 'var(--amex-danger, #be123c)',
                   borderRadius: '6px',
                   padding: '8px 6px',
                   fontSize: '11.5px',
@@ -761,8 +761,8 @@ export default function ChoferCardParada({
               onClick={() => cameraInputRef.current?.click()}
               disabled={isUploading}
               style={{
-                background: '#ffffff',
-                border: '1px dashed #fda4af',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px dashed var(--amex-danger-border, #fda4af)',
                 color: '#e11d48',
                 borderRadius: '6px',
                 padding: '6px 10px',
@@ -781,7 +781,7 @@ export default function ChoferCardParada({
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 fontSize: '11.5px',
                 cursor: 'pointer'
               }}
@@ -801,7 +801,7 @@ export default function ChoferCardParada({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               fontSize: '11px',
               fontWeight: 600,
               display: 'flex',

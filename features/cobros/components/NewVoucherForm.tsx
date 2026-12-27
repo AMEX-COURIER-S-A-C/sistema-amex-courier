@@ -62,9 +62,9 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
   return (
     <div
       style={{
-        background: '#ffffff',
+        background: 'var(--amex-surface, #ffffff)',
         borderRadius: '14px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--amex-border, #e2e8f0)',
         padding: '24px',
         boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
         marginBottom: '20px'
@@ -73,11 +73,11 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
         <Smartphone className="w-6 h-6 text-emerald-600" />
         <div>
-          <h2 style={{ fontSize: '18px', fontWeight: 900, color: '#0f172a' }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
             Registro Rápido de Voucher de Pago (WhatsApp)
           </h2>
-          <p style={{ fontSize: '13px', color: '#64748b' }}>
-            Copia la imagen en WhatsApp con <strong style={{ color: '#0f172a' }}>Ctrl + C</strong> y presiona <strong style={{ color: '#0f172a' }}>Ctrl + V</strong> en esta pantalla, o arrástrala al recuadro
+          <p style={{ fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
+            Copia la imagen en WhatsApp con <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>Ctrl + C</strong> y presiona <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>Ctrl + V</strong> en esta pantalla, o arrástrala al recuadro
           </p>
         </div>
       </div>
@@ -89,10 +89,10 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           style={{
-            border: isDragging ? '2px dashed #10b981' : voucherPreviewUrl ? '1.5px solid #10b981' : '2px dashed #cbd5e1',
+            border: isDragging ? '2px dashed #10b981' : voucherPreviewUrl ? '1.5px solid #10b981' : '2px dashed var(--amex-border-strong, #cbd5e1)',
             borderRadius: '12px',
             padding: '20px',
-            background: isDragging ? '#ecfdf5' : voucherPreviewUrl ? '#f0fdf4' : '#f8fafc',
+            background: isDragging ? 'var(--amex-ok-bg, #ecfdf5)' : voucherPreviewUrl ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
             textAlign: 'center',
             transition: 'all 0.15s ease',
             position: 'relative'
@@ -139,17 +139,17 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                   ✕
                 </button>
               </div>
-              <span style={{ fontSize: '12px', fontWeight: 800, color: '#15803d' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ok, #15803d)' }}>
                 ✓ Imagen cargada y lista para subir a Cloudflare R2 ({voucherFile?.name || 'Comprobante pegado'})
               </span>
             </div>
           ) : (
             <div style={{ padding: '24px 10px' }}>
               <UploadCloud className="w-12 h-12 text-slate-400" style={{ margin: '0 auto 10px' }} />
-              <div style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b' }}>
-                Arrastra aquí el comprobante o presiona <span style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>Ctrl + V</span>
+              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)' }}>
+                Arrastra aquí el comprobante o presiona <span style={{ background: 'var(--amex-surface-hover, #e2e8f0)', padding: '2px 6px', borderRadius: '4px' }}>Ctrl + V</span>
               </div>
-              <p style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+              <p style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '4px' }}>
                 Soporta capturas de pantalla, archivos JPG, PNG y fotos directas de WhatsApp Web
               </p>
               <div
@@ -197,12 +197,12 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                     alignItems: 'center',
                     gap: '6px',
                     padding: '8px 16px',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                     borderRadius: '6px',
                     fontSize: '12px',
                     fontWeight: 800,
-                    color: '#334155',
+                    color: 'var(--amex-ink-secondary, #334155)',
                     cursor: 'pointer'
                   }}
                 >
@@ -228,7 +228,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
           <div className="form-group">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                 Cliente del Directorio *
               </label>
               {onNavigateToClientes && (
@@ -238,7 +238,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#2563eb',
+                    color: 'var(--amex-brand, #2563eb)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -273,7 +273,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Teléfono / WhatsApp</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Teléfono / WhatsApp</label>
             <input
               type="text"
               placeholder="Ej: +51 987 654 321"
@@ -284,7 +284,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Método de Pago *</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Método de Pago *</label>
             <select
               value={formValues.metodoPago}
               onChange={(e) => setFormValues({ ...formValues, metodoPago: e.target.value as any })}
@@ -302,7 +302,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Monto Pagado *</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Monto Pagado *</label>
             <div style={{ display: 'flex', gap: '6px' }}>
               <select
                 value={formValues.moneda}
@@ -326,7 +326,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
               N° de Operación Bancaria
             </label>
             <input
@@ -339,7 +339,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Fecha del Pago</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Fecha del Pago</label>
             <input
               type="date"
               value={formValues.fechaOperacion}
@@ -352,14 +352,14 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
         {/* ASOCIAR PAQUETES WRS AL PAGO */}
         <div
           style={{
-            border: '1px solid #e2e8f0',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '12px',
             padding: '16px',
-            background: '#f8fafc'
+            background: 'var(--amex-canvas, #f8fafc)'
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 900, color: '#0f172a' }}>
+            <span style={{ fontSize: '13px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
               📦 Paquetes / WRs Cubiertos por este Pago
             </span>
             <div style={{ position: 'relative', width: '250px' }}>
@@ -379,14 +379,14 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
             style={{
               maxHeight: '140px',
               overflowY: 'auto',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '8px',
               padding: '8px'
             }}
           >
             {paquetesDisponibles.length === 0 ? (
-              <div style={{ padding: '12px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+              <div style={{ padding: '12px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12px' }}>
                 No hay paquetes coincidentes.
               </div>
             ) : (
@@ -412,8 +412,8 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                       style={{
                         padding: '6px 8px',
                         borderRadius: '6px',
-                        background: isSelected ? '#ecfdf5' : '#ffffff',
-                        border: isSelected ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+                        background: isSelected ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
+                        border: isSelected ? '1.5px solid #10b981' : '1px solid var(--amex-border, #e2e8f0)',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -422,8 +422,8 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                       }}
                     >
                       <div>
-                        <span style={{ fontWeight: 800, color: '#1e3a8a' }}>{pkg.numeroReciboBodega}</span>
-                        <span style={{ color: '#64748b', marginLeft: '4px' }}>({pkg.pesoKg || 0} Kg)</span>
+                        <span style={{ fontWeight: 800, color: 'var(--amex-brand, #1e3a8a)' }}>{pkg.numeroReciboBodega}</span>
+                        <span style={{ color: 'var(--amex-ink-muted, #64748b)', marginLeft: '4px' }}>({pkg.pesoKg || 0} Kg)</span>
                       </div>
                       <input type="checkbox" checked={isSelected} readOnly />
                     </div>
@@ -439,9 +439,9 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
                 <span
                   key={p.id}
                   style={{
-                    background: '#dcfce7',
-                    border: '1px solid #86efac',
-                    color: '#14532d',
+                    background: 'var(--amex-ok-bg, #dcfce7)',
+                    border: '1px solid var(--amex-ok-border, #86efac)',
+                    color: 'var(--amex-ok, #14532d)',
                     borderRadius: '4px',
                     padding: '2px 6px',
                     fontSize: '11px',
@@ -463,7 +463,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
         </div>
 
         <div className="form-group">
-          <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+          <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
             O escribe los WRs manualmente:
           </label>
           <input
@@ -476,7 +476,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
         </div>
 
         <div className="form-group">
-          <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Notas / Observaciones</label>
+          <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Notas / Observaciones</label>
           <input
             type="text"
             placeholder="Ej: Pago adelantado para recojo el viernes por la tarde"
@@ -491,7 +491,7 @@ export const NewVoucherForm: React.FC<NewVoucherFormProps> = ({
             type="button"
             className="btn"
             onClick={() => setSubtab('todos')}
-            style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', fontWeight: 700 }}
+            style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontWeight: 700 }}
           >
             Cancelar
           </button>

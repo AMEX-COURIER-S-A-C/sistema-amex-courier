@@ -36,7 +36,7 @@ export default function NativeModalDialog({
   closeOnBackdropClick = true,
   maxWidth = '560px',
   padding = '0',
-  backgroundColor = '#ffffff',
+  backgroundColor = 'var(--amex-surface, #ffffff)',
   borderRadius = '12px',
   panelStyle,
   backdropVariant = 'default',

@@ -5,6 +5,7 @@ import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 import React from 'react';
 import { getLoginThemeTokens, type LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { WinterSnowBackdrop } from '@/components/themes/WinterSnowBackdrop';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 export interface AuthTransitionCurtainProps {
   variant: 'entering' | 'leaving';
@@ -13,10 +14,13 @@ export interface AuthTransitionCurtainProps {
 
 export function AuthTransitionCurtain({
   variant,
-  theme = getLoginThemeTokens(),
+  theme: propTheme,
 }: AuthTransitionCurtainProps) {
+  const { isDark } = useTheme();
+  const theme = propTheme ?? getLoginThemeTokens(undefined, isDark ? 'dark' : 'light');
   const isLeaving = variant === 'leaving';
   const isCorporate = !theme.isChristmas;
+  const useLightLogo = isCorporate && !isDark;
 
   return (
     <div
@@ -33,7 +37,7 @@ export function AuthTransitionCurtain({
         minHeight: '100dvh',
         width: '100%',
         background: isLeaving ? theme.curtainOverlayBackground : theme.pageBackground,
-        color: isCorporate ? '#0f172a' : '#f8fafc',
+        color: useLightLogo ? '#0f172a' : '#f5f7fa',
         fontFamily: "var(--amex-font-sans, 'Inter', system-ui, sans-serif)",
         padding: 24,
         overflow: 'hidden',
@@ -107,7 +111,7 @@ export function AuthTransitionCurtain({
         >
           <SistemaAmexLogo
             variant="full"
-            tone={isCorporate ? 'on-light' : 'on-dark'}
+            tone={useLightLogo ? 'on-light' : 'on-dark'}
             height={32}
             style={{ filter: theme.logoDropShadow }}
           />
@@ -128,14 +132,14 @@ export function AuthTransitionCurtain({
               fontSize: 14,
               fontWeight: 600,
               letterSpacing: '-0.01em',
-              color: isCorporate ? '#0f172a' : '#f8fafc',
+              color: useLightLogo ? '#0f172a' : '#f5f7fa',
             }}
           >
             {isLeaving ? 'Cerrando sesión' : 'Preparando estación de trabajo'}
           </span>
         </div>
 
-        <p style={{ fontSize: 12, color: isCorporate ? '#64748b' : '#94a3b8', margin: '0 0 16px 0', lineHeight: 1.45 }}>
+        <p style={{ fontSize: 12, color: useLightLogo ? '#64748b' : '#8a93a2', margin: '0 0 16px 0', lineHeight: 1.45 }}>
           {isLeaving
             ? 'Finalizando sesión y liberando el equipo...'
             : 'Sincronizando credenciales y módulos operativos...'}
@@ -146,7 +150,7 @@ export function AuthTransitionCurtain({
             width: '100%',
             height: 3,
             borderRadius: 999,
-            background: isCorporate ? '#e2e6ed' : 'rgba(255, 255, 255, 0.08)',
+            background: useLightLogo ? '#e2e6ed' : 'rgba(255, 255, 255, 0.1)',
             overflow: 'hidden',
             position: 'relative',
           }}

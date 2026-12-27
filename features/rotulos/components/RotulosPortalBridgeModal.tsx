@@ -258,7 +258,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
             </div>
           ) : errorMsg ? (
             <div className="rotulo-history-empty">
-              <div className="empty-icon-circle" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca' }}>
+              <div className="empty-icon-circle" style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fef2f2)', border: '1px solid var(--amex-danger-border, #fecaca)' }}>
                 <AppIcon className="fa-solid fa-triangle-exclamation" />
               </div>
               <h3 className="empty-title">No se pudo conectar con el Portal</h3>
@@ -331,8 +331,8 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                               letterSpacing: '0.4px',
                               padding: '2px 7px',
                               borderRadius: '6px',
-                              color: s.modalidad === 'AEREO' ? '#1e40af' : '#14532d',
-                              background: s.modalidad === 'AEREO' ? '#dbeafe' : '#dcfce7',
+                              color: s.modalidad === 'AEREO' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ok, #14532d)',
+                              background: s.modalidad === 'AEREO' ? 'var(--amex-brand-subtle, #dbeafe)' : 'var(--amex-ok-bg, #dcfce7)',
                               border: s.modalidad === 'AEREO'
                                 ? '1px solid #93c5fd'
                                 : '1px solid #86efac',
@@ -347,9 +347,9 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                             fontSize: '0.7rem',
                             fontWeight: 800,
                             fontFamily: 'monospace',
-                            color: '#334155',
-                            background: '#f1f5f9',
-                            border: '1px solid #cbd2df',
+                            color: 'var(--amex-ink-secondary, #334155)',
+                            background: 'var(--amex-surface-subtle, #f1f5f9)',
+                            border: '1px solid var(--amex-border-strong, #cbd2df)',
                             padding: '2px 7px',
                             borderRadius: '6px',
                           }}
@@ -362,7 +362,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                         {item.importadoErpEn ? (
                           <span
                             className="card-action-badge"
-                            style={{ color: '#1e40af' }}
+                            style={{ color: 'var(--amex-brand, #1e40af)' }}
                             title={`Importado por ${item.importadoErpPor || 'AMEX'}`}
                           >
                             <AppIcon className="fa-solid fa-check-double" /> Ya jalado
@@ -377,7 +377,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                     </div>
 
                     <div className="card-main-content">
-                      <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 700, marginBottom: '2px' }}>
+                      <div style={{ fontSize: '0.73rem', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 700, marginBottom: '2px' }}>
                         <AppIcon className="fa-solid fa-building-user" /> Cliente: {item.clienteNombre}
                       </div>
 
@@ -412,7 +412,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                       </div>
 
                       {item.referenciaCliente && (
-                        <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '4px' }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--amex-ink-secondary, #475569)', marginTop: '4px' }}>
                           <AppIcon className="fa-regular fa-note-sticky" /> Ref: {item.referenciaCliente}
                         </div>
                       )}
@@ -431,7 +431,7 @@ export const RotulosPortalBridgeModal: React.FC<RotulosPortalBridgeModalProps> =
                           disabled={isImporting}
                           onClick={() => handleImportSingle(item, 'active_slot')}
                           title={`Reemplazar Espacio activo #${activeSlotId}`}
-                          style={{ background: '#ffffff', borderColor: '#cbd2df', color: '#0f172a' }}
+                          style={{ background: 'var(--amex-surface, #ffffff)', borderColor: 'var(--amex-border-strong, #cbd2df)', color: 'var(--amex-ink, #0f172a)' }}
                         >
                           <span>Espacio #{activeSlotId}</span>
                         </button>

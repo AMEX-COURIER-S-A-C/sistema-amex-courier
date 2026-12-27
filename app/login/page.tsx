@@ -6,10 +6,12 @@ import { WinterSnowBackdrop } from '@/components/themes/WinterSnowBackdrop';
 import { AuthTransitionCurtain } from '@/components/themes/AuthTransitionCurtain';
 import { useLoginAuth } from '@/features/auth/hooks/useLoginAuth';
 import { LoginCard } from '@/features/auth/components/LoginCard';
+import { useTheme } from '@/components/providers/ThemeProvider';
 import '@/features/auth/styles/login.css';
 
 export default function LoginPage() {
-  const theme = getLoginThemeTokens();
+  const { isDark } = useTheme();
+  const theme = getLoginThemeTokens(undefined, isDark ? 'dark' : 'light');
   const cardRef = useRef<HTMLDivElement | null>(null);
   const auth = useLoginAuth();
 

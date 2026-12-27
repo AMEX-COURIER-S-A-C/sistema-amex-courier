@@ -461,7 +461,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
@@ -470,7 +470,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             <span>Manifiestos TIB</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>17</span>
           </h1>
-          <span style={{ color: '#64748b', fontSize: 12 }}>
+          <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: 12 }}>
             Digitalización OCR, recepción diaria Miami e historial
           </span>
         </div>
@@ -485,7 +485,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'extractor' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'extractor' ? '#1e40af' : '#94a3b8' }}>17.1</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'extractor' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.1</span>
               <span>Digitalizador</span>
             </button>
             <button
@@ -496,7 +496,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'radar-miami' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? '#1e40af' : '#94a3b8' }}>17.2</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.2</span>
               <span>Recepción Miami</span>
             </button>
             <button
@@ -507,7 +507,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'historial' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? '#1e40af' : '#94a3b8' }}>17.3</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.3</span>
               <span>Historial</span>
             </button>
           </div>
@@ -539,11 +539,11 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
       {saveSuccessMsg && (
         <div
           style={{
-            background: '#ecfdf5',
+            background: 'var(--amex-ok-bg, #ecfdf5)',
             border: '1px solid #6ee7b7',
             padding: '14px 20px',
             borderRadius: '12px',
-            color: '#065f46',
+            color: 'var(--amex-ok, #065f46)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -592,8 +592,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           {!cuadre && (
         <div
           style={{
-            background: '#ffffff',
-            border: '2px dashed #cbd5e1',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '2px dashed var(--amex-border-strong, #cbd5e1)',
             borderRadius: '16px',
             padding: '48px 24px',
             textAlign: 'center',
@@ -609,21 +609,21 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: '#eff6ff',
+              background: 'var(--amex-brand-subtle, #eff6ff)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#2563eb'
+              color: 'var(--amex-brand, #2563eb)'
             }}
           >
             <UploadCloud className="w-8 h-8" />
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+            <h3 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
               Arrastra o selecciona el PDF o fotos del Manifiesto TIB
             </h3>
-            <p style={{ margin: 0, color: '#64748b', fontSize: '13.5px', maxWidth: '520px' }}>
+            <p style={{ margin: 0, color: 'var(--amex-ink-muted, #64748b)', fontSize: '13.5px', maxWidth: '520px' }}>
               Admite PDFs escaneados multipágina (hasta 50 MB) o fotografías de las hojas. El motor enderezará automáticamente la orientación y segmentará las columnas.
             </p>
           </div>
@@ -641,12 +641,12 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               type="button"
               onClick={() => fileInputRef.current?.click()}
               style={{
-                background: '#f1f5f9',
-                border: '1px solid #cbd5e1',
+                background: 'var(--amex-surface-subtle, #f1f5f9)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 padding: '10px 20px',
                 borderRadius: '8px',
                 fontWeight: 700,
-                color: '#334155',
+                color: 'var(--amex-ink-secondary, #334155)',
                 cursor: 'pointer',
                 fontSize: '13px'
               }}
@@ -688,7 +688,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           </div>
 
           {file && (
-            <div style={{ fontSize: '13px', color: '#0284c7', fontWeight: 700 }}>
+            <div style={{ fontSize: '13px', color: 'var(--amex-info, #0284c7)', fontWeight: 700 }}>
               📄 Archivo seleccionado: <strong>{file.name}</strong> ({(file.size / 1024 / 1024).toFixed(2)} MB)
             </div>
           )}
@@ -698,8 +698,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               style={{
                 marginTop: '18px',
                 padding: '20px',
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '12px',
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
               }}
@@ -709,14 +709,14 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '8px 12px',
                     borderRadius: '8px',
-                    background: processingStage >= 1 ? '#eff6ff' : '#f8fafc',
-                    border: `1px solid ${processingStage >= 1 ? '#3b82f6' : '#e2e8f0'}`,
+                    background: processingStage >= 1 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
+                    border: `1px solid ${processingStage >= 1 ? '#3b82f6' : 'var(--amex-border, #e2e8f0)'}`,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
                     fontSize: '12px',
                     fontWeight: 700,
-                    color: processingStage >= 1 ? '#1d4ed8' : '#94a3b8',
+                    color: processingStage >= 1 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-faint, #94a3b8)',
                   }}
                 >
                   <span style={{ background: processingStage >= 1 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>1</span>
@@ -727,14 +727,14 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '8px 12px',
                     borderRadius: '8px',
-                    background: processingStage >= 2 ? '#eff6ff' : '#f8fafc',
-                    border: `1px solid ${processingStage >= 2 ? '#3b82f6' : '#e2e8f0'}`,
+                    background: processingStage >= 2 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
+                    border: `1px solid ${processingStage >= 2 ? '#3b82f6' : 'var(--amex-border, #e2e8f0)'}`,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
                     fontSize: '12px',
                     fontWeight: 700,
-                    color: processingStage >= 2 ? '#1d4ed8' : '#94a3b8',
+                    color: processingStage >= 2 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-faint, #94a3b8)',
                   }}
                 >
                   <span style={{ background: processingStage >= 2 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>2</span>
@@ -745,14 +745,14 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '8px 12px',
                     borderRadius: '8px',
-                    background: processingStage >= 3 ? '#f0fdf4' : '#f8fafc',
-                    border: `1px solid ${processingStage >= 3 ? '#22c55e' : '#e2e8f0'}`,
+                    background: processingStage >= 3 ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
+                    border: `1px solid ${processingStage >= 3 ? '#22c55e' : 'var(--amex-border, #e2e8f0)'}`,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
                     fontSize: '12px',
                     fontWeight: 700,
-                    color: processingStage >= 3 ? '#15803d' : '#94a3b8',
+                    color: processingStage >= 3 ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-faint, #94a3b8)',
                   }}
                 >
                   <span style={{ background: processingStage >= 3 ? '#22c55e' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>3</span>
@@ -760,7 +760,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                 </div>
               </div>
 
-              <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: '8px', background: 'var(--amex-surface-hover, #e2e8f0)', borderRadius: '999px', overflow: 'hidden' }}>
                 <div
                   style={{
                     width: `${processingPercent}%`,
@@ -772,26 +772,26 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               </div>
 
               <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px', gap: '12px', flexWrap: 'wrap' }}>
-                <span style={{ color: '#0f172a', fontWeight: 600 }}>
+                <span style={{ color: 'var(--amex-ink, #0f172a)', fontWeight: 600 }}>
                   <AppIcon className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px', color: '#3b82f6' }} />
                   {processingStep}
                 </span>
-                <span style={{ fontWeight: 800, color: '#64748b' }}>{processingPercent}%</span>
+                <span style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)' }}>{processingPercent}%</span>
               </div>
 
               {liveStats && liveStats.totalPages > 0 && (
                 <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', fontSize: '11.5px', fontWeight: 700 }}>
-                  <span style={{ background: '#eff6ff', color: '#1d4ed8', padding: '4px 10px', borderRadius: '999px', border: '1px solid #bfdbfe' }}>
+                  <span style={{ background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #1d4ed8)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-brand-border, #bfdbfe)' }}>
                     📄 Página {liveStats.currentPage}/{liveStats.totalPages}
                   </span>
-                  <span style={{ background: '#f5f3ff', color: '#6d28d9', padding: '4px 10px', borderRadius: '999px', border: '1px solid #ddd6fe' }}>
+                  <span style={{ background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #6d28d9)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-purple-border, #ddd6fe)' }}>
                     📦 {liveStats.wrsExtracted} WRs extraídos
                   </span>
-                  <span style={{ background: '#ecfdf5', color: '#047857', padding: '4px 10px', borderRadius: '999px', border: '1px solid #a7f3d0' }}>
+                  <span style={{ background: 'var(--amex-ok-bg, #ecfdf5)', color: 'var(--amex-ok, #047857)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-ok-border, #a7f3d0)' }}>
                     ⚡ {liveStats.ocrLocalPages} OCR local ($0)
                   </span>
                   {liveStats.aiRescuePages > 0 && (
-                    <span style={{ background: '#fffbeb', color: '#b45309', padding: '4px 10px', borderRadius: '999px', border: '1px solid #fde68a' }}>
+                    <span style={{ background: 'var(--amex-amber-bg, #fffbeb)', color: 'var(--amex-amber, #b45309)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-amber-border, #fde68a)' }}>
                       🤖 {liveStats.aiRescuePages} Rescate IA
                     </span>
                   )}
@@ -814,19 +814,19 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             }}
           >
             {/* Tarjeta 1: Fecha & Modalidad */}
-            <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
                 Vuelo & Modalidad
               </div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', margin: '6px 0 4px 0' }}>
+              <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', margin: '6px 0 4px 0' }}>
                 {encabezado.fecha_vuelo || '04-10'}
               </div>
               <span
                 style={{
                   display: 'inline-block',
-                  background: '#f0fdf4',
-                  color: '#15803d',
-                  border: '1px solid #bbf7d0',
+                  background: 'var(--amex-ok-bg, #f0fdf4)',
+                  color: 'var(--amex-ok, #15803d)',
+                  border: '1px solid var(--amex-ok-border, #bbf7d0)',
                   padding: '2px 8px',
                   borderRadius: '6px',
                   fontSize: '11px',
@@ -838,30 +838,30 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             </div>
 
             {/* Tarjeta 2: Guías Totales */}
-            <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
                 Guías AMX
               </div>
               {cuadre.sin_guias || (cuadre.totales.guias_declaradas === 0 && cuadre.totales.guias_extraidas === 0) ? (
                 <>
-                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#475569', margin: '8px 0 4px 0' }}>
+                  <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-ink-secondary, #475569)', margin: '8px 0 4px 0' }}>
                     Solo WRs
                   </div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#15803d' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ok, #15803d)' }}>
                     ✓ Manifiesto sin columna Guía
                   </div>
                 </>
               ) : (
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
-                    <span style={{ fontSize: '22px', fontWeight: 900, color: '#2563eb' }}>
+                    <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>
                       {cuadre.totales.guias_extraidas}
                     </span>
-                    <span style={{ fontSize: '13px', color: '#64748b' }}>
+                    <span style={{ fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
                       de {cuadre.totales.guias_declaradas || cuadre.totales.guias_extraidas} declaradas
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_guias === 0 ? '#15803d' : '#dc2626' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_guias === 0 ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #dc2626)' }}>
                     {cuadre.totales.diferencia_guias === 0 ? '✓ 100% Guías cuadradas' : `Diferencia: ${cuadre.totales.diferencia_guias}`}
                   </div>
                 </>
@@ -869,19 +869,19 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             </div>
 
             {/* Tarjeta 3: Paquetes WR Totales */}
-            <div style={{ background: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
                 Paquetes WR Embarcados
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
-                <span style={{ fontSize: '22px', fontWeight: 900, color: '#7c3aed' }}>
+                <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)' }}>
                   {cuadre.totales.paquetes_extraidos}
                 </span>
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
+                <span style={{ fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   de {cuadre.totales.paquetes_declarados || cuadre.totales.paquetes_extraidos} declarados
                 </span>
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_paquetes === 0 ? '#15803d' : '#dc2626' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_paquetes === 0 ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #dc2626)' }}>
                 {cuadre.totales.diferencia_paquetes === 0 ? '✓ 100% Paquetes cuadrados' : `Diferencia: ${cuadre.totales.diferencia_paquetes}`}
               </div>
             </div>
@@ -889,20 +889,20 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             {/* Tarjeta 4: Estado de Cuadre */}
             <div
               style={{
-                background: cuadre.cuadre_perfecto ? '#ecfdf5' : '#fffbeb',
+                background: cuadre.cuadre_perfecto ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-amber-bg, #fffbeb)',
                 padding: '18px',
                 borderRadius: '12px',
-                border: cuadre.cuadre_perfecto ? '1px solid #6ee7b7' : '1px solid #fde68a'
+                border: cuadre.cuadre_perfecto ? '1px solid #6ee7b7' : '1px solid var(--amex-amber-border, #fde68a)'
               }}
             >
-              <div style={{ fontSize: '11px', color: cuadre.cuadre_perfecto ? '#047857' : '#b45309', fontWeight: 800, textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '11px', color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #047857)' : 'var(--amex-amber, #b45309)', fontWeight: 800, textTransform: 'uppercase' }}>
                 Auditoría Matemática
               </div>
               <div
                 style={{
                   fontSize: '15px',
                   fontWeight: 900,
-                  color: cuadre.cuadre_perfecto ? '#065f46' : '#92400e',
+                  color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #065f46)' : 'var(--amex-amber, #92400e)',
                   margin: '6px 0 4px 0',
                   display: 'flex',
                   alignItems: 'center',
@@ -919,7 +919,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   </>
                 )}
               </div>
-              <div style={{ fontSize: '12px', color: cuadre.cuadre_perfecto ? '#047857' : '#b45309' }}>
+              <div style={{ fontSize: '12px', color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #047857)' : 'var(--amex-amber, #b45309)' }}>
                 {cuadre.mensaje}
               </div>
             </div>
@@ -929,8 +929,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           {telemetria && (
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '12px',
                 padding: '14px 18px',
                 display: 'flex',
@@ -939,28 +939,28 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               }}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   <span>⚙️ Telemetría VPS Híbrido v3</span>
-                  <span style={{ color: '#64748b', fontWeight: 600 }}>
+                  <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                     • {(telemetria.tiempo_ms / 1000).toFixed(1)}s • {telemetria.paginas_totales} pág.
                   </span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '11.5px', fontWeight: 800 }}>
-                  <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 10px', borderRadius: '999px' }}>
+                  <span style={{ background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #15803d)', padding: '3px 10px', borderRadius: '999px' }}>
                     ⚡ OCR Local ($0): {telemetria.paginas_ocr_local}/{telemetria.paginas_totales} ({telemetria.ahorro_ia_pct}% ahorro IA)
                   </span>
                   {telemetria.paginas_rescate_openai > 0 && (
-                    <span style={{ background: '#dbeafe', color: '#1d4ed8', padding: '3px 10px', borderRadius: '999px' }}>
+                    <span style={{ background: 'var(--amex-brand-subtle, #dbeafe)', color: 'var(--amex-brand, #1d4ed8)', padding: '3px 10px', borderRadius: '999px' }}>
                       🤖 Rescate OpenAI: {telemetria.paginas_rescate_openai} pág.
                     </span>
                   )}
                   {telemetria.paginas_rescate_gemini > 0 && (
-                    <span style={{ background: '#f3e8ff', color: '#7e22ce', padding: '3px 10px', borderRadius: '999px' }}>
+                    <span style={{ background: 'var(--amex-purple-bg, #f3e8ff)', color: '#7e22ce', padding: '3px 10px', borderRadius: '999px' }}>
                       ✨ Rescate Gemini: {telemetria.paginas_rescate_gemini} pág.
                     </span>
                   )}
                   {(telemetria.wrs_duplicados?.length || 0) > 0 && (
-                    <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '3px 10px', borderRadius: '999px' }}>
+                    <span style={{ background: 'var(--amex-danger-bg, #fee2e2)', color: 'var(--amex-danger, #b91c1c)', padding: '3px 10px', borderRadius: '999px' }}>
                       ⚠️ {telemetria.wrs_duplicados?.length} WR duplicado(s)
                     </span>
                   )}
@@ -970,12 +970,12 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               {telemetria.alertas && telemetria.alertas.length > 0 && (
                 <div
                   style={{
-                    background: '#fffbeb',
-                    border: '1px solid #fde68a',
+                    background: 'var(--amex-amber-bg, #fffbeb)',
+                    border: '1px solid var(--amex-amber-border, #fde68a)',
                     borderRadius: '8px',
                     padding: '10px 12px',
                     fontSize: '12px',
-                    color: '#92400e',
+                    color: 'var(--amex-amber, #92400e)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '4px',
@@ -993,10 +993,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           {/* Opciones y Barra de Filtros */}
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               padding: '16px',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
@@ -1016,7 +1016,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                     width: '100%',
                     padding: '8px 12px 8px 34px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                     fontSize: '13px'
                   }}
                 />
@@ -1029,9 +1029,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '6px 12px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: filterType === 'ALL' ? '#0f172a' : '#f8fafc',
-                    color: filterType === 'ALL' ? '#ffffff' : '#475569',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: filterType === 'ALL' ? '#0f172a' : 'var(--amex-canvas, #f8fafc)',
+                    color: filterType === 'ALL' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -1045,9 +1045,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '6px 12px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: filterType === 'MULTI' ? '#7c3aed' : '#f8fafc',
-                    color: filterType === 'MULTI' ? '#ffffff' : '#475569',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: filterType === 'MULTI' ? '#7c3aed' : 'var(--amex-canvas, #f8fafc)',
+                    color: filterType === 'MULTI' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -1061,9 +1061,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   style={{
                     padding: '6px 12px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: filterType === 'EMPTY' ? '#dc2626' : '#f8fafc',
-                    color: filterType === 'EMPTY' ? '#ffffff' : '#475569',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: filterType === 'EMPTY' ? '#dc2626' : 'var(--amex-canvas, #f8fafc)',
+                    color: filterType === 'EMPTY' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -1079,8 +1079,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                       padding: '6px 12px',
                       borderRadius: '6px',
                       border: '1px solid #fbbf24',
-                      background: filterType === 'SUSPECT' ? '#d97706' : '#fffbeb',
-                      color: filterType === 'SUSPECT' ? '#ffffff' : '#92400e',
+                      background: filterType === 'SUSPECT' ? '#d97706' : 'var(--amex-amber-bg, #fffbeb)',
+                      color: filterType === 'SUSPECT' ? '#ffffff' : 'var(--amex-amber, #92400e)',
                       fontSize: '12px',
                       fontWeight: 700,
                       cursor: 'pointer'
@@ -1105,9 +1105,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                   setFilterType('ALL');
                 }}
                 style={{
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
-                  color: '#475569',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   padding: '6px 12px',
                   borderRadius: '6px',
                   fontSize: '12px',
@@ -1121,11 +1121,11 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           </div>
 
           {/* Tabla de Resultados Extraídos */}
-          <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden' }}>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                  <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                     <th style={{ padding: '12px 16px', width: '60px' }}>#</th>
                     <th style={{ padding: '12px 16px' }}>Guía AMX</th>
                     <th style={{ padding: '12px 16px', width: '90px' }}>Bultos</th>
@@ -1141,20 +1141,20 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                       <tr
                         key={`${row.guia}-${idx}`}
                         style={{
-                          borderBottom: '1px solid #f1f5f9',
-                          background: wrCount > 1 ? '#faf5ff' : wrCount === 0 ? '#fff1f2' : '#ffffff'
+                          borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                          background: wrCount > 1 ? 'var(--amex-purple-bg, #faf5ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fff1f2)' : 'var(--amex-surface, #ffffff)'
                         }}
                       >
-                        <td style={{ padding: '10px 16px', color: '#94a3b8', fontWeight: 700 }}>
+                        <td style={{ padding: '10px 16px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
                           <div>{idx + 1}</div>
                           {row.pagina && (
-                            <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700 }}>
+                            <div style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>
                               Pág. {row.pagina}
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '10px 16px', fontWeight: 800, fontFamily: 'monospace', color: '#0f172a' }}>
-                          {row.guia || <span style={{ color: '#94a3b8', fontWeight: 600 }}>—</span>}
+                        <td style={{ padding: '10px 16px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>
+                          {row.guia || <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>—</span>}
                         </td>
                         <td style={{ padding: '10px 16px' }}>
                           <span
@@ -1165,8 +1165,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                               width: '24px',
                               height: '24px',
                               borderRadius: '6px',
-                              background: wrCount > 1 ? '#f3e8ff' : wrCount === 0 ? '#fee2e2' : '#f1f5f9',
-                              color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? '#b91c1c' : '#475569',
+                              background: wrCount > 1 ? 'var(--amex-purple-bg, #f3e8ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                              color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-secondary, #475569)',
                               fontWeight: 900,
                               fontSize: '12px'
                             }}
@@ -1189,9 +1189,9 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                                       fontSize: '12px',
                                       padding: '2px 8px',
                                       borderRadius: '6px',
-                                      background: isDup ? '#fef2f2' : row.dudoso ? '#fffbeb' : '#eff6ff',
-                                      color: isDup ? '#b91c1c' : row.dudoso ? '#b45309' : '#1d4ed8',
-                                      border: `1px solid ${isDup ? '#fca5a5' : row.dudoso ? '#fcd34d' : '#bfdbfe'}`
+                                      background: isDup ? 'var(--amex-danger-bg, #fef2f2)' : row.dudoso ? 'var(--amex-amber-bg, #fffbeb)' : 'var(--amex-brand-subtle, #eff6ff)',
+                                      color: isDup ? 'var(--amex-danger, #b91c1c)' : row.dudoso ? 'var(--amex-amber, #b45309)' : 'var(--amex-brand, #1d4ed8)',
+                                      border: `1px solid ${isDup ? 'var(--amex-danger-border, #fca5a5)' : row.dudoso ? 'var(--amex-amber-border, #fcd34d)' : 'var(--amex-brand-border, #bfdbfe)'}`
                                     }}
                                   >
                                     {wr}{isDup ? ' ⚠️' : ''}
@@ -1200,25 +1200,25 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                               })}
                             </div>
                           ) : (
-                            <span style={{ color: '#dc2626', fontWeight: 700, fontStyle: 'italic' }}>
+                            <span style={{ color: 'var(--amex-danger, #dc2626)', fontWeight: 700, fontStyle: 'italic' }}>
                               Sin código WR registrado
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 16px', color: '#64748b' }}>
+                        <td style={{ padding: '10px 16px', color: 'var(--amex-ink-muted, #64748b)' }}>
                           {row.observacion || '—'}
                         </td>
                         <td style={{ padding: '10px 16px' }}>
                           {wrCount > 1 ? (
-                            <span style={{ color: '#7e22ce', background: '#f3e8ff', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
+                            <span style={{ color: '#7e22ce', background: 'var(--amex-purple-bg, #f3e8ff)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
                               📦 {wrCount} Bultos
                             </span>
                           ) : wrCount === 1 ? (
-                            <span style={{ color: '#15803d', background: '#dcfce7', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
+                            <span style={{ color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
                               ✓ 1 Bulto
                             </span>
                           ) : (
-                            <span style={{ color: '#b91c1c', background: '#fee2e2', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
+                            <span style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fee2e2)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
                               Pendiente
                             </span>
                           )}

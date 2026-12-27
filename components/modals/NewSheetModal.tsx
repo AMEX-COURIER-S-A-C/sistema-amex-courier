@@ -125,9 +125,9 @@ export default function NewSheetModal({
           <div
             style={{
               padding: '10px 12px',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
-              color: '#b91c1c',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
+              color: 'var(--amex-danger, #b91c1c)',
               borderRadius: '10px',
               fontSize: '12.5px',
               fontWeight: 700
@@ -145,7 +145,7 @@ export default function NewSheetModal({
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.03em',
-              color: '#334155',
+              color: 'var(--amex-ink-secondary, #334155)',
               marginBottom: '6px'
             }}
           >
@@ -161,12 +161,12 @@ export default function NewSheetModal({
             style={{
               width: '100%',
               padding: '10px 12px',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface-subtle, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '10px',
               fontSize: '13px',
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               outline: 'none'
             }}
           />
@@ -180,7 +180,7 @@ export default function NewSheetModal({
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.03em',
-              color: '#334155',
+              color: 'var(--amex-ink-secondary, #334155)',
               marginBottom: '6px'
             }}
           >
@@ -197,9 +197,9 @@ export default function NewSheetModal({
                   style={{
                     padding: '11px 12px',
                     borderRadius: '10px',
-                    border: isSelected ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
-                    background: isSelected ? '#eff6ff' : '#f8fafc',
-                    color: isSelected ? '#1e40af' : '#334155',
+                    border: isSelected ? '1.5px solid var(--amex-brand, #2563eb)' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: isSelected ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface-subtle, #f8fafc)',
+                    color: isSelected ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #334155)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     display: 'flex',
@@ -208,7 +208,7 @@ export default function NewSheetModal({
                   }}
                 >
                   <span style={{ fontSize: '12.5px', fontWeight: 800 }}>{p.label}</span>
-                  <span style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.35 }}>{p.desc}</span>
+                  <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', lineHeight: 1.35 }}>{p.desc}</span>
                 </button>
               );
             })}
@@ -223,7 +223,7 @@ export default function NewSheetModal({
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.03em',
-              color: '#334155',
+              color: 'var(--amex-ink-secondary, #334155)',
               marginBottom: '6px'
             }}
           >
@@ -237,11 +237,11 @@ export default function NewSheetModal({
             style={{
               width: '100%',
               padding: '9px 12px',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface-subtle, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '10px',
               fontSize: '12.5px',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               outline: 'none'
             }}
           />

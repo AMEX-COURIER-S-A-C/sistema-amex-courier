@@ -58,8 +58,7 @@ export default function InfoAmexTab() {
             top: '20px',
             right: '24px',
             zIndex: 99999,
-            background:
-              toastMessage.type === 'success'
+            background: toastMessage.type === 'success'
                 ? '#10b981'
                 : toastMessage.type === 'error'
                 ? '#ef4444'
@@ -97,7 +96,7 @@ export default function InfoAmexTab() {
                 <span>Info Imágenes AMEX</span>
                 <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>12</span>
               </h1>
-              <span style={{ fontSize: 12, color: '#64748b' }}>
+              <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
                 Material gráfico corporativo para atención por WhatsApp
               </span>
             </div>
@@ -108,8 +107,8 @@ export default function InfoAmexTab() {
 
           <div
             style={{
-              background: '#f0fdf4',
-              border: '1px solid #86efac',
+              background: 'var(--amex-ok-bg, #f0fdf4)',
+              border: '1px solid var(--amex-ok-border, #86efac)',
               padding: '8px 14px',
               borderRadius: '8px',
               display: 'flex',
@@ -117,10 +116,10 @@ export default function InfoAmexTab() {
               gap: '10px'
             }}
           >
-            <AppIcon className="fa-brands fa-whatsapp" style={{ color: '#15803d', fontSize: '24px' }} />
+            <AppIcon className="fa-brands fa-whatsapp" style={{ color: 'var(--amex-ok, #15803d)', fontSize: '24px' }} />
             <div>
-              <div style={{ fontSize: '10.5px', color: '#166534', textTransform: 'uppercase', fontWeight: 700 }}>WhatsApp Web</div>
-              <div style={{ fontSize: '13px', color: '#14532d', fontWeight: 700 }}>Envío Directo</div>
+              <div style={{ fontSize: '10.5px', color: 'var(--amex-ok, #166534)', textTransform: 'uppercase', fontWeight: 700 }}>WhatsApp Web</div>
+              <div style={{ fontSize: '13px', color: 'var(--amex-ok, #14532d)', fontWeight: 700 }}>Envío Directo</div>
             </div>
           </div>
         </div>
@@ -135,7 +134,7 @@ export default function InfoAmexTab() {
                 left: '12px',
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 fontSize: '13px'
               }} />
             <input
@@ -146,10 +145,10 @@ export default function InfoAmexTab() {
               style={{
                 width: '100%',
                 padding: '8px 12px 8px 36px',
-                background: '#ffffff',
-                border: '1px solid #cbd2df',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd2df)',
                 borderRadius: '6px',
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 fontSize: '13px',
                 outline: 'none'
               }}
@@ -164,7 +163,7 @@ export default function InfoAmexTab() {
                   transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
-                  color: '#475569',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   cursor: 'pointer'
                 }}
               >
@@ -309,16 +308,16 @@ export default function InfoAmexTab() {
       {filteredImages.length === 0 && (
         <div
           style={{
-            background: '#ffffff',
-            border: '1px solid #e2e6ed',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #e2e6ed)',
             borderRadius: '8px',
             padding: '40px',
             textAlign: 'center',
-            color: '#475569'
+            color: 'var(--amex-ink-secondary, #475569)'
           }}
         >
-          <AppIcon className="fa-solid fa-image" style={{ fontSize: '40px', marginBottom: '12px', color: '#64748b' }} />
-          <h3 style={{ color: '#0f172a', margin: '0 0 6px 0' }}>No se encontraron imágenes</h3>
+          <AppIcon className="fa-solid fa-image" style={{ fontSize: '40px', marginBottom: '12px', color: 'var(--amex-ink-muted, #64748b)' }} />
+          <h3 style={{ color: 'var(--amex-ink, #0f172a)', margin: '0 0 6px 0' }}>No se encontraron imágenes</h3>
           <p style={{ margin: 0, fontSize: '13px' }}>Prueba con otro término o selecciona &quot;Todas&quot;.</p>
         </div>
       )}

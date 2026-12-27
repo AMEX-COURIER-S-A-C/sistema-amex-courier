@@ -104,7 +104,7 @@ export default function OperatorHubTab({
       </section>
 
       <section aria-label="Módulos asignados">
-        <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b', marginBottom: 10 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--amex-ink-muted, #64748b)', marginBottom: 10 }}>
           Herramientas asignadas
         </div>
 
@@ -116,10 +116,10 @@ export default function OperatorHubTab({
               <div key={m.id} className="op-hub-card">
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <h2 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>{cleanName}</h2>
+                    <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--amex-ink, #0f172a)', margin: 0 }}>{cleanName}</h2>
                     <span className="amex-status-tag amex-mono">{code}</span>
                   </div>
-                  <p style={{ fontSize: 12, color: '#64748b', margin: 0, lineHeight: 1.45 }}>
+                  <p style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)', margin: 0, lineHeight: 1.45 }}>
                     {MODULE_DESCRIPTIONS[m.id] || 'Herramienta operativa habilitada para tus funciones.'}
                   </p>
                 </div>

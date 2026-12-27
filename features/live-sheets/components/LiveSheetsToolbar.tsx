@@ -75,8 +75,8 @@ export function LiveSheetsToolbar({
           style={{
             display: 'flex',
             alignItems: 'center',
-            background: '#ffffff',
-            border: '1px solid #dadce0',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #dadce0)',
             borderRadius: '14px',
             padding: '1px 8px',
             gap: '4px'
@@ -88,7 +88,7 @@ export function LiveSheetsToolbar({
             placeholder="Buscar en hoja..."
             value={searchInSheet}
             onChange={e => setSearchInSheet(e.target.value)}
-            style={{ border: 'none', outline: 'none', fontSize: '11.5px', width: '120px', color: '#202124' }}
+            style={{ border: 'none', outline: 'none', fontSize: '11.5px', width: '120px', color: 'var(--amex-ink, #202124)' }}
           />
           {searchInSheet && (
             <button

@@ -173,13 +173,13 @@ export default function NewPackageModal({
           <div
             style={{
               padding: '10px 12px',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
               borderRadius: '10px',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              color: '#b91c1c',
+              color: 'var(--amex-danger, #b91c1c)',
               fontSize: '12.5px',
               fontWeight: 700
             }}
@@ -195,7 +195,7 @@ export default function NewPackageModal({
               style={{
                 fontSize: '12px',
                 fontWeight: 800,
-                color: '#1e293b',
+                color: 'var(--amex-ink, #1e293b)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'
@@ -212,8 +212,8 @@ export default function NewPackageModal({
                 fontWeight: 800,
                 padding: '2px 8px',
                 borderRadius: '6px',
-                background: isWrValid ? '#dcfce7' : wrLength > 0 ? '#fee2e2' : '#f1f5f9',
-                color: isWrValid ? '#15803d' : wrLength > 0 ? '#b91c1c' : '#64748b',
+                background: isWrValid ? 'var(--amex-ok-bg, #dcfce7)' : wrLength > 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                color: isWrValid ? 'var(--amex-ok, #15803d)' : wrLength > 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-muted, #64748b)',
                 border: isWrValid
                   ? '1px solid #bbf7d0'
                   : wrLength > 0
@@ -247,8 +247,8 @@ export default function NewPackageModal({
               fontWeight: 800,
               fontFamily: "'JetBrains Mono', monospace",
               letterSpacing: '0.04em',
-              color: '#0f172a',
-              background: '#f8fafc',
+              color: 'var(--amex-ink, #0f172a)',
+              background: 'var(--amex-canvas, #f8fafc)',
               border: validationError
                 ? '1.5px solid #ef4444'
                 : isWrValid
@@ -259,7 +259,7 @@ export default function NewPackageModal({
               textTransform: 'uppercase'
             }}
           />
-          <p style={{ fontSize: '11.5px', color: isWrValid ? '#16a34a' : '#64748b', margin: '6px 0 0 2px' }}>
+          <p style={{ fontSize: '11.5px', color: isWrValid ? '#16a34a' : 'var(--amex-ink-muted, #64748b)', margin: '6px 0 0 2px' }}>
             {isWrValid
               ? 'Código WR verificado con formato reglamentario de 11 caracteres.'
               : 'Debe iniciar con WR y tener exactamente 11 caracteres (ej. WR000474478).'}
@@ -272,7 +272,7 @@ export default function NewPackageModal({
               style={{
                 fontSize: '12px',
                 fontWeight: 800,
-                color: '#1e293b',
+                color: 'var(--amex-ink, #1e293b)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'
@@ -286,8 +286,8 @@ export default function NewPackageModal({
                 fontSize: '11px',
                 fontFamily: "'JetBrains Mono', monospace",
                 fontWeight: 800,
-                color: '#4338ca',
-                background: '#e0e7ff',
+                color: 'var(--amex-brand, #4338ca)',
+                background: 'var(--amex-brand-subtle, #e0e7ff)',
                 padding: '2px 8px',
                 borderRadius: '6px'
               }}
@@ -307,9 +307,9 @@ export default function NewPackageModal({
               fontSize: '13px',
               fontWeight: 700,
               fontFamily: "'JetBrains Mono', monospace",
-              color: '#1e293b',
-              background: '#f8fafc',
-              border: '1.5px solid #cbd5e1',
+              color: 'var(--amex-ink, #1e293b)',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '10px',
               outline: 'none',
               textTransform: 'uppercase',
@@ -339,9 +339,9 @@ export default function NewPackageModal({
                     fontWeight: 700,
                     fontFamily: "'JetBrains Mono', monospace",
                     cursor: 'pointer',
-                    border: isSelected ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
-                    background: isSelected ? '#eef2ff' : '#ffffff',
-                    color: isSelected ? '#3730a3' : '#475569'
+                    border: isSelected ? '1.5px solid #4f46e5' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: isSelected ? 'var(--amex-brand-subtle, #eef2ff)' : 'var(--amex-surface, #ffffff)',
+                    color: isSelected ? '#3730a3' : 'var(--amex-ink-secondary, #475569)'
                   }}
                   title={ubi.label}
                 >

@@ -63,8 +63,8 @@ export default function ConfirmDeliveryModal({
   return (
     <div className="modal-backdrop">
       <div className="modal-dialog" style={{ maxWidth: '560px' }}>
-        <div className="modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
-          <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+        <div className="modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--amex-border, #e2e8f0)' }}>
+          <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
             Confirmar Entrega de Paquete
           </span>
@@ -72,7 +72,7 @@ export default function ConfirmDeliveryModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b', padding: '4px' }}
+            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)', padding: '4px' }}
           >
             ✕
           </button>
@@ -83,8 +83,8 @@ export default function ConfirmDeliveryModal({
             {/* Tarjeta de Resumen del Paquete */}
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '10px',
                 padding: '12px 16px',
                 display: 'flex',
@@ -93,7 +93,7 @@ export default function ConfirmDeliveryModal({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '14px', fontWeight: 900, color: '#1d4ed8', fontFamily: 'monospace' }}>
+                <span style={{ fontSize: '14px', fontWeight: 900, color: 'var(--amex-brand, #1d4ed8)', fontFamily: 'monospace' }}>
                   {pkg.numeroReciboBodega}
                 </span>
                 <span
@@ -102,18 +102,18 @@ export default function ConfirmDeliveryModal({
                     fontWeight: 800,
                     padding: '2px 8px',
                     borderRadius: '5px',
-                    background: '#eff6ff',
-                    color: '#2563eb',
-                    border: '1px solid #bfdbfe'
+                    background: 'var(--amex-brand-subtle, #eff6ff)',
+                    color: 'var(--amex-brand, #2563eb)',
+                    border: '1px solid var(--amex-brand-border, #bfdbfe)'
                   }}
                 >
                   {pkg.pesoKg ? `${pkg.pesoKg} kg` : '0 kg'} · {pkg.tipoEmpaque || 'PAQUETE'}
                 </span>
               </div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--amex-ink, #1e293b)' }}>
                 {pkg.nombreConsignatario || 'Sin Consignatario'}
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', gap: '12px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', gap: '12px' }}>
                 <span>Tracking: <b>{pkg.tracking || '—'}</b></span>
                 <span>Ubicación: <b>{pkg.posicionEstante || (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : 'Almacén Lince')}</b></span>
               </div>
@@ -136,13 +136,13 @@ export default function ConfirmDeliveryModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: '#eff6ff',
-                  border: '1px solid #bfdbfe',
+                  background: 'var(--amex-brand-subtle, #eff6ff)',
+                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
                   borderRadius: '8px',
                   padding: '8px 12px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#1d4ed8'
+                  color: 'var(--amex-brand, #1d4ed8)'
                 }}
               >
                 <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
@@ -155,12 +155,12 @@ export default function ConfirmDeliveryModal({
             className="modal-footer"
             style={{
               padding: '14px 20px',
-              borderTop: '1px solid #e2e8f0',
+              borderTop: '1px solid var(--amex-border, #e2e8f0)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'flex-end',
               gap: '10px',
-              background: '#f8fafc'
+              background: 'var(--amex-canvas, #f8fafc)'
             }}
           >
             <button
@@ -171,9 +171,9 @@ export default function ConfirmDeliveryModal({
               style={{
                 padding: '7px 14px',
                 borderRadius: '7px',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#475569',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: 'var(--amex-surface, #ffffff)',
+                color: 'var(--amex-ink-secondary, #475569)',
                 fontSize: '12.5px',
                 fontWeight: 700,
                 cursor: 'pointer'

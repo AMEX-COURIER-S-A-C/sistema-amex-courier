@@ -28,8 +28,8 @@ export default function GestorAlmacenView({
       {/* Header & Botones de Creación */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '14px',
           padding: '16px 20px',
           display: 'flex',
@@ -46,7 +46,7 @@ export default function GestorAlmacenView({
               margin: 0,
               fontSize: '16px',
               fontWeight: 800,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
@@ -54,7 +54,7 @@ export default function GestorAlmacenView({
           >
             <Settings className="w-5 h-5 text-indigo-600" /> Configuración de Anaqueles, Pisos y Parámetros WMS
           </h3>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
             Administra los anaqueles físicos, niveles de piso, zonas de operación y ocupación en tiempo real
           </p>
         </div>
@@ -80,9 +80,9 @@ export default function GestorAlmacenView({
             onClick={onOpenSinglePositionModal}
             className="btn"
             style={{
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -100,8 +100,8 @@ export default function GestorAlmacenView({
       {/* Tabla de Configuración de Posiciones */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           overflow: 'hidden',
           boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
@@ -110,7 +110,7 @@ export default function GestorAlmacenView({
         <div className="inv-table-scroll-container overflow-x-auto">
           <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+              <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                 <th style={{ padding: '10px 14px' }}>Código Posición</th>
                 <th style={{ padding: '10px 14px' }}>Anaquel</th>
                 <th style={{ padding: '10px 14px' }}>Nivel / Piso</th>
@@ -123,9 +123,9 @@ export default function GestorAlmacenView({
             <tbody>
               {posicionesList.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '36px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                     <Settings style={{ width: '40px', height: '40px', margin: '0 auto 8px auto', color: '#cbd5e1' }} />
-                    <div style={{ fontWeight: 800, color: '#64748b' }}>No hay posiciones de estantería configuradas</div>
+                    <div style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)' }}>No hay posiciones de estantería configuradas</div>
                     <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>Haz clic en &quot;+ Crear Anaquel en Lote&quot; para comenzar.</p>
                   </td>
                 </tr>
@@ -140,27 +140,27 @@ export default function GestorAlmacenView({
                   ).length;
 
                   return (
-                    <tr key={pos.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <tr key={pos.id} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                       <td style={{ padding: '10px 14px' }}>
                         <span
                           style={{
                             fontFamily: 'monospace',
                             fontWeight: 900,
                             fontSize: '13px',
-                            color: '#2563eb',
-                            background: '#eff6ff',
+                            color: 'var(--amex-brand, #2563eb)',
+                            background: 'var(--amex-brand-subtle, #eff6ff)',
                             padding: '3px 8px',
                             borderRadius: '6px',
-                            border: '1px solid #bfdbfe'
+                            border: '1px solid var(--amex-brand-border, #bfdbfe)'
                           }}
                         >
                           {pos.codigoPosicion}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px', fontWeight: 800, color: '#0f172a' }}>
+                      <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                         Anaquel {pos.codigoEstante}
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#334155', fontWeight: 700 }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink-secondary, #334155)', fontWeight: 700 }}>
                         {pos.nivelPiso}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
@@ -170,22 +170,21 @@ export default function GestorAlmacenView({
                             fontWeight: 800,
                             padding: '3px 8px',
                             borderRadius: '6px',
-                            background:
-                              pos.zonaTipo === 'ALMACENAJE'
-                                ? '#dbeafe'
+                            background: pos.zonaTipo === 'ALMACENAJE'
+                                ? 'var(--amex-brand-subtle, #dbeafe)'
                                 : pos.zonaTipo === 'RECEPCION'
-                                ? '#fef3c7'
+                                ? 'var(--amex-amber-bg, #fef3c7)'
                                 : pos.zonaTipo === 'DESPACHO'
-                                ? '#dcfce7'
-                                : '#fee2e2',
+                                ? 'var(--amex-ok-bg, #dcfce7)'
+                                : 'var(--amex-danger-bg, #fee2e2)',
                             color:
                               pos.zonaTipo === 'ALMACENAJE'
-                                ? '#1e40af'
+                                ? 'var(--amex-brand, #1e40af)'
                                 : pos.zonaTipo === 'RECEPCION'
-                                ? '#92400e'
+                                ? 'var(--amex-amber, #92400e)'
                                 : pos.zonaTipo === 'DESPACHO'
-                                ? '#166534'
-                                : '#dc2626'
+                                ? 'var(--amex-ok, #166534)'
+                                : 'var(--amex-danger, #dc2626)'
                           }}
                         >
                           {pos.zonaTipo}
@@ -199,18 +198,18 @@ export default function GestorAlmacenView({
                             gap: '6px',
                             fontSize: '12px',
                             fontWeight: 800,
-                            color: countInPos > 0 ? '#1d4ed8' : '#64748b',
-                            background: countInPos > 0 ? '#eff6ff' : '#f8fafc',
+                            color: countInPos > 0 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
+                            background: countInPos > 0 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
                             padding: '4px 10px',
                             borderRadius: '8px',
-                            border: countInPos > 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0'
+                            border: countInPos > 0 ? '1px solid var(--amex-brand-border, #bfdbfe)' : '1px solid var(--amex-border, #e2e8f0)'
                           }}
                         >
-                          <Boxes className="w-3.5 h-3.5" style={{ color: countInPos > 0 ? '#2563eb' : '#94a3b8' }} />
+                          <Boxes className="w-3.5 h-3.5" style={{ color: countInPos > 0 ? 'var(--amex-brand, #2563eb)' : 'var(--amex-ink-faint, #94a3b8)' }} />
                           {countInPos} {countInPos === 1 ? 'paquete' : 'paquetes'}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#64748b' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink-muted, #64748b)' }}>
                         {pos.descripcion || 'Sin descripción'}
                       </td>
                       <td style={{ padding: '10px 14px', textAlign: 'center' }}>
@@ -219,9 +218,9 @@ export default function GestorAlmacenView({
                             title="Editar Posición / Capacidad"
                             onClick={() => onEditPosition(pos)}
                             style={{
-                              background: '#eff6ff',
-                              border: '1px solid #bfdbfe',
-                              color: '#2563eb',
+                              background: 'var(--amex-brand-subtle, #eff6ff)',
+                              border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                              color: 'var(--amex-brand, #2563eb)',
                               width: '28px',
                               height: '28px',
                               borderRadius: '6px',
@@ -238,9 +237,9 @@ export default function GestorAlmacenView({
                             title="Filtrar existencias en este anaquel"
                             onClick={() => onFilterShelf(pos.codigoEstante, pos.nivelPiso)}
                             style={{
-                              background: '#f8fafc',
-                              border: '1px solid #cbd5e1',
-                              color: '#334155',
+                              background: 'var(--amex-canvas, #f8fafc)',
+                              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                              color: 'var(--amex-ink-secondary, #334155)',
                               width: '28px',
                               height: '28px',
                               borderRadius: '6px',
@@ -257,9 +256,9 @@ export default function GestorAlmacenView({
                             title="Eliminar Posición"
                             onClick={() => onDeletePosition(pos.id)}
                             style={{
-                              background: '#fee2e2',
-                              border: '1px solid #fca5a5',
-                              color: '#dc2626',
+                              background: 'var(--amex-danger-bg, #fee2e2)',
+                              border: '1px solid var(--amex-danger-border, #fca5a5)',
+                              color: 'var(--amex-danger, #dc2626)',
                               width: '28px',
                               height: '28px',
                               borderRadius: '6px',

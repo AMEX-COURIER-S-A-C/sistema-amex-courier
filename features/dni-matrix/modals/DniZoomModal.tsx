@@ -31,30 +31,30 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
           maxWidth: '94vw',
           maxHeight: '94vh',
           width: '880px',
-          background: '#ffffff',
-          border: '1px solid #cbd2df',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border-strong, #cbd2df)',
           borderRadius: '10px',
           padding: '16px',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 20px 48px -12px rgba(15, 23, 42, 0.28)',
-          color: '#0f172a'
+          color: 'var(--amex-ink, #0f172a)'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ZoomIn size={18} style={{ color: '#1e40af' }} />
-            <h3 style={{ fontSize: '0.95rem', color: '#0f172a', margin: 0, fontWeight: 700 }}>{zoomImage.title}</h3>
+            <ZoomIn size={18} style={{ color: 'var(--amex-brand, #1e40af)' }} />
+            <h3 style={{ fontSize: '0.95rem', color: 'var(--amex-ink, #0f172a)', margin: 0, fontWeight: 700 }}>{zoomImage.title}</h3>
             <span
               style={{
                 fontFamily: 'var(--amex-font-mono, monospace)',
                 fontSize: '0.75rem',
                 padding: '2px 8px',
                 borderRadius: '4px',
-                background: currentRot !== 0 ? '#dbeafe' : '#f1f5f9',
-                color: currentRot !== 0 ? '#1e40af' : '#475569',
+                background: currentRot !== 0 ? 'var(--amex-brand-subtle, #dbeafe)' : 'var(--amex-surface-subtle, #f1f5f9)',
+                color: currentRot !== 0 ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #475569)',
                 fontWeight: 700,
-                border: currentRot !== 0 ? '1px solid #93c5fd' : '1px solid #cbd2df'
+                border: currentRot !== 0 ? '1px solid var(--amex-brand-border, #93c5fd)' : '1px solid var(--amex-border-strong, #cbd2df)'
               }}
             >
               Rotación: {Math.round(displayDeg)}°
@@ -145,8 +145,8 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
             overflow: 'hidden',
             minHeight: '380px',
             maxHeight: '76vh',
-            background: '#e9edf2',
-            border: '1px solid #cbd2df',
+            background: 'var(--amex-surface-subtle, #e9edf2)',
+            border: '1px solid var(--amex-border-strong, #cbd2df)',
             borderRadius: '6px',
             position: 'relative'
           }}
@@ -165,7 +165,7 @@ export function DniZoomModal({ zoomImage, onClose, onRotate, onSetRotation }: Dn
             }}
           />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '0.74rem', color: '#475569' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '0.74rem', color: 'var(--amex-ink-secondary, #475569)' }}>
           <span>Puedes rotar y nivelar la imagen con los botones superiores antes de exportar.</span>
           <span>Presiona Esc o haz clic fuera para cerrar.</span>
         </div>

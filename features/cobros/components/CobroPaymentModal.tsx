@@ -180,8 +180,8 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
           width: '100%',
           maxWidth: 480,
           maxHeight: '90vh',
-          background: '#ffffff',
-          border: '1px solid #cbd2df',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border-strong, #cbd2df)',
           borderRadius: 10,
           boxShadow: '0 20px 48px -12px rgba(15, 23, 42, 0.25)',
           display: 'flex',
@@ -193,8 +193,8 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
         <div
           style={{
             padding: '14px 18px',
-            background: '#fafbfc',
-            borderBottom: '1px solid #e2e6ed',
+            background: 'var(--amex-surface-header, #fafbfc)',
+            borderBottom: '1px solid var(--amex-border, #e2e6ed)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -207,7 +207,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                 margin: 0,
                 fontSize: 15,
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -215,9 +215,9 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
             >
               {lote.clienteNombre}
             </h3>
-            <p style={{ margin: '2px 0 0 0', fontSize: 12, color: '#64748b' }}>
+            <p style={{ margin: '2px 0 0 0', fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
               Total facturado:{' '}
-              <strong className="amex-mono" style={{ color: '#0f172a' }}>
+              <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>
                 ${lote.totalPrecioUsd.toFixed(2)}
               </strong>{' '}
               · {lote.itemsWR.length} {lote.itemsWR.length === 1 ? 'WR' : 'WRs'}
@@ -231,9 +231,9 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
               width: 30,
               height: 30,
               borderRadius: 6,
-              border: '1px solid #cbd2df',
-              background: '#ffffff',
-              color: '#475569',
+              border: '1px solid var(--amex-border-strong, #cbd2df)',
+              background: 'var(--amex-surface, #ffffff)',
+              color: 'var(--amex-ink-secondary, #475569)',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -261,7 +261,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                 display: 'block',
                 fontSize: 11.5,
                 fontWeight: 700,
-                color: '#334155',
+                color: 'var(--amex-ink-secondary, #334155)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
                 marginBottom: 8,
@@ -283,9 +283,9 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
-                  border: estadoPago === 'PAGADO' ? '1.5px solid #15803d' : '1px solid #cbd2df',
-                  background: estadoPago === 'PAGADO' ? '#dcfce7' : '#ffffff',
-                  color: estadoPago === 'PAGADO' ? '#14532d' : '#475569',
+                  border: estadoPago === 'PAGADO' ? '1.5px solid #15803d' : '1px solid var(--amex-border-strong, #cbd2df)',
+                  background: estadoPago === 'PAGADO' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-surface, #ffffff)',
+                  color: estadoPago === 'PAGADO' ? 'var(--amex-ok, #14532d)' : 'var(--amex-ink-secondary, #475569)',
                 }}
               >
                 <CheckCircle2 size={14} />
@@ -305,9 +305,9 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
-                  border: estadoPago === 'PARCIAL' ? '1.5px solid #1e40af' : '1px solid #cbd2df',
-                  background: estadoPago === 'PARCIAL' ? '#dbeafe' : '#ffffff',
-                  color: estadoPago === 'PARCIAL' ? '#1e3a8a' : '#475569',
+                  border: estadoPago === 'PARCIAL' ? '1.5px solid #1e40af' : '1px solid var(--amex-border-strong, #cbd2df)',
+                  background: estadoPago === 'PARCIAL' ? 'var(--amex-brand-subtle, #dbeafe)' : 'var(--amex-surface, #ffffff)',
+                  color: estadoPago === 'PARCIAL' ? 'var(--amex-brand, #1e3a8a)' : 'var(--amex-ink-secondary, #475569)',
                 }}
               >
                 <Clock size={14} />
@@ -327,9 +327,9 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
-                  border: estadoPago === 'FALTA' ? '1.5px solid #b45309' : '1px solid #cbd2df',
-                  background: estadoPago === 'FALTA' ? '#fef3c7' : '#ffffff',
-                  color: estadoPago === 'FALTA' ? '#78350f' : '#475569',
+                  border: estadoPago === 'FALTA' ? '1.5px solid #b45309' : '1px solid var(--amex-border-strong, #cbd2df)',
+                  background: estadoPago === 'FALTA' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
+                  color: estadoPago === 'FALTA' ? 'var(--amex-amber, #78350f)' : 'var(--amex-ink-secondary, #475569)',
                 }}
               >
                 <AlertCircle size={14} />
@@ -347,7 +347,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                     display: 'block',
                     fontSize: 11.5,
                     fontWeight: 700,
-                    color: '#334155',
+                    color: 'var(--amex-ink-secondary, #334155)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     marginBottom: 6,
@@ -362,8 +362,8 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                     gap: 4,
                     padding: 3,
                     borderRadius: 7,
-                    background: '#f1f3f6',
-                    border: '1px solid #e2e6ed',
+                    background: 'var(--amex-surface-subtle, #f1f3f6)',
+                    border: '1px solid var(--amex-border, #e2e6ed)',
                   }}
                 >
                   <button
@@ -377,7 +377,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                       fontWeight: 700,
                       cursor: 'pointer',
                       background: moneda === 'USD' ? '#1e40af' : 'transparent',
-                      color: moneda === 'USD' ? '#ffffff' : '#475569',
+                      color: moneda === 'USD' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                     }}
                   >
                     $ USD
@@ -393,7 +393,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                       fontWeight: 700,
                       cursor: 'pointer',
                       background: moneda === 'PEN' ? '#15803d' : 'transparent',
-                      color: moneda === 'PEN' ? '#ffffff' : '#475569',
+                      color: moneda === 'PEN' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                     }}
                   >
                     S/ Soles
@@ -408,7 +408,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                     display: 'block',
                     fontSize: 11.5,
                     fontWeight: 700,
-                    color: '#334155',
+                    color: 'var(--amex-ink-secondary, #334155)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     marginBottom: 6,
@@ -426,7 +426,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                       transform: 'translateY(-50%)',
                       fontSize: 13,
                       fontWeight: 700,
-                      color: '#475569',
+                      color: 'var(--amex-ink-secondary, #475569)',
                     }}
                   >
                     {moneda === 'USD' ? '$' : 'S/'}
@@ -451,11 +451,11 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                       height: 38,
                       padding: '0 12px 0 34px',
                       borderRadius: 7,
-                      border: '1px solid #cbd2df',
+                      border: '1px solid var(--amex-border-strong, #cbd2df)',
                       fontSize: 14,
                       fontWeight: 700,
-                      color: '#0f172a',
-                      background: '#ffffff',
+                      color: 'var(--amex-ink, #0f172a)',
+                      background: 'var(--amex-surface, #ffffff)',
                       outline: 'none',
                       boxSizing: 'border-box',
                     }}
@@ -480,7 +480,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                   style={{
                     fontSize: 11.5,
                     fontWeight: 700,
-                    color: '#334155',
+                    color: 'var(--amex-ink-secondary, #334155)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     display: 'inline-flex',
@@ -488,7 +488,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                     gap: 5,
                   }}
                 >
-                  <Package size={13} style={{ color: '#1e40af' }} />
+                  <Package size={13} style={{ color: 'var(--amex-brand, #1e40af)' }} />
                   WRs cubiertos ({selectedWrIds.length} de {lote.itemsWR.length})
                 </span>
                 <button
@@ -499,7 +499,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                     border: 'none',
                     fontSize: 11.5,
                     fontWeight: 700,
-                    color: '#1e40af',
+                    color: 'var(--amex-brand, #1e40af)',
                     cursor: 'pointer',
                     padding: 0,
                   }}
@@ -510,11 +510,11 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
 
               <div
                 style={{
-                  border: '1px solid #e2e6ed',
+                  border: '1px solid var(--amex-border, #e2e6ed)',
                   borderRadius: 7,
                   maxHeight: 165,
                   overflowY: 'auto',
-                  background: '#ffffff',
+                  background: 'var(--amex-surface, #ffffff)',
                 }}
               >
                 {lote.itemsWR.map((wr) => {
@@ -528,8 +528,8 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                         justifyContent: 'space-between',
                         gap: 10,
                         padding: '8px 12px',
-                        borderBottom: '1px solid #f1f5f9',
-                        background: checked ? '#f8faff' : '#ffffff',
+                        borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                        background: checked ? 'var(--amex-brand-subtle, #f8faff)' : 'var(--amex-surface, #ffffff)',
                         cursor: 'pointer',
                       }}
                     >
@@ -540,14 +540,14 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                           onChange={() => toggleWr(wr.id)}
                           style={{ width: 15, height: 15, accentColor: '#1e40af', cursor: 'pointer' }}
                         />
-                        <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                        <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                           {wr.wr}
                         </span>
-                        <span style={{ fontSize: 11.5, color: '#64748b' }}>
+                        <span style={{ fontSize: 11.5, color: 'var(--amex-ink-muted, #64748b)' }}>
                           {wr.pesoKg.toFixed(2)} kg
                         </span>
                       </span>
-                      <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                      <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                         ${wr.precioUsd.toFixed(2)}
                       </span>
                     </label>
@@ -565,7 +565,7 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                 display: 'block',
                 fontSize: 11.5,
                 fontWeight: 700,
-                color: '#334155',
+                color: 'var(--amex-ink-secondary, #334155)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
                 marginBottom: 6,
@@ -584,10 +584,10 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
                 height: 36,
                 padding: '0 11px',
                 borderRadius: 7,
-                border: '1px solid #cbd2df',
+                border: '1px solid var(--amex-border-strong, #cbd2df)',
                 fontSize: 12.5,
-                color: '#0f172a',
-                background: '#ffffff',
+                color: 'var(--amex-ink, #0f172a)',
+                background: 'var(--amex-surface, #ffffff)',
                 outline: 'none',
                 boxSizing: 'border-box',
               }}
@@ -599,8 +599,8 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
         <div
           style={{
             padding: '12px 18px',
-            background: '#fafbfc',
-            borderTop: '1px solid #e2e6ed',
+            background: 'var(--amex-surface-header, #fafbfc)',
+            borderTop: '1px solid var(--amex-border, #e2e6ed)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',

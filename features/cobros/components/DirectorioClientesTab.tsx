@@ -98,7 +98,7 @@ export default function DirectorioClientesTab({
             style={{
               fontSize: 16,
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               margin: 0,
               letterSpacing: '-0.015em',
               display: 'inline-flex',
@@ -109,7 +109,7 @@ export default function DirectorioClientesTab({
             <span>Directorio de Clientes</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>05</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Catálogo de consignatarios TIB sincronizado
           </span>
           {totalConsignatarios > 0 && (
@@ -117,9 +117,9 @@ export default function DirectorioClientesTab({
               className="amex-status-tag amex-mono"
               style={{
                 fontSize: 11,
-                background: '#eff6ff',
-                borderColor: '#bfdbfe',
-                color: '#1e40af',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                borderColor: 'var(--amex-brand-border, #bfdbfe)',
+                color: 'var(--amex-brand, #1e40af)',
                 fontWeight: 700,
               }}
             >
@@ -136,15 +136,15 @@ export default function DirectorioClientesTab({
                 alignItems: 'center',
                 gap: 5,
                 fontSize: 11.5,
-                color: '#475569',
-                background: '#ffffff',
-                border: '1px solid #e2e6ed',
+                color: 'var(--amex-ink-secondary, #475569)',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border, #e2e6ed)',
                 borderRadius: 6,
                 padding: '4px 9px',
               }}
               title="Última sincronización del catálogo TIB (hora Lima)"
             >
-              <Clock size={12} style={{ color: '#64748b' }} />
+              <Clock size={12} style={{ color: 'var(--amex-ink-muted, #64748b)' }} />
               <span>Sync: {formattedSync}</span>
             </span>
           )}
@@ -174,9 +174,9 @@ export default function DirectorioClientesTab({
             borderRadius: 8,
             fontSize: 12.5,
             fontWeight: 600,
-            background: syncFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
-            border: `1px solid ${syncFeedback.type === 'success' ? '#86efac' : '#fecaca'}`,
-            color: syncFeedback.type === 'success' ? '#14532d' : '#991b1b',
+            background: syncFeedback.type === 'success' ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-danger-bg, #fef2f2)',
+            border: `1px solid ${syncFeedback.type === 'success' ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-danger-border, #fecaca)'}`,
+            color: syncFeedback.type === 'success' ? 'var(--amex-ok, #14532d)' : 'var(--amex-danger, #991b1b)',
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

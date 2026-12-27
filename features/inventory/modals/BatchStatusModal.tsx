@@ -131,7 +131,7 @@ export default function BatchStatusModal({
         <div className="modal-header">
           <span
             className="modal-title"
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#2563eb' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--amex-brand, #2563eb)' }}
           >
             <Truck className="w-5 h-5" /> Cambiar Estado Masivo ({selectedCount} paquetes)
           </span>
@@ -144,7 +144,7 @@ export default function BatchStatusModal({
               border: 'none',
               fontSize: '18px',
               cursor: status !== 'idle' ? 'not-allowed' : 'pointer',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               opacity: status !== 'idle' ? 0.4 : 1
             }}
           >
@@ -152,7 +152,7 @@ export default function BatchStatusModal({
           </button>
         </div>
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <p style={{ fontSize: '12.5px', color: '#475569', margin: 0 }}>
+          <p style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', margin: 0 }}>
             Configura el nuevo estado para los <strong>{selectedCount}</strong> paquetes seleccionados:
           </p>
 
@@ -161,7 +161,7 @@ export default function BatchStatusModal({
               style={{
                 fontSize: '12px',
                 fontWeight: 800,
-                color: '#0369a1',
+                color: 'var(--amex-info, #0369a1)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -177,9 +177,9 @@ export default function BatchStatusModal({
               className="form-control"
               style={{
                 fontWeight: batchTargetStatusAmex ? 700 : 600,
-                border: batchTargetStatusAmex ? '1px solid #93c5fd' : '1.5px dashed #60a5fa',
-                background: batchTargetStatusAmex ? '#f0f9ff' : '#ffffff',
-                color: batchTargetStatusAmex ? '#0369a1' : '#64748b',
+                border: batchTargetStatusAmex ? '1px solid var(--amex-brand-border, #93c5fd)' : '1.5px dashed #60a5fa',
+                background: batchTargetStatusAmex ? 'var(--amex-info-bg, #f0f9ff)' : 'var(--amex-surface, #ffffff)',
+                color: batchTargetStatusAmex ? 'var(--amex-info, #0369a1)' : 'var(--amex-ink-muted, #64748b)',
                 padding: '8px 12px',
                 borderRadius: '8px',
                 cursor: status !== 'idle' ? 'not-allowed' : 'pointer',
@@ -207,8 +207,8 @@ export default function BatchStatusModal({
           {hasDeliveredConflict && (
             <div
               style={{
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
+                background: 'var(--amex-amber-bg, #fffbeb)',
+                border: '1px solid var(--amex-amber-border, #fde68a)',
                 borderRadius: '8px',
                 padding: '10px 12px',
                 display: 'flex',
@@ -221,7 +221,7 @@ export default function BatchStatusModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  color: '#b45309',
+                  color: 'var(--amex-amber, #b45309)',
                   fontSize: '12px',
                   fontWeight: 700
                 }}
@@ -229,7 +229,7 @@ export default function BatchStatusModal({
                 <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
                 <span>Atención: {deliveredCount} de los {selectedCount} paquetes ya están ENTREGADOS</span>
               </div>
-              <p style={{ margin: 0, fontSize: '11px', color: '#78350f' }}>
+              <p style={{ margin: 0, fontSize: '11px', color: 'var(--amex-amber, #78350f)' }}>
                 Para evitar que se sobreescriba su entrega accidentalmente, se recomienda omitirlos.
               </p>
               <label
@@ -238,7 +238,7 @@ export default function BatchStatusModal({
                   alignItems: 'center',
                   gap: '8px',
                   fontSize: '11.5px',
-                  color: '#92400e',
+                  color: 'var(--amex-amber, #92400e)',
                   cursor: 'pointer',
                   fontWeight: 600,
                   marginTop: '2px'
@@ -266,13 +266,13 @@ export default function BatchStatusModal({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '12px',
                 fontWeight: 600,
-                color: '#1d4ed8'
+                color: 'var(--amex-brand, #1d4ed8)'
               }}
             >
               <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />

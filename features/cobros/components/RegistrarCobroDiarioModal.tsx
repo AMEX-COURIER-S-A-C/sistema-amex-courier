@@ -420,10 +420,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
           position: 'relative',
           width: '100%',
           maxWidth: '1220px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--amex-surface, #ffffff)',
           borderRadius: '16px',
           boxShadow: '0 25px 35px -5px rgba(0, 0, 0, 0.15), 0 10px 15px -5px rgba(0, 0, 0, 0.08)',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -435,7 +435,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
         <div
           style={{
             padding: '14px 24px',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
             background: 'linear-gradient(135deg, #059669 0%, #0d9488 50%, #2563eb 100%)',
             color: '#ffffff',
             display: 'flex',
@@ -517,7 +517,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
             gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))',
             gap: '20px',
             padding: '20px 24px',
-            backgroundColor: '#f8fafc'
+            backgroundColor: 'var(--amex-canvas, #f8fafc)'
           }}
         >
           {/* ============================================================== */}
@@ -537,22 +537,22 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
               style={{
                 padding: '16px',
                 borderRadius: '12px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
+                backgroundColor: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#1e293b', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User style={{ width: '15px', height: '15px', color: '#2563eb' }} />
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <User style={{ width: '15px', height: '15px', color: 'var(--amex-brand, #2563eb)' }} />
                   Cliente o Empresa *
                 </label>
 
                 {directoryClients.length > 0 && (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 8px', borderRadius: '6px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '11px', fontWeight: 700, color: '#1d4ed8' }}>
-                    <ShieldCheck style={{ width: '13px', height: '13px', color: '#2563eb' }} />
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 8px', borderRadius: '6px', backgroundColor: 'var(--amex-brand-subtle, #eff6ff)', border: '1px solid var(--amex-brand-border, #bfdbfe)', fontSize: '11px', fontWeight: 700, color: 'var(--amex-brand, #1d4ed8)' }}>
+                    <ShieldCheck style={{ width: '13px', height: '13px', color: 'var(--amex-brand, #2563eb)' }} />
                     <span>Directorio AMEX</span>
                     <span style={{ backgroundColor: '#2563eb', color: '#ffffff', padding: '1px 5px', borderRadius: '10px', fontSize: '10px', fontFamily: 'monospace' }}>
                       {directoryClients.length}
@@ -563,7 +563,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
               {/* INPUT DE CLIENTE */}
               <div style={{ position: 'relative' }}>
-                <Search style={{ width: '15px', height: '15px', position: 'absolute', left: '12px', top: '10px', color: '#94a3b8' }} />
+                <Search style={{ width: '15px', height: '15px', position: 'absolute', left: '12px', top: '10px', color: 'var(--amex-ink-faint, #94a3b8)' }} />
                 <input
                   type="text"
                   placeholder="Escribe o busca el nombre del cliente (ej: AMEX ALEJANDRO QUIJANO)..."
@@ -579,10 +579,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                     paddingTop: '8px',
                     paddingBottom: '8px',
                     fontSize: '12.5px',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #cbd5e1',
+                    backgroundColor: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                     borderRadius: '8px',
-                    color: '#0f172a',
+                    color: 'var(--amex-ink, #0f172a)',
                     outline: 'none',
                     fontWeight: 700
                   }}
@@ -600,7 +600,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                       top: '8px',
                       background: 'none',
                       border: 'none',
-                      color: '#94a3b8',
+                      color: 'var(--amex-ink-faint, #94a3b8)',
                       cursor: 'pointer',
                       fontSize: '14px'
                     }}
@@ -613,7 +613,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
               {/* LISTA DE RESULTADOS DEL DIRECTORIO SI HAY COINCIDENCIAS */}
               {clientesFiltrados.length > 0 && !selectedClientObj && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748b' }}>
+                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>
                     Sugerencias del Directorio:
                   </span>
                   <div
@@ -626,9 +626,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                       overflowY: 'auto',
                       overscrollBehavior: 'contain',
                       padding: '4px',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: 'var(--amex-canvas, #f8fafc)',
                       borderRadius: '8px',
-                      border: '1px solid #e2e8f0'
+                      border: '1px solid var(--amex-border, #e2e8f0)'
                     }}
                   >
                     {clientesFiltrados.map((cli) => {
@@ -644,8 +644,8 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                             textAlign: 'left',
                             padding: '5px 8px',
                             borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#ffffff',
+                            border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                            backgroundColor: 'var(--amex-surface, #ffffff)',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -653,15 +653,15 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                             gap: '4px'
                           }}
                         >
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {cli.nombre}
                           </span>
                           {cli.esEmpresa ? (
-                            <span style={{ fontSize: '8.5px', fontWeight: 800, backgroundColor: '#f3e8ff', color: '#7e22ce', padding: '1px 4px', borderRadius: '4px', flexShrink: 0 }}>
+                            <span style={{ fontSize: '8.5px', fontWeight: 800, backgroundColor: 'var(--amex-purple-bg, #f3e8ff)', color: '#7e22ce', padding: '1px 4px', borderRadius: '4px', flexShrink: 0 }}>
                               CORP
                             </span>
                           ) : (
-                            <span style={{ fontSize: '8.5px', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '1px 4px', borderRadius: '4px', flexShrink: 0 }}>
+                            <span style={{ fontSize: '8.5px', fontWeight: 700, backgroundColor: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', padding: '1px 4px', borderRadius: '4px', flexShrink: 0 }}>
                               PERS
                             </span>
                           )}
@@ -678,15 +678,15 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
               style={{
                 padding: '16px',
                 borderRadius: '12px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
+                backgroundColor: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '10px'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Package style={{ width: '15px', height: '15px', color: '#059669' }} />
                   Paquetes ({itemsWR.length})
                 </label>
@@ -699,8 +699,8 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                       fontSize: '11.5px',
                       fontWeight: 800,
                       color: '#059669',
-                      backgroundColor: '#ecfdf5',
-                      border: '1px solid #a7f3d0',
+                      backgroundColor: 'var(--amex-ok-bg, #ecfdf5)',
+                      border: '1px solid var(--amex-ok-border, #a7f3d0)',
                       borderRadius: '8px',
                       padding: '4px 10px',
                       cursor: 'pointer',
@@ -743,30 +743,30 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '8px',
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: 'var(--amex-canvas, #f8fafc)',
                   padding: '6px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   fontSize: '11px',
                   flexWrap: 'wrap'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
+                  <span style={{ fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase' }}>
                     Tarifa del Cobro:
                   </span>
                   <div
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
+                      backgroundColor: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       borderRadius: '6px',
                       padding: '2px 6px',
                       gap: '2px'
                     }}
                   >
-                    <span style={{ color: '#64748b', fontWeight: 800 }}>$</span>
+                    <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800 }}>$</span>
                     <input
                       type="number"
                       step="0.05"
@@ -782,12 +782,12 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                         outline: 'none',
                         fontSize: '12px',
                         fontWeight: 900,
-                        color: '#2563eb',
+                        color: 'var(--amex-brand, #2563eb)',
                         backgroundColor: 'transparent'
                       }}
                       title="Tarifa por kilo ($/kg)"
                     />
-                    <span style={{ color: '#64748b', fontWeight: 700 }}>/kg</span>
+                    <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>/kg</span>
                   </div>
 
                   {tarifaDetectadaExcel ? (
@@ -798,11 +798,11 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                         gap: '3px',
                         fontSize: '10px',
                         fontWeight: 800,
-                        backgroundColor: '#dcfce7',
-                        color: '#15803d',
+                        backgroundColor: 'var(--amex-ok-bg, #dcfce7)',
+                        color: 'var(--amex-ok, #15803d)',
                         padding: '2px 7px',
                         borderRadius: '9999px',
-                        border: '1px solid #86efac'
+                        border: '1px solid var(--amex-ok-border, #86efac)'
                       }}
                     >
                       <Sparkles style={{ width: '10px', height: '10px' }} />
@@ -821,9 +821,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                     gap: '4px',
                     fontSize: '10.5px',
                     fontWeight: 800,
-                    color: '#2563eb',
-                    backgroundColor: '#eff6ff',
-                    border: '1px solid #bfdbfe',
+                    color: 'var(--amex-brand, #2563eb)',
+                    backgroundColor: 'var(--amex-brand-subtle, #eff6ff)',
+                    border: '1px solid var(--amex-brand-border, #bfdbfe)',
                     borderRadius: '6px',
                     padding: '3px 8px',
                     cursor: 'pointer',
@@ -844,9 +844,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                     gap: '8px',
                     padding: '7px 12px',
                     borderRadius: '8px',
-                    backgroundColor: '#dcfce7',
-                    border: '1px solid #86efac',
-                    color: '#15803d',
+                    backgroundColor: 'var(--amex-ok-bg, #dcfce7)',
+                    border: '1px solid var(--amex-ok-border, #86efac)',
+                    color: 'var(--amex-ok, #15803d)',
                     fontSize: '11.5px',
                     fontWeight: 700
                   }}
@@ -860,9 +860,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
               <div
                 onWheel={(e) => e.stopPropagation()}
                 style={{
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '10px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--amex-surface, #ffffff)',
                   maxHeight: '260px',
                   overflowY: 'auto',
                   overflowX: 'auto',
@@ -870,7 +870,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                 }}
               >
                 <table style={{ width: '100%', fontSize: '11.5px', textAlign: 'left', borderCollapse: 'collapse' }}>
-                  <thead style={{ backgroundColor: '#f1f5f9', color: '#475569', fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', position: 'sticky', top: 0, zIndex: 1 }}>
+                  <thead style={{ backgroundColor: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', position: 'sticky', top: 0, zIndex: 1 }}>
                     <tr>
                       <th style={{ padding: '6px 10px' }}>CÓDIGO WR *</th>
                       <th style={{ padding: '6px 10px', minWidth: '125px' }}>PESO (kg) *</th>
@@ -882,7 +882,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                   <tbody>
                     {itemsWR.map((wrRow, idx) => {
                       return (
-                        <tr key={idx} style={{ borderTop: '1px solid #f1f5f9' }}>
+                        <tr key={idx} style={{ borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                           <td style={{ padding: '4px 8px' }}>
                             <input
                               type="text"
@@ -895,10 +895,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                                 fontSize: '11.5px',
                                 fontFamily: 'monospace',
                                 fontWeight: 700,
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 borderRadius: '6px',
-                                color: '#0f172a',
-                                backgroundColor: '#ffffff'
+                                color: 'var(--amex-ink, #0f172a)',
+                                backgroundColor: 'var(--amex-surface, #ffffff)'
                               }}
                             />
                           </td>
@@ -913,10 +913,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                                 padding: '3px 6px',
                                 fontSize: '11px',
                                 fontFamily: 'monospace',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 borderRadius: '6px',
-                                color: '#0f172a',
-                                backgroundColor: '#ffffff',
+                                color: 'var(--amex-ink, #0f172a)',
+                                backgroundColor: 'var(--amex-surface, #ffffff)',
                                 textAlign: 'right'
                               }}
                               title={wrRow.pesoKg}
@@ -952,10 +952,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                                 fontSize: '11.5px',
                                 fontFamily: 'monospace',
                                 fontWeight: 800,
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 borderRadius: '6px',
-                                color: '#0f172a',
-                                backgroundColor: '#ffffff',
+                                color: 'var(--amex-ink, #0f172a)',
+                                backgroundColor: 'var(--amex-surface, #ffffff)',
                                 textAlign: 'right'
                               }}
                             />
@@ -971,10 +971,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                                 padding: '3px 6px',
                                 fontSize: '11px',
                                 fontFamily: 'monospace',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 borderRadius: '6px',
-                                color: '#0f172a',
-                                backgroundColor: '#ffffff',
+                                color: 'var(--amex-ink, #0f172a)',
+                                backgroundColor: 'var(--amex-surface, #ffffff)',
                                 textAlign: 'center'
                               }}
                             />
@@ -983,7 +983,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                             <button
                               type="button"
                               onClick={() => removeWrRow(idx)}
-                              style={{ color: '#94a3b8', background: 'none', border: 'none', cursor: 'pointer', padding: '2px' }}
+                              style={{ color: 'var(--amex-ink-faint, #94a3b8)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px' }}
                               title="Eliminar fila"
                             >
                               <Trash2 style={{ width: '13px', height: '13px', color: '#ef4444' }} />
@@ -999,7 +999,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
             {/* 4. OBSERVACIONES OPCIONALES */}
             <div>
-              <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#334155', marginBottom: '3px' }}>
+              <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '3px' }}>
                 Observaciones / Notas (Opcional)
               </label>
               <input
@@ -1011,10 +1011,10 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                   width: '100%',
                   padding: '7px 10px',
                   fontSize: '12px',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #cbd5e1',
+                  backgroundColor: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   borderRadius: '8px',
-                  color: '#0f172a'
+                  color: 'var(--amex-ink, #0f172a)'
                 }}
               />
             </div>
@@ -1025,9 +1025,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
           {/* ============================================================== */}
           <div
             style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: 'var(--amex-surface, #ffffff)',
               borderRadius: '14px',
-              border: '1.5px solid #cbd5e1',
+              border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
               display: 'flex',
               flexDirection: 'column',
@@ -1039,16 +1039,16 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
             <div
               style={{
                 padding: '14px 18px',
-                borderBottom: '1px solid #e2e8f0',
-                backgroundColor: '#f1f5f9',
+                borderBottom: '1px solid var(--amex-border, #e2e8f0)',
+                backgroundColor: 'var(--amex-surface-subtle, #f1f5f9)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Receipt style={{ width: '18px', height: '18px', color: '#2563eb' }} />
-                <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                <Receipt style={{ width: '18px', height: '18px', color: 'var(--amex-brand, #2563eb)' }} />
+                <span style={{ fontSize: '13.5px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   Preview de Cobro Provisional
                 </span>
               </div>
@@ -1056,11 +1056,11 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                 style={{
                   fontSize: '11px',
                   fontWeight: 800,
-                  color: '#475569',
-                  backgroundColor: '#ffffff',
+                  color: 'var(--amex-ink-secondary, #475569)',
+                  backgroundColor: 'var(--amex-surface, #ffffff)',
                   padding: '2px 8px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1'
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)'
                 }}
               >
                 {new Date().toLocaleDateString('es-PE')}
@@ -1086,15 +1086,15 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                 style={{
                   padding: '12px 14px',
                   borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%)',
-                  border: '1px solid #bfdbfe',
+                  background: 'linear-gradient(135deg, var(--amex-brand-subtle, #eff6ff) 0%, var(--amex-ok-bg, #f0fdf4) 100%)',
+                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '4px'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '14px', fontWeight: 900, color: '#1e3a8a' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 900, color: 'var(--amex-brand, #1e3a8a)' }}>
                     {clienteNombreFinal || 'Nombre del Cliente'}
                   </span>
                   {selectedClientObj ? (
@@ -1105,11 +1105,11 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                         gap: '3px',
                         fontSize: '10px',
                         fontWeight: 800,
-                        backgroundColor: '#dcfce7',
-                        color: '#15803d',
+                        backgroundColor: 'var(--amex-ok-bg, #dcfce7)',
+                        color: 'var(--amex-ok, #15803d)',
                         padding: '1px 6px',
                         borderRadius: '9999px',
-                        border: '1px solid #86efac'
+                        border: '1px solid var(--amex-ok-border, #86efac)'
                       }}
                     >
                       <CheckCircle2 style={{ width: '11px', height: '11px' }} /> Verificado en Directorio
@@ -1119,11 +1119,11 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                       style={{
                         fontSize: '10px',
                         fontWeight: 700,
-                        backgroundColor: '#f1f5f9',
-                        color: '#475569',
+                        backgroundColor: 'var(--amex-surface-subtle, #f1f5f9)',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         padding: '1px 6px',
                         borderRadius: '9999px',
-                        border: '1px solid #e2e8f0'
+                        border: '1px solid var(--amex-border, #e2e8f0)'
                       }}
                     >
                       Cliente Libre
@@ -1132,7 +1132,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                 </div>
 
                 {selectedClientObj?.documentoIdentidad && (
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Doc: {selectedClientObj.documentoIdentidad}
                   </span>
                 )}
@@ -1140,39 +1140,39 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
               {/* TARJETAS MÉTRICAS DE TOTALES */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Paquetes</span>
-                  <strong style={{ fontSize: '15px', color: '#0f172a', fontWeight: 900 }}>{wrsValidos.length} WRs</strong>
+                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', textAlign: 'center' }}>
+                  <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', display: 'block' }}>Paquetes</span>
+                  <strong style={{ fontSize: '15px', color: 'var(--amex-ink, #0f172a)', fontWeight: 900 }}>{wrsValidos.length} WRs</strong>
                 </div>
 
-                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Peso Total</span>
+                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', textAlign: 'center' }}>
+                  <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase', display: 'block' }}>Peso Total</span>
                   <strong style={{ fontSize: '15px', color: '#059669', fontWeight: 900 }}>{totalPeso.toFixed(2)} kg</strong>
                 </div>
 
-                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                <div style={{ padding: '8px 10px', borderRadius: '8px', backgroundColor: 'var(--amex-canvas, #f8fafc)', border: '1px solid var(--amex-border, #e2e8f0)', textAlign: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginBottom: '1px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Tarifa</span>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>Tarifa</span>
                     {tarifaDetectadaExcel ? (
                       <span
                         title={`Tarifa inferida de las celdas copiadas de Excel ($${tarifaDetectadaExcel.toFixed(2)}/kg)`}
                         style={{
                           fontSize: '8.5px',
                           fontWeight: 800,
-                          backgroundColor: '#dcfce7',
-                          color: '#15803d',
+                          backgroundColor: 'var(--amex-ok-bg, #dcfce7)',
+                          color: 'var(--amex-ok, #15803d)',
                           padding: '1px 5px',
                           borderRadius: '4px',
-                          border: '1px solid #86efac'
+                          border: '1px solid var(--amex-ok-border, #86efac)'
                         }}
                       >
                         ✨ Excel
                       </span>
                     ) : null}
                   </div>
-                  <strong style={{ fontSize: '15px', color: '#2563eb', fontWeight: 900 }}>${tarifaPorKg.toFixed(2)}/kg</strong>
+                  <strong style={{ fontSize: '15px', color: 'var(--amex-brand, #2563eb)', fontWeight: 900 }}>${tarifaPorKg.toFixed(2)}/kg</strong>
                   {tarifaCalculadaReal > 0 && Math.abs(tarifaCalculadaReal - tarifaPorKg) > 0.01 && (
-                    <span style={{ fontSize: '9px', color: '#64748b', display: 'block' }} title="Precio total dividido entre peso total">
+                    <span style={{ fontSize: '9px', color: 'var(--amex-ink-muted, #64748b)', display: 'block' }} title="Precio total dividido entre peso total">
                       Efectiva: ${tarifaCalculadaReal.toFixed(2)}/kg
                     </span>
                   )}
@@ -1181,7 +1181,7 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
 
               {/* DESGLOSE DETALLADO DE PAQUETES (WRs) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   Desglose de Paquetes en este Cobro:
                 </span>
                 <div
@@ -1191,18 +1191,18 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                     overflowY: 'auto',
                     overflowX: 'auto',
                     overscrollBehavior: 'contain',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--amex-border, #e2e8f0)',
                     borderRadius: '8px',
-                    backgroundColor: '#ffffff'
+                    backgroundColor: 'var(--amex-surface, #ffffff)'
                   }}
                 >
                   {wrsValidos.length === 0 ? (
-                    <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '11.5px' }}>
+                    <div style={{ padding: '16px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11.5px' }}>
                       No hay paquetes ingresados todavía
                     </div>
                   ) : (
                     <table style={{ width: '100%', fontSize: '11px', textAlign: 'left', borderCollapse: 'collapse' }}>
-                      <thead style={{ backgroundColor: '#f8fafc', color: '#64748b', fontSize: '9.5px', fontWeight: 800, borderBottom: '1px solid #e2e8f0' }}>
+                      <thead style={{ backgroundColor: 'var(--amex-canvas, #f8fafc)', color: 'var(--amex-ink-muted, #64748b)', fontSize: '9.5px', fontWeight: 800, borderBottom: '1px solid var(--amex-border, #e2e8f0)' }}>
                         <tr>
                           <th style={{ padding: '5px 8px' }}>WR</th>
                           <th style={{ padding: '5px 8px', textAlign: 'right' }}>PESO</th>
@@ -1214,14 +1214,14 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                         {wrsValidos.map((w, i) => {
                           const pUsd = parseFloat(w.precioUsd) || 0;
                           return (
-                            <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                              <td style={{ padding: '4px 8px', fontFamily: 'monospace', fontWeight: 800, color: '#1e40af' }}>
+                            <tr key={i} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
+                              <td style={{ padding: '4px 8px', fontFamily: 'monospace', fontWeight: 800, color: 'var(--amex-brand, #1e40af)' }}>
                                 {w.wr || `WR-${i + 1}`}
                               </td>
                               <td style={{ padding: '4px 8px', fontFamily: 'monospace', textAlign: 'right' }}>
                                 {w.pesoKg ? `${parsePesoTotal(w.pesoKg).toFixed(2)} kg` : '-'}
                               </td>
-                              <td style={{ padding: '4px 8px', color: '#475569', fontSize: '10.5px' }}>
+                              <td style={{ padding: '4px 8px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '10.5px' }}>
                                 {w.cajaNumero || '-'}
                               </td>
                               <td style={{ padding: '4px 8px', fontFamily: 'monospace', textAlign: 'right', fontWeight: 800, color: '#059669' }}>
@@ -1241,30 +1241,30 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
                 style={{
                   padding: '16px',
                   borderRadius: '10px',
-                  backgroundColor: '#f0fdf4',
-                  border: '1.5px solid #86efac',
+                  backgroundColor: 'var(--amex-ok-bg, #f0fdf4)',
+                  border: '1.5px solid var(--amex-ok-border, #86efac)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#4b5563' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: 'var(--amex-ink-secondary, #4b5563)' }}>
                   <span>Moneda de Operación:</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: 'var(--amex-ok, #15803d)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                     <DollarSign style={{ width: '13px', height: '13px' }} /> Dólares Americanos (USD)
                   </span>
                 </div>
 
                 <div
                   style={{
-                    borderTop: '1px dashed #86efac',
+                    borderTop: '1px dashed var(--amex-ok-border, #86efac)',
                     paddingTop: '10px',
                     display: 'flex',
                     alignItems: 'baseline',
                     justifyContent: 'space-between'
                   }}
                 >
-                  <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#166534', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                  <span style={{ fontSize: '13.5px', fontWeight: 900, color: 'var(--amex-ok, #166534)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                     Total a Cobrar:
                   </span>
                   <div style={{ textAlign: 'right' }}>
@@ -1308,8 +1308,8 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
         <div
           style={{
             padding: '12px 24px',
-            borderTop: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
+            borderTop: '1px solid var(--amex-border, #e2e8f0)',
+            backgroundColor: 'var(--amex-surface, #ffffff)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1323,9 +1323,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
               padding: '8px 16px',
               fontSize: '12.5px',
               fontWeight: 700,
-              color: '#64748b',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
+              color: 'var(--amex-ink-muted, #64748b)',
+              backgroundColor: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '8px',
               cursor: 'pointer'
             }}
@@ -1334,9 +1334,9 @@ const RegistrarCobroDiarioModalContent: React.FC<RegistrarCobroDiarioModalProps>
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
+            <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
               Registrando cobro para:{' '}
-              <strong style={{ color: '#0f172a' }}>{clienteNombreFinal || '(Sin cliente)'}</strong>
+              <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{clienteNombreFinal || '(Sin cliente)'}</strong>
             </span>
 
             <button

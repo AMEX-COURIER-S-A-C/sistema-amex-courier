@@ -215,14 +215,14 @@ export default function ExtractCotejoWrsModal({
           width: '100%',
           maxWidth: '670px',
           maxHeight: '88vh',
-          background: '#ffffff',
-          border: '1px solid #cbd5e1',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border-strong, #cbd5e1)',
           borderRadius: '12px',
           boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.35)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          color: '#0f172a',
+          color: 'var(--amex-ink, #0f172a)',
         }}
       >
         {/* Cabecera */}
@@ -232,8 +232,8 @@ export default function ExtractCotejoWrsModal({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '14px 18px',
-            background: '#f8fafc',
-            borderBottom: '1px solid #e2e8f0',
+            background: 'var(--amex-canvas, #f8fafc)',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
           }}
         >
           <div>
@@ -242,7 +242,7 @@ export default function ExtractCotejoWrsModal({
                 margin: 0,
                 fontSize: '1rem',
                 fontWeight: 800,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -251,7 +251,7 @@ export default function ExtractCotejoWrsModal({
               <CheckCircle2 size={18} color="#15803d" />
               <span>Extraer WRs — {docTitle || 'Hoja de Cotejo'}</span>
             </h3>
-            <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#475569' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--amex-ink-secondary, #475569)' }}>
               Códigos normalizados a <code>WR000XXXXXX</code>, separados y sin duplicados.
             </p>
           </div>
@@ -260,15 +260,15 @@ export default function ExtractCotejoWrsModal({
             onClick={onClose}
             aria-label="Cerrar modal"
             style={{
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '6px',
               width: '30px',
               height: '30px',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#475569',
+              color: 'var(--amex-ink-secondary, #475569)',
               cursor: 'pointer',
             }}
           >
@@ -282,8 +282,8 @@ export default function ExtractCotejoWrsModal({
             display: 'flex',
             gap: '6px',
             padding: '12px 18px 0',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#ffffff',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
+            background: 'var(--amex-surface, #ffffff)',
             flexWrap: 'wrap',
           }}
         >
@@ -297,8 +297,8 @@ export default function ExtractCotejoWrsModal({
               padding: '8px 12px',
               border: 'none',
               borderBottom: category === 'total' ? '2.5px solid #1e40af' : '2.5px solid transparent',
-              background: category === 'total' ? '#eff6ff' : 'transparent',
-              color: category === 'total' ? '#1e40af' : '#475569',
+              background: category === 'total' ? 'var(--amex-brand-subtle, #eff6ff)' : 'transparent',
+              color: category === 'total' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #475569)',
               fontWeight: 700,
               fontSize: '0.82rem',
               cursor: 'pointer',
@@ -310,8 +310,8 @@ export default function ExtractCotejoWrsModal({
             <span>Total</span>
             <span
               style={{
-                background: category === 'total' ? '#1e40af' : '#e2e8f0',
-                color: category === 'total' ? '#ffffff' : '#334155',
+                background: category === 'total' ? '#1e40af' : 'var(--amex-surface-hover, #e2e8f0)',
+                color: category === 'total' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                 borderRadius: '999px',
                 padding: '1px 7px',
                 fontSize: '0.72rem',
@@ -331,8 +331,8 @@ export default function ExtractCotejoWrsModal({
               padding: '8px 12px',
               border: 'none',
               borderBottom: category === 'correctos' ? '2.5px solid #15803d' : '2.5px solid transparent',
-              background: category === 'correctos' ? '#f0fdf4' : 'transparent',
-              color: category === 'correctos' ? '#166534' : '#475569',
+              background: category === 'correctos' ? 'var(--amex-ok-bg, #f0fdf4)' : 'transparent',
+              color: category === 'correctos' ? 'var(--amex-ok, #166534)' : 'var(--amex-ink-secondary, #475569)',
               fontWeight: 700,
               fontSize: '0.82rem',
               cursor: 'pointer',
@@ -344,8 +344,8 @@ export default function ExtractCotejoWrsModal({
             <span>Correctos</span>
             <span
               style={{
-                background: category === 'correctos' ? '#15803d' : '#e2e8f0',
-                color: category === 'correctos' ? '#ffffff' : '#334155',
+                background: category === 'correctos' ? '#15803d' : 'var(--amex-surface-hover, #e2e8f0)',
+                color: category === 'correctos' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                 borderRadius: '999px',
                 padding: '1px 7px',
                 fontSize: '0.72rem',
@@ -366,8 +366,8 @@ export default function ExtractCotejoWrsModal({
                 padding: '8px 12px',
                 border: 'none',
                 borderBottom: category === 'faltantes' ? '2.5px solid #b45309' : '2.5px solid transparent',
-                background: category === 'faltantes' ? '#fffbeb' : 'transparent',
-                color: category === 'faltantes' ? '#92400e' : '#475569',
+                background: category === 'faltantes' ? 'var(--amex-amber-bg, #fffbeb)' : 'transparent',
+                color: category === 'faltantes' ? 'var(--amex-amber, #92400e)' : 'var(--amex-ink-secondary, #475569)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
                 cursor: 'pointer',
@@ -379,8 +379,8 @@ export default function ExtractCotejoWrsModal({
               <span>Faltantes</span>
               <span
                 style={{
-                  background: category === 'faltantes' ? '#d97706' : '#e2e8f0',
-                  color: category === 'faltantes' ? '#ffffff' : '#334155',
+                  background: category === 'faltantes' ? '#d97706' : 'var(--amex-surface-hover, #e2e8f0)',
+                  color: category === 'faltantes' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                   borderRadius: '999px',
                   padding: '1px 7px',
                   fontSize: '0.72rem',
@@ -400,10 +400,9 @@ export default function ExtractCotejoWrsModal({
               gap: '6px',
               padding: '8px 12px',
               border: 'none',
-              borderBottom:
-                category === 'no_encontrados' ? '2.5px solid #b91c1c' : '2.5px solid transparent',
-              background: category === 'no_encontrados' ? '#fef2f2' : 'transparent',
-              color: category === 'no_encontrados' ? '#991b1b' : '#475569',
+              borderBottom: category === 'no_encontrados' ? '2.5px solid #b91c1c' : '2.5px solid transparent',
+              background: category === 'no_encontrados' ? 'var(--amex-danger-bg, #fef2f2)' : 'transparent',
+              color: category === 'no_encontrados' ? 'var(--amex-danger, #991b1b)' : 'var(--amex-ink-secondary, #475569)',
               fontWeight: 700,
               fontSize: '0.82rem',
               cursor: 'pointer',
@@ -415,8 +414,8 @@ export default function ExtractCotejoWrsModal({
             <span>No Encontrados</span>
             <span
               style={{
-                background: category === 'no_encontrados' ? '#dc2626' : '#e2e8f0',
-                color: category === 'no_encontrados' ? '#ffffff' : '#334155',
+                background: category === 'no_encontrados' ? '#dc2626' : 'var(--amex-surface-hover, #e2e8f0)',
+                color: category === 'no_encontrados' ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                 borderRadius: '999px',
                 padding: '1px 7px',
                 fontSize: '0.72rem',
@@ -456,7 +455,7 @@ export default function ExtractCotejoWrsModal({
                   gap: '6px',
                   fontSize: '0.8rem',
                   fontWeight: 700,
-                  color: '#334155',
+                  color: 'var(--amex-ink-secondary, #334155)',
                   flex: 1,
                   minWidth: '220px',
                 }}
@@ -470,9 +469,9 @@ export default function ExtractCotejoWrsModal({
                     flex: 1,
                     padding: '6px 10px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#0f172a',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-surface, #ffffff)',
+                    color: 'var(--amex-ink, #0f172a)',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                   }}
@@ -488,16 +487,16 @@ export default function ExtractCotejoWrsModal({
                 </select>
               </label>
             ) : (
-              <span style={{ fontSize: '0.8rem', color: '#475569', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.8rem', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600 }}>
                 Códigos escaneados que no figuran en el manifiesto
               </span>
             )}
 
             <span
               style={{
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                color: '#1e40af',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                color: 'var(--amex-brand, #1e40af)',
                 fontWeight: 800,
                 fontSize: '0.78rem',
                 padding: '4px 10px',
@@ -521,9 +520,9 @@ export default function ExtractCotejoWrsModal({
                 boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: '#f8fafc',
-                color: '#0f172a',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: 'var(--amex-canvas, #f8fafc)',
+                color: 'var(--amex-ink, #0f172a)',
                 fontFamily: "'Consolas', 'Courier New', monospace",
                 fontSize: '0.86rem',
                 fontWeight: 600,
@@ -537,9 +536,9 @@ export default function ExtractCotejoWrsModal({
                 padding: '32px 16px',
                 textAlign: 'center',
                 borderRadius: '8px',
-                border: '1px dashed #cbd5e1',
-                background: '#f8fafc',
-                color: '#64748b',
+                border: '1px dashed var(--amex-border-strong, #cbd5e1)',
+                background: 'var(--amex-canvas, #f8fafc)',
+                color: 'var(--amex-ink-muted, #64748b)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
               }}
@@ -594,9 +593,9 @@ export default function ExtractCotejoWrsModal({
                 gap: '6px',
                 padding: '9px 12px',
                 borderRadius: '7px',
-                border: '1px solid #cbd5e1',
-                background: copiedMode === 'tsv' ? '#ecfdf5' : '#ffffff',
-                color: copiedMode === 'tsv' ? '#166534' : '#0f172a',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: copiedMode === 'tsv' ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
+                color: copiedMode === 'tsv' ? 'var(--amex-ok, #166534)' : 'var(--amex-ink, #0f172a)',
                 fontWeight: 700,
                 fontSize: '0.8rem',
                 cursor: filteredEntries.length === 0 ? 'not-allowed' : 'pointer',
@@ -618,9 +617,9 @@ export default function ExtractCotejoWrsModal({
                 gap: '6px',
                 padding: '9px 12px',
                 borderRadius: '7px',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#0f172a',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: 'var(--amex-surface, #ffffff)',
+                color: 'var(--amex-ink, #0f172a)',
                 fontWeight: 700,
                 fontSize: '0.8rem',
                 cursor: filteredEntries.length === 0 ? 'not-allowed' : 'pointer',

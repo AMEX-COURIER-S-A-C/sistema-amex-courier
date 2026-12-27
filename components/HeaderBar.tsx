@@ -23,6 +23,8 @@ import {
 } from '@/lib/navigation/registry';
 import { confirmDialog } from '@/lib/dialog';
 import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
+import { AppleThemeSwitch } from '@/components/ui/AppleThemeSwitch';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 interface HeaderBarProps {
   currentUser?: (UserAccessContext & { nombre?: string; rol?: string; email?: string }) | null;
@@ -107,6 +109,7 @@ function HeaderBar({
   onDesktopMenuLeave,
   onDesktopMenuClick,
 }: HeaderBarProps) {
+  const { isDark } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -220,7 +223,11 @@ function HeaderBar({
             cursor: onNavigateHome ? 'pointer' : 'default',
           }}
         >
-          <SistemaAmexLogo variant="responsive" className="header-sistema-logo" />
+          <SistemaAmexLogo
+            variant="responsive"
+            tone={isDark ? 'on-dark' : 'on-light'}
+            className="header-sistema-logo"
+          />
         </button>
 
         {activeModule && (
@@ -240,8 +247,9 @@ function HeaderBar({
         )}
       </div>
 
-      {/* Derecha: Usuario */}
+      {/* Derecha: Tema Oscuro/Claro + Usuario */}
       <div className="header-bar-actions">
+        <AppleThemeSwitch />
         {currentUser && (
           <div
             ref={userMenuRef}

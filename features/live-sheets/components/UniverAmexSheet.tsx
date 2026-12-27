@@ -28,6 +28,7 @@ import '@univerjs/preset-sheets-conditional-formatting/lib/index.css';
 
 import { supabase } from '@/lib/supabase/client';
 import { soundEffects } from '@/lib/audio/soundEffects';
+import { useTheme } from '@/components/providers/ThemeProvider';
 import { ItemCotejo, Paquete, TipoEstadoItemCotejo } from '@/types';
 import {
   ActiveCell,
@@ -125,81 +126,100 @@ const WR_LOOKUP_HEADERS = [
   'ESTADO AMEX'
 ];
 
-const STYLE_HEADER = {
-  bg: { rgb: '#f1f5f9' },
-  cl: { rgb: '#0f172a' },
-  bl: 1,
-  fs: 10,
-  vt: 2,
-  ht: 1,
-  bd: {
-    b: { s: 2, cl: { rgb: '#94a3b8' } },
-    r: { s: 1, cl: { rgb: '#cbd5e1' } }
+const STYLE_SET_LIGHT = {
+  header: {
+    bg: { rgb: '#f1f5f9' },
+    cl: { rgb: '#0f172a' },
+    bl: 1,
+    fs: 10,
+    vt: 2,
+    ht: 1,
+    bd: {
+      b: { s: 2, cl: { rgb: '#94a3b8' } },
+      r: { s: 1, cl: { rgb: '#cbd5e1' } }
+    }
+  },
+  manifestFound: {
+    bg: { rgb: '#d1fae5' },
+    cl: { rgb: '#065f46' },
+    bl: 1,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  manifestNormal: {
+    bg: null,
+    cl: { rgb: '#0f172a' },
+    bl: 0,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  tibNormal: {
+    bg: { rgb: '#f8fafc' },
+    cl: { rgb: '#475569' },
+    bl: 1,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  scanFound: {
+    bg: { rgb: '#dcfce7' },
+    cl: { rgb: '#15803d' },
+    bl: 1,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  scanNotFound: {
+    bg: { rgb: '#fee2e2' },
+    cl: { rgb: '#b91c1c' },
+    bl: 1,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  cellDefault: {
+    bg: null,
+    cl: { rgb: '#1e293b' },
+    bl: 0,
+    fs: 10,
+    vt: 2,
+    ht: 1
+  },
+  cellTyping: {
+    bg: { rgb: '#eff6ff' },
+    cl: { rgb: '#0f172a' },
+    bl: 0,
+    fs: 10,
+    vt: 2,
+    ht: 1
   }
 };
 
-const STYLE_MANIFEST_FOUND = {
-  bg: { rgb: '#d1fae5' },
-  cl: { rgb: '#065f46' },
-  bl: 1,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
+// Estilos limpios de hoja de cálculo en blanco (estilo Excel / Google Sheets con chrome oscuro alrededor)
 
-const STYLE_MANIFEST_NORMAL = {
-  bg: null,
-  cl: { rgb: '#0f172a' },
-  bl: 0,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
+// Paleta activa de estilos Univer en pantalla (lienzo blanco nítido, solo visual; no afecta exportaciones .xlsx)
+let STYLE_HEADER = STYLE_SET_LIGHT.header;
+let STYLE_MANIFEST_FOUND = STYLE_SET_LIGHT.manifestFound;
+let STYLE_MANIFEST_NORMAL = STYLE_SET_LIGHT.manifestNormal;
+let STYLE_TIB_NORMAL = STYLE_SET_LIGHT.tibNormal;
+let STYLE_SCAN_FOUND = STYLE_SET_LIGHT.scanFound;
+let STYLE_SCAN_NOT_FOUND = STYLE_SET_LIGHT.scanNotFound;
+let STYLE_CELL_DEFAULT = STYLE_SET_LIGHT.cellDefault;
+let STYLE_CELL_TYPING = STYLE_SET_LIGHT.cellTyping;
 
-const STYLE_TIB_NORMAL = {
-  bg: { rgb: '#f8fafc' },
-  cl: { rgb: '#475569' },
-  bl: 1,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
-
-const STYLE_SCAN_FOUND = {
-  bg: { rgb: '#dcfce7' },
-  cl: { rgb: '#15803d' },
-  bl: 1,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
-
-const STYLE_SCAN_NOT_FOUND = {
-  bg: { rgb: '#fee2e2' },
-  cl: { rgb: '#b91c1c' },
-  bl: 1,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
-
-const STYLE_CELL_DEFAULT = {
-  bg: null,
-  cl: { rgb: '#1e293b' },
-  bl: 0,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
-
-const STYLE_CELL_TYPING = {
-  bg: { rgb: '#eff6ff' },
-  cl: { rgb: '#0f172a' },
-  bl: 0,
-  fs: 10,
-  vt: 2,
-  ht: 1
-};
+function syncUniverStylePalette(_isDark: boolean) {
+  void _isDark;
+  STYLE_HEADER = STYLE_SET_LIGHT.header;
+  STYLE_MANIFEST_FOUND = STYLE_SET_LIGHT.manifestFound;
+  STYLE_MANIFEST_NORMAL = STYLE_SET_LIGHT.manifestNormal;
+  STYLE_TIB_NORMAL = STYLE_SET_LIGHT.tibNormal;
+  STYLE_SCAN_FOUND = STYLE_SET_LIGHT.scanFound;
+  STYLE_SCAN_NOT_FOUND = STYLE_SET_LIGHT.scanNotFound;
+  STYLE_CELL_DEFAULT = STYLE_SET_LIGHT.cellDefault;
+  STYLE_CELL_TYPING = STYLE_SET_LIGHT.cellTyping;
+}
 
 // CellValueType.STRING = 1 en Univer (evita que códigos numéricos como "000517637" o "517637" pierdan ceros o se alineen a la derecha)
 const CELL_TYPE_STRING = 1;
@@ -317,7 +337,9 @@ function cleanCellText(val: unknown): string {
 }
 
 function computeRowSignature(cells: Array<{ v: string; s: any }>): string {
-  return cells.map(c => `${c.v ?? ''}§${c.s?.bg?.rgb ?? ''}`).join('|');
+  return cells
+    .map(c => `${c.v ?? ''}§${c.s?.bg?.rgb ?? ''}§${c.s?.cl?.rgb ?? ''}`)
+    .join('|');
 }
 
 export default function UniverAmexSheet({
@@ -341,6 +363,12 @@ export default function UniverAmexSheet({
   showFormatRibbon = true,
   openFindRef
 }: UniverAmexSheetProps) {
+  const { isDark } = useTheme();
+  // La cuadrícula Univer permanece siempre en lienzo blanco nítido (estilo Excel Dark Chrome + hoja blanca)
+  // para evitar la inversión automática de colores de UniverJS y garantizar legibilidad máxima en cotejo.
+  void isDark;
+  syncUniverStylePalette(false);
+
   const hostRef = useRef<HTMLDivElement>(null);
   const univerAPIRef = useRef<any>(null);
   const programmaticValueDepthRef = useRef<number>(0);
@@ -449,6 +477,7 @@ export default function UniverAmexSheet({
     if (!hostEl || !activeHojaId) return;
     setSyncError(null);
     cotejoFastIndexRef.current = null;
+    syncUniverStylePalette(false);
 
     const currentMode = templateModeRef.current;
     const isBlankMode = currentMode === 'BLANK';
@@ -508,6 +537,7 @@ export default function UniverAmexSheet({
     previousRowCountRef.current = sheetRowsRef.current.length;
 
     const { univer, univerAPI } = createUniver({
+      darkMode: false,
       locale: LocaleType.ES_ES,
       locales: {
         [LocaleType.ES_ES]: mergeLocales(
@@ -555,6 +585,7 @@ export default function UniverAmexSheet({
     }
     // Preparar voces TTS desde el montaje de la hoja (sin emitir sonido hasta el primer gesto)
     soundEffects.primeAudio({ skipWarmupUtterance: true });
+    syncUniverStylePalette(false);
 
     withProgrammaticValue(() => {
       withProgrammaticSelection(() => {
@@ -2612,6 +2643,20 @@ export default function UniverAmexSheet({
       }
     });
   }, [sheetRows, templateMode, cloudSyncDoneTick, offlineSyncCompletedTick]);
+
+  // Mantener la hoja Univer en modo claro (celdas blancas nítidas, sin inversión automática de UniverJS)
+  useEffect(() => {
+    syncUniverStylePalette(false);
+    const univerAPI = univerAPIRef.current;
+    if (!univerAPI) return;
+    try {
+      if (typeof univerAPI.toggleDarkMode === 'function') {
+        univerAPI.toggleDarkMode(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeHojaId, templateMode]);
 
   const effectiveIsOnline = offlineSync ? offlineSync.isOnline : true;
   const effectivePendingCount = offlineSync ? offlineSync.pendingCount : 0;

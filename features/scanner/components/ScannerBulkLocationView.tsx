@@ -399,9 +399,9 @@ export default function ScannerBulkLocationView({
       {statusNotification && (
         <div
           style={{
-            background: statusNotification.type === 'success' ? '#ecfdf5' : '#fef2f2',
-            border: statusNotification.type === 'success' ? '1px solid #6ee7b7' : '1px solid #fecaca',
-            color: statusNotification.type === 'success' ? '#065f46' : '#991b1b',
+            background: statusNotification.type === 'success' ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-danger-bg, #fef2f2)',
+            border: statusNotification.type === 'success' ? '1px solid #6ee7b7' : '1px solid var(--amex-danger-border, #fecaca)',
+            color: statusNotification.type === 'success' ? 'var(--amex-ok, #065f46)' : 'var(--amex-danger, #991b1b)',
             padding: '12px 18px',
             borderRadius: '10px',
             fontSize: '13px',
@@ -428,9 +428,9 @@ export default function ScannerBulkLocationView({
         {/* ========================================================================= */}
         <form onSubmit={handleExecuteBulkAssignment} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {/* Card 1: Pegar columna de Excel */}
-          <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ClipboardPaste className="w-4 h-4 text-emerald-600" /> 1. Pega la Columna de Códigos WR
               </label>
 
@@ -439,9 +439,9 @@ export default function ScannerBulkLocationView({
                   type="button"
                   onClick={handlePasteClipboard}
                   style={{
-                    background: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
-                    color: '#15803d',
+                    background: 'var(--amex-ok-bg, #f0fdf4)',
+                    border: '1px solid var(--amex-ok-border, #bbf7d0)',
+                    color: 'var(--amex-ok, #15803d)',
                     padding: '4px 10px',
                     borderRadius: '6px',
                     fontSize: '11.5px',
@@ -464,9 +464,9 @@ export default function ScannerBulkLocationView({
                       setStatusNotification(null);
                     }}
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
-                      color: '#64748b',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink-muted, #64748b)',
                       padding: '4px 8px',
                       borderRadius: '6px',
                       fontSize: '11.5px',
@@ -488,11 +488,11 @@ export default function ScannerBulkLocationView({
                 width: '100%',
                 padding: '12px',
                 borderRadius: '8px',
-                border: '1.5px solid #cbd5e1',
+                border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
                 fontSize: '13px',
                 fontFamily: 'monospace',
                 resize: 'vertical',
-                background: '#f8fafc',
+                background: 'var(--amex-canvas, #f8fafc)',
                 lineHeight: '1.5',
                 outline: 'none',
                 boxSizing: 'border-box'
@@ -501,22 +501,22 @@ export default function ScannerBulkLocationView({
 
             {/* Métricas de lectura en vivo */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px', alignItems: 'center' }}>
-              <span style={{ fontSize: '11.5px', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
+              <span style={{ fontSize: '11.5px', background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #1d4ed8)', border: '1px solid var(--amex-brand-border, #bfdbfe)', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
                 Detectados: {rawCodes.length}
               </span>
-              <span style={{ fontSize: '11.5px', background: '#f5f3ff', color: '#7c3aed', border: '1px solid #ddd6fe', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
+              <span style={{ fontSize: '11.5px', background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #7c3aed)', border: '1px solid var(--amex-purple-border, #ddd6fe)', padding: '3px 8px', borderRadius: '6px', fontWeight: 700 }}>
                 Únicos: {uniqueCodes.length}
               </span>
-              <span style={{ fontSize: '11.5px', background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '3px 8px', borderRadius: '6px', fontWeight: 800 }}>
+              <span style={{ fontSize: '11.5px', background: 'var(--amex-ok-bg, #ecfdf5)', color: 'var(--amex-ok, #065f46)', border: '1px solid var(--amex-ok-border, #a7f3d0)', padding: '3px 8px', borderRadius: '6px', fontWeight: 800 }}>
                 ✓ En BD: {matchedPackages.length}
               </span>
               {missingCodes.length > 0 && (
-                <span style={{ fontSize: '11.5px', background: autoCreateMissing ? '#f0fdf4' : '#fff1f2', color: autoCreateMissing ? '#15803d' : '#9f1239', border: `1px solid ${autoCreateMissing ? '#86efac' : '#fecdd3'}`, padding: '3px 8px', borderRadius: '6px', fontWeight: 800 }}>
+                <span style={{ fontSize: '11.5px', background: autoCreateMissing ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-danger-bg, #fff1f2)', color: autoCreateMissing ? 'var(--amex-ok, #15803d)' : '#9f1239', border: `1px solid ${autoCreateMissing ? 'var(--amex-ok-border, #86efac)' : '#fecdd3'}`, padding: '3px 8px', borderRadius: '6px', fontWeight: 800 }}>
                   {autoCreateMissing ? '✨ Nuevos a registrar' : '⚠️ No en BD'}: {missingCodes.length}
                 </span>
               )}
               {invalidCodes.length > 0 && (
-                <span style={{ fontSize: '11.5px', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fca5a5', padding: '3px 8px', borderRadius: '6px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ fontSize: '11.5px', background: 'var(--amex-danger-bg, #fef2f2)', color: 'var(--amex-danger, #b91c1c)', border: '1px solid var(--amex-danger-border, #fca5a5)', padding: '3px 8px', borderRadius: '6px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-600" /> Formato inválido: {invalidCodes.length}
                 </span>
               )}
@@ -524,18 +524,18 @@ export default function ScannerBulkLocationView({
           </div>
 
           {/* Card 2: Selección de Destino WMS */}
-          <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <MapPin className="w-4 h-4 text-emerald-600" /> 2. Selecciona la Ubicación de Destino
             </div>
 
             {/* Sede */}
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>Sede de Almacén</label>
+              <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase' }}>Sede de Almacén</label>
               <select
                 value={targetUbicacion}
                 onChange={(e) => setTargetUbicacion(e.target.value as any)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
               >
                 <option value="AmexLince">🏢 Almacén Central Lince (Lima)</option>
                 <option value="Entregado">📦 Entregado a Cliente / Salida</option>
@@ -544,7 +544,7 @@ export default function ScannerBulkLocationView({
 
             {/* Tipo de Ubicación (Anaquel vs Zonas especiales) */}
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>Tipo de Posición WMS</label>
+              <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase' }}>Tipo de Posición WMS</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '6px', marginTop: '4px' }}>
                 <button
                   type="button"
@@ -552,9 +552,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'ANAQUEL' ? '2px solid #059669' : '1px solid #cbd5e1',
-                    background: targetTipo === 'ANAQUEL' ? '#ecfdf5' : '#ffffff',
-                    color: targetTipo === 'ANAQUEL' ? '#065f46' : '#475569',
+                    border: targetTipo === 'ANAQUEL' ? '2px solid #059669' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'ANAQUEL' ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'ANAQUEL' ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -568,9 +568,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'OFI' ? '2px solid #0284c7' : '1px solid #cbd5e1',
-                    background: targetTipo === 'OFI' ? '#e0f2fe' : '#ffffff',
-                    color: targetTipo === 'OFI' ? '#0369a1' : '#475569',
+                    border: targetTipo === 'OFI' ? '2px solid #0284c7' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'OFI' ? 'var(--amex-info-bg, #e0f2fe)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'OFI' ? 'var(--amex-info, #0369a1)' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -584,9 +584,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'DSP_Z1' ? '2px solid #7c3aed' : '1px solid #cbd5e1',
-                    background: targetTipo === 'DSP_Z1' ? '#f5f3ff' : '#ffffff',
-                    color: targetTipo === 'DSP_Z1' ? '#6d28d9' : '#475569',
+                    border: targetTipo === 'DSP_Z1' ? '2px solid #7c3aed' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'DSP_Z1' ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'DSP_Z1' ? 'var(--amex-purple, #6d28d9)' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -600,9 +600,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'DSP_Z2' ? '2px solid #7c3aed' : '1px solid #cbd5e1',
-                    background: targetTipo === 'DSP_Z2' ? '#f5f3ff' : '#ffffff',
-                    color: targetTipo === 'DSP_Z2' ? '#6d28d9' : '#475569',
+                    border: targetTipo === 'DSP_Z2' ? '2px solid #7c3aed' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'DSP_Z2' ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'DSP_Z2' ? 'var(--amex-purple, #6d28d9)' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -616,9 +616,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'PAS_Z1' ? '2px solid #0d9488' : '1px solid #cbd5e1',
-                    background: targetTipo === 'PAS_Z1' ? '#f0fdfa' : '#ffffff',
-                    color: targetTipo === 'PAS_Z1' ? '#0f766e' : '#475569',
+                    border: targetTipo === 'PAS_Z1' ? '2px solid #0d9488' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'PAS_Z1' ? 'var(--amex-ok-bg, #f0fdfa)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'PAS_Z1' ? '#0f766e' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -632,9 +632,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'PAS_Z2' ? '2px solid #0d9488' : '1px solid #cbd5e1',
-                    background: targetTipo === 'PAS_Z2' ? '#f0fdfa' : '#ffffff',
-                    color: targetTipo === 'PAS_Z2' ? '#0f766e' : '#475569',
+                    border: targetTipo === 'PAS_Z2' ? '2px solid #0d9488' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'PAS_Z2' ? 'var(--amex-ok-bg, #f0fdfa)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'PAS_Z2' ? '#0f766e' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -648,9 +648,9 @@ export default function ScannerBulkLocationView({
                   style={{
                     padding: '6px 4px',
                     borderRadius: '6px',
-                    border: targetTipo === 'TRANSITO' ? '2px solid #d97706' : '1px solid #cbd5e1',
-                    background: targetTipo === 'TRANSITO' ? '#fef3c7' : '#ffffff',
-                    color: targetTipo === 'TRANSITO' ? '#b45309' : '#475569',
+                    border: targetTipo === 'TRANSITO' ? '2px solid #d97706' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: targetTipo === 'TRANSITO' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
+                    color: targetTipo === 'TRANSITO' ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-secondary, #475569)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer'
@@ -665,11 +665,11 @@ export default function ScannerBulkLocationView({
             {targetTipo === 'ANAQUEL' && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>Anaquel</label>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Anaquel</label>
                   <select
                     value={targetAnaquel}
                     onChange={(e) => setTargetAnaquel(e.target.value)}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
                   >
                     {['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'D1', 'D2'].map((a) => (
                       <option key={a} value={a}>
@@ -680,11 +680,11 @@ export default function ScannerBulkLocationView({
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>Piso / Nivel</label>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Piso / Nivel</label>
                   <select
                     value={targetPiso}
                     onChange={(e) => setTargetPiso(e.target.value)}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
                   >
                     <option value="P1">P1 (Piso 1 · Inferior)</option>
                     <option value="P2">P2 (Piso 2 · Medio)</option>
@@ -698,8 +698,8 @@ export default function ScannerBulkLocationView({
             {/* Badge de ubicación final resultante */}
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px dashed #cbd5e1',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px dashed var(--amex-border-strong, #cbd5e1)',
                 padding: '10px 14px',
                 borderRadius: '8px',
                 display: 'flex',
@@ -707,13 +707,12 @@ export default function ScannerBulkLocationView({
                 justifyContent: 'space-between'
               }}
             >
-              <span style={{ fontSize: '12px', color: '#475569', fontWeight: 700 }}>
+              <span style={{ fontSize: '12px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 700 }}>
                 Posición WMS Resultante:
               </span>
               <span
                 style={{
-                  background:
-                    targetTipo === 'ANAQUEL'
+                  background: targetTipo === 'ANAQUEL'
                       ? '#047857'
                       : targetTipo === 'OFI'
                       ? '#0284c7'
@@ -736,13 +735,13 @@ export default function ScannerBulkLocationView({
 
             {/* Estado AMEX Opcional */}
             <div>
-              <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase' }}>
                 Actualizar Estado AMEX
               </label>
               <select
                 value={targetEstadoAmex}
                 onChange={(e) => setTargetEstadoAmex(e.target.value as any)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
               >
                 <option value="en_almacen">📦 En Almacén (Recomendado para Slotting)</option>
                 <option value="mantener">🔒 Mantener estado AMEX actual de cada paquete</option>
@@ -753,8 +752,8 @@ export default function ScannerBulkLocationView({
             <div
               onClick={() => setAutoCreateMissing(!autoCreateMissing)}
               style={{
-                background: autoCreateMissing ? '#f0fdf4' : '#f8fafc',
-                border: `1.5px solid ${autoCreateMissing ? '#86efac' : '#cbd5e1'}`,
+                background: autoCreateMissing ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
+                border: `1.5px solid ${autoCreateMissing ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-border-strong, #cbd5e1)'}`,
                 padding: '10px 14px',
                 borderRadius: '8px',
                 display: 'flex',
@@ -768,10 +767,10 @@ export default function ScannerBulkLocationView({
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                 <Sparkles className="w-4 h-4 text-emerald-600 flex-shrink-0" style={{ marginTop: '2px' }} />
                 <div>
-                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: autoCreateMissing ? '#15803d' : '#334155' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: autoCreateMissing ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-secondary, #334155)' }}>
                     Registrar e Ingresar automáticamente códigos nuevos
                   </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '1px' }}>
                     Si algún código de Excel no existe aún en el inventario, se creará y asignará directamente a {targetPosicionFinal}.
                   </div>
                 </div>
@@ -842,7 +841,7 @@ export default function ScannerBulkLocationView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           
           {/* Navegación interna entre Previsualización, No Encontrados e Historial */}
-          <div style={{ display: 'flex', gap: '6px', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>
+          <div style={{ display: 'flex', gap: '6px', borderBottom: '1px solid var(--amex-border, #e2e8f0)', paddingBottom: '8px' }}>
             <button
               type="button"
               onClick={() => setActiveTabPreview('matched')}
@@ -850,8 +849,8 @@ export default function ScannerBulkLocationView({
                 padding: '6px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: activeTabPreview === 'matched' ? '#0f172a' : '#f1f5f9',
-                color: activeTabPreview === 'matched' ? '#ffffff' : '#475569',
+                background: activeTabPreview === 'matched' ? '#0f172a' : 'var(--amex-surface-subtle, #f1f5f9)',
+                color: activeTabPreview === 'matched' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                 fontWeight: 800,
                 fontSize: '12px',
                 cursor: 'pointer'
@@ -867,8 +866,8 @@ export default function ScannerBulkLocationView({
                 padding: '6px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: activeTabPreview === 'missing' ? (autoCreateMissing ? '#047857' : '#dc2626') : '#f1f5f9',
-                color: activeTabPreview === 'missing' ? '#ffffff' : '#475569',
+                background: activeTabPreview === 'missing' ? (autoCreateMissing ? '#047857' : '#dc2626') : 'var(--amex-surface-subtle, #f1f5f9)',
+                color: activeTabPreview === 'missing' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                 fontWeight: 800,
                 fontSize: '12px',
                 cursor: 'pointer'
@@ -884,8 +883,8 @@ export default function ScannerBulkLocationView({
                 padding: '6px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: activeTabPreview === 'history' ? '#059669' : '#f1f5f9',
-                color: activeTabPreview === 'history' ? '#ffffff' : '#475569',
+                background: activeTabPreview === 'history' ? '#059669' : 'var(--amex-surface-subtle, #f1f5f9)',
+                color: activeTabPreview === 'history' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                 fontWeight: 800,
                 fontSize: '12px',
                 cursor: 'pointer',
@@ -900,7 +899,7 @@ export default function ScannerBulkLocationView({
           {invalidCodes.length > 0 && (
             <div
               style={{
-                background: '#fef2f2',
+                background: 'var(--amex-danger-bg, #fef2f2)',
                 border: '1.5px solid #f87171',
                 borderRadius: '10px',
                 padding: '12px 16px',
@@ -911,7 +910,7 @@ export default function ScannerBulkLocationView({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#991b1b', fontWeight: 900, fontSize: '13px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--amex-danger, #991b1b)', fontWeight: 900, fontSize: '13px' }}>
                   <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0" />
                   <span>
                     ⚠️ Advertencia: {invalidCodes.length} código(s) con formato no admitido
@@ -919,20 +918,20 @@ export default function ScannerBulkLocationView({
                 </div>
                 <span
                   style={{
-                    background: '#fee2e2',
-                    color: '#b91c1c',
+                    background: 'var(--amex-danger-bg, #fee2e2)',
+                    color: 'var(--amex-danger, #b91c1c)',
                     fontSize: '11px',
                     fontWeight: 800,
                     padding: '2px 8px',
                     borderRadius: '6px',
-                    border: '1px solid #fca5a5'
+                    border: '1px solid var(--amex-danger-border, #fca5a5)'
                   }}
                 >
                   Bloqueo Activo
                 </span>
               </div>
 
-              <p style={{ margin: 0, fontSize: '12px', color: '#7f1d1d', lineHeight: '1.4' }}>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--amex-danger, #7f1d1d)', lineHeight: '1.4' }}>
                 La base de datos exige que cada guía WR tenga <strong>exactamente 11 caracteres</strong> (prefijo <code>WR</code> + 9 caracteres alfanuméricos). El botón de asignación permanecerá bloqueado hasta corregir o borrar estos códigos en el cuadro de texto:
               </p>
 
@@ -940,8 +939,8 @@ export default function ScannerBulkLocationView({
                 style={{
                   maxHeight: '120px',
                   overflowY: 'auto',
-                  background: '#ffffff',
-                  border: '1px solid #fecdd3',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-danger-border, #fecdd3)',
                   borderRadius: '6px',
                   padding: '6px 10px',
                   display: 'flex',
@@ -958,14 +957,14 @@ export default function ScannerBulkLocationView({
                       justifyContent: 'space-between',
                       fontSize: '11.5px',
                       padding: '3px 4px',
-                      borderBottom: '1px dashed #ffe4e6'
+                      borderBottom: '1px dashed var(--amex-danger-border, #ffe4e6)'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ color: '#94a3b8', fontWeight: 700, fontSize: '10.5px' }}>#{item.index}</span>
-                      <strong style={{ fontFamily: 'monospace', color: '#dc2626' }}>{item.code}</strong>
+                      <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700, fontSize: '10.5px' }}>#{item.index}</span>
+                      <strong style={{ fontFamily: 'monospace', color: 'var(--amex-danger, #dc2626)' }}>{item.code}</strong>
                     </div>
-                    <span style={{ color: '#991b1b', fontSize: '11px', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--amex-danger, #991b1b)', fontSize: '11px', fontWeight: 600 }}>
                       {item.motivo}
                     </span>
                   </div>
@@ -976,20 +975,20 @@ export default function ScannerBulkLocationView({
 
           {/* TAB 1: PAQUETES LISTOS PARA ASIGNAR */}
           {activeTabPreview === 'matched' && (
-            <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ padding: '10px 14px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#334155' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                   Previsualización de Cambios ({autoCreateMissing ? uniqueCodes.length : matchedPackages.length} paquetes)
                 </span>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Destino: <strong>{targetPosicionFinal}</strong>
                 </span>
               </div>
 
               {(autoCreateMissing ? uniqueCodes.length : matchedPackages.length) === 0 ? (
-                <div style={{ padding: '48px 20px', textAlign: 'center', color: '#94a3b8' }}>
+                <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                   <Boxes style={{ width: '40px', height: '40px', margin: '0 auto 10px auto', color: '#cbd5e1' }} />
-                  <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>
+                  <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>
                     Sin códigos ingresados aún
                   </p>
                   <p style={{ margin: 0, fontSize: '12.5px' }}>
@@ -999,8 +998,8 @@ export default function ScannerBulkLocationView({
               ) : (
                 <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
-                    <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: '#f8fafc' }}>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                    <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--amex-canvas, #f8fafc)' }}>
+                      <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                         <th style={{ padding: '8px 12px', width: '40px' }}>#</th>
                         <th style={{ padding: '8px 12px' }}>Guía WR</th>
                         <th style={{ padding: '8px 12px' }}>Tipo</th>
@@ -1018,39 +1017,39 @@ export default function ScannerBulkLocationView({
                           <tr
                             key={code || idx}
                             style={{
-                              borderBottom: '1px solid #f1f5f9',
-                              background: isInvalid ? '#fff1f2' : undefined
+                              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                              background: isInvalid ? 'var(--amex-danger-bg, #fff1f2)' : undefined
                             }}
                           >
-                            <td style={{ padding: '8px 12px', color: isInvalid ? '#dc2626' : '#94a3b8', fontWeight: 700 }}>{idx + 1}</td>
-                            <td style={{ padding: '8px 12px', fontFamily: 'monospace', fontWeight: 800, color: isInvalid ? '#dc2626' : '#1e40af' }}>
+                            <td style={{ padding: '8px 12px', color: isInvalid ? 'var(--amex-danger, #dc2626)' : 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>{idx + 1}</td>
+                            <td style={{ padding: '8px 12px', fontFamily: 'monospace', fontWeight: 800, color: isInvalid ? 'var(--amex-danger, #dc2626)' : 'var(--amex-brand, #1e40af)' }}>
                               {code}
                             </td>
                             <td style={{ padding: '8px 12px' }}>
                               {isInvalid ? (
-                                <span style={{ background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <span style={{ background: 'var(--amex-danger-bg, #fee2e2)', color: 'var(--amex-danger, #991b1b)', border: '1px solid var(--amex-danger-border, #fca5a5)', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                                   <AlertTriangle className="w-3 h-3 text-rose-600" /> Inválido ({code.length} car.)
                                 </span>
                               ) : isNew ? (
-                                <span style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
+                                <span style={{ background: 'var(--amex-ok-bg, #ecfdf5)', color: 'var(--amex-ok, #065f46)', border: '1px solid var(--amex-ok-border, #a7f3d0)', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
                                   ✨ Nuevo Ingreso
                                 </span>
                               ) : (
-                                <span style={{ background: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
+                                <span style={{ background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #1e40af)', border: '1px solid var(--amex-brand-border, #bfdbfe)', fontSize: '10.5px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
                                   Reubicación
                                 </span>
                               )}
                             </td>
-                            <td style={{ padding: '8px 12px', color: '#334155', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <td style={{ padding: '8px 12px', color: 'var(--amex-ink-secondary, #334155)', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {pkg?.nombreConsignatario || ''}
                             </td>
                             <td style={{ padding: '8px 12px' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                                <span style={{ fontFamily: 'monospace', color: '#64748b', fontSize: '11px' }}>
+                                <span style={{ fontFamily: 'monospace', color: 'var(--amex-ink-muted, #64748b)', fontSize: '11px' }}>
                                   {pkg?.posicionEstante || '—'}
                                 </span>
                                 <ArrowRight className="w-3 h-3 text-emerald-500" />
-                                <span style={{ fontFamily: 'monospace', color: '#047857', fontWeight: 800, background: '#ecfdf5', padding: '1px 6px', borderRadius: '4px' }}>
+                                <span style={{ fontFamily: 'monospace', color: 'var(--amex-ok, #047857)', fontWeight: 800, background: 'var(--amex-ok-bg, #ecfdf5)', padding: '1px 6px', borderRadius: '4px' }}>
                                   {targetPosicionFinal}
                                 </span>
                               </div>
@@ -1067,9 +1066,9 @@ export default function ScannerBulkLocationView({
 
           {/* TAB 2: CÓDIGOS NO ENCONTRADOS / NUEVOS */}
           {activeTabPreview === 'missing' && (
-            <div style={{ background: '#ffffff', borderRadius: '12px', border: autoCreateMissing ? '1px solid #a7f3d0' : '1px solid #fecdd3', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ padding: '10px 14px', background: autoCreateMissing ? '#f0fdf4' : '#fff1f2', borderBottom: autoCreateMissing ? '1px solid #a7f3d0' : '1px solid #fecdd3', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: 800, color: autoCreateMissing ? '#15803d' : '#9f1239', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: autoCreateMissing ? '1px solid var(--amex-ok-border, #a7f3d0)' : '1px solid #fecdd3', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ padding: '10px 14px', background: autoCreateMissing ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-danger-bg, #fff1f2)', borderBottom: autoCreateMissing ? '1px solid var(--amex-ok-border, #a7f3d0)' : '1px solid #fecdd3', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: autoCreateMissing ? 'var(--amex-ok, #15803d)' : '#9f1239', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {autoCreateMissing ? (
                     <>
                       <Sparkles className="w-4 h-4 text-emerald-600" /> Códigos Nuevos a Registrar ({missingCodes.length})
@@ -1089,9 +1088,9 @@ export default function ScannerBulkLocationView({
                         onClick={handleVerifyMissingInDb}
                         disabled={isVerifyingDb}
                         style={{
-                          background: '#ffffff',
-                          border: autoCreateMissing ? '1px solid #a7f3d0' : '1px solid #fda4af',
-                          color: autoCreateMissing ? '#15803d' : '#be123c',
+                          background: 'var(--amex-surface, #ffffff)',
+                          border: autoCreateMissing ? '1px solid var(--amex-ok-border, #a7f3d0)' : '1px solid #fda4af',
+                          color: autoCreateMissing ? 'var(--amex-ok, #15803d)' : '#be123c',
                           padding: '3px 8px',
                           borderRadius: '6px',
                           fontSize: '11px',
@@ -1110,9 +1109,9 @@ export default function ScannerBulkLocationView({
                         type="button"
                         onClick={handleCopyMissingCodes}
                         style={{
-                          background: '#ffffff',
-                          border: '1px solid #cbd5e1',
-                          color: '#334155',
+                          background: 'var(--amex-surface, #ffffff)',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          color: 'var(--amex-ink-secondary, #334155)',
                           padding: '3px 8px',
                           borderRadius: '6px',
                           fontSize: '11px',
@@ -1137,7 +1136,7 @@ export default function ScannerBulkLocationView({
                 </div>
               ) : (
                 <div style={{ maxHeight: '380px', overflowY: 'auto', padding: '12px' }}>
-                  <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: '#64748b' }}>
+                  <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     {autoCreateMissing
                       ? `Estos ${missingCodes.length} códigos no existen previamente en la base de datos. Se registrarán e ingresarán directamente en ${targetPosicionFinal} al pulsar el botón verde:`
                       : 'Estos códigos no figuran en la base de datos de paquetes y se omitirán al asignar:'}
@@ -1152,9 +1151,9 @@ export default function ScannerBulkLocationView({
                             fontFamily: 'monospace',
                             fontSize: '11.5px',
                             fontWeight: 700,
-                            background: isInvalid ? '#fee2e2' : autoCreateMissing ? '#ecfdf5' : '#fee2e2',
-                            color: isInvalid ? '#b91c1c' : autoCreateMissing ? '#065f46' : '#b91c1c',
-                            border: isInvalid ? '1.5px solid #f87171' : autoCreateMissing ? '1px solid #a7f3d0' : '1px solid #fca5a5',
+                            background: isInvalid ? 'var(--amex-danger-bg, #fee2e2)' : autoCreateMissing ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-danger-bg, #fee2e2)',
+                            color: isInvalid ? 'var(--amex-danger, #b91c1c)' : autoCreateMissing ? 'var(--amex-ok, #065f46)' : 'var(--amex-danger, #b91c1c)',
+                            border: isInvalid ? '1.5px solid #f87171' : autoCreateMissing ? '1px solid var(--amex-ok-border, #a7f3d0)' : '1px solid var(--amex-danger-border, #fca5a5)',
                             padding: '2px 8px',
                             borderRadius: '4px',
                             display: 'inline-flex',
@@ -1176,15 +1175,15 @@ export default function ScannerBulkLocationView({
 
           {/* TAB 3: HISTORIAL DE LOTES DE LA SESIÓN */}
           {activeTabPreview === 'history' && (
-            <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ padding: '10px 14px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#334155' }}>
+            <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                   Lotes Procesados en esta Sesión ({sessionBatches.length})
                 </span>
               </div>
 
               {sessionBatches.length === 0 ? (
-                <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px' }}>
+                <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12.5px' }}>
                   Aún no se han ejecutado asignaciones masivas en esta sesión.
                 </div>
               ) : (
@@ -1194,7 +1193,7 @@ export default function ScannerBulkLocationView({
                       key={batch.id}
                       style={{
                         padding: '12px 14px',
-                        borderBottom: '1px solid #f1f5f9',
+                        borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1202,10 +1201,10 @@ export default function ScannerBulkLocationView({
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
-                          Ubicación: <span style={{ color: '#047857', fontFamily: 'monospace' }}>{batch.ubicacionDestino}</span> • {batch.totalActualizados} paquetes
+                        <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
+                          Ubicación: <span style={{ color: 'var(--amex-ok, #047857)', fontFamily: 'monospace' }}>{batch.ubicacionDestino}</span> • {batch.totalActualizados} paquetes
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                           Hora: {batch.hora} • Estado AMEX: {batch.estadoAmex}
                         </div>
                       </div>
@@ -1214,9 +1213,9 @@ export default function ScannerBulkLocationView({
                         type="button"
                         onClick={() => handleExportBatchExcel(batch)}
                         style={{
-                          background: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
-                          color: '#15803d',
+                          background: 'var(--amex-ok-bg, #f0fdf4)',
+                          border: '1px solid var(--amex-ok-border, #bbf7d0)',
+                          color: 'var(--amex-ok, #15803d)',
                           padding: '4px 10px',
                           borderRadius: '6px',
                           fontSize: '11.5px',

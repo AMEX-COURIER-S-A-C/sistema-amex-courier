@@ -35,7 +35,7 @@ export default function HerramientasTab() {
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
@@ -44,7 +44,7 @@ export default function HerramientasTab() {
             <span>Herramientas Operativas</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>19</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Utilidades rápidas en el navegador sin modificar la base de datos
           </span>
         </div>

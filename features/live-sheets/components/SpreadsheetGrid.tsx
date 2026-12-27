@@ -276,7 +276,7 @@ export function SpreadsheetGrid({
             <th className="gsheet-header-cell">ESTADO</th>
             <th className="gsheet-header-cell">NOMBRE ESCANEADO</th>
             {COLS.slice(6).map(col => (
-              <th key={`hdr-empty-${col}`} className="gsheet-header-cell" style={{ background: '#f8f9fa' }}></th>
+              <th key={`hdr-empty-${col}`} className="gsheet-header-cell" style={{ background: 'var(--amex-canvas, #f8f9fa)' }}></th>
             ))}
           </tr>
         </thead>
@@ -605,7 +605,7 @@ export function SpreadsheetGrid({
                             onDoubleClick={() => handleCellDoubleClick('F', rowNum, r.nombreEscaneado, r.id)}
                             title="Celda F: Escribe para modificar o borrar"
                             style={{
-                              color: isNotFound ? '#70757a' : '#202124',
+                              color: isNotFound ? '#70757a' : 'var(--amex-ink, #202124)',
                               fontWeight: isFound ? 700 : 400,
                               outline: remoteUserF ? `2px solid ${remoteUserF.color}` : undefined
                             }}

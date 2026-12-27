@@ -38,15 +38,15 @@ export default function TransferModal({
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
           >
             ✕
           </button>
         </div>
 
         <form onSubmit={onConfirmTransfer} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '10px 14px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: '#1e40af' }}>
+          <div style={{ background: 'var(--amex-brand-subtle, #eff6ff)', border: '1px solid var(--amex-brand-border, #bfdbfe)', borderRadius: '8px', padding: '10px 14px' }}>
+            <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-brand, #1e40af)' }}>
               {selectedPackageForAction
                 ? `Paquete: ${selectedPackageForAction.numeroReciboBodega}`
                 : `Paquetes seleccionados en lote: ${selectedIds.length} unidades`}
@@ -54,7 +54,7 @@ export default function TransferModal({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Almacén / Sede de Destino</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Almacén / Sede de Destino</label>
             <select
               value={transferData.targetUbicacion}
               onChange={e => setTransferData({ ...transferData, targetUbicacion: e.target.value as TipoUbicacion })}
@@ -126,7 +126,7 @@ export default function TransferModal({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: isLevelLess ? '1fr' : '1fr 1fr', gap: '12px' }}>
                   <div className="form-group" style={{ margin: 0 }}>
-                    <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+                    <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
                       {isLevelLess ? 'Zona / Ubicación Destino' : 'Anaquel Destino'}
                     </label>
                     <select
@@ -145,7 +145,7 @@ export default function TransferModal({
 
                   {!isLevelLess && (
                     <div className="form-group" style={{ margin: 0 }}>
-                      <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Piso / Nivel</label>
+                      <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Piso / Nivel</label>
                       <select
                         value={transferData.targetPiso || 'P1'}
                         onChange={e => setTransferData({ ...transferData, targetPiso: e.target.value })}
@@ -164,8 +164,8 @@ export default function TransferModal({
                 {isLevelLess && (
                   <div
                     style={{
-                      background: '#eff6ff',
-                      border: '1px solid #bfdbfe',
+                      background: 'var(--amex-brand-subtle, #eff6ff)',
+                      border: '1px solid var(--amex-brand-border, #bfdbfe)',
                       borderLeft: '4px solid #2563eb',
                       borderRadius: '8px',
                       padding: '8px 12px',
@@ -174,7 +174,7 @@ export default function TransferModal({
                       gap: '8px'
                     }}
                   >
-                    <span style={{ fontSize: '11.5px', color: '#1e40af', fontWeight: 700 }}>
+                    <span style={{ fontSize: '11.5px', color: 'var(--amex-brand, #1e40af)', fontWeight: 700 }}>
                       {transferData.targetAnaquel.startsWith('DSP')
                         ? '🚚 Zona de Despacho en piso: No tiene niveles ni estantería.'
                         : transferData.targetAnaquel === 'OFI'
@@ -188,7 +188,7 @@ export default function TransferModal({
           })()}
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Motivo del Movimiento</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Motivo del Movimiento</label>
             <select
               value={transferData.motivo}
               onChange={e => setTransferData({ ...transferData, motivo: e.target.value })}
@@ -204,7 +204,7 @@ export default function TransferModal({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Operador Responsable</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Operador Responsable</label>
             <input
               type="text"
               value={transferData.operador}
@@ -219,7 +219,7 @@ export default function TransferModal({
               type="button"
               onClick={onClose}
               className="btn"
-              style={{ background: '#f1f5f9', color: '#475569', fontWeight: 700 }}
+              style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 700 }}
             >
               Cancelar
             </button>

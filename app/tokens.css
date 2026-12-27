@@ -5,48 +5,64 @@
  * ============================================================================ */
 
 :root {
-  /* Superficies */
-  --amex-canvas: #f6f7f9;
-  --amex-surface: #ffffff;
-  --amex-surface-subtle: #f1f3f6;
-  --amex-surface-hover: #edf0f5;
+  /* Superficies — Marfil / Sepia Suave "Reader Comfort" (cero blanco puro) */
+  --amex-canvas: #e6e2d8;
+  --amex-surface: #f7f4ee;
+  --amex-surface-subtle: #ece8df;
+  --amex-surface-hover: #e3ded3;
+  --amex-surface-elevated: #f7f4ee;
+  --amex-surface-header: #eeeae1;
 
-  /* Bordes estructurales */
-  --amex-border: #e2e6ed;
-  --amex-border-strong: #cbd2df;
-  --amex-border-subtle: #edf0f5;
+  /* Bordes estructurales cálidos */
+  --amex-border: #d5cfc2;
+  --amex-border-strong: #c2bba9;
+  --amex-border-subtle: #e1dcd0;
 
-  /* Jerarquía tipográfica (Tinta) */
-  --amex-ink: #0f172a;
-  --amex-ink-secondary: #475569;
-  --amex-ink-muted: #64748b;
-  --amex-ink-faint: #94a3b8;
+  /* Jerarquía tipográfica (Tinta café-carbón, baja halación) */
+  --amex-ink: #221f1a;
+  --amex-ink-secondary: #4b453c;
+  --amex-ink-muted: #696156;
+  --amex-ink-faint: #8c8376;
 
-  /* Marca y acento único */
-  --amex-brand: #1e40af;
-  --amex-brand-hover: #1e3a8a;
-  --amex-brand-subtle: #eff6ff;
-  --amex-brand-border: #bfdbfe;
+  /* Marca y acento único — Azul pizarra sobrio */
+  --amex-brand: #244b85;
+  --amex-brand-hover: #1c3c6b;
+  --amex-brand-subtle: #e2e8f0;
+  --amex-brand-border: #b8c7dc;
 
-  /* Estados semánticos sobrios */
-  --amex-ok: #15803d;
-  --amex-ok-bg: #f0fdf4;
-  --amex-ok-border: #bbf7d0;
+  /* Estados semánticos orgánicos / desaturados */
+  --amex-ok: #276749;
+  --amex-ok-bg: #e4efe6;
+  --amex-ok-border: #b8d4be;
 
-  --amex-amber: #b45309;
-  --amex-amber-bg: #fffbeb;
-  --amex-amber-border: #fde68a;
+  --amex-amber: #975a16;
+  --amex-amber-bg: #f3e9d2;
+  --amex-amber-border: #e0cb9e;
 
-  --amex-danger: #b91c1c;
-  --amex-danger-bg: #fef2f2;
-  --amex-danger-border: #fecaca;
+  --amex-danger: #9b2c2c;
+  --amex-danger-bg: #f4e1dd;
+  --amex-danger-border: #dfb5ad;
 
-  --amex-info: #1d4ed8;
-  --amex-info-bg: #eff6ff;
-  --amex-info-border: #bfdbfe;
+  --amex-info: #2b5b84;
+  --amex-info-bg: #e2eaf0;
+  --amex-info-border: #b6cbd9;
 
-  --amex-neutral-bg: #f1f5f9;
-  --amex-neutral-border: #e2e8f0;
+  --amex-purple: #6b4685;
+  --amex-purple-bg: #ede7f1;
+  --amex-purple-border: #cfc1d9;
+
+  --amex-neutral-bg: #eae5db;
+  --amex-neutral-border: #d5cfc2;
+
+  /* Scrollbars */
+  --amex-scrollbar-track: transparent;
+  --amex-scrollbar-thumb: #c5beb0;
+  --amex-scrollbar-thumb-hover: #a39b8b;
+
+  /* Color de papel físico WYSIWYG (invariable entre temas) */
+  --amex-paper-bg: #ffffff;
+  --amex-paper-ink: #0f172a;
+  --amex-paper-border: #d7dde8;
 
   /* Tipografía */
   --amex-font-sans: var(--font-inter, 'Inter'), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -58,9 +74,9 @@
   --amex-radius-card: 8px;
   --amex-radius-modal: 10px;
 
-  /* Elevación (cero sombra en tarjetas estáticas; solo overlays) */
-  --amex-shadow-overlay: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
-  --amex-shadow-focus: 0 0 0 2px rgba(30, 64, 175, 0.18);
+  /* Elevación cálida contenida (cero sombras pesadas en tarjetas estáticas) */
+  --amex-shadow-overlay: 0 12px 32px -6px rgba(34, 31, 26, 0.16), 0 4px 10px -2px rgba(34, 31, 26, 0.07);
+  --amex-shadow-focus: 0 0 0 2px rgba(36, 75, 133, 0.22);
 
   /* Layout Shell */
   --amex-header-height: 44px;
@@ -68,8 +84,8 @@
   --amex-sidebar-rail-width: 56px;
 
   /* Alias legacy para compatibilidad sin ruptura */
-  --sap-shell-bg: var(--amex-surface);
-  --sap-sidebar-bg: var(--amex-surface);
+  --sap-shell-bg: var(--amex-surface-header);
+  --sap-sidebar-bg: var(--amex-surface-header);
   --sap-sidebar-hover: var(--amex-surface-subtle);
   --sap-sidebar-active: var(--amex-brand);
   --sap-primary: var(--amex-brand);
@@ -229,7 +245,7 @@
 
 .amex-btn:hover:not(:disabled) {
   background: var(--amex-surface-subtle);
-  border-color: #b4bdd0;
+  border-color: #afa796;
 }
 
 .amex-btn:focus-visible {
@@ -271,8 +287,8 @@
 }
 
 .amex-btn--danger-ghost:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #fca5a5;
+  background: #ebd2cc;
+  border-color: #d4a298;
 }
 
 .amex-btn--icon {
@@ -299,5 +315,351 @@
 @media (prefers-reduced-motion: reduce) {
   .amex-tab-stage {
     animation: none;
+  }
+}
+
+/* ============================================================================
+ * APPLE GRAPHITE PRO — MODO OSCURO (macOS Sequoia / iPadOS Pro)
+ * Grafito neutro, bordes hairline 1px, azul Apple #0A84FF, cero neón.
+ * ============================================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superficies con jerarquía de elevación */
+  --amex-canvas: #0f1115;
+  --amex-surface: #181b21;
+  --amex-surface-subtle: #20242c;
+  --amex-surface-hover: #262b35;
+  --amex-surface-elevated: #252a34;
+  --amex-surface-header: #14171d;
+
+  /* Bordes hairline translúcidos 1px */
+  --amex-border: rgba(255, 255, 255, 0.08);
+  --amex-border-strong: rgba(255, 255, 255, 0.15);
+  --amex-border-subtle: rgba(255, 255, 255, 0.05);
+
+  /* Tinta (contraste AA/AAA sobre grafito) */
+  --amex-ink: #f5f7fa;
+  --amex-ink-secondary: #b8c0cc;
+  --amex-ink-muted: #8a93a2;
+  --amex-ink-faint: #636c7c;
+
+  /* Acento Apple Dark System Blue */
+  --amex-brand: #0a84ff;
+  --amex-brand-hover: #409cff;
+  --amex-brand-subtle: rgba(10, 132, 255, 0.16);
+  --amex-brand-border: rgba(10, 132, 255, 0.34);
+
+  /* Semánticos Apple Dark */
+  --amex-ok: #30d158;
+  --amex-ok-bg: rgba(48, 209, 88, 0.14);
+  --amex-ok-border: rgba(48, 209, 88, 0.32);
+
+  --amex-amber: #ff9f0a;
+  --amex-amber-bg: rgba(255, 159, 10, 0.14);
+  --amex-amber-border: rgba(255, 159, 10, 0.34);
+
+  --amex-danger: #ff453a;
+  --amex-danger-bg: rgba(255, 69, 58, 0.14);
+  --amex-danger-border: rgba(255, 69, 58, 0.34);
+
+  --amex-info: #64d2ff;
+  --amex-info-bg: rgba(100, 210, 255, 0.14);
+  --amex-info-border: rgba(100, 210, 255, 0.32);
+
+  --amex-purple: #bf5af2;
+  --amex-purple-bg: rgba(191, 90, 242, 0.14);
+  --amex-purple-border: rgba(191, 90, 242, 0.32);
+
+  --amex-neutral-bg: rgba(255, 255, 255, 0.06);
+  --amex-neutral-border: rgba(255, 255, 255, 0.12);
+
+  /* Scrollbars */
+  --amex-scrollbar-track: #0f1115;
+  --amex-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --amex-scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+
+  /* Elevación oscura Apple */
+  --amex-shadow-overlay: 0 20px 44px -10px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --amex-shadow-focus: 0 0 0 2px rgba(10, 132, 255, 0.38);
+
+  /* El papel físico WYSIWYG se mantiene blanco suave siempre */
+  --amex-paper-bg: #f8f9fb;
+  --amex-paper-ink: #0f172a;
+  --amex-paper-border: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .amex-btn:hover:not(:disabled) {
+  background: var(--amex-surface-hover);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+html[data-theme="dark"] .amex-btn--danger-ghost:hover:not(:disabled) {
+  background: rgba(255, 69, 58, 0.22);
+  border-color: rgba(255, 69, 58, 0.5);
+}
+
+html[data-theme="dark"] .amex-segmented-btn.is-active {
+  background: #2c313c;
+  color: var(--amex-ink);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================================================
+ * TRANSICIÓN NATIVA SINCRONIZADA TIPO iOS/macOS (View Transitions API GPU)
+ * ============================================================================ */
+html.amex-theme-switching *,
+html.amex-theme-switching *::before,
+html.amex-theme-switching *::after {
+  transition: none !important;
+}
+
+@supports (view-transition-name: root) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation-name: amexThemeFadeOut;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+    animation-name: amexThemeFadeIn;
+  }
+}
+
+@keyframes amexThemeFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes amexThemeFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * SWITCH TIPO PÍLDORA iOS (HeaderBar — Claro ↔ Oscuro)
+ * ============================================================================ */
+.amex-theme-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 999px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.amex-theme-switch:focus-visible .amex-theme-switch__track {
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.amex-theme-switch__track {
+  position: relative;
+  width: 50px;
+  height: 26px;
+  border-radius: 999px;
+  background: #e9edf3;
+  border: 1px solid #d2d9e4;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.amex-theme-switch:hover .amex-theme-switch__track {
+  border-color: #b8c2d2;
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__track {
+  background: #2c313d;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.amex-theme-switch.is-dark:hover .amex-theme-switch__track {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: #333947;
+}
+
+.amex-theme-switch__bg-icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.amex-theme-switch__bg-icon--sun {
+  left: 6px;
+  color: #f59e0b;
+  opacity: 0;
+}
+
+.amex-theme-switch__bg-icon--moon {
+  right: 6px;
+  color: #64748b;
+  opacity: 0.72;
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__bg-icon--sun {
+  opacity: 0.52;
+  color: #9aa3b2;
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__bg-icon--moon {
+  opacity: 0;
+}
+
+.amex-theme-switch__thumb {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 1.5px 4px rgba(15, 23, 42, 0.18),
+    0 0 0 0.5px rgba(15, 23, 42, 0.04);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.48, 0.64, 1),
+    background-color 260ms ease,
+    box-shadow 260ms ease;
+  will-change: transform;
+}
+
+.amex-theme-switch:active .amex-theme-switch__thumb {
+  width: 23px;
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__thumb {
+  transform: translate3d(24px, 0, 0);
+  background: #0a84ff;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.amex-theme-switch.is-dark:active .amex-theme-switch__thumb {
+  transform: translate3d(21px, 0, 0);
+}
+
+.amex-theme-switch__glyph {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 200ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amex-theme-switch__glyph--sun {
+  color: #d97706;
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.amex-theme-switch__glyph--moon {
+  color: #ffffff;
+  opacity: 0;
+  transform: rotate(-75deg) scale(0.5);
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__glyph--sun {
+  opacity: 0;
+  transform: rotate(75deg) scale(0.5);
+}
+
+.amex-theme-switch.is-dark .amex-theme-switch__glyph--moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+@media (max-width: 768px) {
+  .amex-theme-switch {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .amex-theme-switch__track {
+    width: 44px;
+    height: 24px;
+  }
+
+  .amex-theme-switch__thumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .amex-theme-switch.is-dark .amex-theme-switch__thumb {
+    transform: translate3d(20px, 0, 0);
+  }
+
+  .amex-theme-switch.is-dark:active .amex-theme-switch__thumb {
+    transform: translate3d(17px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amex-theme-switch__track,
+  .amex-theme-switch__thumb,
+  .amex-theme-switch__glyph,
+  .amex-theme-switch__bg-icon {
+    transition: none !important;
+  }
+}
+
+/* Protección WYSIWYG para vistas previas de papel físico en Modo Oscuro */
+@media screen {
+  html[data-theme="dark"] .rotulos-a4-sheet,
+  html[data-theme="dark"] .rotulo-strip-preview,
+  html[data-theme="dark"] .acta-a4-sheet,
+  html[data-theme="dark"] .invoice-paper,
+  html[data-theme="dark"] .dni-a4-sheet,
+  html[data-theme="dark"] .a4-paper,
+  html[data-theme="dark"] .thermal-label-paper,
+  html[data-theme="dark"] .amex-paper-wysiwyg {
+    color-scheme: light;
   }
 }

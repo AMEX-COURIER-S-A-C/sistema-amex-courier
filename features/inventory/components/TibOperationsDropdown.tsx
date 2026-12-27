@@ -42,9 +42,9 @@ export default function TibOperationsDropdown({
         onClick={() => setIsOpen(prev => !prev)}
         className="btn"
         style={{
-          background: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          color: '#1d4ed8',
+          background: 'var(--amex-brand-subtle, #eff6ff)',
+          border: '1px solid var(--amex-brand-border, #bfdbfe)',
+          color: 'var(--amex-brand, #1d4ed8)',
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
@@ -89,8 +89,8 @@ export default function TibOperationsDropdown({
             top: 'calc(100% + 6px)',
             width: '290px',
             maxWidth: 'calc(100vw - 32px)',
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--amex-surface, #ffffff)',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '10px',
             boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.14), 0 8px 10px -6px rgba(0, 0, 0, 0.06)',
             zIndex: 100,
@@ -120,13 +120,13 @@ export default function TibOperationsDropdown({
                 transition: 'background 0.15s ease',
                 width: '100%'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <div
                 style={{
-                  background: '#dbeafe',
-                  color: '#1d4ed8',
+                  background: 'var(--amex-brand-subtle, #dbeafe)',
+                  color: 'var(--amex-brand, #1d4ed8)',
                   padding: '6px',
                   borderRadius: '6px',
                   display: 'flex',
@@ -137,10 +137,10 @@ export default function TibOperationsDropdown({
                 <Zap className="w-4 h-4 text-blue-600" />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Cruzar con TIB del Día
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Cruce automático de estados con Worker
                 </div>
               </div>
@@ -167,13 +167,13 @@ export default function TibOperationsDropdown({
                 transition: 'background 0.15s ease',
                 width: '100%'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <div
                 style={{
-                  background: '#dcfce7',
-                  color: '#15803d',
+                  background: 'var(--amex-ok-bg, #dcfce7)',
+                  color: 'var(--amex-ok, #15803d)',
                   padding: '6px',
                   borderRadius: '6px',
                   display: 'flex',
@@ -184,10 +184,10 @@ export default function TibOperationsDropdown({
                 <FileText className="w-4 h-4 text-emerald-600" />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Actualizar por Guías WR
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Pegar lista de WRs para cambio masivo
                 </div>
               </div>
@@ -214,13 +214,13 @@ export default function TibOperationsDropdown({
                 transition: 'background 0.15s ease',
                 width: '100%'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <div
                 style={{
-                  background: '#e0e7ff',
-                  color: '#4338ca',
+                  background: 'var(--amex-brand-subtle, #e0e7ff)',
+                  color: 'var(--amex-brand, #4338ca)',
                   padding: '6px',
                   borderRadius: '6px',
                   display: 'flex',
@@ -235,7 +235,7 @@ export default function TibOperationsDropdown({
                   style={{
                     fontSize: '12.5px',
                     fontWeight: 800,
-                    color: '#0f172a',
+                    color: 'var(--amex-ink, #0f172a)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between'
@@ -256,7 +256,7 @@ export default function TibOperationsDropdown({
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Fotos, tracking, peso, cliente y bodega
                 </div>
               </div>
@@ -283,13 +283,13 @@ export default function TibOperationsDropdown({
                 transition: 'background 0.15s ease',
                 width: '100%'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <div
                 style={{
-                  background: '#fef3c7',
-                  color: '#b45309',
+                  background: 'var(--amex-amber-bg, #fef3c7)',
+                  color: 'var(--amex-amber, #b45309)',
                   padding: '6px',
                   borderRadius: '6px',
                   display: 'flex',
@@ -300,10 +300,10 @@ export default function TibOperationsDropdown({
                 <GitCompareArrows className="w-4 h-4 text-amber-600" />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Detectar Cambios en TIB (v1 + v2)
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Refresca clientes y trackings editados en TIB
                 </div>
               </div>

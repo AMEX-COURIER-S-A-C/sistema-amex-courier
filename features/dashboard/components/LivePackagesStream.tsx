@@ -120,7 +120,7 @@ export function LivePackagesStream({
                 left: 9,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: '#94a3b8',
+                color: 'var(--amex-ink-faint, #94a3b8)',
                 pointerEvents: 'none',
               }}
             />
@@ -154,11 +154,11 @@ export function LivePackagesStream({
               flexDirection: 'column',
               alignItems: 'center',
               gap: 6,
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               fontSize: 12.5,
             }}
           >
-            <Inbox size={20} strokeWidth={1.5} style={{ color: '#94a3b8' }} />
+            <Inbox size={20} strokeWidth={1.5} style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
             <span>No hay bultos que coincidan con el filtro seleccionado.</span>
           </div>
         ) : (
@@ -177,7 +177,7 @@ export function LivePackagesStream({
               {prioritizedPaquetes.map((pkg) => (
                 <tr key={pkg.id}>
                   <td>
-                    <span className="amex-mono" style={{ fontWeight: 600, color: '#0f172a' }}>
+                    <span className="amex-mono" style={{ fontWeight: 600, color: 'var(--amex-ink, #0f172a)' }}>
                       {pkg.numeroReciboBodega || '—'}
                     </span>
                   </td>
@@ -192,12 +192,12 @@ export function LivePackagesStream({
                     {pkg.nombreConsignatario || 'Sin asignar'}
                   </td>
                   <td>
-                    <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
                       {pkg.posicionEstante || pkg.anaquel || '—'}
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <span className="amex-mono" style={{ fontSize: 11.5, color: '#475569' }}>
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
                       {Number(pkg.pesoKg || 0).toFixed(1)} kg
                     </span>
                   </td>

@@ -96,7 +96,7 @@ export function ExecutiveKpiGrid({ kpis, timeFilter, onNavigateTab }: ExecutiveK
         <div className="ops-kpi-cell__value-row">
           <span
             className="ops-kpi-cell__value"
-            style={{ color: kpis.paquetesRezagadosCount > 0 ? '#b45309' : undefined }}
+            style={{ color: kpis.paquetesRezagadosCount > 0 ? 'var(--amex-amber, #b45309)' : undefined }}
           >
             {kpis.paquetesRezagadosCount.toLocaleString('es-PE')}
           </span>

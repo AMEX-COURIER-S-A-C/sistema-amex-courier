@@ -34,8 +34,8 @@ export default function KardexView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           padding: '16px',
           display: 'flex',
@@ -51,7 +51,7 @@ export default function KardexView({
               margin: 0,
               fontSize: '15px',
               fontWeight: 800,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
@@ -59,7 +59,7 @@ export default function KardexView({
           >
             <Clock className="w-5 h-5 text-blue-600" /> Bitácora de Movimientos y Cadena de Custodia
           </h3>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
             Registro cronológico inmutable de entradas, salidas, reubicaciones y custodia física de paquetes
           </p>
         </div>
@@ -70,9 +70,9 @@ export default function KardexView({
               onClick={onExportExcel}
               className="btn"
               style={{
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                color: '#166534',
+                background: 'var(--amex-ok-bg, #f0fdf4)',
+                border: '1px solid var(--amex-ok-border, #bbf7d0)',
+                color: 'var(--amex-ok, #166534)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -89,9 +89,9 @@ export default function KardexView({
             onClick={onRefreshKardex}
             className="btn"
             style={{
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+              color: 'var(--amex-ink-secondary, #334155)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -117,8 +117,8 @@ export default function KardexView({
       {/* Filtros de Bitácora de Custodia */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           padding: '12px 16px',
           display: 'flex',
@@ -135,7 +135,7 @@ export default function KardexView({
               top: '9px',
               width: '15px',
               height: '15px',
-              color: '#94a3b8'
+              color: 'var(--amex-ink-faint, #94a3b8)'
             }}
           />
           <input
@@ -147,21 +147,21 @@ export default function KardexView({
               width: '100%',
               padding: '6px 10px 6px 32px',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               fontSize: '12.5px'
             }}
           />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>Tipo:</span>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Tipo:</span>
           <select
             value={kardexTypeFilter}
             onChange={e => setKardexTypeFilter(e.target.value)}
             style={{
               padding: '4px 8px',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               fontSize: '12px'
             }}
           >
@@ -178,11 +178,11 @@ export default function KardexView({
       {isLoadingKardex ? (
         <TableSkeleton rows={6} columns={6} />
       ) : (
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ background: 'var(--amex-surface, #ffffff)', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '12px', overflow: 'hidden' }}>
           <div className="inv-table-scroll-container overflow-x-auto">
             <table style={{ width: '100%', minWidth: '850px', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                   <th style={{ padding: '10px 14px' }}>Fecha & Hora</th>
                   <th style={{ padding: '10px 14px' }}>Paquete / Guía</th>
                   <th style={{ padding: '10px 14px' }}>Consignatario</th>
@@ -194,39 +194,39 @@ export default function KardexView({
               <tbody>
                 {filteredKardex.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#94a3b8' }}>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                       <Clock style={{ width: '36px', height: '36px', margin: '0 auto 8px auto', color: '#cbd5e1' }} />
-                      <div style={{ fontWeight: 800, color: '#64748b' }}>No hay registros de movimientos y custodia coincidentes</div>
+                      <div style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)' }}>No hay registros de movimientos y custodia coincidentes</div>
                     </td>
                   </tr>
                 ) : (
                   filteredKardex.map(mov => (
-                    <tr key={mov.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '10px 14px', color: '#64748b', fontSize: '12px' }}>
+                    <tr key={mov.id} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink-muted, #64748b)', fontSize: '12px' }}>
                         {new Date(mov.creadoEn).toLocaleString()}
                       </td>
-                      <td style={{ padding: '10px 14px', fontWeight: 800, fontFamily: 'monospace', color: '#2563eb' }}>
+                      <td style={{ padding: '10px 14px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-brand, #2563eb)' }}>
                         {mov.codigoPaquete}
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#0f172a', fontWeight: 600 }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 600 }}>
                         {mov.consignatario || '-'}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-                          <span style={{ color: '#dc2626', fontWeight: 700 }}>{mov.origenDescripcion}</span>
+                          <span style={{ color: 'var(--amex-danger, #dc2626)', fontWeight: 700 }}>{mov.origenDescripcion}</span>
                           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                           <span style={{ color: '#16a34a', fontWeight: 700 }}>{mov.destinoDescripcion}</span>
                         </div>
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#334155' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink-secondary, #334155)' }}>
                         <span
                           style={{
                             fontSize: '10px',
                             fontWeight: 800,
                             padding: '2px 6px',
                             borderRadius: '4px',
-                            background: '#eff6ff',
-                            color: '#1e40af',
+                            background: 'var(--amex-brand-subtle, #eff6ff)',
+                            color: 'var(--amex-brand, #1e40af)',
                             marginRight: '6px'
                           }}
                         >
@@ -234,8 +234,8 @@ export default function KardexView({
                         </span>
                         {mov.motivo}
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#64748b', fontSize: '11.5px', fontWeight: 700 }}>
-                        <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: '4px' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--amex-ink-muted, #64748b)', fontSize: '11.5px', fontWeight: 700 }}>
+                        <span style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', padding: '3px 8px', borderRadius: '4px' }}>
                           {mov.usuarioOperador}
                         </span>
                       </td>

@@ -28,4 +28,7 @@ export type { TableProps } from './Table';
 export { default as TopSyncBar } from './TopSyncBar';
 export type { TopSyncBarProps } from './TopSyncBar';
 
+export { AppleThemeSwitch } from './AppleThemeSwitch';
+export type { AppleThemeSwitchProps } from './AppleThemeSwitch';
+
 export * from './Skeleton';

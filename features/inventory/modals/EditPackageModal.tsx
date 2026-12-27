@@ -122,7 +122,7 @@ export default function EditPackageModal({
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' }}
+            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
           >
             ✕
           </button>
@@ -135,18 +135,18 @@ export default function EditPackageModal({
         >
           <div className="wms-modal-grid-2">
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Guía WR (No editable)</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Guía WR (No editable)</label>
               <input
                 type="text"
                 value={editFormData.numeroReciboBodega || ''}
                 disabled
                 className="form-control"
-                style={{ background: '#f1f5f9', fontWeight: 800, fontFamily: 'monospace' }}
+                style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', fontWeight: 800, fontFamily: 'monospace' }}
               />
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Nombre Consignatario</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Nombre Consignatario</label>
               <input
                 type="text"
                 value={editFormData.nombreConsignatario || ''}
@@ -158,7 +158,7 @@ export default function EditPackageModal({
           </div>
 
           <div className="form-group">
-            <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Descripción del Contenido</label>
+            <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Descripción del Contenido</label>
             <input
               type="text"
               value={editFormData.descripcion || ''}
@@ -170,7 +170,7 @@ export default function EditPackageModal({
 
           <div className="wms-modal-grid-2">
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Peso Físico (Kg)</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Peso Físico (Kg)</label>
               <input
                 type="number"
                 step="0.01"
@@ -182,7 +182,7 @@ export default function EditPackageModal({
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Tipo Empaque</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Tipo Empaque</label>
               <select
                 value={editFormData.tipoEmpaque || ''}
                 onChange={e => setEditFormData({ ...editFormData, tipoEmpaque: e.target.value })}
@@ -200,7 +200,7 @@ export default function EditPackageModal({
 
           <div className="wms-modal-grid-2">
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Almacén Sede</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Almacén Sede</label>
               <select
                 value={editFormData.ubicacionActual || 'AmexLince'}
                 onChange={e => setEditFormData({ ...editFormData, ubicacionActual: e.target.value as TipoUbicacion })}
@@ -212,7 +212,7 @@ export default function EditPackageModal({
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>Posición Estante WMS</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Posición Estante WMS</label>
               <input
                 type="text"
                 value={editFormData.posicionEstante ?? ''}
@@ -225,7 +225,7 @@ export default function EditPackageModal({
 
           <div className="wms-modal-grid-2">
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#0369a1' }}>Estado AMEX (Operativo)</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-info, #0369a1)' }}>Estado AMEX (Operativo)</label>
               <select
                 value={
                   editFormData.estadoAmex === 'recibido' || editFormData.estadoAmex === 'listo_recojo'
@@ -234,7 +234,7 @@ export default function EditPackageModal({
                 }
                 onChange={e => handleEstadoAmexChange(e.target.value as TipoEstadoAmex)}
                 className="form-control"
-                style={{ borderColor: '#93c5fd', background: '#f0f9ff', fontWeight: 700, color: '#0369a1' }}
+                style={{ borderColor: 'var(--amex-brand-border, #93c5fd)', background: 'var(--amex-info-bg, #f0f9ff)', fontWeight: 700, color: 'var(--amex-info, #0369a1)' }}
               >
                 <option value="en_almacen">📦 En Almacén</option>
                 <option value="en_ruta">🚚 En Ruta (Reparto)</option>
@@ -243,7 +243,7 @@ export default function EditPackageModal({
             </div>
 
             <div className="form-group">
-              <label style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>Estado TIB (Logística)</label>
+              <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Estado TIB (Logística)</label>
               <select
                 value={editFormData.estadoTib || editFormData.estadoEntrega || 'EnAlmacen'}
                 onChange={e => {
@@ -276,13 +276,13 @@ export default function EditPackageModal({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '12px',
                 fontWeight: 600,
-                color: '#1d4ed8'
+                color: 'var(--amex-brand, #1d4ed8)'
               }}
             >
               <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0" />
@@ -295,7 +295,7 @@ export default function EditPackageModal({
               type="button"
               onClick={onClose}
               className="btn"
-              style={{ background: '#f1f5f9', color: '#475569', fontWeight: 700 }}
+              style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 700 }}
             >
               Cancelar
             </button>

@@ -55,7 +55,8 @@ export interface LoginThemeTokens {
 }
 
 export function getLoginThemeTokens(
-  theme: LoginSeasonTheme = ACTIVE_LOGIN_THEME
+  theme: LoginSeasonTheme = ACTIVE_LOGIN_THEME,
+  colorMode: 'light' | 'dark' = 'light'
 ): LoginThemeTokens {
   if (theme === 'christmas') {
     return {
@@ -103,39 +104,76 @@ export function getLoginThemeTokens(
     };
   }
 
+  if (colorMode === 'dark') {
+    return {
+      id: 'default',
+      isChristmas: false,
+      pageBackground: '#0f1115',
+      curtainOverlayBackground: 'rgba(15, 17, 21, 0.96)',
+      cardBackground: '#181b21',
+      cardBorder: '1px solid rgba(255, 255, 255, 0.1)',
+      cardTopHighlight: 'transparent',
+      cardShadow: '0 20px 44px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+      badgeBackground: '#20242c',
+      badgeBorder: '1px solid rgba(255, 255, 255, 0.1)',
+      badgeColor: '#b8c0cc',
+      badgeIcon: 'fa-solid fa-plane-departure',
+      badgeText: 'ERP LOGÍSTICO • MIA ↔ LIM',
+      logoBoxBackground: 'transparent',
+      logoBoxBorder: 'none',
+      logoDropShadow: 'none',
+      portalLabelColor: '#5eb0ff',
+      portalIcon: 'fa-solid fa-shield-halved',
+      inputBackground: '#13161b',
+      inputBorder: 'rgba(255, 255, 255, 0.14)',
+      inputFocusBorder: '#0a84ff',
+      inputFocusShadow: '0 0 0 2px rgba(10, 132, 255, 0.34)',
+      accentLinkColor: '#5eb0ff',
+      accentLinkHoverColor: '#8ac7ff',
+      submitBtnBackground: '#0a84ff',
+      submitBtnBorder: '1px solid #0a84ff',
+      submitBtnShadow: 'none',
+      submitBtnHoverShadow: '0 2px 10px rgba(10, 132, 255, 0.35)',
+      submitBtnTextColor: '#ffffff',
+      progressGradient: '#0a84ff',
+      spinnerColor: '#0a84ff',
+      logoutShieldColor: '#0a84ff',
+    };
+  }
+
   return {
     id: 'default',
     isChristmas: false,
-    pageBackground: '#f6f7f9',
-    curtainOverlayBackground: 'rgba(246, 247, 249, 0.96)',
-    cardBackground: '#ffffff',
-    cardBorder: '1px solid #e2e6ed',
+    pageBackground: '#e6e2d8',
+    curtainOverlayBackground: 'rgba(230, 226, 216, 0.96)',
+    cardBackground: '#f7f4ee',
+    cardBorder: '1px solid #d5cfc2',
     cardTopHighlight: 'transparent',
-    cardShadow: '0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04)',
-    badgeBackground: '#f1f5f9',
-    badgeBorder: '1px solid #e2e8f0',
-    badgeColor: '#475569',
+    cardShadow: '0 8px 24px -8px rgba(34, 31, 26, 0.12), 0 1px 2px rgba(34, 31, 26, 0.05)',
+    badgeBackground: '#ece8df',
+    badgeBorder: '1px solid #d5cfc2',
+    badgeColor: '#4b453c',
     badgeIcon: 'fa-solid fa-plane-departure',
     badgeText: 'ERP LOGÍSTICO • MIA ↔ LIM',
     logoBoxBackground: 'transparent',
     logoBoxBorder: 'none',
     logoDropShadow: 'none',
-    portalLabelColor: '#1e40af',
+    portalLabelColor: '#244b85',
     portalIcon: 'fa-solid fa-shield-halved',
-    inputBackground: '#ffffff',
-    inputBorder: '#cbd2df',
-    inputFocusBorder: '#1e40af',
-    inputFocusShadow: '0 0 0 2px rgba(30, 64, 175, 0.16)',
-    accentLinkColor: '#1e40af',
-    accentLinkHoverColor: '#1e3a8a',
-    submitBtnBackground: '#1e40af',
-    submitBtnBorder: '1px solid #1e40af',
+    inputBackground: '#faf8f3',
+    inputBorder: '#c2bba9',
+    inputFocusBorder: '#244b85',
+    inputFocusShadow: '0 0 0 2px rgba(36, 75, 133, 0.2)',
+    accentLinkColor: '#244b85',
+    accentLinkHoverColor: '#1c3c6b',
+    submitBtnBackground: '#244b85',
+    submitBtnBorder: '1px solid #244b85',
     submitBtnShadow: 'none',
-    submitBtnHoverShadow: '0 2px 6px rgba(30, 64, 175, 0.25)',
-    submitBtnTextColor: '#ffffff',
-    progressGradient: '#1e40af',
-    spinnerColor: '#1e40af',
-    logoutShieldColor: '#1e40af',
+    submitBtnHoverShadow: '0 2px 6px rgba(36, 75, 133, 0.28)',
+    submitBtnTextColor: '#f7f4ee',
+    progressGradient: '#244b85',
+    spinnerColor: '#244b85',
+    logoutShieldColor: '#244b85',
   };
 }
 

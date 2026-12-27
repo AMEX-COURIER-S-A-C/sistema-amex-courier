@@ -49,7 +49,7 @@ interface PhotoLightboxContentProps {
 }
 
 const ACCENT = '#1e40af';
-const ACCENT_SOFT = '#eff6ff';
+const ACCENT_SOFT = 'var(--amex-brand-subtle, #eff6ff)';
 const ACCENT_RING = 'rgba(30, 64, 175, 0.22)';
 const ACCENT_LOADER = '#60a5fa';
 
@@ -286,7 +286,7 @@ function PhotoLightboxContent({
           alignItems: 'center',
           justifyContent: 'space-between',
           paddingBottom: '12px',
-          borderBottom: '1px solid #e5e7eb',
+          borderBottom: '1px solid var(--amex-border, #e5e7eb)',
           marginBottom: '14px',
           gap: '10px',
         }}
@@ -304,16 +304,16 @@ function PhotoLightboxContent({
               flexShrink: 0,
             }}
           >
-            <Camera style={{ width: '18px', height: '18px', color: ACCENT }} aria-hidden="true" />
+            <Camera style={{ width: '18px', height: '18px', color: 'var(--amex-brand, #1e40af)' }} aria-hidden="true" />
           </div>
           <div style={{ minWidth: 0 }}>
             <h3
               id="photo-lightbox-title"
-              style={{ fontSize: '15px', fontWeight: 800, color: '#111827', margin: 0 }}
+              style={{ fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #111827)', margin: 0 }}
             >
               Foto de Recepción Miami — {formattedPhotoWr}
             </h3>
-            <span style={{ fontSize: '11px', color: '#6b7280' }}>
+            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #6b7280)' }}>
               Evidencia fotográfica registrada en bodega Miami
               {hasMultiple ? ` (${photos.length} fotos)` : ''}
               {hasMultiple && settledCount < photos.length
@@ -336,8 +336,8 @@ function PhotoLightboxContent({
             padding: '6px',
             borderRadius: '6px',
             border: 'none',
-            backgroundColor: '#f3f4f6',
-            color: '#6b7280',
+            backgroundColor: 'var(--amex-surface-subtle, #f3f4f6)',
+            color: 'var(--amex-ink-muted, #6b7280)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -357,7 +357,7 @@ function PhotoLightboxContent({
           position: 'relative',
           backgroundColor: '#0f172a',
           borderRadius: '8px',
-          border: '1px solid #cbd5e1',
+          border: '1px solid var(--amex-border-strong, #cbd5e1)',
           overflow: 'hidden',
           height: isZoomed ? 'clamp(300px, 66dvh, 640px)' : 'clamp(220px, 44dvh, 410px)',
           display: 'flex',
@@ -440,7 +440,7 @@ function PhotoLightboxContent({
                 color: '#cbd5e1',
               }}
             >
-              <ImageOff style={{ width: '28px', height: '28px', color: '#94a3b8' }} aria-hidden="true" />
+              <ImageOff style={{ width: '28px', height: '28px', color: 'var(--amex-ink-faint, #94a3b8)' }} aria-hidden="true" />
               <span style={{ fontSize: '13px', fontWeight: 600 }}>
                 No se pudo cargar esta imagen.
               </span>
@@ -535,7 +535,7 @@ function PhotoLightboxContent({
               color: '#cbd5e1',
             }}
           >
-            <ImageOff style={{ width: '28px', height: '28px', color: '#94a3b8' }} aria-hidden="true" />
+            <ImageOff style={{ width: '28px', height: '28px', color: 'var(--amex-ink-faint, #94a3b8)' }} aria-hidden="true" />
             <span style={{ fontSize: '13px', fontWeight: 600 }}>
               {fetchError || 'No hay imágenes disponibles para este WR.'}
             </span>
@@ -755,7 +755,7 @@ function PhotoLightboxContent({
 
                 {thumbStatus === 'error' ? (
                   <ImageOff
-                    style={{ width: '16px', height: '16px', color: '#94a3b8' }}
+                    style={{ width: '16px', height: '16px', color: 'var(--amex-ink-faint, #94a3b8)' }}
                     aria-hidden="true"
                   />
                 ) : shouldLoadThumb ? (
@@ -817,8 +817,8 @@ function PhotoLightboxContent({
           style={{
             margin: '12px 0 0',
             padding: '10px 12px',
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            backgroundColor: 'var(--amex-canvas, #f8fafc)',
+            border: '1px solid var(--amex-border, #e2e8f0)',
             borderRadius: '8px',
             userSelect: 'text',
           }}
@@ -833,7 +833,7 @@ function PhotoLightboxContent({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.4px',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginBottom: '2px',
               }}
             >
@@ -845,7 +845,7 @@ function PhotoLightboxContent({
                 margin: 0,
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 lineHeight: 1.3,
                 overflowWrap: 'anywhere',
               }}
@@ -864,7 +864,7 @@ function PhotoLightboxContent({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.4px',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginBottom: '2px',
               }}
             >
@@ -878,8 +878,8 @@ function PhotoLightboxContent({
                   padding: '2px 8px',
                   borderRadius: '5px',
                   backgroundColor: ACCENT_SOFT,
-                  border: '1px solid #bfdbfe',
-                  color: ACCENT,
+                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                  color: 'var(--amex-brand, #1e40af)',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   fontFamily: 'var(--amex-font-mono, monospace)',
@@ -901,7 +901,7 @@ function PhotoLightboxContent({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.4px',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginBottom: '2px',
               }}
             >
@@ -913,7 +913,7 @@ function PhotoLightboxContent({
                 margin: 0,
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 lineHeight: 1.3,
                 whiteSpace: 'nowrap',
               }}
@@ -932,7 +932,7 @@ function PhotoLightboxContent({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.4px',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginBottom: '2px',
               }}
             >
@@ -944,7 +944,7 @@ function PhotoLightboxContent({
                 margin: 0,
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 lineHeight: 1.3,
                 textTransform: 'uppercase',
               }}
@@ -963,7 +963,7 @@ function PhotoLightboxContent({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.4px',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 marginBottom: '2px',
               }}
             >
@@ -975,7 +975,7 @@ function PhotoLightboxContent({
                 margin: 0,
                 fontSize: '12px',
                 fontWeight: 700,
-                color: '#0f172a',
+                color: 'var(--amex-ink, #0f172a)',
                 fontFamily: 'var(--amex-font-mono, monospace)',
                 lineHeight: 1.3,
                 wordBreak: 'break-all',
@@ -998,12 +998,12 @@ function PhotoLightboxContent({
           gap: '10px',
         }}
       >
-        <span style={{ fontSize: '12px', color: '#6b7280' }}>
+        <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #6b7280)' }}>
           Presiona{' '}
           <kbd
             style={{
               padding: '2px 6px',
-              background: '#e2e8f0',
+              background: 'var(--amex-surface-hover, #e2e8f0)',
               borderRadius: '4px',
               fontSize: '11px',
               fontWeight: 700,

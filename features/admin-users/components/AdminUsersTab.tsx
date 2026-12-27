@@ -62,13 +62,13 @@ const MODULOS = SYSTEM_MODULES.map((m) => ({
   shortLabel: m.shortLabel,
   category: m.category,
   icon: m.icon.replace(/^fa-solid\s+/, ''),
-  color: MODULE_COLORS[m.permissionKey] || '#0284c7',
+  color: MODULE_COLORS[m.permissionKey] || 'var(--amex-info, #0284c7)',
 }));
 
 export const CATEGORY_LABELS: Record<'operaciones' | 'documentacion' | 'sistema', { label: string; icon: string; color: string }> = {
-  operaciones: { label: 'Operaciones Principales', icon: 'fa-truck-fast', color: '#0284c7' },
+  operaciones: { label: 'Operaciones Principales', icon: 'fa-truck-fast', color: 'var(--amex-info, #0284c7)' },
   documentacion: { label: 'Documentación & Despacho', icon: 'fa-file-invoice', color: '#059669' },
-  sistema: { label: 'Sistema, Gobernanza & Archivos', icon: 'fa-gears', color: '#7c3aed' },
+  sistema: { label: 'Sistema, Gobernanza & Archivos', icon: 'fa-gears', color: 'var(--amex-purple, #7c3aed)' },
 };
 
 function isModuleEnabledForRole(
@@ -166,51 +166,51 @@ function countActiveModules(permisos: Record<string, unknown> | undefined): numb
 /* ──── Colores distintivos de los 7 Roles Oficiales ──── */
 const ROL_PALETTES: Record<string, { bg: string; text: string; border: string; grad: string }> = {
   Administrador: {
-    bg: '#f3e8ff',
+    bg: 'var(--amex-purple-bg, #f3e8ff)',
     text: '#7e22ce',
-    border: '#d8b4fe',
+    border: 'var(--amex-purple-border, #d8b4fe)',
     grad: 'linear-gradient(135deg, #7e22ce, #9333ea)',
   },
   'Gerente General': {
-    bg: '#ede9fe',
+    bg: 'var(--amex-purple-bg, #ede9fe)',
     text: '#4338ca',
-    border: '#c7d2fe',
+    border: 'var(--amex-brand-border, #c7d2fe)',
     grad: 'linear-gradient(135deg, #3730a3, #4f46e5)',
   },
   'Asistente de Gerencia': {
-    bg: '#e0f2fe',
+    bg: 'var(--amex-info-bg, #e0f2fe)',
     text: '#0284c7',
-    border: '#bae6fd',
+    border: 'var(--amex-info-border, #bae6fd)',
     grad: 'linear-gradient(135deg, #0284c7, #38bdf8)',
   },
   'Cobranzas & Gestión de Entregas': {
-    bg: '#dcfce7',
+    bg: 'var(--amex-ok-bg, #dcfce7)',
     text: '#15803d',
-    border: '#86efac',
+    border: 'var(--amex-ok-border, #86efac)',
     grad: 'linear-gradient(135deg, #16a34a, #15803d)',
   },
   'Almacenero / Operador Logístico': {
-    bg: '#fff7ed',
+    bg: 'var(--amex-amber-bg, #fff7ed)',
     text: '#c2410c',
-    border: '#fed7aa',
+    border: 'var(--amex-amber-border, #fed7aa)',
     grad: 'linear-gradient(135deg, #ea580c, #f97316)',
   },
   'Chofer / Repartidor': {
-    bg: '#ffe4e6',
+    bg: 'var(--amex-danger-bg, #ffe4e6)',
     text: '#be123c',
-    border: '#fecdd3',
+    border: 'var(--amex-danger-border, #fecdd3)',
     grad: 'linear-gradient(135deg, #e11d48, #f43f5e)',
   },
   'Atención WhatsApp / Auxiliar al Cliente': {
-    bg: '#ecfdf5',
+    bg: 'var(--amex-ok-bg, #ecfdf5)',
     text: '#047857',
-    border: '#a7f3d0',
+    border: 'var(--amex-ok-border, #a7f3d0)',
     grad: 'linear-gradient(135deg, #059669, #10b981)',
   },
   _default: {
-    bg: '#f1f5f9',
+    bg: 'var(--amex-surface-subtle, #f1f5f9)',
     text: '#334155',
-    border: '#cbd5e1',
+    border: 'var(--amex-border-strong, #cbd5e1)',
     grad: 'linear-gradient(135deg, #2563eb, #3b82f6)',
   },
 };
@@ -299,8 +299,8 @@ function StatCard({
   return (
     <div
       style={{
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
+        background: 'var(--amex-surface, #ffffff)',
+        border: '1px solid var(--amex-border, #e2e8f0)',
         borderRadius: '16px',
         padding: '18px 20px',
         boxShadow: '0 2px 6px rgba(0, 0, 0, 0.03)',
@@ -317,7 +317,7 @@ function StatCard({
             margin: 0,
             fontSize: '11.5px',
             fontWeight: 800,
-            color: '#64748b',
+            color: 'var(--amex-ink-muted, #64748b)',
             textTransform: 'uppercase',
             letterSpacing: '0.6px',
           }}
@@ -328,7 +328,7 @@ function StatCard({
           style={{
             fontSize: '32px',
             fontWeight: 900,
-            color: '#0f172a',
+            color: 'var(--amex-ink, #0f172a)',
             lineHeight: 1.1,
             marginTop: '4px',
           }}
@@ -336,7 +336,7 @@ function StatCard({
           {value}
         </div>
         {sub && (
-          <p style={{ margin: '6px 0 0', fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>
+          <p style={{ margin: '6px 0 0', fontSize: '11.5px', fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>
             {sub}
           </p>
         )}
@@ -398,8 +398,8 @@ function CleanModal({
       <div
         onWheel={(e) => e.stopPropagation()}
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '18px',
           width: '100%',
           maxWidth: width,
@@ -417,21 +417,21 @@ function CleanModal({
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '12px',
             flexShrink: 0,
-            background: '#ffffff',
+            background: 'var(--amex-surface, #ffffff)',
           }}
         >
           <div>
-            <h3 style={{ margin: 0, color: '#0f172a', fontSize: '17px', fontWeight: 900 }}>
+            <h3 style={{ margin: 0, color: 'var(--amex-ink, #0f172a)', fontSize: '17px', fontWeight: 900 }}>
               {title}
             </h3>
             {subtitle && (
-              <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+              <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 {subtitle}
               </p>
             )}
@@ -440,9 +440,9 @@ function CleanModal({
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9',
+              background: 'var(--amex-surface-subtle, #f1f5f9)',
               border: 'none',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               width: '32px',
               height: '32px',
               borderRadius: '8px',
@@ -476,8 +476,8 @@ function CleanModal({
           <div
             style={{
               padding: '14px 24px',
-              borderTop: '1px solid #e2e8f0',
-              background: '#ffffff',
+              borderTop: '1px solid var(--amex-border, #e2e8f0)',
+              background: 'var(--amex-surface, #ffffff)',
               flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
@@ -921,7 +921,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
       className="admin-users-shell"
       style={{
         padding: '12px 16px 40px',
-        color: '#0f172a',
+        color: 'var(--amex-ink, #0f172a)',
         fontFamily: "'Inter', system-ui, sans-serif",
         display: 'flex',
         flexDirection: 'column',
@@ -931,8 +931,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
       {/* ──── HERO HEADER ──── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-          border: '1px solid #e2e8f0',
+          background: 'linear-gradient(135deg, var(--amex-surface, #ffffff) 0%, var(--amex-canvas, #f8fafc) 100%)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '16px',
           padding: '20px 24px',
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
@@ -950,7 +950,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
@@ -959,7 +959,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             <span>Gestión de Usuarios</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>15</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Roles, contraseñas y matriz granular de permisos
           </span>
         </div>
@@ -1011,9 +1011,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             gap: '12px',
             fontSize: '13px',
             fontWeight: 700,
-            background: toast.ok ? '#f0fdf4' : '#fef2f2',
-            border: `1px solid ${toast.ok ? '#bbf7d0' : '#fecaca'}`,
-            color: toast.ok ? '#15803d' : '#b91c1c',
+            background: toast.ok ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-danger-bg, #fef2f2)',
+            border: `1px solid ${toast.ok ? 'var(--amex-ok-border, #bbf7d0)' : 'var(--amex-danger-border, #fecaca)'}`,
+            color: toast.ok ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #b91c1c)',
           }}
         >
           <AppIcon className={`fa-solid ${toast.ok ? 'fa-circle-check' : 'fa-circle-xmark'}`} style={{ fontSize: '16px' }} />
@@ -1047,32 +1047,32 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
           label="Total Usuarios"
           value={users.length}
           icon="fa-users"
-          color="#0284c7"
-          bgSoft="#e0f2fe"
+          color="var(--amex-info, #0284c7)"
+          bgSoft="var(--amex-info-bg, #e0f2fe)"
           sub={`${activosCount} activos · ${inactivosCount} inactivos`}
         />
         <StatCard
           label="Usuarios Activos"
           value={activosCount}
           icon="fa-user-check"
-          color="#16a34a"
-          bgSoft="#dcfce7"
+          color="var(--amex-ok, #16a34a)"
+          bgSoft="var(--amex-ok-bg, #dcfce7)"
           sub="Con acceso habilitado al sistema"
         />
         <StatCard
           label="Usuarios Inactivos"
           value={inactivosCount}
           icon="fa-user-xmark"
-          color="#dc2626"
-          bgSoft="#fee2e2"
+          color="var(--amex-danger, #dc2626)"
+          bgSoft="var(--amex-danger-bg, #fee2e2)"
           sub="Acceso bloqueado o suspendido"
         />
         <StatCard
           label="Roles Creados"
           value={roles.length}
           icon="fa-shield-halved"
-          color="#7c3aed"
-          bgSoft="#f3e8ff"
+          color="var(--amex-purple, #7c3aed)"
+          bgSoft="var(--amex-purple-bg, #f3e8ff)"
           sub="Perfiles de permisos configurados"
         />
       </div>
@@ -1082,7 +1082,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
         style={{
           display: 'flex',
           gap: '8px',
-          background: '#f1f5f9',
+          background: 'var(--amex-surface-subtle, #f1f5f9)',
           padding: '5px',
           borderRadius: '12px',
           width: 'fit-content',
@@ -1102,7 +1102,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             alignItems: 'center',
             gap: '8px',
             background: view === 'usuarios' ? '#2563eb' : 'transparent',
-            color: view === 'usuarios' ? '#ffffff' : '#475569',
+            color: view === 'usuarios' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
             boxShadow: view === 'usuarios' ? '0 2px 6px rgba(37,99,235,0.3)' : 'none',
             transition: 'all 0.15s ease',
           }}
@@ -1114,8 +1114,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               fontSize: '11px',
               padding: '1px 6px',
               borderRadius: '10px',
-              background: view === 'usuarios' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-              color: view === 'usuarios' ? '#ffffff' : '#64748b',
+              background: view === 'usuarios' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-hover, #e2e8f0)',
+              color: view === 'usuarios' ? '#ffffff' : 'var(--amex-ink-muted, #64748b)',
             }}
           >
             {users.length}
@@ -1136,7 +1136,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             alignItems: 'center',
             gap: '8px',
             background: view === 'roles' ? '#2563eb' : 'transparent',
-            color: view === 'roles' ? '#ffffff' : '#475569',
+            color: view === 'roles' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
             boxShadow: view === 'roles' ? '0 2px 6px rgba(37,99,235,0.3)' : 'none',
             transition: 'all 0.15s ease',
           }}
@@ -1148,8 +1148,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               fontSize: '11px',
               padding: '1px 6px',
               borderRadius: '10px',
-              background: view === 'roles' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-              color: view === 'roles' ? '#ffffff' : '#64748b',
+              background: view === 'roles' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-hover, #e2e8f0)',
+              color: view === 'roles' ? '#ffffff' : 'var(--amex-ink-muted, #64748b)',
             }}
           >
             {roles.length}
@@ -1168,8 +1168,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               {/* Barra de Filtros y Búsqueda */}
               <div
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '14px',
                   padding: '14px 18px',
                   display: 'flex',
@@ -1188,7 +1188,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       left: '14px',
                       top: '50%',
                       transform: 'translateY(-50%)',
-                      color: '#94a3b8',
+                      color: 'var(--amex-ink-faint, #94a3b8)',
                       fontSize: '13px',
                       pointerEvents: 'none',
                     }} />
@@ -1201,9 +1201,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       padding: '10px 36px 10px 38px',
                       borderRadius: '10px',
                       fontSize: '13px',
-                      background: '#f8fafc',
-                      border: '1.5px solid #cbd5e1',
-                      color: '#0f172a',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600,
                       outline: 'none',
                       boxSizing: 'border-box',
@@ -1221,7 +1221,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         transform: 'translateY(-50%)',
                         background: 'none',
                         border: 'none',
-                        color: '#94a3b8',
+                        color: 'var(--amex-ink-faint, #94a3b8)',
                         cursor: 'pointer',
                         fontSize: '14px',
                       }}
@@ -1233,7 +1233,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
 
                 {/* Filtro de Estado Rápido */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginRight: '4px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)', marginRight: '4px' }}>
                     Estado:
                   </span>
                   {[
@@ -1252,9 +1252,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         fontWeight: 700,
                         cursor: 'pointer',
                         border: '1px solid',
-                        borderColor: filtroEstado === f.id ? '#2563eb' : '#cbd5e1',
-                        background: filtroEstado === f.id ? '#eff6ff' : '#ffffff',
-                        color: filtroEstado === f.id ? '#1d4ed8' : '#64748b',
+                        borderColor: filtroEstado === f.id ? '#2563eb' : 'var(--amex-border-strong, #cbd5e1)',
+                        background: filtroEstado === f.id ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                        color: filtroEstado === f.id ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
                         transition: 'all 0.15s ease',
                       }}
                     >
@@ -1263,8 +1263,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   ))}
                 </div>
 
-                <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#64748b' }}>
-                  Mostrando <strong style={{ color: '#0f172a' }}>{filteredUsers.length}</strong> usuarios
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>
+                  Mostrando <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{filteredUsers.length}</strong> usuarios
                 </div>
               </div>
 
@@ -1272,29 +1272,29 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               {filteredUsers.length === 0 ? (
                 <div
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border, #e2e8f0)',
                     borderRadius: '16px',
                     padding: '60px 20px',
                     textAlign: 'center',
-                    color: '#64748b',
+                    color: 'var(--amex-ink-muted, #64748b)',
                   }}
                 >
                   <AppIcon
                     className="fa-solid fa-users-slash"
                     style={{ fontSize: '40px', marginBottom: '12px', display: 'block', color: '#cbd5e1' }} />
-                  <h4 style={{ margin: '0 0 6px', fontSize: '15px', color: '#334155' }}>
+                  <h4 style={{ margin: '0 0 6px', fontSize: '15px', color: 'var(--amex-ink-secondary, #334155)' }}>
                     No se encontraron usuarios
                   </h4>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#94a3b8' }}>
+                  <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                     Prueba cambiando los términos de búsqueda o el filtro de estado.
                   </p>
                 </div>
               ) : (
                 <div
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border, #e2e8f0)',
                     borderRadius: '16px',
                     overflow: 'hidden',
                     boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
@@ -1305,26 +1305,26 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       <thead>
                         <tr
                           style={{
-                            background: '#f8fafc',
-                            borderBottom: '1px solid #e2e8f0',
+                            background: 'var(--amex-canvas, #f8fafc)',
+                            borderBottom: '1px solid var(--amex-border, #e2e8f0)',
                           }}
                         >
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                             Usuario / Nombre
                           </th>
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                             Correo Electrónico
                           </th>
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                             Rol Asignado
                           </th>
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                             Estado
                           </th>
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                             Último Acceso
                           </th>
-                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'right' }}>
+                          <th style={{ padding: '14px 18px', fontSize: '11px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px', textAlign: 'right' }}>
                             Acciones
                           </th>
                         </tr>
@@ -1336,10 +1336,10 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             <tr
                               key={u.id}
                               style={{
-                                borderBottom: i < filteredUsers.length - 1 ? '1px solid #f1f5f9' : 'none',
+                                borderBottom: i < filteredUsers.length - 1 ? '1px solid var(--amex-border-subtle, #f1f5f9)' : 'none',
                                 transition: 'background-color 0.15s ease',
                               }}
-                              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--amex-surface-hover, #f8fafc)')}
                               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                             >
                               {/* USUARIO CON NOMBRE Y AVATAR RESALTADO */}
@@ -1367,7 +1367,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                     <div
                                       style={{
                                         fontWeight: 800,
-                                        color: '#0f172a',
+                                        color: 'var(--amex-ink, #0f172a)',
                                         fontSize: '13.5px',
                                         lineHeight: 1.25,
                                       }}
@@ -1377,7 +1377,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                     <div
                                       style={{
                                         fontSize: '11.5px',
-                                        color: '#64748b',
+                                        color: 'var(--amex-ink-muted, #64748b)',
                                         marginTop: '3px',
                                         fontWeight: 500,
                                       }}
@@ -1394,13 +1394,13 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   style={{
                                     fontSize: '13px',
                                     fontWeight: 600,
-                                    color: '#334155',
+                                    color: 'var(--amex-ink-secondary, #334155)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
                                   }}
                                 >
-                                  <AppIcon className="fa-regular fa-envelope" style={{ color: '#94a3b8', fontSize: '12px' }} />
+                                  <AppIcon className="fa-regular fa-envelope" style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12px' }} />
                                   {u.email}
                                 </span>
                               </td>
@@ -1438,9 +1438,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                         borderRadius: '6px',
                                         fontSize: '10.5px',
                                         fontWeight: 800,
-                                        background: '#f5f3ff',
-                                        color: '#7c3aed',
-                                        border: '1px solid #ddd6fe',
+                                        background: 'var(--amex-purple-bg, #f5f3ff)',
+                                        color: 'var(--amex-purple, #7c3aed)',
+                                        border: '1px solid var(--amex-purple-border, #ddd6fe)',
                                       }}
                                       title="Matriz de permisos modificada individualmente para este usuario"
                                     >
@@ -1457,9 +1457,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                         borderRadius: '6px',
                                         fontSize: '10.5px',
                                         fontWeight: 600,
-                                        color: '#64748b',
-                                        background: '#f8fafc',
-                                        border: '1px solid #e2e8f0',
+                                        color: 'var(--amex-ink-muted, #64748b)',
+                                        background: 'var(--amex-canvas, #f8fafc)',
+                                        border: '1px solid var(--amex-border, #e2e8f0)',
                                       }}
                                       title="Utiliza la plantilla oficial estándar de su rol"
                                     >
@@ -1481,9 +1481,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                     borderRadius: '20px',
                                     fontSize: '12px',
                                     fontWeight: 800,
-                                    background: u.activo ? '#dcfce7' : '#fee2e2',
-                                    color: u.activo ? '#15803d' : '#b91c1c',
-                                    border: `1px solid ${u.activo ? '#86efac' : '#fca5a5'}`,
+                                    background: u.activo ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-danger-bg, #fee2e2)',
+                                    color: u.activo ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #b91c1c)',
+                                    border: `1px solid ${u.activo ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-danger-border, #fca5a5)'}`,
                                   }}
                                 >
                                   <span
@@ -1500,8 +1500,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
 
                               {/* ÚLTIMO ACCESO */}
                               <td style={{ padding: '16px 18px', verticalAlign: 'middle' }}>
-                                <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                  <AppIcon className="fa-regular fa-clock" style={{ color: '#94a3b8' }} />
+                                <span style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                  <AppIcon className="fa-regular fa-clock" style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
                                   {formatRelativeDate(u.ultimo_ingreso)}
                                 </span>
                               </td>
@@ -1517,9 +1517,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       width: '36px',
                                       height: '36px',
                                       borderRadius: '9px',
-                                      background: '#eff6ff',
-                                      border: '1px solid #bfdbfe',
-                                      color: '#2563eb',
+                                      background: 'var(--amex-brand-subtle, #eff6ff)',
+                                      border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                                      color: 'var(--amex-brand, #2563eb)',
                                       cursor: 'pointer',
                                       display: 'flex',
                                       alignItems: 'center',
@@ -1539,8 +1539,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       width: '36px',
                                       height: '36px',
                                       borderRadius: '9px',
-                                      background: '#ecfdf5',
-                                      border: '1px solid #a7f3d0',
+                                      background: 'var(--amex-ok-bg, #ecfdf5)',
+                                      border: '1px solid var(--amex-ok-border, #a7f3d0)',
                                       color: '#059669',
                                       cursor: 'pointer',
                                       display: 'flex',
@@ -1561,9 +1561,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                       width: '36px',
                                       height: '36px',
                                       borderRadius: '9px',
-                                      background: u.activo ? '#fef2f2' : '#f0fdf4',
-                                      border: `1px solid ${u.activo ? '#fecaca' : '#bbf7d0'}`,
-                                      color: u.activo ? '#dc2626' : '#16a34a',
+                                      background: u.activo ? 'var(--amex-danger-bg, #fef2f2)' : 'var(--amex-ok-bg, #f0fdf4)',
+                                      border: `1px solid ${u.activo ? 'var(--amex-danger-border, #fecaca)' : 'var(--amex-ok-border, #bbf7d0)'}`,
+                                      color: u.activo ? 'var(--amex-danger, #dc2626)' : '#16a34a',
                                       cursor: 'pointer',
                                       display: 'flex',
                                       alignItems: 'center',
@@ -1592,10 +1592,10 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                     Roles de Usuario y Matriz de Permisos
                   </h3>
-                  <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Configura a qué módulos específicos tiene acceso cada perfil del sistema.
                   </p>
                 </div>
@@ -1639,8 +1639,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     <div
                       key={r.id}
                       style={{
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border, #e2e8f0)',
                         borderRadius: '16px',
                         padding: '22px',
                         display: 'flex',
@@ -1670,10 +1670,10 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             <AppIcon className="fa-solid fa-shield-halved" />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 900, color: '#0f172a', fontSize: '15px' }}>
+                            <div style={{ fontWeight: 900, color: 'var(--amex-ink, #0f172a)', fontSize: '15px' }}>
                               {r.nombre}
                             </div>
-                            <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px', fontWeight: 600 }}>
+                            <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px', fontWeight: 600 }}>
                               {activeP.length} de {MODULOS.length} módulos habilitados
                             </div>
                           </div>
@@ -1685,9 +1685,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           style={{
                             padding: '7px 14px',
                             borderRadius: '8px',
-                            background: '#eff6ff',
-                            border: '1px solid #bfdbfe',
-                            color: '#2563eb',
+                            background: 'var(--amex-brand-subtle, #eff6ff)',
+                            border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                            color: 'var(--amex-brand, #2563eb)',
                             cursor: 'pointer',
                             fontSize: '12px',
                             fontWeight: 700,
@@ -1705,7 +1705,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         <p
                           style={{
                             fontSize: '12.5px',
-                            color: '#475569',
+                            color: 'var(--amex-ink-secondary, #475569)',
                             margin: 0,
                             lineHeight: 1.45,
                             borderLeft: `3px solid ${rStyle.border}`,
@@ -1726,12 +1726,12 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             fontSize: '11.5px',
                           }}
                         >
-                          <span style={{ color: '#64748b', fontWeight: 600 }}>Nivel de Acceso</span>
+                          <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>Nivel de Acceso</span>
                           <span style={{ color: rStyle.text, fontWeight: 800 }}>{pct}%</span>
                         </div>
                         <div
                           style={{
-                            background: '#e2e8f0',
+                            background: 'var(--amex-surface-hover, #e2e8f0)',
                             borderRadius: '6px',
                             height: '7px',
                             overflow: 'hidden',
@@ -1752,7 +1752,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       {/* Módulos Habilitados */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         {activeP.length === 0 ? (
-                          <span style={{ fontSize: '11.5px', color: '#94a3b8', fontStyle: 'italic' }}>
+                          <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-faint, #94a3b8)', fontStyle: 'italic' }}>
                             Sin módulos asignados aún
                           </span>
                         ) : (
@@ -1783,7 +1783,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       <div
                         style={{
                           paddingTop: '12px',
-                          borderTop: '1px solid #f1f5f9',
+                          borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -1820,7 +1820,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   width: '26px',
                                   height: '26px',
                                   borderRadius: '50%',
-                                  background: '#e2e8f0',
+                                  background: 'var(--amex-surface-hover, #e2e8f0)',
                                   border: '2px solid #ffffff',
                                   marginLeft: -8,
                                   display: 'flex',
@@ -1828,7 +1828,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   justifyContent: 'center',
                                   fontSize: '9px',
                                   fontWeight: 800,
-                                  color: '#475569',
+                                  color: 'var(--amex-ink-secondary, #475569)',
                                 }}
                               >
                                 +{usersR.length - 4}
@@ -1837,7 +1837,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           </div>
                         </div>
 
-                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                        <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                           {usersR.length} {usersR.length === 1 ? 'usuario' : 'usuarios'}
                         </span>
                       </div>
@@ -1869,9 +1869,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 style={{
                   padding: '10px 22px',
                   borderRadius: '10px',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
-                  color: '#475569',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   fontWeight: 700,
                   fontSize: '13px',
                   cursor: 'pointer',
@@ -1909,15 +1909,15 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             {/* ──── SECCIÓN 1: DATOS DE CUENTA Y CREDENCIALES ──── */}
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
                 borderRadius: '14px',
                 padding: '16px 18px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                <AppIcon className="fa-solid fa-id-badge" style={{ color: '#2563eb', fontSize: '15px' }} />
-                <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <AppIcon className="fa-solid fa-id-badge" style={{ color: 'var(--amex-brand, #2563eb)', fontSize: '15px' }} />
+                <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   1. Perfil y Credenciales de Acceso
                 </h4>
               </div>
@@ -1930,7 +1930,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 }}
               >
                 <div>
-                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     Nombre Completo *
                   </label>
                   <input
@@ -1942,9 +1942,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       padding: '10px 14px',
                       borderRadius: '10px',
                       fontSize: '13px',
-                      background: '#ffffff',
-                      border: '1.5px solid #cbd5e1',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600,
                       outline: 'none',
                       boxSizing: 'border-box',
@@ -1953,7 +1953,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     Correo Electrónico {editU ? '(Solo lectura)' : '*'}
                   </label>
                   <input
@@ -1967,9 +1967,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       padding: '10px 14px',
                       borderRadius: '10px',
                       fontSize: '13px',
-                      background: editU ? '#f1f5f9' : '#ffffff',
-                      border: '1.5px solid #cbd5e1',
-                      color: editU ? '#64748b' : '#0f172a',
+                      background: editU ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-surface, #ffffff)',
+                      border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                      color: editU ? 'var(--amex-ink-muted, #64748b)' : 'var(--amex-ink, #0f172a)',
                       fontWeight: 600,
                       outline: 'none',
                       boxSizing: 'border-box',
@@ -1978,7 +1978,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     {editU ? 'Nueva Contraseña (opcional)' : 'Contraseña *'}
                   </label>
                   <input
@@ -1991,9 +1991,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       padding: '10px 14px',
                       borderRadius: '10px',
                       fontSize: '13px',
-                      background: '#ffffff',
-                      border: '1.5px solid #cbd5e1',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600,
                       outline: 'none',
                       boxSizing: 'border-box',
@@ -2002,7 +2002,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     Rol Asignado
                   </label>
                   <select
@@ -2013,9 +2013,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       padding: '10px 14px',
                       borderRadius: '10px',
                       fontSize: '13px',
-                      background: '#ffffff',
-                      border: '1.5px solid #cbd5e1',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600,
                       outline: 'none',
                       boxSizing: 'border-box',
@@ -2045,7 +2045,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         marginTop: '12px',
                         padding: '10px 14px',
                         borderRadius: '10px',
-                        background: '#ffffff',
+                        background: 'var(--amex-surface, #ffffff)',
                         border: `1px solid ${rStyle.border}`,
                         display: 'flex',
                         alignItems: 'center',
@@ -2068,7 +2068,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         >
                           {r.nombre}
                         </span>
-                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                        <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
                           Plantilla oficial habilita <strong>{cnt}</strong> de {MODULOS.length} módulos.
                         </span>
                       </div>
@@ -2079,9 +2079,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         style={{
                           padding: '5px 12px',
                           borderRadius: '8px',
-                          background: '#f1f5f9',
-                          border: '1px solid #cbd5e1',
-                          color: '#334155',
+                          background: 'var(--amex-surface-subtle, #f1f5f9)',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          color: 'var(--amex-ink-secondary, #334155)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -2091,7 +2091,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           transition: 'all 0.15s ease',
                         }}
                       >
-                        <AppIcon className="fa-solid fa-arrows-rotate" style={{ color: '#2563eb' }} />
+                        <AppIcon className="fa-solid fa-arrows-rotate" style={{ color: 'var(--amex-brand, #2563eb)' }} />
                         <span>Cargar plantilla predeterminada del rol</span>
                       </button>
                     </div>
@@ -2100,13 +2100,13 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
 
               {editU && (
                 <div style={{ marginTop: '12px' }}>
-                  <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     Estado de la Cuenta
                   </label>
                   <div style={{ display: 'flex', gap: '10px', maxWidth: '400px' }}>
                     {[
                       { v: true, label: 'Activo (Puede ingresar)', icon: 'fa-circle-check', color: '#16a34a' },
-                      { v: false, label: 'Inactivo (Bloqueado)', icon: 'fa-ban', color: '#dc2626' },
+                      { v: false, label: 'Inactivo (Bloqueado)', icon: 'fa-ban', color: 'var(--amex-danger, #dc2626)' },
                     ].map((opt) => (
                       <button
                         key={String(opt.v)}
@@ -2116,9 +2116,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           flex: 1,
                           padding: '8px 12px',
                           borderRadius: '9px',
-                          border: `1.5px solid ${uForm.activo === opt.v ? opt.color : '#e2e8f0'}`,
-                          background: uForm.activo === opt.v ? `${opt.color}15` : '#ffffff',
-                          color: uForm.activo === opt.v ? opt.color : '#64748b',
+                          border: `1.5px solid ${uForm.activo === opt.v ? opt.color : 'var(--amex-border, #e2e8f0)'}`,
+                          background: uForm.activo === opt.v ? `${opt.color}15` : 'var(--amex-surface, #ffffff)',
+                          color: uForm.activo === opt.v ? opt.color : 'var(--amex-ink-muted, #64748b)',
                           cursor: 'pointer',
                           fontWeight: 800,
                           fontSize: '12px',
@@ -2152,25 +2152,25 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <AppIcon className="fa-solid fa-sliders" style={{ color: '#7c3aed', fontSize: '15px' }} />
-                    <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <AppIcon className="fa-solid fa-sliders" style={{ color: 'var(--amex-purple, #7c3aed)', fontSize: '15px' }} />
+                    <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       2. Permisos Granulares por Módulo ({MODULOS.length} Módulos)
                     </h4>
                     <span
                       style={{
                         padding: '2px 8px',
                         borderRadius: '10px',
-                        background: '#f5f3ff',
-                        color: '#7c3aed',
+                        background: 'var(--amex-purple-bg, #f5f3ff)',
+                        color: 'var(--amex-purple, #7c3aed)',
                         fontSize: '11px',
                         fontWeight: 800,
-                        border: '1px solid #ddd6fe',
+                        border: '1px solid var(--amex-purple-border, #ddd6fe)',
                       }}
                     >
                       {MODULOS.filter((m) => !!uForm.permisos[m.key]?.ver).length}/{MODULOS.length} Activos
                     </span>
                   </div>
-                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                     Activa módulos y define qué puede hacer el usuario: <strong>Ver</strong> (acceso), <strong>Crear</strong>, <strong>Editar</strong>, <strong>Eliminar</strong> o <strong>Exportar</strong> reportes.
                   </p>
                 </div>
@@ -2183,9 +2183,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     style={{
                       padding: '5px 10px',
                       borderRadius: '7px',
-                      background: '#dcfce7',
-                      border: '1px solid #86efac',
-                      color: '#15803d',
+                      background: 'var(--amex-ok-bg, #dcfce7)',
+                      border: '1px solid var(--amex-ok-border, #86efac)',
+                      color: 'var(--amex-ok, #15803d)',
                       fontSize: '11.5px',
                       fontWeight: 800,
                       cursor: 'pointer',
@@ -2204,9 +2204,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     style={{
                       padding: '5px 10px',
                       borderRadius: '7px',
-                      background: '#e0f2fe',
-                      border: '1px solid #bae6fd',
-                      color: '#0369a1',
+                      background: 'var(--amex-info-bg, #e0f2fe)',
+                      border: '1px solid var(--amex-info-border, #bae6fd)',
+                      color: 'var(--amex-info, #0369a1)',
                       fontSize: '11.5px',
                       fontWeight: 800,
                       cursor: 'pointer',
@@ -2225,9 +2225,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     style={{
                       padding: '5px 10px',
                       borderRadius: '7px',
-                      background: '#fee2e2',
-                      border: '1px solid #fca5a5',
-                      color: '#b91c1c',
+                      background: 'var(--amex-danger-bg, #fee2e2)',
+                      border: '1px solid var(--amex-danger-border, #fca5a5)',
+                      color: 'var(--amex-danger, #b91c1c)',
                       fontSize: '11.5px',
                       fontWeight: 800,
                       cursor: 'pointer',
@@ -2248,7 +2248,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   display: 'flex',
                   gap: '6px',
                   marginBottom: '10px',
-                  background: '#f1f5f9',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
                   padding: '5px',
                   borderRadius: '10px',
                   width: 'fit-content',
@@ -2280,8 +2280,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: uModalCategory === cat.id ? '#ffffff' : 'transparent',
-                      color: uModalCategory === cat.id ? '#0f172a' : '#64748b',
+                      background: uModalCategory === cat.id ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                      color: uModalCategory === cat.id ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
                       boxShadow: uModalCategory === cat.id ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                       transition: 'all 0.15s ease',
                     }}
@@ -2292,8 +2292,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         fontSize: '10px',
                         padding: '1px 5px',
                         borderRadius: '10px',
-                        background: uModalCategory === cat.id ? '#e2e8f0' : '#e2e8f080',
-                        color: '#475569',
+                        background: uModalCategory === cat.id ? 'var(--amex-surface-hover, #e2e8f0)' : '#e2e8f080',
+                        color: 'var(--amex-ink-secondary, #475569)',
                       }}
                     >
                       {cat.count}
@@ -2305,10 +2305,10 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
               {/* Lista de Tarjetas de Módulos (Fluye naturalmente dentro del cuerpo scrollable) */}
               <div
                 style={{
-                  border: '1.5px solid #e2e8f0',
+                  border: '1.5px solid var(--amex-border, #e2e8f0)',
                   borderRadius: '14px',
                   padding: '10px',
-                  background: '#f8fafc',
+                  background: 'var(--amex-canvas, #f8fafc)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '8px',
@@ -2329,8 +2329,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     <div
                       key={m.key}
                       style={{
-                        background: isEnabled ? '#ffffff' : '#f1f5f980',
-                        border: `1.5px solid ${isEnabled ? '#cbd5e1' : '#e2e8f0'}`,
+                        background: isEnabled ? 'var(--amex-surface, #ffffff)' : '#f1f5f980',
+                        border: `1.5px solid ${isEnabled ? 'var(--amex-border-strong, #cbd5e1)' : 'var(--amex-border, #e2e8f0)'}`,
                         borderRadius: '12px',
                         padding: '12px 14px',
                         display: 'flex',
@@ -2352,8 +2352,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             width: '22px',
                             height: '22px',
                             borderRadius: '6px',
-                            background: isEnabled ? m.color : '#ffffff',
-                            border: `2px solid ${isEnabled ? m.color : '#94a3b8'}`,
+                            background: isEnabled ? m.color : 'var(--amex-surface, #ffffff)',
+                            border: `2px solid ${isEnabled ? m.color : 'var(--amex-ink-faint, #94a3b8)'}`,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -2391,7 +2391,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                               style={{
                                 fontSize: '13px',
                                 fontWeight: 800,
-                                color: isEnabled ? '#0f172a' : '#64748b',
+                                color: isEnabled ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
                               }}
                             >
                               {m.label}
@@ -2410,14 +2410,14 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                               {m.category}
                             </span>
                           </div>
-                          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', fontWeight: 600 }}>
+                          <div style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', marginTop: '2px', fontWeight: 600 }}>
                             {isEnabled ? (
                               <span style={{ color: '#16a34a' }}>
                                 <AppIcon className="fa-solid fa-circle-check" style={{ fontSize: '10px', marginRight: '4px' }} />
                                 Acceso Habilitado
                               </span>
                             ) : (
-                              <span style={{ color: '#94a3b8' }}>
+                              <span style={{ color: 'var(--amex-ink-faint, #94a3b8)' }}>
                                 <AppIcon className="fa-solid fa-lock" style={{ fontSize: '10px', marginRight: '4px' }} />
                                 Módulo Inactivo
                               </span>
@@ -2435,9 +2435,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                             style={{
                               padding: '6px 14px',
                               borderRadius: '8px',
-                              background: '#ffffff',
-                              border: '1px solid #cbd5e1',
-                              color: '#475569',
+                              background: 'var(--amex-surface, #ffffff)',
+                              border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                              color: 'var(--amex-ink-secondary, #475569)',
                               fontSize: '11.5px',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -2468,9 +2468,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   alignItems: 'center',
                                   gap: '4px',
                                   transition: 'all 0.15s ease',
-                                  background: p.crear ? '#dcfce7' : '#ffffff',
-                                  color: p.crear ? '#15803d' : '#94a3b8',
-                                  border: `1.5px solid ${p.crear ? '#86efac' : '#cbd5e1'}`,
+                                  background: p.crear ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-surface, #ffffff)',
+                                  color: p.crear ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-faint, #94a3b8)',
+                                  border: `1.5px solid ${p.crear ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-border-strong, #cbd5e1)'}`,
                                 }}
                               >
                                 <AppIcon className={`fa-solid ${p.crear ? 'fa-check' : 'fa-plus'}`} style={{ fontSize: '10px' }} />
@@ -2492,9 +2492,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   alignItems: 'center',
                                   gap: '4px',
                                   transition: 'all 0.15s ease',
-                                  background: p.editar ? '#e0f2fe' : '#ffffff',
-                                  color: p.editar ? '#0284c7' : '#94a3b8',
-                                  border: `1.5px solid ${p.editar ? '#bae6fd' : '#cbd5e1'}`,
+                                  background: p.editar ? 'var(--amex-info-bg, #e0f2fe)' : 'var(--amex-surface, #ffffff)',
+                                  color: p.editar ? 'var(--amex-info, #0284c7)' : 'var(--amex-ink-faint, #94a3b8)',
+                                  border: `1.5px solid ${p.editar ? 'var(--amex-info-border, #bae6fd)' : 'var(--amex-border-strong, #cbd5e1)'}`,
                                 }}
                               >
                                 <AppIcon className={`fa-solid ${p.editar ? 'fa-check' : 'fa-pen'}`} style={{ fontSize: '10px' }} />
@@ -2516,9 +2516,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   alignItems: 'center',
                                   gap: '4px',
                                   transition: 'all 0.15s ease',
-                                  background: p.eliminar ? '#fee2e2' : '#ffffff',
-                                  color: p.eliminar ? '#b91c1c' : '#94a3b8',
-                                  border: `1.5px solid ${p.eliminar ? '#fca5a5' : '#cbd5e1'}`,
+                                  background: p.eliminar ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface, #ffffff)',
+                                  color: p.eliminar ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-faint, #94a3b8)',
+                                  border: `1.5px solid ${p.eliminar ? 'var(--amex-danger-border, #fca5a5)' : 'var(--amex-border-strong, #cbd5e1)'}`,
                                 }}
                               >
                                 <AppIcon className={`fa-solid ${p.eliminar ? 'fa-check' : 'fa-trash'}`} style={{ fontSize: '10px' }} />
@@ -2540,9 +2540,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                   alignItems: 'center',
                                   gap: '4px',
                                   transition: 'all 0.15s ease',
-                                  background: p.exportar ? '#f3e8ff' : '#ffffff',
-                                  color: p.exportar ? '#7c3aed' : '#94a3b8',
-                                  border: `1.5px solid ${p.exportar ? '#d8b4fe' : '#cbd5e1'}`,
+                                  background: p.exportar ? 'var(--amex-purple-bg, #f3e8ff)' : 'var(--amex-surface, #ffffff)',
+                                  color: p.exportar ? 'var(--amex-purple, #7c3aed)' : 'var(--amex-ink-faint, #94a3b8)',
+                                  border: `1.5px solid ${p.exportar ? '#d8b4fe' : 'var(--amex-border-strong, #cbd5e1)'}`,
                                 }}
                               >
                                 <AppIcon className={`fa-solid ${p.exportar ? 'fa-check' : 'fa-file-export'}`} style={{ fontSize: '10px' }} />
@@ -2559,9 +2559,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                 style={{
                                   padding: '4px 7px',
                                   borderRadius: '5px',
-                                  background: '#f1f5f9',
-                                  border: '1px solid #cbd5e1',
-                                  color: '#334155',
+                                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                  color: 'var(--amex-ink-secondary, #334155)',
                                   fontSize: '10.5px',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -2584,9 +2584,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                                 style={{
                                   padding: '4px 7px',
                                   borderRadius: '5px',
-                                  background: '#f1f5f9',
-                                  border: '1px solid #cbd5e1',
-                                  color: '#334155',
+                                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                  color: 'var(--amex-ink-secondary, #334155)',
                                   fontSize: '10.5px',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -2622,9 +2622,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                 style={{
                   padding: '10px 20px',
                   borderRadius: '10px',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
-                  color: '#475569',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   fontWeight: 700,
                   fontSize: '13px',
                   cursor: 'pointer',
@@ -2661,7 +2661,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {!editR && (
               <div>
-                <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                   Nombre del Rol *
                 </label>
                 <input
@@ -2673,9 +2673,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     padding: '11px 14px',
                     borderRadius: '10px',
                     fontSize: '13px',
-                    background: '#ffffff',
-                    border: '1.5px solid #cbd5e1',
-                    color: '#0f172a',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                    color: 'var(--amex-ink, #0f172a)',
                     fontWeight: 600,
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -2685,7 +2685,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             )}
 
             <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                 Descripción del Rol
               </label>
               <input
@@ -2697,9 +2697,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   padding: '11px 14px',
                   borderRadius: '10px',
                   fontSize: '13px',
-                  background: '#ffffff',
-                  border: '1.5px solid #cbd5e1',
-                  color: '#0f172a',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1.5px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink, #0f172a)',
                   fontWeight: 600,
                   outline: 'none',
                   boxSizing: 'border-box',
@@ -2710,7 +2710,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             {/* Matriz de Permisos por Módulo */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <label style={{ margin: 0, fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                <label style={{ margin: 0, fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                   Módulos del Sistema Habilitados
                 </label>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -2726,9 +2726,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     style={{
                       padding: '4px 10px',
                       borderRadius: '6px',
-                      background: '#dcfce7',
-                      border: '1px solid #86efac',
-                      color: '#15803d',
+                      background: 'var(--amex-ok-bg, #dcfce7)',
+                      border: '1px solid var(--amex-ok-border, #86efac)',
+                      color: 'var(--amex-ok, #15803d)',
                       cursor: 'pointer',
                       fontSize: '11.5px',
                       fontWeight: 700,
@@ -2748,9 +2748,9 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                     style={{
                       padding: '4px 10px',
                       borderRadius: '6px',
-                      background: '#fee2e2',
-                      border: '1px solid #fca5a5',
-                      color: '#b91c1c',
+                      background: 'var(--amex-danger-bg, #fee2e2)',
+                      border: '1px solid var(--amex-danger-border, #fca5a5)',
+                      color: 'var(--amex-danger, #b91c1c)',
                       cursor: 'pointer',
                       fontSize: '11.5px',
                       fontWeight: 700,
@@ -2758,7 +2758,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                   >
                     Desmarcar Todos
                   </button>
-                  <span style={{ fontSize: '12px', color: '#0284c7', fontWeight: 800, marginLeft: '4px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--amex-info, #0284c7)', fontWeight: 800, marginLeft: '4px' }}>
                     {Object.values(rForm.permisos).filter(Boolean).length}/{MODULOS.length}
                   </span>
                 </div>
@@ -2791,8 +2791,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                         cursor: 'pointer',
                         userSelect: 'none',
                         transition: 'all 0.15s ease',
-                        background: on ? `${m.color}12` : '#f8fafc',
-                        border: `1.5px solid ${on ? m.color : '#e2e8f0'}`,
+                        background: on ? `${m.color}12` : 'var(--amex-canvas, #f8fafc)',
+                        border: `1.5px solid ${on ? m.color : 'var(--amex-border, #e2e8f0)'}`,
                       }}
                     >
                       <div
@@ -2801,8 +2801,8 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                           height: '20px',
                           borderRadius: '5px',
                           flexShrink: 0,
-                          background: on ? m.color : '#ffffff',
-                          border: `1.5px solid ${on ? m.color : '#cbd5e1'}`,
+                          background: on ? m.color : 'var(--amex-surface, #ffffff)',
+                          border: `1.5px solid ${on ? m.color : 'var(--amex-border-strong, #cbd5e1)'}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -2827,7 +2827,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
                       <span
                         style={{
                           fontSize: '12px',
-                          color: on ? '#0f172a' : '#64748b',
+                          color: on ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
                           fontWeight: on ? 800 : 600,
                         }}
                       >

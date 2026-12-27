@@ -5,6 +5,7 @@ import { SistemaAmexLogo } from '@/components/ui/SistemaAmexLogo';
 import React, { useEffect, useRef, useState } from 'react';
 import type { LoginThemeTokens } from '@/lib/themes/seasonalConfig';
 import { evaluatePasswordStrength } from '@/features/auth/hooks/useLoginAuth';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 export interface LoginCardProps {
   cardRef: React.RefObject<HTMLDivElement | null>;
@@ -57,6 +58,7 @@ export function LoginCard({
   onSubmitPasswordUpdate,
   onRequestRecovery,
 }: LoginCardProps) {
+  const { isDark } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -189,7 +191,7 @@ export function LoginCard({
         >
           <SistemaAmexLogo
             variant="full"
-            tone={theme.isChristmas ? 'on-dark' : 'on-light'}
+            tone={theme.isChristmas || isDark ? 'on-dark' : 'on-light'}
             className="amex-login-logo-svg"
             style={{ filter: theme.logoDropShadow }}
           />

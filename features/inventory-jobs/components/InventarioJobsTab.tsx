@@ -35,6 +35,7 @@ const FUENTES: Array<{
   label: string;
   file: string;
   color: string;
+  shadowRgba: string;
   bgLight: string;
   borderLight: string;
   icon: string;
@@ -44,9 +45,10 @@ const FUENTES: Array<{
     key: 'delivered',
     label: 'ENTREGADO TIB',
     file: 'ENTREGADO TIB.xlsx',
-    color: '#16a34a',
-    bgLight: '#f0fdf4',
-    borderLight: '#bbf7d0',
+    color: 'var(--amex-ok, #16a34a)',
+    shadowRgba: 'rgba(22, 163, 74, 0.25)',
+    bgLight: 'var(--amex-ok-bg, #f0fdf4)',
+    borderLight: 'var(--amex-ok-border, #bbf7d0)',
     icon: 'fa-solid fa-circle-check',
     description: 'Reporte oficial de paquetes entregados con fecha y estado final.',
   },
@@ -54,9 +56,10 @@ const FUENTES: Array<{
     key: 'sent',
     label: 'ENVIADO TIB',
     file: 'ENVIADO TIB.xlsx',
-    color: '#2563eb',
-    bgLight: '#eff6ff',
-    borderLight: '#bfdbfe',
+    color: 'var(--amex-brand, #2563eb)',
+    shadowRgba: 'rgba(37, 99, 235, 0.25)',
+    bgLight: 'var(--amex-brand-subtle, #eff6ff)',
+    borderLight: 'var(--amex-brand-border, #bfdbfe)',
     icon: 'fa-solid fa-paper-plane',
     description: 'Reporte oficial de paquetes despachados y salidas a destino.',
   },
@@ -64,9 +67,10 @@ const FUENTES: Array<{
     key: 'received',
     label: 'RECIBIDO TIB',
     file: 'RECIBIDO TIB.xlsx',
-    color: '#d97706',
-    bgLight: '#fffbeb',
-    borderLight: '#fde68a',
+    color: 'var(--amex-amber, #d97706)',
+    shadowRgba: 'rgba(217, 119, 6, 0.25)',
+    bgLight: 'var(--amex-amber-bg, #fffbeb)',
+    borderLight: 'var(--amex-amber-border, #fde68a)',
     icon: 'fa-solid fa-inbox',
     description: 'Reporte oficial de paquetes recepcionados y clasificados.',
   },
@@ -301,7 +305,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
@@ -310,7 +314,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
             <span>Subir Archivos TIB</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>13</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             3 reportes oficiales en la nube (Entregado, Enviado, Recibido)
           </span>
         </div>
@@ -332,8 +336,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
             <span
               className="amex-dot"
               style={{
-                background:
-                  totalFilesPresent === 3 ? '#15803d' : totalFilesPresent > 0 ? '#b45309' : '#64748b',
+                background: totalFilesPresent === 3 ? '#15803d' : totalFilesPresent > 0 ? '#b45309' : '#64748b',
               }}
             />
             <span>{totalFilesPresent}/3 cargados</span>
@@ -356,9 +359,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
       {error && (
         <div
           style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
+            background: 'var(--amex-danger-bg, #fef2f2)',
+            border: '1px solid var(--amex-danger-border, #fecaca)',
+            color: 'var(--amex-danger, #b91c1c)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '13px',
@@ -379,7 +382,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#b91c1c',
+              color: 'var(--amex-danger, #b91c1c)',
               cursor: 'pointer',
               fontSize: '14px',
             }}
@@ -392,9 +395,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
       {successNotice && (
         <div
           style={{
-            background: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: '#15803d',
+            background: 'var(--amex-ok-bg, #f0fdf4)',
+            border: '1px solid var(--amex-ok-border, #bbf7d0)',
+            color: 'var(--amex-ok, #15803d)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '13px',
@@ -416,7 +419,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#15803d',
+              color: 'var(--amex-ok, #15803d)',
               cursor: 'pointer',
               fontSize: '14px',
             }}
@@ -462,12 +465,12 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 if (dropped) void handleUploadFile(f.key, dropped);
               }}
               style={{
-                background: '#ffffff',
+                background: 'var(--amex-surface, #ffffff)',
                 border: isDrag
                   ? `2px dashed ${f.color}`
                   : fileData
                   ? `1.5px solid ${f.borderLight}`
-                  : '1.5px dashed #cbd5e1',
+                  : '1.5px dashed var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '16px',
                 padding: '20px',
                 display: 'flex',
@@ -499,14 +502,14 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     <i className={f.icon}></i>
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
                       {f.label}
                     </h3>
                     <code
                       style={{
                         fontSize: '11.5px',
-                        color: '#64748b',
-                        background: '#f1f5f9',
+                        color: 'var(--amex-ink-muted, #64748b)',
+                        background: 'var(--amex-surface-subtle, #f1f5f9)',
                         padding: '1px 6px',
                         borderRadius: '4px',
                       }}
@@ -525,8 +528,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                         fontWeight: 800,
                         padding: '3px 8px',
                         borderRadius: '12px',
-                        background: '#dcfce7',
-                        color: '#15803d',
+                        background: 'var(--amex-ok-bg, #dcfce7)',
+                        color: 'var(--amex-ok, #15803d)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
@@ -541,8 +544,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                         fontWeight: 700,
                         padding: '3px 8px',
                         borderRadius: '12px',
-                        background: '#fef3c7',
-                        color: '#d97706',
+                        background: 'var(--amex-amber-bg, #fef3c7)',
+                        color: 'var(--amex-amber, #d97706)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
@@ -555,7 +558,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               </div>
 
               {/* DESCRIPCIÓN */}
-              <p style={{ margin: 0, fontSize: '12px', color: '#64748b', minHeight: '32px' }}>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', minHeight: '32px' }}>
                 {f.description}
               </p>
 
@@ -577,7 +580,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                       style={{
                         fontSize: '13px',
                         fontWeight: 800,
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '6px',
@@ -597,7 +600,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                       style={{
                         fontSize: '11.5px',
                         fontWeight: 700,
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         flexShrink: 0,
                       }}
                     >
@@ -613,9 +616,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                       flexWrap: 'wrap',
                       gap: '4px',
                       fontSize: '11px',
-                      color: '#64748b',
+                      color: 'var(--amex-ink-muted, #64748b)',
                       paddingTop: '4px',
-                      borderTop: '1px solid rgba(0,0,0,0.05)',
+                      borderTop: '1px solid var(--amex-border-subtle, rgba(0,0,0,0.05))',
                     }}
                   >
                     <span>
@@ -643,8 +646,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               ) : (
                 <div
                   style={{
-                    background: '#f8fafc',
-                    border: '1px dashed #cbd5e1',
+                    background: 'var(--amex-canvas, #f8fafc)',
+                    border: '1px dashed var(--amex-border-strong, #cbd5e1)',
                     borderRadius: '12px',
                     padding: '24px 14px',
                     textAlign: 'center',
@@ -653,15 +656,15 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '8px',
-                    color: '#64748b',
+                    color: 'var(--amex-ink-muted, #64748b)',
                   }}
                 >
-                  <AppIcon className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '26px', color: '#94a3b8' }} />
+                  <AppIcon className="fa-solid fa-cloud-arrow-up" style={{ fontSize: '26px', color: 'var(--amex-ink-faint, #94a3b8)' }} />
                   <div>
-                    <strong style={{ fontSize: '12.5px', color: '#334155', display: 'block' }}>
+                    <strong style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', display: 'block' }}>
                       Arrastra tu archivo aquí
                     </strong>
-                    <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
                       o usa el botón inferior para seleccionarlo
                     </span>
                   </div>
@@ -671,7 +674,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               {/* BARRA DE PROGRESO DE SUBIDA */}
               {isUp && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700, color: 'var(--amex-info, #0284c7)' }}>
                     <span>
                       <AppIcon className="fa-solid fa-spinner fa-spin" /> Subiendo a la nube (R2)...
                     </span>
@@ -681,7 +684,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     style={{
                       height: '6px',
                       width: '100%',
-                      background: '#e2e8f0',
+                      background: 'var(--amex-surface-hover, #e2e8f0)',
                       borderRadius: '4px',
                       overflow: 'hidden',
                     }}
@@ -703,9 +706,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 <label
                   style={{
                     flex: 1,
-                    background: fileData ? '#ffffff' : f.color,
-                    color: fileData ? '#0f172a' : '#ffffff',
-                    border: fileData ? '1px solid #cbd5e1' : 'none',
+                    background: fileData ? 'var(--amex-surface, #ffffff)' : f.color,
+                    color: fileData ? 'var(--amex-ink, #0f172a)' : '#ffffff',
+                    border: fileData ? '1px solid var(--amex-border-strong, #cbd5e1)' : 'none',
                     borderRadius: '10px',
                     padding: '10px 14px',
                     fontSize: '12.5px',
@@ -715,7 +718,7 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '8px',
-                    boxShadow: fileData ? '0 1px 3px rgba(0,0,0,0.05)' : `0 4px 10px ${f.color}40`,
+                    boxShadow: fileData ? '0 1px 3px rgba(0,0,0,0.05)' : `0 4px 10px ${f.shadowRgba}`,
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -747,9 +750,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                     disabled={isUp || isDel}
                     title="Eliminar este archivo"
                     style={{
-                      background: '#ffffff',
-                      border: '1px solid #fecaca',
-                      color: '#dc2626',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid var(--amex-danger-border, #fecaca)',
+                      color: 'var(--amex-danger, #dc2626)',
                       borderRadius: '10px',
                       padding: '10px 14px',
                       fontSize: '12px',
@@ -772,8 +775,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
       {/* BANNER EXPLICATIVO: ¿CÓMO SE EJECUTA EL CRUCE? */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
-          border: '1.5px solid #e2e8f0',
+          background: 'linear-gradient(135deg, var(--amex-canvas, #f8fafc) 0%, var(--amex-surface-subtle, #f1f5f9) 100%)',
+          border: '1.5px solid var(--amex-border, #e2e8f0)',
           borderRadius: '16px',
           padding: '22px 24px',
           display: 'flex',
@@ -787,8 +790,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              background: '#e0f2fe',
-              color: '#0284c7',
+              background: 'var(--amex-info-bg, #e0f2fe)',
+              color: 'var(--amex-info, #0284c7)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -798,10 +801,10 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
             <AppIcon className="fa-solid fa-bolt" />
           </div>
           <div>
-            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0f172a' }}>
+            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
               ¿Dónde y cómo se realiza el cruce con estos archivos?
             </h4>
-            <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
               Los reportes que subes aquí quedan almacenados permanentemente en la nube y sincronizados con el Worker de Hostinger. No necesitas volver a cargarlos; realiza el cruce directamente desde los módulos operativos:
             </p>
           </div>
@@ -818,8 +821,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
           {/* ACCESO RÁPIDO A INVENTARIO */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '12px',
               padding: '16px',
               display: 'flex',
@@ -832,8 +835,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                 <span
                   style={{
-                    background: '#dcfce7',
-                    color: '#15803d',
+                    background: 'var(--amex-ok-bg, #dcfce7)',
+                    color: 'var(--amex-ok, #15803d)',
                     padding: '4px 8px',
                     borderRadius: '6px',
                     fontSize: '11px',
@@ -842,9 +845,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 >
                   MÓDULO 3
                 </span>
-                <strong style={{ fontSize: '14px', color: '#0f172a' }}>Inventario de Paquetes</strong>
+                <strong style={{ fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>Inventario de Paquetes</strong>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Cruza directamente los paquetes físicos de almacén contra los reportes TIB mediante el botón <strong>&quot;Cruzar con TIB&quot;</strong> para actualizar estados, trackings y pesos.
               </p>
             </div>
@@ -878,8 +881,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
           {/* ACCESO RÁPIDO A COBROS */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               borderRadius: '12px',
               padding: '16px',
               display: 'flex',
@@ -892,8 +895,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                 <span
                   style={{
-                    background: '#dbeafe',
-                    color: '#1d4ed8',
+                    background: 'var(--amex-brand-subtle, #dbeafe)',
+                    color: 'var(--amex-brand, #1d4ed8)',
                     padding: '4px 8px',
                     borderRadius: '6px',
                     fontSize: '11px',
@@ -902,9 +905,9 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
                 >
                   MÓDULO 4
                 </span>
-                <strong style={{ fontSize: '14px', color: '#0f172a' }}>Cobros &amp; Planillas</strong>
+                <strong style={{ fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>Cobros &amp; Planillas</strong>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Concilia los estados de entrega y cruza la planilla diaria con las entregas de TIB mediante el botón <strong>&quot;Armar Planilla&quot;</strong>.
               </p>
             </div>
@@ -940,8 +943,8 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
       {/* GUÍA RÁPIDA DE REQUERIMIENTOS TIB */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '14px',
           padding: '16px 20px',
           display: 'flex',
@@ -950,24 +953,24 @@ export default function InventarioJobsTab({ onNavigateTab }: InventarioJobsTabPr
           flexWrap: 'wrap',
           gap: '14px',
           fontSize: '12px',
-          color: '#64748b',
+          color: 'var(--amex-ink-muted, #64748b)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AppIcon className="fa-solid fa-circle-check" style={{ color: '#16a34a' }} />
+            <AppIcon className="fa-solid fa-circle-check" style={{ color: 'var(--amex-ok, #16a34a)' }} />
             Formato requerido: <strong>.xlsx (Excel)</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AppIcon className="fa-solid fa-weight-scale" style={{ color: '#0284c7' }} />
+            <AppIcon className="fa-solid fa-weight-scale" style={{ color: 'var(--amex-info, #0284c7)' }} />
             Tamaño máximo: <strong>100 MB por archivo</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AppIcon className="fa-solid fa-shield-halved" style={{ color: '#8b5cf6' }} />
+            <AppIcon className="fa-solid fa-shield-halved" style={{ color: 'var(--amex-purple, #8b5cf6)' }} />
             Almacenamiento seguro en Cloudflare R2
           </span>
         </div>
-        <span style={{ color: '#94a3b8', fontSize: '11.5px' }}>
+        <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '11.5px' }}>
           Los cambios se sincronizan en tiempo real para todos los operadores.
         </span>
       </div>

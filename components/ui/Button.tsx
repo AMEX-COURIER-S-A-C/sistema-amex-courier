@@ -14,17 +14,17 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_MAP: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
-    'bg-[#1e40af] hover:bg-[#1e3a8a] active:bg-[#172554] text-white border border-[#1e40af] focus:ring-[#1e40af]/25',
+    'bg-[var(--amex-brand,#1e40af)] hover:bg-[var(--amex-brand-hover,#1e3a8a)] active:opacity-90 text-white border border-[var(--amex-brand,#1e40af)] focus:ring-[var(--amex-brand,#1e40af)]/25',
   secondary:
-    'bg-[#f1f3f6] hover:bg-[#e5e9f0] active:bg-[#d8dee9] text-[#0f172a] border border-[#e2e6ed] focus:ring-[#1e40af]/20',
+    'bg-[var(--amex-surface-subtle,#f1f3f6)] hover:bg-[var(--amex-surface-hover,#e5e9f0)] active:opacity-90 text-[var(--amex-ink,#0f172a)] border border-[var(--amex-border,#e2e6ed)] focus:ring-[var(--amex-brand,#1e40af)]/20',
   outline:
-    'bg-white hover:bg-[#f6f7f9] active:bg-[#edf0f5] text-[#0f172a] border border-[#cbd2df] focus:ring-[#1e40af]/20',
+    'bg-[var(--amex-surface,#ffffff)] hover:bg-[var(--amex-surface-subtle,#f6f7f9)] active:opacity-90 text-[var(--amex-ink,#0f172a)] border border-[var(--amex-border-strong,#cbd2df)] focus:ring-[var(--amex-brand,#1e40af)]/20',
   danger:
-    'bg-[#b91c1c] hover:bg-[#991b1b] active:bg-[#7f1d1d] text-white border border-[#b91c1c] focus:ring-[#b91c1c]/25',
+    'bg-[var(--amex-danger,#b91c1c)] hover:opacity-90 active:opacity-80 text-white border border-[var(--amex-danger,#b91c1c)] focus:ring-[var(--amex-danger,#b91c1c)]/25',
   success:
-    'bg-[#15803d] hover:bg-[#166534] active:bg-[#14532d] text-white border border-[#15803d] focus:ring-[#15803d]/25',
+    'bg-[var(--amex-ok,#15803d)] hover:opacity-90 active:opacity-80 text-white border border-[var(--amex-ok,#15803d)] focus:ring-[var(--amex-ok,#15803d)]/25',
   ghost:
-    'bg-transparent hover:bg-[#f1f3f6] text-[#475569] hover:text-[#0f172a] border border-transparent focus:ring-[#1e40af]/20'
+    'bg-transparent hover:bg-[var(--amex-surface-subtle,#f1f3f6)] text-[var(--amex-ink-secondary,#475569)] hover:text-[var(--amex-ink,#0f172a)] border border-transparent focus:ring-[var(--amex-brand,#1e40af)]/20'
 };
 
 const SIZE_MAP: Record<NonNullable<ButtonProps['size']>, string> = {

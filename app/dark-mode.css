@@ -1,0 +1,750 @@
+/* ============================================================================
+ * AMEX COURIER — APPLE GRAPHITE PRO (ESTILOS GLOBALES, SHELL, OVERLAYS Y MODALES)
+ * Se activa exclusivamente bajo html[data-theme="dark"] para garantizar
+ * cero regresión visual en el Modo Claro.
+ * ============================================================================ */
+
+@media screen {
+  /* ── Base y Scrollbars ─────────────────────────────────────────────────── */
+  html[data-theme="dark"] body {
+    background-color: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: var(--amex-scrollbar-track);
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--amex-scrollbar-thumb);
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: var(--amex-scrollbar-thumb-hover);
+  }
+
+  /* ── Header Bar y Menú de Usuario ──────────────────────────────────────── */
+  html[data-theme="dark"] .sap-header {
+    background: rgba(24, 27, 33, 0.94);
+    border-bottom-color: var(--amex-border);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-menu-btn.is-peeking {
+    background: var(--amex-brand-subtle) !important;
+    color: var(--amex-brand) !important;
+    border-color: var(--amex-brand-border) !important;
+  }
+
+  html[data-theme="dark"] .header-module-crumb__pill,
+  html[data-theme="dark"] .header-module-mobile-title {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-module-crumb__code {
+    background: var(--amex-brand-subtle);
+    border-color: var(--amex-brand-border);
+    color: #5eb0ff;
+  }
+
+  html[data-theme="dark"] .header-user-pill__avatar {
+    background: #2c313d;
+    color: #f5f7fa;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  html[data-theme="dark"] .header-user-pill:hover .header-user-pill__chevron,
+  html[data-theme="dark"] .header-user-pill.is-open .header-user-pill__chevron {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-user-menu {
+    background: var(--amex-surface-elevated);
+    border-color: var(--amex-border-strong);
+    box-shadow: var(--amex-shadow-overlay);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-user-menu__name {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-user-menu__email {
+    color: var(--amex-ink-muted);
+  }
+
+  html[data-theme="dark"] .header-user-menu__role-badge {
+    background: var(--amex-surface-subtle);
+    color: var(--amex-ink-secondary);
+    border: 1px solid var(--amex-border);
+  }
+
+  html[data-theme="dark"] .header-user-menu__divider {
+    background: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .header-user-menu__item {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-user-menu__item:hover {
+    background: var(--amex-surface-hover);
+  }
+
+  html[data-theme="dark"] .header-user-menu__item--danger {
+    color: #ff6961;
+  }
+
+  html[data-theme="dark"] .header-user-menu__item--danger:hover {
+    background: rgba(255, 69, 58, 0.14);
+    color: #ff453a;
+  }
+
+  html[data-theme="dark"] .header-user-menu__icon {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--amex-ink-secondary);
+  }
+
+  html[data-theme="dark"] .header-user-menu__icon--emerald {
+    background: rgba(48, 209, 88, 0.14);
+    color: #30d158;
+  }
+
+  html[data-theme="dark"] .header-user-menu__icon--slate {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--amex-ink-secondary);
+  }
+
+  html[data-theme="dark"] .header-user-menu__icon--danger {
+    background: rgba(255, 69, 58, 0.14);
+    color: #ff453a;
+  }
+
+  /* ── Sidebar ───────────────────────────────────────────────────────────── */
+  html[data-theme="dark"] .sap-sidebar {
+    background: var(--amex-surface);
+    border-right-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .sidebar-mobile-header {
+    background: var(--amex-surface);
+    border-bottom-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .sidebar-mobile-close-btn {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .sidebar-nav-btn.is-active,
+  html[data-theme="dark"] .sidebar-sub-btn.is-active {
+    background: var(--amex-brand-subtle);
+    color: #5eb0ff;
+  }
+
+  html[data-theme="dark"] .sidebar-nav-btn.is-active .sidebar-nav-btn__code,
+  html[data-theme="dark"] .sidebar-sub-btn.is-active .sidebar-sub-btn__code {
+    color: #5eb0ff;
+  }
+
+  html[data-theme="dark"] .sidebar-nav-btn.is-active::before {
+    background: var(--amex-brand);
+  }
+
+  html[data-theme="dark"] .sidebar-sublist {
+    border-left-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar {
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65), 4px 0 14px rgba(0, 0, 0, 0.35) !important;
+    border-right-color: var(--amex-border-strong) !important;
+  }
+
+  /* ── Main Content & Scrollbars ─────────────────────────────────────────── */
+  html[data-theme="dark"] .main-content,
+  html[data-theme="dark"] .main-content.dark-tab-mode,
+  html[data-theme="dark"] .main-content.dni-matrix-mode,
+  html[data-theme="dark"] .main-content.rotulos-mode,
+  html[data-theme="dark"] .main-content.boletas-shalom-mode,
+  html[data-theme="dark"] .main-content.cobros-mode {
+    background: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+    scrollbar-color: var(--amex-scrollbar-thumb) var(--amex-canvas) !important;
+  }
+
+  html[data-theme="dark"] .main-content.live-sheets-mode {
+    background: var(--amex-canvas) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .main-content.dark-tab-mode::-webkit-scrollbar-track,
+  html[data-theme="dark"] .main-content.dni-matrix-mode::-webkit-scrollbar-track,
+  html[data-theme="dark"] .main-content.rotulos-mode::-webkit-scrollbar-track,
+  html[data-theme="dark"] .main-content.boletas-shalom-mode::-webkit-scrollbar-track {
+    background: var(--amex-canvas);
+  }
+
+  html[data-theme="dark"] .main-content.dark-tab-mode::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .main-content.dni-matrix-mode::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .main-content.rotulos-mode::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .main-content.boletas-shalom-mode::-webkit-scrollbar-thumb {
+    background: var(--amex-scrollbar-thumb);
+  }
+
+  /* ── Tablas Globales, Paneles y Badges ─────────────────────────────────── */
+  html[data-theme="dark"] table {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] th {
+    background: var(--amex-surface-subtle) !important;
+    color: var(--amex-ink-secondary) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] td {
+    border-bottom-color: var(--amex-border-subtle) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] tr:hover {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .inv-table-scroll-container tbody tr:hover td {
+    background: var(--amex-surface-hover) !important;
+  }
+
+  html[data-theme="dark"] .kpi-card,
+  html[data-theme="dark"] .card-panel,
+  html[data-theme="dark"] .cmd-topbar,
+  html[data-theme="dark"] .cmd-kpi-card,
+  html[data-theme="dark"] .cmd-card-panel,
+  html[data-theme="dark"] .cmd-order-card {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="dark"] .cmd-container,
+  html[data-theme="dark"] .live-sheet-container {
+    background: var(--amex-canvas);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .cmd-panel-header,
+  html[data-theme="dark"] .panel-title {
+    background: var(--amex-surface-subtle);
+    border-bottom-color: var(--amex-border);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .cmd-package-item {
+    border-bottom-color: var(--amex-border-subtle);
+  }
+
+  html[data-theme="dark"] .cmd-package-item:hover {
+    background: var(--amex-surface-hover);
+  }
+
+  html[data-theme="dark"] .cmd-kpi-value {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .cmd-kpi-title {
+    color: var(--amex-ink-muted);
+  }
+
+  html[data-theme="dark"] .cmd-filter-pill.active {
+    background: var(--amex-brand);
+    color: #ffffff;
+  }
+
+  html[data-theme="dark"] .cmd-filter-pill:not(.active) {
+    background: var(--amex-surface-subtle);
+    color: var(--amex-ink-secondary);
+  }
+
+  html[data-theme="dark"] .cmd-filter-pill:not(.active):hover {
+    background: var(--amex-surface-hover);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .panel-count {
+    background: var(--amex-ok-bg);
+    color: var(--amex-ok);
+  }
+
+  html[data-theme="dark"] .kpi-icon.blue { background: var(--amex-brand-subtle); color: #5eb0ff; }
+  html[data-theme="dark"] .kpi-icon.amber { background: var(--amex-amber-bg); color: var(--amex-amber); }
+  html[data-theme="dark"] .kpi-icon.purple { background: var(--amex-purple-bg); color: var(--amex-purple); }
+  html[data-theme="dark"] .kpi-icon.green { background: var(--amex-ok-bg); color: var(--amex-ok); }
+
+  html[data-theme="dark"] .btn-secondary {
+    background: var(--amex-surface-subtle);
+    color: var(--amex-ink);
+    border: 1px solid var(--amex-border-strong);
+  }
+
+  html[data-theme="dark"] .btn-secondary:hover {
+    background: var(--amex-surface-hover);
+  }
+
+  html[data-theme="dark"] .btn-cmd-dark {
+    background: #2c313d;
+    border: 1px solid var(--amex-border-strong);
+  }
+
+  html[data-theme="dark"] .btn-cmd-dark:hover {
+    background: #363c4b;
+  }
+
+  html[data-theme="dark"] .badge-pdf { background: var(--amex-danger-bg); color: #ff6961; }
+  html[data-theme="dark"] .badge-wr { background: var(--amex-brand-subtle); color: #5eb0ff; }
+  html[data-theme="dark"] .badge-type { background: var(--amex-surface-subtle); color: var(--amex-ink-secondary); }
+  html[data-theme="dark"] .badge-paid-pen { background: var(--amex-ok-bg); color: var(--amex-ok); }
+  html[data-theme="dark"] .badge-paid-usd { background: var(--amex-brand-subtle); color: #5eb0ff; }
+  html[data-theme="dark"] .badge-unpaid { background: var(--amex-danger-bg); color: #ff6961; }
+
+  html[data-theme="dark"] .search-bar {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .search-bar input {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .search-bar input::placeholder {
+    color: var(--amex-ink-faint);
+  }
+
+  /* ── Modales Globales & Ficha de Ingreso (.pkg-*) ──────────────────────── */
+  html[data-theme="dark"] .modal-backdrop,
+  html[data-theme="dark"] .modal-overlay {
+    background: rgba(0, 0, 0, 0.72) !important;
+  }
+
+  html[data-theme="dark"] .modal-dialog,
+  html[data-theme="dark"] .modal-content,
+  html[data-theme="dark"] .modal-content--pkg {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+    box-shadow: var(--amex-shadow-overlay) !important;
+  }
+
+  html[data-theme="dark"] .modal-header,
+  html[data-theme="dark"] .pkg-header {
+    background: var(--amex-surface-elevated) !important;
+    border-bottom-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .modal-title {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .modal-body,
+  html[data-theme="dark"] .pkg-body {
+    background: var(--amex-surface) !important;
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .modal-footer,
+  html[data-theme="dark"] .pkg-footer {
+    background: var(--amex-surface-header) !important;
+    border-top-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .pkg-section,
+  html[data-theme="dark"] .pkg-receipt {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .pkg-section__title {
+    color: var(--amex-ink-secondary);
+    border-bottom-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .pkg-label,
+  html[data-theme="dark"] .pkg-preview__head,
+  html[data-theme="dark"] .pkg-receipt__k {
+    color: var(--amex-ink-muted);
+  }
+
+  html[data-theme="dark"] .pkg-input,
+  html[data-theme="dark"] .pkg-select {
+    background: #13161b;
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .pkg-input:focus,
+  html[data-theme="dark"] .pkg-select:focus {
+    border-color: var(--amex-brand);
+    box-shadow: var(--amex-shadow-focus);
+  }
+
+  html[data-theme="dark"] .pkg-receipt__bar {
+    background: #13161b;
+    border-bottom: 1px solid var(--amex-border);
+  }
+
+  html[data-theme="dark"] .pkg-receipt__wr {
+    background: #13161b;
+    color: var(--amex-ink);
+    border: 1px solid var(--amex-border);
+  }
+
+  html[data-theme="dark"] .pkg-receipt__row {
+    border-bottom-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .pkg-receipt__v {
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .pkg-receipt__v--accent {
+    color: #5eb0ff;
+  }
+
+  html[data-theme="dark"] .pkg-receipt__v--empty {
+    color: var(--amex-ink-faint);
+  }
+
+  html[data-theme="dark"] .pkg-estimate {
+    background: #13161b;
+    border: 1px solid var(--amex-border);
+  }
+
+  /* Thermal label preview stays WYSIWYG white paper */
+  html[data-theme="dark"] .shipping-label-card {
+    background: #ffffff !important;
+    color: #000000 !important;
+    color-scheme: light;
+  }
+
+  /* ── Overlays.css (Modal, Dialog, BottomSheet, ActionMenu, FilterBar) ─── */
+  html[data-theme="dark"] .amex-dialog-card {
+    background: linear-gradient(168deg, #252a34 0%, #1c2028 65%, #181b21 100%);
+    border-color: var(--amex-border-strong);
+    box-shadow: var(--amex-shadow-overlay);
+  }
+
+  html[data-theme="dark"] .amex-dialog-footer {
+    background: rgba(15, 17, 21, 0.55);
+    border-top-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .amex-dialog-input {
+    background: #13161b;
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light {
+    background: var(--amex-surface);
+    color: var(--amex-ink);
+    border-color: var(--amex-border-strong);
+    box-shadow: var(--amex-shadow-overlay);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light .amex-modal-close--floating {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink-secondary);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light .amex-modal-close--floating:hover {
+    background: var(--amex-surface-hover);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light .amex-modal-footer {
+    background: var(--amex-surface-header);
+    border-top-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light .amex-modal-btn-secondary {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .amex-modal-card--light .amex-modal-btn-secondary:hover:not(:disabled) {
+    background: var(--amex-surface-hover);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  html[data-theme="dark"] .amex-sheet-panel--light {
+    background: var(--amex-surface-elevated);
+    color: var(--amex-ink);
+    border-top: 1px solid var(--amex-border-strong);
+    box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.65);
+  }
+
+  html[data-theme="dark"] .amex-sheet-subtitle {
+    color: var(--amex-ink-muted);
+  }
+
+  html[data-theme="dark"] .amex-filter-bar__mobile-trigger,
+  html[data-theme="dark"] .amex-action-menu__trigger {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .amex-filter-bar__mobile-trigger.has-active {
+    background: var(--amex-brand-subtle);
+    border-color: var(--amex-brand-border);
+    color: #5eb0ff;
+  }
+
+  html[data-theme="dark"] .amex-action-menu__popover--light {
+    background: var(--amex-surface-elevated);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+    box-shadow: var(--amex-shadow-overlay);
+  }
+
+  html[data-theme="dark"] .amex-top-sync-bar {
+    background: rgba(10, 132, 255, 0.16);
+  }
+
+  html[data-theme="dark"] .amex-top-sync-bar__track {
+    background: linear-gradient(90deg, transparent 0%, #64d2ff 45%, #0a84ff 75%, transparent 100%);
+  }
+
+  html[data-theme="dark"] .amex-toast-card {
+    background: rgba(37, 42, 52, 0.98);
+    border-color: var(--toast-border, rgba(255, 255, 255, 0.14));
+  }
+
+  /* ── Skeletons & Shimmers ──────────────────────────────────────────────── */
+  html[data-theme="dark"] .skeleton-shimmer,
+  html[data-theme="dark"] .dni-matrix-mode .skeleton-shimmer,
+  html[data-theme="dark"] .rotulos-mode .skeleton-shimmer,
+  html[data-theme="dark"] .boletas-shalom-mode .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.09) 35%,
+      rgba(255, 255, 255, 0.12) 50%,
+      rgba(255, 255, 255, 0.09) 65%,
+      rgba(255, 255, 255, 0.04) 100%
+    ) !important;
+    background-size: 250% 100% !important;
+  }
+
+  html[data-theme="dark"] .skeleton-card-light,
+  html[data-theme="dark"] .skeleton-card-dark {
+    background: var(--amex-surface);
+    border-color: var(--amex-border);
+    box-shadow: none;
+  }
+
+  html[data-theme="dark"] .amex-skeleton {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  html[data-theme="dark"] .amex-skeleton::after {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.09) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  /* ── Scanner & WMS Subtabs ─────────────────────────────────────────────── */
+  html[data-theme="dark"] .wms-subtab-container {
+    border-bottom-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .scanner-workflow-selector {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border);
+  }
+
+  /* ── Live Table (Fallback HTML Grid) ───────────────────────────────────── */
+  html[data-theme="dark"] .live-table-wrapper {
+    background: var(--amex-surface);
+    border-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .live-sheet-table th {
+    background: var(--amex-surface-subtle);
+    color: var(--amex-ink-secondary);
+    border-bottom-color: var(--amex-border-strong);
+    border-right-color: var(--amex-border);
+  }
+
+  html[data-theme="dark"] .live-sheet-table td {
+    border-bottom-color: var(--amex-border-subtle);
+    border-right-color: var(--amex-border-subtle);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .live-sheet-table tr:hover td {
+    background-color: var(--amex-surface-hover);
+  }
+
+  html[data-theme="dark"] .live-sheet-table tr.row-scanned td {
+    background-color: rgba(48, 209, 88, 0.12);
+    color: #8ce9a2;
+  }
+
+  html[data-theme="dark"] .live-sheet-table tr.row-unlisted td {
+    background-color: rgba(255, 159, 10, 0.12);
+    color: #ffd085;
+  }
+
+  html[data-theme="dark"] .live-sheet-table tr.row-observed td {
+    background-color: rgba(255, 69, 58, 0.12);
+    color: #ff9c96;
+  }
+
+  html[data-theme="dark"] .live-cell-editable:focus-within {
+    background-color: #20242c !important;
+    outline-color: var(--amex-brand) !important;
+  }
+
+  /* ── Mobile Header / Drawer Adjustments ────────────────────────────────── */
+  @media (max-width: 768px) {
+    html[data-theme="dark"] .sap-sidebar {
+      box-shadow: 16px 0 40px rgba(0, 0, 0, 0.72) !important;
+    }
+
+    html[data-theme="dark"] .sidebar-backdrop {
+      background: rgba(0, 0, 0, 0.72);
+    }
+
+    html[data-theme="dark"] .modal-backdrop,
+    html[data-theme="dark"] .modal-overlay,
+    html[data-theme="dark"] .amex-modal-backdrop--mobile-full {
+      background: var(--amex-canvas) !important;
+    }
+
+    html[data-theme="dark"] .modal-dialog,
+    html[data-theme="dark"] .modal-content,
+    html[data-theme="dark"] .modal-content--pkg {
+      background: var(--amex-surface) !important;
+    }
+  }
+
+  /* ── Universal Safe Fallback for Remaining Utility Classes in Dark Mode ── */
+  html[data-theme="dark"] .bg-white:not(.amex-paper-wysiwyg):not(.rotulos-a4-sheet):not(.rotulos-a4-sheet *):not(.acta-a4-sheet):not(.acta-a4-sheet *):not(.invoice-paper):not(.invoice-paper *):not(.dni-a4-sheet):not(.dni-a4-sheet *):not(.shipping-label-card):not(.shipping-label-card *) {
+    background-color: var(--amex-surface) !important;
+  }
+
+  html[data-theme="dark"] .bg-slate-50:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .bg-gray-50:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    background-color: var(--amex-canvas) !important;
+  }
+
+  html[data-theme="dark"] .bg-slate-100:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .bg-gray-100:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    background-color: var(--amex-surface-subtle) !important;
+  }
+
+  html[data-theme="dark"] .text-slate-900:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .text-slate-800:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .text-gray-900:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .text-gray-800:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .text-slate-700:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .text-slate-600:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    color: var(--amex-ink-secondary) !important;
+  }
+
+  html[data-theme="dark"] .text-slate-500:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="dark"] .border-slate-200:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .border-slate-100:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] .border-gray-200:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    border-color: var(--amex-border) !important;
+  }
+
+  html[data-theme="dark"] .border-slate-300:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    border-color: var(--amex-border-strong) !important;
+  }
+
+  /* Fallbacks semánticos para utilidades pastel de Tailwind (excluye papel WYSIWYG) */
+  html[data-theme="dark"] :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-sky-100, .bg-indigo-50, .bg-indigo-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-brand-subtle) !important;
+  }
+
+  html[data-theme="dark"] :is(.border-blue-100, .border-blue-200, .border-sky-100, .border-sky-200, .border-indigo-100, .border-indigo-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-brand-border) !important;
+  }
+
+  html[data-theme="dark"] :is(.text-blue-800, .text-blue-900, .text-sky-800, .text-sky-900, .text-indigo-800, .text-indigo-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: #7cc0ff !important;
+  }
+
+  html[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100, .bg-teal-50, .bg-teal-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-ok-bg) !important;
+  }
+
+  html[data-theme="dark"] :is(.border-emerald-100, .border-emerald-200, .border-green-100, .border-green-200, .border-teal-100, .border-teal-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-ok-border) !important;
+  }
+
+  html[data-theme="dark"] :is(.text-emerald-800, .text-emerald-900, .text-green-800, .text-green-900, .text-teal-800, .text-teal-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: #6ee7a0 !important;
+  }
+
+  html[data-theme="dark"] :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100, .bg-orange-50, .bg-orange-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-amber-bg) !important;
+  }
+
+  html[data-theme="dark"] :is(.border-amber-100, .border-amber-200, .border-yellow-100, .border-yellow-200, .border-orange-100, .border-orange-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-amber-border) !important;
+  }
+
+  html[data-theme="dark"] :is(.text-amber-800, .text-amber-900, .text-yellow-800, .text-yellow-900, .text-orange-800, .text-orange-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: #ffd085 !important;
+  }
+
+  html[data-theme="dark"] :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-danger-bg) !important;
+  }
+
+  html[data-theme="dark"] :is(.border-red-100, .border-red-200, .border-rose-100, .border-rose-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-danger-border) !important;
+  }
+
+  html[data-theme="dark"] :is(.text-red-800, .text-red-900, .text-rose-800, .text-rose-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: #ff9c96 !important;
+  }
+
+  html[data-theme="dark"] :is(.bg-purple-50, .bg-purple-100, .bg-violet-50, .bg-violet-100):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    background-color: var(--amex-purple-bg) !important;
+  }
+
+  html[data-theme="dark"] :is(.border-purple-100, .border-purple-200, .border-violet-100, .border-violet-200):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    border-color: var(--amex-purple-border) !important;
+  }
+
+  html[data-theme="dark"] :is(.text-purple-800, .text-purple-900, .text-violet-800, .text-violet-900):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *):not(.dni-a4-sheet *):not(.shipping-label-card *) {
+    color: #dda0ff !important;
+  }
+
+  /* ── Form Controls Default Contrast in Dark Mode ───────────────────────── */
+  html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] select:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *),
+  html[data-theme="dark"] textarea:not(.amex-paper-wysiwyg *):not(.rotulos-a4-sheet *):not(.acta-a4-sheet *):not(.invoice-paper *) {
+    color-scheme: dark;
+  }
+}

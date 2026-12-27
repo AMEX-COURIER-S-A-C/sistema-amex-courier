@@ -363,16 +363,16 @@ export default function WrSeparatorTool() {
         >
           {/* Selector de modo de entrada */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               Entrada:
             </span>
             <div
               style={{
                 display: 'inline-flex',
-                background: '#f1f5f9',
+                background: 'var(--amex-surface-subtle, #f1f5f9)',
                 borderRadius: '10px',
                 padding: '3px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--amex-border, #e2e8f0)',
               }}
             >
               <button
@@ -392,7 +392,7 @@ export default function WrSeparatorTool() {
                   fontSize: '12.5px',
                   fontWeight: 700,
                   background: inputMode === 'single' ? '#0f172a' : 'transparent',
-                  color: inputMode === 'single' ? '#ffffff' : '#475569',
+                  color: inputMode === 'single' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -415,7 +415,7 @@ export default function WrSeparatorTool() {
                   fontSize: '12.5px',
                   fontWeight: 700,
                   background: inputMode === 'table' ? '#0f172a' : 'transparent',
-                  color: inputMode === 'table' ? '#ffffff' : '#475569',
+                  color: inputMode === 'table' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -426,16 +426,16 @@ export default function WrSeparatorTool() {
 
           {/* Selector de modo de detección */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               Detección:
             </span>
             <div
               style={{
                 display: 'inline-flex',
-                background: '#f1f5f9',
+                background: 'var(--amex-surface-subtle, #f1f5f9)',
                 borderRadius: '10px',
                 padding: '3px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--amex-border, #e2e8f0)',
               }}
             >
               <button
@@ -452,7 +452,7 @@ export default function WrSeparatorTool() {
                   fontSize: '12.5px',
                   fontWeight: 700,
                   background: detectionMode === 'wr-smart' ? '#0284c7' : 'transparent',
-                  color: detectionMode === 'wr-smart' ? '#ffffff' : '#475569',
+                  color: detectionMode === 'wr-smart' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -472,7 +472,7 @@ export default function WrSeparatorTool() {
                   fontSize: '12.5px',
                   fontWeight: 700,
                   background: detectionMode === 'free-delimiter' ? '#0284c7' : 'transparent',
-                  color: detectionMode === 'free-delimiter' ? '#ffffff' : '#475569',
+                  color: detectionMode === 'free-delimiter' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -492,11 +492,11 @@ export default function WrSeparatorTool() {
               gap: '8px',
               padding: '10px 12px',
               borderRadius: '10px',
-              background: '#f8fafc',
-              border: '1px dashed #cbd5e1',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px dashed var(--amex-border-strong, #cbd5e1)',
             }}
           >
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginRight: '4px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-secondary, #334155)', marginRight: '4px' }}>
               Separar por:
             </span>
             {DELIMITER_META.filter((d) => !(inputMode === 'table' && d.key === 'tab')).map((d) => {
@@ -509,9 +509,9 @@ export default function WrSeparatorTool() {
                   style={{
                     padding: '4px 10px',
                     borderRadius: '999px',
-                    border: active ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                    background: active ? '#e0f2fe' : '#ffffff',
-                    color: active ? '#0369a1' : '#64748b',
+                    border: active ? '1px solid #0284c7' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: active ? 'var(--amex-info-bg, #e0f2fe)' : 'var(--amex-surface, #ffffff)',
+                    color: active ? 'var(--amex-info, #0369a1)' : 'var(--amex-ink-muted, #64748b)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -528,7 +528,7 @@ export default function WrSeparatorTool() {
                 gap: '6px',
                 fontSize: '12px',
                 fontWeight: 700,
-                color: '#334155',
+                color: 'var(--amex-ink-secondary, #334155)',
                 marginLeft: 'auto',
                 cursor: 'pointer',
               }}
@@ -550,7 +550,7 @@ export default function WrSeparatorTool() {
             flexWrap: 'wrap',
             alignItems: 'center',
             gap: '16px',
-            borderTop: '1px solid #f1f5f9',
+            borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)',
             paddingTop: '10px',
           }}
         >
@@ -561,7 +561,7 @@ export default function WrSeparatorTool() {
               gap: '7px',
               fontSize: '12.5px',
               fontWeight: 700,
-              color: '#1e293b',
+              color: 'var(--amex-ink, #1e293b)',
               cursor: 'pointer',
             }}
           >
@@ -582,7 +582,7 @@ export default function WrSeparatorTool() {
                   gap: '7px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: '#1e293b',
+                  color: 'var(--amex-ink, #1e293b)',
                   cursor: 'pointer',
                 }}
               >
@@ -604,7 +604,7 @@ export default function WrSeparatorTool() {
                   gap: '7px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: '#1e293b',
+                  color: 'var(--amex-ink, #1e293b)',
                   cursor: 'pointer',
                 }}
               >
@@ -618,7 +618,7 @@ export default function WrSeparatorTool() {
 
               {tableResult && tableResult.columnCount > 0 && (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>
                     Columna a separar:
                   </span>
                   <select
@@ -627,11 +627,11 @@ export default function WrSeparatorTool() {
                     style={{
                       padding: '5px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '12.5px',
                       fontWeight: 700,
-                      color: '#0f172a',
-                      background: '#ffffff',
+                      color: 'var(--amex-ink, #0f172a)',
+                      background: 'var(--amex-surface, #ffffff)',
                       cursor: 'pointer',
                     }}
                   >
@@ -659,9 +659,9 @@ export default function WrSeparatorTool() {
               gap: '10px',
               padding: '10px 14px',
               borderRadius: '10px',
-              background: '#eff6ff',
-              border: '1px solid #93c5fd',
-              color: '#1e3a8a',
+              background: 'var(--amex-brand-subtle, #eff6ff)',
+              border: '1px solid var(--amex-brand-border, #93c5fd)',
+              color: 'var(--amex-brand, #1e3a8a)',
               fontSize: '12.5px',
             }}
           >
@@ -701,10 +701,10 @@ export default function WrSeparatorTool() {
               ? `${(stats as NonNullable<typeof singleResult>['stats']).sourceEntries} celda(s)/línea(s)`
               : `${(stats as NonNullable<typeof tableResult>['stats']).sourceRows} fila(s) origen`}
           </span>
-          <span className="herramientas-kpi" style={{ borderColor: '#bae6fd', background: '#f0f9ff', color: '#0369a1' }}>
+          <span className="herramientas-kpi" style={{ borderColor: 'var(--amex-info-border, #bae6fd)', background: 'var(--amex-info-bg, #f0f9ff)', color: 'var(--amex-info, #0369a1)' }}>
             {stats.extractedCount} extraído(s)
           </span>
-          <span className="herramientas-kpi" style={{ borderColor: '#bbf7d0', background: '#f0fdf4', color: '#15803d' }}>
+          <span className="herramientas-kpi" style={{ borderColor: 'var(--amex-ok-border, #bbf7d0)', background: 'var(--amex-ok-bg, #f0fdf4)', color: 'var(--amex-ok, #15803d)' }}>
             {stats.uniqueCount} único(s)
           </span>
           <span className="herramientas-kpi">
@@ -713,17 +713,17 @@ export default function WrSeparatorTool() {
               : `${(stats as NonNullable<typeof tableResult>['stats']).multiWrSourceRows} con múltiples`}
           </span>
           {inputMode === 'table' && (
-            <span className="herramientas-kpi" style={{ borderColor: '#c7d2fe', background: '#eef2ff', color: '#4338ca' }}>
+            <span className="herramientas-kpi" style={{ borderColor: 'var(--amex-brand-border, #c7d2fe)', background: 'var(--amex-brand-subtle, #eef2ff)', color: 'var(--amex-brand, #4338ca)' }}>
               → {(stats as NonNullable<typeof tableResult>['stats']).expandedRows} fila(s) finales
             </span>
           )}
           {inputMode === 'single' && (stats as NonNullable<typeof singleResult>['stats']).ignoredEntries > 0 && (
-            <span className="herramientas-kpi" style={{ borderColor: '#fde68a', background: '#fffbeb', color: '#b45309' }}>
+            <span className="herramientas-kpi" style={{ borderColor: 'var(--amex-amber-border, #fde68a)', background: 'var(--amex-amber-bg, #fffbeb)', color: 'var(--amex-amber, #b45309)' }}>
               {(stats as NonNullable<typeof singleResult>['stats']).ignoredEntries} ignorada(s)
             </span>
           )}
           {inputMode === 'table' && (stats as NonNullable<typeof tableResult>['stats']).emptyWrRows > 0 && (
-            <span className="herramientas-kpi" style={{ borderColor: '#fde68a', background: '#fffbeb', color: '#b45309' }}>
+            <span className="herramientas-kpi" style={{ borderColor: 'var(--amex-amber-border, #fde68a)', background: 'var(--amex-amber-bg, #fffbeb)', color: 'var(--amex-amber, #b45309)' }}>
               {(stats as NonNullable<typeof tableResult>['stats']).emptyWrRows} sin WR
             </span>
           )}
@@ -733,9 +733,9 @@ export default function WrSeparatorTool() {
               onClick={() => setShowDuplicates((prev) => !prev)}
               className="herramientas-kpi"
               style={{
-                borderColor: '#fecdd3',
-                background: '#fff1f2',
-                color: '#be123c',
+                borderColor: 'var(--amex-danger-border, #fecdd3)',
+                background: 'var(--amex-danger-bg, #fff1f2)',
+                color: 'var(--amex-danger, #be123c)',
                 cursor: 'pointer',
               }}
             >
@@ -751,10 +751,10 @@ export default function WrSeparatorTool() {
       {showDuplicates && activeDuplicates.length > 0 && (
         <div
           className="herramientas-card"
-          style={{ background: '#fff1f2', borderColor: '#fecdd3', padding: '12px 16px' }}
+          style={{ background: 'var(--amex-danger-bg, #fff1f2)', borderColor: 'var(--amex-danger-border, #fecdd3)', padding: '12px 16px' }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <strong style={{ fontSize: '12.5px', color: '#9f1239' }}>
+            <strong style={{ fontSize: '12.5px', color: 'var(--amex-danger, #9f1239)' }}>
               Códigos repetidos detectados ({activeDuplicates.length}):
             </strong>
             <button
@@ -766,9 +766,9 @@ export default function WrSeparatorTool() {
                 gap: '6px',
                 padding: '4px 10px',
                 borderRadius: '7px',
-                border: '1px solid #fda4af',
-                background: '#ffffff',
-                color: '#9f1239',
+                border: '1px solid var(--amex-danger-border, #fda4af)',
+                background: 'var(--amex-surface, #ffffff)',
+                color: 'var(--amex-danger, #9f1239)',
                 fontSize: '12px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -787,8 +787,8 @@ export default function WrSeparatorTool() {
                   gap: '6px',
                   padding: '3px 9px',
                   borderRadius: '999px',
-                  background: '#ffffff',
-                  border: '1px solid #fda4af',
+                  background: 'var(--amex-surface, #ffffff)',
+                  border: '1px solid var(--amex-danger-border, #fda4af)',
                   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                   fontSize: '12px',
                   fontWeight: 700,
@@ -808,7 +808,7 @@ export default function WrSeparatorTool() {
                   ×{d.count}
                 </span>
                 {d.sourcePositions.length > 0 && (
-                  <span style={{ fontFamily: 'inherit', fontSize: '11px', fontWeight: 600, color: '#9f1239' }}>
+                  <span style={{ fontFamily: 'inherit', fontSize: '11px', fontWeight: 600, color: 'var(--amex-danger, #9f1239)' }}>
                     ({inputMode === 'table' ? 'fila' : 'celda'} {d.sourcePositions.join(', ')})
                   </span>
                 )}
@@ -824,10 +824,10 @@ export default function WrSeparatorTool() {
         <section className="herramientas-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                 1. Pega tu columna de Excel o texto de WhatsApp
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 {inputMode === 'single'
                   ? 'Soporta celdas multilínea con comillas, comas, "/", "-" y mensajes con texto extra.'
                   : 'Copia varias columnas directo desde Excel (Ctrl+C) y pégalas aquí (Ctrl+V).'}
@@ -843,9 +843,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '6px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#0f172a',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  background: 'var(--amex-surface, #ffffff)',
+                  color: 'var(--amex-ink, #0f172a)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -862,9 +862,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '6px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #bae6fd',
-                  background: '#f0f9ff',
-                  color: '#0369a1',
+                  border: '1px solid var(--amex-info-border, #bae6fd)',
+                  background: 'var(--amex-info-bg, #f0f9ff)',
+                  color: 'var(--amex-info, #0369a1)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -882,9 +882,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '6px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #fecdd3',
-                  background: rawInput ? '#fff1f2' : '#f8fafc',
-                  color: rawInput ? '#be123c' : '#94a3b8',
+                  border: '1px solid var(--amex-danger-border, #fecdd3)',
+                  background: rawInput ? 'var(--amex-danger-bg, #fff1f2)' : 'var(--amex-canvas, #f8fafc)',
+                  color: rawInput ? '#be123c' : 'var(--amex-ink-faint, #94a3b8)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: rawInput ? 'pointer' : 'not-allowed',
@@ -904,8 +904,8 @@ export default function WrSeparatorTool() {
                 gap: '8px',
                 padding: '10px 12px',
                 borderRadius: '10px',
-                background: '#fff1f2',
-                border: '1.5px solid #fda4af',
+                background: 'var(--amex-danger-bg, #fff1f2)',
+                border: '1.5px solid var(--amex-danger-border, #fda4af)',
                 color: '#881337',
               }}
             >
@@ -923,9 +923,9 @@ export default function WrSeparatorTool() {
                     gap: '5px',
                     padding: '3px 9px',
                     borderRadius: '7px',
-                    border: '1px solid #fda4af',
-                    background: '#ffffff',
-                    color: '#9f1239',
+                    border: '1px solid var(--amex-danger-border, #fda4af)',
+                    background: 'var(--amex-surface, #ffffff)',
+                    color: 'var(--amex-danger, #9f1239)',
                     fontSize: '11.5px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -934,7 +934,7 @@ export default function WrSeparatorTool() {
                   {copiedKey === 'dups' ? <Check size={12} /> : <Copy size={12} />} Copiar lista
                 </button>
               </div>
-              <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#9f1239' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--amex-danger, #9f1239)' }}>
                 {deduplicate
                   ? 'Se quitaron automáticamente del punto 2 (solo se conservó la primera aparición).'
                   : 'Se mantienen en el punto 2 porque desactivaste «Eliminar duplicados».'}
@@ -949,8 +949,8 @@ export default function WrSeparatorTool() {
                       gap: '5px',
                       padding: '2px 8px',
                       borderRadius: '999px',
-                      background: '#ffffff',
-                      border: '1px solid #fda4af',
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid var(--amex-danger-border, #fda4af)',
                       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                       fontSize: '11.5px',
                       fontWeight: 700,
@@ -962,7 +962,7 @@ export default function WrSeparatorTool() {
                       ×{d.count}
                     </span>
                     {d.sourcePositions.length > 0 && (
-                      <span style={{ fontFamily: 'sans-serif', fontSize: '10.5px', fontWeight: 600, color: '#9f1239' }}>
+                      <span style={{ fontFamily: 'sans-serif', fontSize: '10.5px', fontWeight: 600, color: 'var(--amex-danger, #9f1239)' }}>
                         {inputMode === 'table' ? 'fila' : 'línea'} {d.sourcePositions.join(', ')}
                       </span>
                     )}
@@ -992,10 +992,10 @@ export default function WrSeparatorTool() {
         <section className="herramientas-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                 2. Resultado listo para pegar en Excel
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 {inputMode === 'single'
                   ? 'Cada WR aparece en una fila independiente, manteniendo el orden original.'
                   : 'Cada fila se expande repitiendo los datos de las columnas vecinas.'}
@@ -1006,10 +1006,10 @@ export default function WrSeparatorTool() {
               <div
                 style={{
                   display: 'inline-flex',
-                  background: '#f1f5f9',
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
                   borderRadius: '8px',
                   padding: '2px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid var(--amex-border, #e2e8f0)',
                 }}
               >
                 <button
@@ -1022,8 +1022,8 @@ export default function WrSeparatorTool() {
                     cursor: 'pointer',
                     fontSize: '11.5px',
                     fontWeight: 700,
-                    background: singleOutputView === 'list' ? '#ffffff' : 'transparent',
-                    color: singleOutputView === 'list' ? '#0f172a' : '#64748b',
+                    background: singleOutputView === 'list' ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                    color: singleOutputView === 'list' ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
                     boxShadow: singleOutputView === 'list' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
                   }}
                 >
@@ -1039,8 +1039,8 @@ export default function WrSeparatorTool() {
                     cursor: 'pointer',
                     fontSize: '11.5px',
                     fontWeight: 700,
-                    background: singleOutputView === 'detail' ? '#ffffff' : 'transparent',
-                    color: singleOutputView === 'detail' ? '#0f172a' : '#64748b',
+                    background: singleOutputView === 'detail' ? 'var(--amex-surface, #ffffff)' : 'transparent',
+                    color: singleOutputView === 'detail' ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-muted, #64748b)',
                     boxShadow: singleOutputView === 'detail' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
                   }}
                 >
@@ -1057,7 +1057,7 @@ export default function WrSeparatorTool() {
                   gap: '6px',
                   fontSize: '12px',
                   fontWeight: 700,
-                  color: '#334155',
+                  color: 'var(--amex-ink-secondary, #334155)',
                   cursor: 'pointer',
                 }}
               >
@@ -1115,9 +1115,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '7px 11px',
                   borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: activeItems.length > 0 ? '#0f172a' : '#94a3b8',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  background: 'var(--amex-surface, #ffffff)',
+                  color: activeItems.length > 0 ? 'var(--amex-ink, #0f172a)' : 'var(--amex-ink-faint, #94a3b8)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: activeItems.length > 0 ? 'pointer' : 'not-allowed',
@@ -1135,9 +1135,9 @@ export default function WrSeparatorTool() {
               style={{
                 padding: '7px 10px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: copiedKey === 'comma' ? '#dcfce7' : '#f8fafc',
-                color: activeItems.length > 0 ? '#334155' : '#94a3b8',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: copiedKey === 'comma' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-canvas, #f8fafc)',
+                color: activeItems.length > 0 ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-ink-faint, #94a3b8)',
                 fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: activeItems.length > 0 ? 'pointer' : 'not-allowed',
@@ -1153,9 +1153,9 @@ export default function WrSeparatorTool() {
               style={{
                 padding: '7px 10px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: copiedKey === 'slash' ? '#dcfce7' : '#f8fafc',
-                color: activeItems.length > 0 ? '#334155' : '#94a3b8',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: copiedKey === 'slash' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-canvas, #f8fafc)',
+                color: activeItems.length > 0 ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-ink-faint, #94a3b8)',
                 fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: activeItems.length > 0 ? 'pointer' : 'not-allowed',
@@ -1171,9 +1171,9 @@ export default function WrSeparatorTool() {
               style={{
                 padding: '7px 10px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: copiedKey === 'hyphen' ? '#dcfce7' : '#f8fafc',
-                color: activeItems.length > 0 ? '#334155' : '#94a3b8',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: copiedKey === 'hyphen' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-canvas, #f8fafc)',
+                color: activeItems.length > 0 ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-ink-faint, #94a3b8)',
                 fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: activeItems.length > 0 ? 'pointer' : 'not-allowed',
@@ -1193,9 +1193,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '7px 11px',
                   borderRadius: '8px',
-                  border: '1px solid #86efac',
-                  background: hasOutput ? '#f0fdf4' : '#f8fafc',
-                  color: hasOutput ? '#15803d' : '#94a3b8',
+                  border: '1px solid var(--amex-ok-border, #86efac)',
+                  background: hasOutput ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
+                  color: hasOutput ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-faint, #94a3b8)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: hasOutput ? 'pointer' : 'not-allowed',
@@ -1213,9 +1213,9 @@ export default function WrSeparatorTool() {
                   gap: '5px',
                   padding: '7px 11px',
                   borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: hasOutput ? '#ffffff' : '#f8fafc',
-                  color: hasOutput ? '#334155' : '#94a3b8',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  background: hasOutput ? 'var(--amex-surface, #ffffff)' : 'var(--amex-canvas, #f8fafc)',
+                  color: hasOutput ? 'var(--amex-ink-secondary, #334155)' : 'var(--amex-ink-faint, #94a3b8)',
                   fontSize: '12px',
                   fontWeight: 700,
                   cursor: hasOutput ? 'pointer' : 'not-allowed',
@@ -1249,14 +1249,14 @@ export default function WrSeparatorTool() {
                   <tbody>
                     {!singleResult || singleResult.details.length === 0 ? (
                       <tr>
-                        <td colSpan={3} style={{ textAlign: 'center', color: '#94a3b8', padding: '28px' }}>
+                        <td colSpan={3} style={{ textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', padding: '28px' }}>
                           Pega una columna o texto a la izquierda para ver el desglose por celda.
                         </td>
                       </tr>
                     ) : (
                       singleResult.details.map((d) => (
                         <tr key={d.sourceIndex} className={d.ignored ? 'is-empty-wr' : ''}>
-                          <td style={{ color: '#64748b', fontWeight: 700 }}>{d.sourceIndex}</td>
+                          <td style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>{d.sourceIndex}</td>
                           <td title={d.sourcePreview}>{d.sourcePreview}</td>
                           <td style={{ whiteSpace: 'normal' }}>
                             {d.ignored ? (
@@ -1267,8 +1267,8 @@ export default function WrSeparatorTool() {
                                   borderRadius: '999px',
                                   fontSize: '11px',
                                   fontWeight: 700,
-                                  background: '#fef3c7',
-                                  color: '#92400e',
+                                  background: 'var(--amex-amber-bg, #fef3c7)',
+                                  color: 'var(--amex-amber, #92400e)',
                                 }}
                               >
                                 Ignorada
@@ -1284,9 +1284,9 @@ export default function WrSeparatorTool() {
                                       style={{
                                         padding: '2px 7px',
                                         borderRadius: '6px',
-                                        background: isDup ? '#ffe4e6' : '#e0f2fe',
-                                        color: isDup ? '#9f1239' : '#0369a1',
-                                        border: isDup ? '1px solid #fda4af' : 'none',
+                                        background: isDup ? 'var(--amex-danger-bg, #ffe4e6)' : 'var(--amex-info-bg, #e0f2fe)',
+                                        color: isDup ? '#9f1239' : 'var(--amex-info, #0369a1)',
+                                        border: isDup ? '1px solid var(--amex-danger-border, #fda4af)' : 'none',
                                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                                         fontSize: '11.5px',
                                         fontWeight: 700,
@@ -1330,7 +1330,7 @@ export default function WrSeparatorTool() {
                     <tr>
                       <td
                         colSpan={(tableResult?.headers.length ?? 1) + 2}
-                        style={{ textAlign: 'center', color: '#94a3b8', padding: '32px' }}
+                        style={{ textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)', padding: '32px' }}
                       >
                         Pega varias columnas desde Excel a la izquierda para expandir las filas.
                       </td>
@@ -1347,7 +1347,7 @@ export default function WrSeparatorTool() {
                               : ''
                         }
                       >
-                        <td style={{ color: '#64748b', fontWeight: 700 }}>{idx + 1}</td>
+                        <td style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>{idx + 1}</td>
                         {row.cells.map((cell, cIdx) => (
                           <td
                             key={cIdx}
@@ -1366,8 +1366,8 @@ export default function WrSeparatorTool() {
                                 borderRadius: '999px',
                                 fontSize: '10.5px',
                                 fontWeight: 800,
-                                background: '#fef3c7',
-                                color: '#92400e',
+                                background: 'var(--amex-amber-bg, #fef3c7)',
+                                color: 'var(--amex-amber, #92400e)',
                               }}
                             >
                               Sin WR
@@ -1380,8 +1380,8 @@ export default function WrSeparatorTool() {
                                 borderRadius: '999px',
                                 fontSize: '10.5px',
                                 fontWeight: 800,
-                                background: '#ffe4e6',
-                                color: '#9f1239',
+                                background: 'var(--amex-danger-bg, #ffe4e6)',
+                                color: 'var(--amex-danger, #9f1239)',
                               }}
                             >
                               Duplicado
@@ -1394,8 +1394,8 @@ export default function WrSeparatorTool() {
                                 borderRadius: '999px',
                                 fontSize: '10.5px',
                                 fontWeight: 800,
-                                background: '#dcfce7',
-                                color: '#166534',
+                                background: 'var(--amex-ok-bg, #dcfce7)',
+                                color: 'var(--amex-ok, #166534)',
                               }}
                             >
                               OK

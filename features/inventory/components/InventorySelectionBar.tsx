@@ -50,7 +50,7 @@ export default function InventorySelectionBar({
         <span className="amex-mono" style={{ fontSize: 12.5, fontWeight: 700, color: '#ffffff' }}>
           {selectedCount}
         </span>
-        <span style={{ fontSize: 12, color: '#94a3b8' }}>seleccionados</span>
+        <span style={{ fontSize: 12, color: 'var(--amex-ink-faint, #94a3b8)' }}>seleccionados</span>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -166,7 +166,7 @@ export default function InventorySelectionBar({
         style={{
           background: 'transparent',
           border: 'none',
-          color: '#94a3b8',
+          color: 'var(--amex-ink-faint, #94a3b8)',
           borderRadius: 4,
           padding: 4,
           cursor: 'pointer',

@@ -65,9 +65,9 @@ const TIB_CONFIG: Array<{
   color: string;
   iconBg: string;
 }> = [
-  { tipo: 'delivered', label: 'ENTREGADO TIB', fileHint: 'ENTREGADO TIB.xlsx', color: '#16a34a', iconBg: '#dcfce7' },
-  { tipo: 'sent', label: 'ENVIADO TIB', fileHint: 'ENVIADO TIB.xlsx', color: '#2563eb', iconBg: '#dbeafe' },
-  { tipo: 'received', label: 'RECIBIDO TIB', fileHint: 'RECIBIDO TIB.xlsx', color: '#d97706', iconBg: '#fef3c7' },
+  { tipo: 'delivered', label: 'ENTREGADO TIB', fileHint: 'ENTREGADO TIB.xlsx', color: 'var(--amex-ok, #16a34a)', iconBg: 'var(--amex-ok-bg, #dcfce7)' },
+  { tipo: 'sent', label: 'ENVIADO TIB', fileHint: 'ENVIADO TIB.xlsx', color: 'var(--amex-brand, #2563eb)', iconBg: 'var(--amex-brand-subtle, #dbeafe)' },
+  { tipo: 'received', label: 'RECIBIDO TIB', fileHint: 'RECIBIDO TIB.xlsx', color: 'var(--amex-amber, #d97706)', iconBg: 'var(--amex-amber-bg, #fef3c7)' },
 ];
 
 function formatBytes(bytes: number): string {
@@ -410,7 +410,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#0f172a' }}>
+                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
                   Sincronización Automática con TIB Courier
                 </h2>
                 <span
@@ -419,8 +419,8 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                     fontWeight: 800,
                     padding: '2px 8px',
                     borderRadius: '6px',
-                    background: '#dcfce7',
-                    color: '#15803d',
+                    background: 'var(--amex-ok-bg, #dcfce7)',
+                    color: 'var(--amex-ok, #15803d)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
@@ -430,7 +430,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                   API En Vivo
                 </span>
               </div>
-              <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Cruce directo de inventario contra TIB Courier sin necesidad de descargar ni subir Excels.
               </p>
             </div>
@@ -443,7 +443,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
               border: 'none',
               fontSize: '22px',
               cursor: isProcessing ? 'not-allowed' : 'pointer',
-              color: '#94a3b8',
+              color: 'var(--amex-ink-faint, #94a3b8)',
               lineHeight: 1,
             }}
           >
@@ -456,10 +456,10 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           <div
             style={{
               padding: '10px 14px',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
               borderRadius: '8px',
-              color: '#991b1b',
+              color: 'var(--amex-danger, #991b1b)',
               fontSize: '13px',
               marginBottom: '14px',
               display: 'flex',
@@ -477,58 +477,58 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           <div
             style={{
               padding: '16px',
-              background: '#f0fdf4',
-              border: '1px solid #bbf7d0',
+              background: 'var(--amex-ok-bg, #f0fdf4)',
+              border: '1px solid var(--amex-ok-border, #bbf7d0)',
               borderRadius: '12px',
               marginBottom: '18px',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#166534', fontWeight: 800, fontSize: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--amex-ok, #166534)', fontWeight: 800, fontSize: '14px' }}>
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 <span>¡Sincronización completada con éxito!</span>
               </div>
               {successResult.duracionSegundos && (
-                <span style={{ fontSize: '11.5px', color: '#15803d', fontWeight: 700, background: '#dcfce7', padding: '2px 8px', borderRadius: '10px' }}>
+                <span style={{ fontSize: '11.5px', color: 'var(--amex-ok, #15803d)', fontWeight: 700, background: 'var(--amex-ok-bg, #dcfce7)', padding: '2px 8px', borderRadius: '10px' }}>
                   ⚡ En solo {successResult.duracionSegundos}s
                 </span>
               )}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-              <div style={{ background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
-                <div style={{ fontSize: '22px', fontWeight: 900, color: '#15803d' }}>
+              <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ok, #15803d)' }}>
                   {successResult.coincidencias.toLocaleString()}
                 </div>
-                <div style={{ fontSize: '11px', color: '#4b5563', textTransform: 'uppercase', fontWeight: 700 }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #4b5563)', textTransform: 'uppercase', fontWeight: 700 }}>
                   Coincidencias TIB
                 </div>
               </div>
-              <div style={{ background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
-                <div style={{ fontSize: '22px', fontWeight: 900, color: '#2563eb' }}>
+              <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>
                   {successResult.dbActualizados.toLocaleString()}
                 </div>
-                <div style={{ fontSize: '11px', color: '#4b5563', textTransform: 'uppercase', fontWeight: 700 }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #4b5563)', textTransform: 'uppercase', fontWeight: 700 }}>
                   Paquetes Sincronizados
                 </div>
                 {successResult.cambiosDetectados !== undefined && successResult.cambiosDetectados > 0 && (
-                  <div style={{ fontSize: '10px', color: '#2563eb', fontWeight: 800, marginTop: '2px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--amex-brand, #2563eb)', fontWeight: 800, marginTop: '2px' }}>
                     ({successResult.cambiosDetectados} con cambios nuevos)
                   </div>
                 )}
               </div>
-              <div style={{ background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
-                <div style={{ fontSize: '22px', fontWeight: 900, color: '#d97706' }}>
+              <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '12px', borderRadius: '8px', border: '1px solid #dcfce7', textAlign: 'center' }}>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-amber, #d97706)' }}>
                   {successResult.sinCoincidencia.toLocaleString()}
                 </div>
-                <div style={{ fontSize: '11px', color: '#4b5563', textTransform: 'uppercase', fontWeight: 700 }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #4b5563)', textTransform: 'uppercase', fontWeight: 700 }}>
                   Sin Coincidencia
                 </div>
               </div>
             </div>
 
             {successResult.tibCounts && (
-              <div style={{ marginTop: '10px', fontSize: '11.5px', color: '#166534', display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <div style={{ marginTop: '10px', fontSize: '11.5px', color: 'var(--amex-ok, #166534)', display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <span>Entregados: <strong>{successResult.tibCounts.entregado.toLocaleString()}</strong></span>
                 <span>•</span>
                 <span>Enviados: <strong>{successResult.tibCounts.enviado.toLocaleString()}</strong></span>
@@ -556,19 +556,19 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           <div
             style={{
               padding: '16px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '10px',
               marginBottom: '16px',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
               <RefreshCw className="w-4 h-4 text-blue-600 animate-spin" />
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b' }}>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)' }}>
                 {processingStage || 'Sincronizando directamente con TIB Courier...'}
               </span>
             </div>
-            <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '6px', background: 'var(--amex-surface-hover, #e2e8f0)', borderRadius: '3px', overflow: 'hidden' }}>
               <div
                 style={{
                   width: '100%',
@@ -586,20 +586,20 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           <div
             style={{
               padding: '16px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-canvas, #f8fafc)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '10px',
               marginBottom: '16px',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--amex-ink, #1e293b)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Server className="w-4 h-4 text-blue-600 animate-pulse" />
                 Worker Hostinger: {activeJob.etapa}
               </span>
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#2563eb' }}>{activeJob.progreso}%</span>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-brand, #2563eb)' }}>{activeJob.progreso}%</span>
             </div>
-            <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '8px', background: 'var(--amex-surface-hover, #e2e8f0)', borderRadius: '4px', overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${activeJob.progreso}%`,
@@ -609,15 +609,15 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                 }}
               />
             </div>
-            <div style={{ fontSize: '12px', color: '#64748b', marginTop: '8px' }}>{activeJob.mensaje}</div>
+            <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '8px' }}>{activeJob.mensaje}</div>
           </div>
         )}
 
         {/* TARJETA PRINCIPAL: SINCRONIZACIÓN 100% AUTOMÁTICA DIRECTA DESDE API */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%)',
-            border: '1.5px solid #bfdbfe',
+            background: 'linear-gradient(135deg, var(--amex-brand-subtle, #eff6ff) 0%, var(--amex-ok-bg, #f0fdf4) 100%)',
+            border: '1.5px solid var(--amex-brand-border, #bfdbfe)',
             borderRadius: '12px',
             padding: '16px 18px',
             marginBottom: '16px',
@@ -626,16 +626,16 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Sparkles className="w-4 h-4 text-blue-600" />
-              <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#1e3a8a' }}>
+              <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-brand, #1e3a8a)' }}>
                 Conexión Oficial API TIB Courier
               </span>
             </div>
             <span
               style={{
                 fontSize: '11px',
-                color: '#1e40af',
-                background: '#ffffff',
-                border: '1px solid #bfdbfe',
+                color: 'var(--amex-brand, #1e40af)',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-brand-border, #bfdbfe)',
                 padding: '2px 8px',
                 borderRadius: '8px',
                 fontWeight: 700,
@@ -645,7 +645,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
             </span>
           </div>
 
-          <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: '#334155', lineHeight: 1.5 }}>
+          <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)', lineHeight: 1.5 }}>
             Al pulsar el botón, el sistema consulta en segundos las guías de <strong>RECIBIDO</strong>, <strong>ENVIADO</strong> y <strong>ENTREGADO</strong> desde la API oficial de TIB y actualiza automáticamente los pesos, trackings, consignatarios y estados en tu inventario master.
           </p>
 
@@ -663,7 +663,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
             {/* Opciones de Filtro y Caché */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>Filtro:</span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Filtro:</span>
                 <select
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value as 'activos' | 'todos')}
@@ -672,8 +672,8 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                     fontSize: '12px',
                     padding: '4px 8px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-surface, #ffffff)',
                     fontWeight: 600,
                   }}
                 >
@@ -688,7 +688,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                   alignItems: 'center',
                   gap: '6px',
                   fontSize: '12px',
-                  color: '#475569',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   cursor: isProcessing ? 'not-allowed' : 'pointer',
                   fontWeight: 600,
                 }}
@@ -737,7 +737,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
         </div>
 
         {/* SECCIÓN COLAPSABLE: CARGA MANUAL DE EXCELS (RESPALDO / LEGACY) */}
-        <div style={{ marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '10px' }}>
+        <div style={{ marginTop: '12px', borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)', paddingTop: '10px' }}>
           <button
             type="button"
             onClick={() => setShowManualUpload(!showManualUpload)}
@@ -750,7 +750,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
               gap: '6px',
               fontSize: '12px',
               fontWeight: 700,
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               cursor: 'pointer',
             }}
           >
@@ -759,9 +759,9 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           </button>
 
           {showManualUpload && (
-            <div style={{ marginTop: '12px', background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+            <div style={{ marginTop: '12px', background: 'var(--amex-canvas, #f8fafc)', padding: '14px', borderRadius: '10px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#334155', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', textTransform: 'uppercase' }}>
                   Archivos TIB Activos del Día (R2)
                 </span>
                 {tibState && (
@@ -771,8 +771,8 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                       fontWeight: 700,
                       padding: '2px 8px',
                       borderRadius: '10px',
-                      background: tibState.isComplete ? '#dcfce7' : '#fef3c7',
-                      color: tibState.isComplete ? '#15803d' : '#b45309',
+                      background: tibState.isComplete ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
+                      color: tibState.isComplete ? 'var(--amex-ok, #15803d)' : 'var(--amex-amber, #b45309)',
                     }}
                   >
                     {tibState.isComplete ? '✓ 3/3 listos en nube' : 'Archivos parciales'}
@@ -792,8 +792,8 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                       style={{
                         padding: '10px',
                         borderRadius: '8px',
-                        border: fileData ? '1px solid #bbf7d0' : '1px dashed #cbd5e1',
-                        background: '#ffffff',
+                        border: fileData ? '1px solid var(--amex-ok-border, #bbf7d0)' : '1px dashed var(--amex-border-strong, #cbd5e1)',
+                        background: 'var(--amex-surface, #ffffff)',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
@@ -801,16 +801,16 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                         {fileData ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                         ) : (
-                          <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>Pendiente</span>
+                          <span style={{ fontSize: '9.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>Pendiente</span>
                         )}
                       </div>
 
                       {fileData ? (
-                        <div style={{ fontSize: '10.5px', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontSize: '10.5px', color: 'var(--amex-ink, #1e293b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {fileData.nombre_archivo}
                         </div>
                       ) : (
-                        <div style={{ fontSize: '10px', color: '#94a3b8' }}>{fileHint}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--amex-ink-faint, #94a3b8)' }}>{fileHint}</div>
                       )}
 
                       <label
@@ -820,7 +820,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                           gap: '4px',
                           marginTop: '6px',
                           fontSize: '10.5px',
-                          color: '#2563eb',
+                          color: 'var(--amex-brand, #2563eb)',
                           cursor: uploading || isProcessing ? 'not-allowed' : 'pointer',
                           fontWeight: 700,
                         }}
@@ -853,9 +853,9 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
                   style={{
                     fontSize: '12px',
                     fontWeight: 700,
-                    color: '#1e293b',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
+                    color: 'var(--amex-ink, #1e293b)',
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   }}
                 >
                   Procesar vía Worker Hostinger (C#)

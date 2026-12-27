@@ -137,7 +137,7 @@ export default function InventoryFilterBar({
   return (
     <div
       style={{
-        background: '#ffffff',
+        background: 'var(--amex-surface, #ffffff)',
         border: '1px solid var(--amex-border, #e2e6ed)',
         borderRadius: 8,
         padding: '8px 12px',
@@ -174,7 +174,7 @@ export default function InventoryFilterBar({
                 transform: 'translateY(-50%)',
                 width: 14,
                 height: 14,
-                color: '#94a3b8',
+                color: 'var(--amex-ink-faint, #94a3b8)',
                 pointerEvents: 'none'
               }}
             />
@@ -191,8 +191,8 @@ export default function InventoryFilterBar({
                 borderRadius: 6,
                 border: '1px solid var(--amex-border-strong, #cbd2df)',
                 fontSize: 12.5,
-                color: '#0f172a',
-                background: '#ffffff',
+                color: 'var(--amex-ink, #0f172a)',
+                background: 'var(--amex-surface, #ffffff)',
                 outline: 'none',
               }}
             />
@@ -207,7 +207,7 @@ export default function InventoryFilterBar({
                   transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: 'var(--amex-ink-faint, #94a3b8)',
                   cursor: 'pointer',
                   padding: 2,
                   borderRadius: 4,
@@ -239,9 +239,9 @@ export default function InventoryFilterBar({
           style={
             showAdvanced || activeSecondaryCount > 0
               ? {
-                  background: '#eff6ff',
-                  borderColor: '#bfdbfe',
-                  color: '#1e40af',
+                  background: 'var(--amex-brand-subtle, #eff6ff)',
+                  borderColor: 'var(--amex-brand-border, #bfdbfe)',
+                  color: 'var(--amex-brand, #1e40af)',
                 }
               : undefined
           }
@@ -271,9 +271,9 @@ export default function InventoryFilterBar({
         {!showAdvanced && isDateFilterActive && dateFilter && (
           <span
             style={{
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              color: '#1d4ed8',
+              background: 'var(--amex-brand-subtle, #eff6ff)',
+              border: '1px solid var(--amex-brand-border, #bfdbfe)',
+              color: 'var(--amex-brand, #1d4ed8)',
               padding: '5px 9px',
               borderRadius: '7px',
               fontWeight: 700,
@@ -314,9 +314,9 @@ export default function InventoryFilterBar({
             type="button"
             onClick={handleResetFilters}
             style={{
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
-              color: '#dc2626',
+              background: 'var(--amex-danger-bg, #fef2f2)',
+              border: '1px solid var(--amex-danger-border, #fecaca)',
+              color: 'var(--amex-danger, #dc2626)',
               fontSize: '11.5px',
               fontWeight: 700,
               padding: '6px 10px',
@@ -342,7 +342,7 @@ export default function InventoryFilterBar({
             flexDirection: 'column',
             gap: '10px',
             paddingTop: '10px',
-            borderTop: '1px dashed #e2e8f0',
+            borderTop: '1px dashed var(--amex-border, #e2e8f0)',
             fontSize: '11.5px'
           }}
         >
@@ -357,7 +357,7 @@ export default function InventoryFilterBar({
           >
             {/* Filtro: Ubicación */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>Ubicación:</span>
+              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Ubicación:</span>
               <select
                 value={shelfFilter}
                 onChange={e => {
@@ -367,11 +367,11 @@ export default function InventoryFilterBar({
                 style={{
                   padding: '6px 10px',
                   borderRadius: '7px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '12px',
-                  background: '#ffffff',
+                  background: 'var(--amex-surface, #ffffff)',
                   fontWeight: 600,
-                  color: '#1e293b'
+                  color: 'var(--amex-ink, #1e293b)'
                 }}
               >
                 <option value="ALL">Todas las Ubicaciones</option>
@@ -407,18 +407,18 @@ export default function InventoryFilterBar({
             {/* Filtro: Estado AMEX */}
             {setStatusAmexFilter && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#0369a1' }}>Estado AMEX:</span>
+                <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-info, #0369a1)' }}>Estado AMEX:</span>
                 <select
                   value={statusAmexFilter}
                   onChange={e => setStatusAmexFilter(e.target.value)}
                   style={{
                     padding: '6px 10px',
                     borderRadius: '7px',
-                    border: '1px solid #93c5fd',
+                    border: '1px solid var(--amex-brand-border, #93c5fd)',
                     fontSize: '12px',
-                    background: '#f0f9ff',
+                    background: 'var(--amex-info-bg, #f0f9ff)',
                     fontWeight: 700,
-                    color: '#0369a1'
+                    color: 'var(--amex-info, #0369a1)'
                   }}
                 >
                   <option value="ALL">Todos los Estados ({amexStatusCounts?.total ?? totalPaquetesCount})</option>
@@ -432,18 +432,18 @@ export default function InventoryFilterBar({
             {/* Filtro: Tipo de Entrega */}
             {setDeliveryTypeFilter && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>Tipo Entrega:</span>
+                <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Tipo Entrega:</span>
                 <select
                   value={deliveryTypeFilter || 'ALL'}
                   onChange={e => setDeliveryTypeFilter(e.target.value)}
                   style={{
                     padding: '6px 10px',
                     borderRadius: '7px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                     fontSize: '12px',
-                    background: '#ffffff',
+                    background: 'var(--amex-surface, #ffffff)',
                     fontWeight: 700,
-                    color: '#334155'
+                    color: 'var(--amex-ink-secondary, #334155)'
                   }}
                 >
                   <option value="ALL">Todas las Modalidades</option>
@@ -463,17 +463,17 @@ export default function InventoryFilterBar({
                 gap: '10px',
                 flexWrap: 'wrap',
                 alignItems: 'center',
-                background: isDateFilterActive ? '#f0f7ff' : '#f8fafc',
+                background: isDateFilterActive ? 'var(--amex-brand-subtle, #f0f7ff)' : 'var(--amex-canvas, #f8fafc)',
                 padding: '7px 11px',
                 borderRadius: '8px',
-                border: isDateFilterActive ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                border: isDateFilterActive ? '1px solid var(--amex-brand-border, #bfdbfe)' : '1px solid var(--amex-border, #e2e8f0)',
                 transition: 'all 0.15s ease'
               }}
             >
               {/* Etiqueta, Icono y Campo de Fecha (Registrado / Modificado) */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                <span style={{ fontWeight: 800, color: '#1e293b' }}>Fecha:</span>
+                <span style={{ fontWeight: 800, color: 'var(--amex-ink, #1e293b)' }}>Fecha:</span>
                 <select
                   value={dateFilter.field || 'registrado'}
                   onChange={e =>
@@ -486,9 +486,9 @@ export default function InventoryFilterBar({
                   style={{
                     padding: '5px 8px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#0f172a',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                    background: 'var(--amex-surface, #ffffff)',
+                    color: 'var(--amex-ink, #0f172a)',
                     fontWeight: 700,
                     fontSize: '11.5px',
                     outline: 'none'
@@ -524,9 +524,9 @@ export default function InventoryFilterBar({
                 style={{
                   padding: '5px 9px',
                   borderRadius: '6px',
-                  border: isDateFilterActive ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: isDateFilterActive ? '#1d4ed8' : '#1e293b',
+                  border: isDateFilterActive ? '1px solid var(--amex-brand-border, #93c5fd)' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                  background: 'var(--amex-surface, #ffffff)',
+                  color: isDateFilterActive ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink, #1e293b)',
                   fontWeight: isDateFilterActive ? 700 : 600,
                   fontSize: '11.5px',
                   outline: 'none'
@@ -552,7 +552,7 @@ export default function InventoryFilterBar({
               {/* Controles Dinámicos según Modo */}
               {dateFilter.type === 'EXACT_DAY' && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ fontWeight: 600, color: '#64748b' }}>Día:</span>
+                  <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Día:</span>
                   <input
                     type="date"
                     value={dateFilter.exactDate || ''}
@@ -560,10 +560,10 @@ export default function InventoryFilterBar({
                     style={{
                       padding: '4px 8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11.5px',
-                      background: '#ffffff',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600
                     }}
                   />
@@ -572,17 +572,17 @@ export default function InventoryFilterBar({
 
               {dateFilter.type === 'MONTH_YEAR' && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#64748b' }}>Mes:</span>
+                  <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Mes:</span>
                   <select
                     value={dateFilter.month || new Date().getMonth() + 1}
                     onChange={e => setDateFilter(prev => ({ ...prev, month: Number(e.target.value) }))}
                     style={{
                       padding: '4px 8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11.5px',
-                      background: '#ffffff',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600
                     }}
                   >
@@ -593,17 +593,17 @@ export default function InventoryFilterBar({
                     ))}
                   </select>
 
-                  <span style={{ fontWeight: 600, color: '#64748b' }}>Año:</span>
+                  <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Año:</span>
                   <select
                     value={dateFilter.year || new Date().getFullYear()}
                     onChange={e => setDateFilter(prev => ({ ...prev, year: Number(e.target.value) }))}
                     style={{
                       padding: '4px 8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11.5px',
-                      background: '#ffffff',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600
                     }}
                   >
@@ -618,17 +618,17 @@ export default function InventoryFilterBar({
 
               {dateFilter.type === 'YEAR' && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ fontWeight: 600, color: '#64748b' }}>Año:</span>
+                  <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Año:</span>
                   <select
                     value={dateFilter.year || new Date().getFullYear()}
                     onChange={e => setDateFilter(prev => ({ ...prev, year: Number(e.target.value) }))}
                     style={{
                       padding: '4px 8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '11.5px',
-                      background: '#ffffff',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontWeight: 600
                     }}
                   >
@@ -644,7 +644,7 @@ export default function InventoryFilterBar({
               {dateFilter.type === 'CUSTOM_RANGE' && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ fontWeight: 600, color: '#64748b' }}>Desde:</span>
+                    <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Desde:</span>
                     <input
                       type="date"
                       value={dateFilter.startDate || ''}
@@ -652,16 +652,16 @@ export default function InventoryFilterBar({
                       style={{
                         padding: '4px 8px',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         fontSize: '11.5px',
-                        background: '#ffffff',
-                        color: '#0f172a',
+                        background: 'var(--amex-surface, #ffffff)',
+                        color: 'var(--amex-ink, #0f172a)',
                         fontWeight: 600
                       }}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ fontWeight: 600, color: '#64748b' }}>Hasta:</span>
+                    <span style={{ fontWeight: 600, color: 'var(--amex-ink-muted, #64748b)' }}>Hasta:</span>
                     <input
                       type="date"
                       value={dateFilter.endDate || ''}
@@ -669,10 +669,10 @@ export default function InventoryFilterBar({
                       style={{
                         padding: '4px 8px',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         fontSize: '11.5px',
-                        background: '#ffffff',
-                        color: '#0f172a',
+                        background: 'var(--amex-surface, #ffffff)',
+                        color: 'var(--amex-ink, #0f172a)',
                         fontWeight: 600
                       }}
                     />
@@ -685,9 +685,9 @@ export default function InventoryFilterBar({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
                   <span
                     style={{
-                      background: '#eff6ff',
-                      border: '1px solid #bfdbfe',
-                      color: '#1d4ed8',
+                      background: 'var(--amex-brand-subtle, #eff6ff)',
+                      border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                      color: 'var(--amex-brand, #1d4ed8)',
                       padding: '3px 8px',
                       borderRadius: '6px',
                       fontWeight: 700,
@@ -705,9 +705,9 @@ export default function InventoryFilterBar({
                     onClick={() => resetDateFilter?.()}
                     title="Quitar filtro de fecha"
                     style={{
-                      background: '#fee2e2',
-                      border: '1px solid #fca5a5',
-                      color: '#b91c1c',
+                      background: 'var(--amex-danger-bg, #fee2e2)',
+                      border: '1px solid var(--amex-danger-border, #fca5a5)',
+                      color: 'var(--amex-danger, #b91c1c)',
                       borderRadius: '5px',
                       padding: '2px 6px',
                       fontSize: '10.5px',
@@ -733,16 +733,16 @@ export default function InventoryFilterBar({
           >
             {/* Sede */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ fontWeight: 700, color: '#64748b' }}>Sede:</span>
+              <span style={{ fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Sede:</span>
               <select
                 value={locationFilter}
                 onChange={e => setLocationFilter(e.target.value)}
                 style={{
                   padding: '4px 8px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '11.5px',
-                  background: '#ffffff'
+                  background: 'var(--amex-surface, #ffffff)'
                 }}
               >
                 <option value="ALL">Todas las Sedes</option>
@@ -753,16 +753,16 @@ export default function InventoryFilterBar({
 
             {/* Piso */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ fontWeight: 700, color: '#64748b' }}>Piso:</span>
+              <span style={{ fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Piso:</span>
               <select
                 value={floorFilter}
                 onChange={e => setFloorFilter(e.target.value)}
                 style={{
                   padding: '4px 8px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '11.5px',
-                  background: '#ffffff'
+                  background: 'var(--amex-surface, #ffffff)'
                 }}
               >
                 <option value="ALL">Todos los Pisos</option>
@@ -775,16 +775,16 @@ export default function InventoryFilterBar({
 
             {/* Tipo de Caja */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ fontWeight: 700, color: '#64748b' }}>Tipo de Caja:</span>
+              <span style={{ fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Tipo de Caja:</span>
               <select
                 value={packageTypeFilter}
                 onChange={e => setPackageTypeFilter(e.target.value)}
                 style={{
                   padding: '4px 8px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '11.5px',
-                  background: '#ffffff'
+                  background: 'var(--amex-surface, #ffffff)'
                 }}
               >
                 <option value="ALL">Todos los Tipos</option>
@@ -798,16 +798,16 @@ export default function InventoryFilterBar({
             {/* Estado TIB */}
             {setStatusFilter && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ fontWeight: 700, color: '#64748b' }}>Estado TIB:</span>
+                <span style={{ fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Estado TIB:</span>
                 <select
                   value={statusFilter}
                   onChange={e => setStatusFilter(e.target.value)}
                   style={{
                     padding: '4px 8px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                     fontSize: '11.5px',
-                    background: '#ffffff'
+                    background: 'var(--amex-surface, #ffffff)'
                   }}
                 >
                   <option value="ALL">Todos los Estados TIB</option>

@@ -196,7 +196,7 @@ export default function DespachoRutasTab() {
           font-size: 16px;
           font-weight: 700;
           letter-spacing: -0.015em;
-          color: #0f172a;
+          color: var(--amex-ink, #0f172a);
           display: flex;
           align-items: center;
           gap: 10px;
@@ -212,14 +212,14 @@ export default function DespachoRutasTab() {
           gap: 14px;
         }
         .despacho-metric-card {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
+          background: var(--amex-surface, #ffffff);
+          border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
           padding: 16px;
         }
         .despacho-filters-bar {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
+          background: var(--amex-surface, #ffffff);
+          border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
           padding: 12px 18px;
           display: flex;
@@ -228,8 +228,8 @@ export default function DespachoRutasTab() {
           flex-wrap: wrap;
         }
         .despacho-ruta-card {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
+          background: var(--amex-surface, #ffffff);
+          border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
           padding: 16px 20px;
           display: flex;
@@ -256,7 +256,7 @@ export default function DespachoRutasTab() {
           flex-direction: column;
           gap: 3px;
           padding: 0 12px;
-          border-left: 1px solid #f1f5f9;
+          border-left: 1px solid var(--amex-border-subtle, #f1f5f9);
         }
         .despacho-ruta-col-progreso {
           flex: 1 1 230px;
@@ -265,7 +265,7 @@ export default function DespachoRutasTab() {
           flex-direction: column;
           gap: 5px;
           padding: 0 12px;
-          border-left: 1px solid #f1f5f9;
+          border-left: 1px solid var(--amex-border-subtle, #f1f5f9);
         }
         .despacho-ruta-col-actions {
           display: flex;
@@ -321,9 +321,9 @@ export default function DespachoRutasTab() {
           background: #15803d;
         }
         .despacho-btn-share {
-          background: #f8fafc;
-          border: 1px solid #cbd5e1;
-          color: #334155;
+          background: var(--amex-surface-subtle, #f8fafc);
+          border: 1px solid var(--amex-border-strong, #cbd5e1);
+          color: var(--amex-ink-secondary, #334155);
           border-radius: 8px;
           padding: 9px 13px;
           font-size: 12.5px;
@@ -338,17 +338,17 @@ export default function DespachoRutasTab() {
           box-sizing: border-box;
         }
         .despacho-btn-share:hover {
-          background: #f1f5f9;
+          background: var(--amex-surface-hover, #f1f5f9);
         }
         .despacho-btn-share.is-copied {
-          background: #dcfce7;
-          border-color: #86efac;
-          color: #15803d;
+          background: var(--amex-ok-bg, #dcfce7);
+          border-color: var(--amex-ok-border, #86efac);
+          color: var(--amex-ok, #15803d);
         }
         .despacho-btn-delete {
-          background: #fee2e2;
-          border: 1px solid #fecaca;
-          color: #ef4444;
+          background: var(--amex-danger-bg, #fee2e2);
+          border: 1px solid var(--amex-danger-border, #fecaca);
+          color: var(--amex-danger, #ef4444);
           border-radius: 8px;
           padding: 9px 11px;
           cursor: pointer;
@@ -361,7 +361,7 @@ export default function DespachoRutasTab() {
           box-sizing: border-box;
         }
         .despacho-btn-delete:hover {
-          background: #fecaca;
+          background: var(--amex-danger-border, #fecaca);
         }
 
         @media (max-width: 768px) {
@@ -424,7 +424,7 @@ export default function DespachoRutasTab() {
             min-height: 0 !important;
             padding: 8px 0 0 0 !important;
             border-left: none !important;
-            border-top: 1px solid #f1f5f9 !important;
+            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
           }
           .despacho-ruta-col-progreso {
             flex: 0 0 auto !important;
@@ -433,7 +433,7 @@ export default function DespachoRutasTab() {
             min-height: 0 !important;
             padding: 8px 0 0 0 !important;
             border-left: none !important;
-            border-top: 1px solid #f1f5f9 !important;
+            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
           }
           .despacho-ruta-col-actions {
             flex: 0 0 auto !important;
@@ -443,7 +443,7 @@ export default function DespachoRutasTab() {
             flex-direction: column !important;
             gap: 8px !important;
             padding-top: 10px !important;
-            border-top: 1px solid #f1f5f9 !important;
+            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
           }
           .despacho-btn-chofer-primary {
             width: 100% !important;
@@ -483,13 +483,13 @@ export default function DespachoRutasTab() {
             <button
               onClick={() => setViewMode('tablero')}
               style={{
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#334155',
+                color: 'var(--amex-ink-secondary, #334155)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -581,8 +581,8 @@ export default function DespachoRutasTab() {
           {/* Fotos Generales de la Ruta (Carga del Camión / Planilla Física) */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '14px',
               padding: '14px 16px',
               display: 'flex',
@@ -592,20 +592,20 @@ export default function DespachoRutasTab() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   🚚 Fotos de Carga / Hoja de Ruta
                   {selectedRuta.fotos && selectedRuta.fotos.length > 0 && (
-                    <span style={{ background: '#dbeafe', color: '#1e40af', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>
+                    <span style={{ background: 'var(--amex-brand-subtle, #dbeafe)', color: 'var(--amex-brand, #1e40af)', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>
                       {selectedRuta.fotos.length}
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                   Camión cargado, precinto o planilla física (disponible en cualquier momento)
                 </div>
               </div>
               {isUploadingFotoRuta && (
-                <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '11px', color: 'var(--amex-brand, #2563eb)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> {uploadRutaStatus || 'Subiendo...'}
                 </span>
               )}
@@ -640,7 +640,7 @@ export default function DespachoRutasTab() {
                       height: '72px',
                       borderRadius: '8px',
                       overflow: 'hidden',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                       background: '#0f172a'
                     }}
@@ -714,9 +714,9 @@ export default function DespachoRutasTab() {
                 onClick={() => rutaCameraInputRef.current?.click()}
                 disabled={isUploadingFotoRuta}
                 style={{
-                  background: '#f8fafc',
+                  background: 'var(--amex-canvas, #f8fafc)',
                   border: '1px solid #3b82f6',
-                  color: '#2563eb',
+                  color: 'var(--amex-brand, #2563eb)',
                   borderRadius: '8px',
                   padding: '7px 10px',
                   fontSize: '11.5px',
@@ -737,9 +737,9 @@ export default function DespachoRutasTab() {
                 onClick={() => rutaFileInputRef.current?.click()}
                 disabled={isUploadingFotoRuta}
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#475569',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #475569)',
                   borderRadius: '8px',
                   padding: '7px 10px',
                   fontSize: '11.5px',
@@ -778,9 +778,9 @@ export default function DespachoRutasTab() {
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 800,
-                border: filtroEstadoParada === 'TODAS' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                background: filtroEstadoParada === 'TODAS' ? '#eff6ff' : '#ffffff',
-                color: filtroEstadoParada === 'TODAS' ? '#1d4ed8' : '#64748b',
+                border: filtroEstadoParada === 'TODAS' ? '1px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: filtroEstadoParada === 'TODAS' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                color: filtroEstadoParada === 'TODAS' ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
                 cursor: 'pointer'
               }}
             >
@@ -795,9 +795,9 @@ export default function DespachoRutasTab() {
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 800,
-                border: filtroEstadoParada === 'PENDIENTES' ? '1px solid #f59e0b' : '1px solid #cbd5e1',
-                background: filtroEstadoParada === 'PENDIENTES' ? '#fef3c7' : '#ffffff',
-                color: filtroEstadoParada === 'PENDIENTES' ? '#b45309' : '#64748b',
+                border: filtroEstadoParada === 'PENDIENTES' ? '1px solid #f59e0b' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: filtroEstadoParada === 'PENDIENTES' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
+                color: filtroEstadoParada === 'PENDIENTES' ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-muted, #64748b)',
                 cursor: 'pointer'
               }}
             >
@@ -812,9 +812,9 @@ export default function DespachoRutasTab() {
                 borderRadius: '8px',
                 fontSize: '12px',
                 fontWeight: 800,
-                border: filtroEstadoParada === 'ENTREGADAS' ? '1px solid #16a34a' : '1px solid #cbd5e1',
-                background: filtroEstadoParada === 'ENTREGADAS' ? '#dcfce7' : '#ffffff',
-                color: filtroEstadoParada === 'ENTREGADAS' ? '#15803d' : '#64748b',
+                border: filtroEstadoParada === 'ENTREGADAS' ? '1px solid #16a34a' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                background: filtroEstadoParada === 'ENTREGADAS' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-surface, #ffffff)',
+                color: filtroEstadoParada === 'ENTREGADAS' ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-muted, #64748b)',
                 cursor: 'pointer'
               }}
             >
@@ -825,7 +825,7 @@ export default function DespachoRutasTab() {
           {/* Lista de Tarjetas de Parada */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {paradasFiltradas.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '36px', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '36px', background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-muted, #64748b)' }}>
                 <CheckCircle2 className="w-10 h-10 text-green-500" style={{ margin: '0 auto 8px auto' }} />
                 <div style={{ fontWeight: 800 }}>¡No hay paradas en este filtro!</div>
               </div>
@@ -851,7 +851,7 @@ export default function DespachoRutasTab() {
               <h1 className="despacho-header-title">
                 <span>Rutas &amp; Despacho Chofer</span><span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>16</span>
               </h1>
-              <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
                 Arma los envíos del día sin depender del inventario previo, genera la hoja móvil con WhatsApp y llamadas para el chofer
               </p>
             </div>
@@ -861,9 +861,9 @@ export default function DespachoRutasTab() {
                 onClick={() => loadRutas(filtroFecha)}
                 className="btn"
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#334155',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #334155)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -902,23 +902,23 @@ export default function DespachoRutasTab() {
           {/* Tarjetas Métricas */}
           <div className="despacho-metrics-grid">
             <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, marginBottom: '4px' }}>Rutas Registradas</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: '#0f172a' }}>{totalRutas}</div>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Rutas Registradas</div>
+              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>{totalRutas}</div>
             </div>
 
             <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, marginBottom: '4px' }}>Total Paradas / Envíos</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: '#2563eb' }}>{totalParadasGlobal}</div>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Total Paradas / Envíos</div>
+              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>{totalParadasGlobal}</div>
             </div>
 
             <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, marginBottom: '4px' }}>Paradas Entregadas</div>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Paradas Entregadas</div>
               <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: '#16a34a' }}>{totalEntregadasGlobal}</div>
             </div>
 
             <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, marginBottom: '4px' }}>Cumplimiento Global</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: porcentajeGlobal === 100 ? '#16a34a' : '#d97706' }}>
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Cumplimiento Global</div>
+              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: porcentajeGlobal === 100 ? '#16a34a' : 'var(--amex-amber, #d97706)' }}>
                 {porcentajeGlobal}%
               </div>
             </div>
@@ -934,7 +934,7 @@ export default function DespachoRutasTab() {
                   top: '9px',
                   width: '15px',
                   height: '15px',
-                  color: '#94a3b8'
+                  color: 'var(--amex-ink-faint, #94a3b8)'
                 }}
               />
               <input
@@ -946,7 +946,7 @@ export default function DespachoRutasTab() {
                   width: '100%',
                   padding: '7px 10px 7px 32px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '12.5px'
                 }}
               />
@@ -961,7 +961,7 @@ export default function DespachoRutasTab() {
                 style={{
                   padding: '6px 10px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                   fontSize: '12.5px'
                 }}
               />
@@ -971,7 +971,7 @@ export default function DespachoRutasTab() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#64748b',
+                    color: 'var(--amex-ink-muted, #64748b)',
                     fontSize: '11.5px',
                     cursor: 'pointer'
                   }}
@@ -988,16 +988,16 @@ export default function DespachoRutasTab() {
           ) : rutas.length === 0 ? (
             <div
               style={{
-                background: '#ffffff',
-                border: '1px dashed #cbd5e1',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px dashed var(--amex-border-strong, #cbd5e1)',
                 borderRadius: '16px',
                 padding: '48px 24px',
                 textAlign: 'center',
-                color: '#64748b'
+                color: 'var(--amex-ink-muted, #64748b)'
               }}
             >
               <Truck className="w-12 h-12 text-blue-300" style={{ margin: '0 auto 12px auto' }} />
-              <h3 style={{ margin: '0 0 6px 0', fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+              <h3 style={{ margin: '0 0 6px 0', fontSize: '16px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                 No hay rutas registradas
               </h3>
               <p style={{ margin: '0 0 16px 0', fontSize: '13px' }}>
@@ -1072,8 +1072,8 @@ export default function DespachoRutasTab() {
                             fontSize: '11px',
                             fontWeight: 800,
                             fontFamily: 'monospace',
-                            color: '#2563eb',
-                            background: '#eff6ff',
+                            color: 'var(--amex-brand, #2563eb)',
+                            background: 'var(--amex-brand-subtle, #eff6ff)',
                             padding: '2px 7px',
                             borderRadius: '5px',
                             border: '1px solid #dbeafe'
@@ -1084,8 +1084,8 @@ export default function DespachoRutasTab() {
 
                         <span
                           style={{
-                            background: isCompletada ? '#dcfce7' : '#fef3c7',
-                            color: isCompletada ? '#15803d' : '#b45309',
+                            background: isCompletada ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
+                            color: isCompletada ? 'var(--amex-ok, #15803d)' : 'var(--amex-amber, #b45309)',
                             fontSize: '11px',
                             fontWeight: 800,
                             padding: '2px 8px',
@@ -1110,7 +1110,7 @@ export default function DespachoRutasTab() {
                           <span
                             style={{
                               fontSize: '11px',
-                              color: '#64748b',
+                              color: 'var(--amex-ink-muted, #64748b)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '3px'
@@ -1127,26 +1127,26 @@ export default function DespachoRutasTab() {
                           margin: '3px 0 1px 0',
                           fontSize: '16.5px',
                           fontWeight: 800,
-                          color: '#0f172a',
+                          color: 'var(--amex-ink, #0f172a)',
                           textTransform: 'capitalize'
                         }}
                       >
                         {ruta.nombreRuta}
                       </h3>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: '#64748b', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', flexWrap: 'wrap' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          Despacho: <strong style={{ color: '#334155' }}>{ruta.fechaDespacho}</strong>
+                          Despacho: <strong style={{ color: 'var(--amex-ink-secondary, #334155)' }}>{ruta.fechaDespacho}</strong>
                         </span>
                         <span>•</span>
                         <span>
-                          <strong style={{ color: '#0f172a' }}>{ruta.totalParadas}</strong> paradas / envíos
+                          <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{ruta.totalParadas}</strong> paradas / envíos
                         </span>
                         {ruta.fotos && ruta.fotos.length > 0 && (
                           <>
                             <span>•</span>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#2563eb', fontWeight: 700 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--amex-brand, #2563eb)', fontWeight: 700 }}>
                               <Camera className="w-3.5 h-3.5" /> {ruta.fotos.length} foto{ruta.fotos.length > 1 ? 's' : ''} carga
                             </span>
                           </>
@@ -1156,17 +1156,17 @@ export default function DespachoRutasTab() {
 
                     {/* Columna 2: Conductor & Vehículo */}
                     <div className="despacho-ruta-col-chofer">
-                      <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                      <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--amex-ink-faint, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                         Chofer / Repartidor
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#334155' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--amex-ink-secondary, #334155)' }}>
                         <User className="w-4 h-4 text-blue-500 shrink-0" />
-                        <strong style={{ color: '#0f172a' }}>{ruta.choferNombre}</strong>
+                        <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{ruta.choferNombre}</strong>
                       </div>
                       {ruta.vehiculoPlaca && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748b' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
                           <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          Placa: <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>{ruta.vehiculoPlaca}</span>
+                          Placa: <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>{ruta.vehiculoPlaca}</span>
                         </div>
                       )}
                     </div>
@@ -1174,13 +1174,13 @@ export default function DespachoRutasTab() {
                     {/* Columna 3: Barra de Progreso y Métricas de Entrega */}
                     <div className="despacho-ruta-col-progreso">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
-                        <span style={{ fontWeight: 700, color: '#475569' }}>Entregas Realizadas</span>
-                        <strong style={{ color: isCompletada ? '#16a34a' : '#2563eb', fontSize: '12.5px' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Entregas Realizadas</span>
+                        <strong style={{ color: isCompletada ? '#16a34a' : 'var(--amex-brand, #2563eb)', fontSize: '12.5px' }}>
                           {ruta.paradasEntregadas} / {ruta.totalParadas} ({pct}%)
                         </strong>
                       </div>
 
-                      <div style={{ height: '7px', background: '#f1f5f9', borderRadius: '999px', overflow: 'hidden' }}>
+                      <div style={{ height: '7px', background: 'var(--amex-surface-subtle, #f1f5f9)', borderRadius: '999px', overflow: 'hidden' }}>
                         <div
                           style={{
                             height: '100%',
@@ -1192,7 +1192,7 @@ export default function DespachoRutasTab() {
                         />
                       </div>
 
-                      <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', justifyContent: 'space-between' }}>
                         <span>
                           {paradasPendientes === 0 ? '¡Todas entregadas!' : `${paradasPendientes} pendiente${paradasPendientes > 1 ? 's' : ''}`}
                         </span>

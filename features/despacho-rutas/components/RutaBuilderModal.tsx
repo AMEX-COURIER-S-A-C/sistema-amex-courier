@@ -378,23 +378,25 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           box-sizing: border-box;
         }
         .ruta-builder-dialog {
-          background: #ffffff;
+          background: var(--amex-surface, #ffffff);
+          color: var(--amex-ink, #0f172a);
+          border: 1px solid var(--amex-border, transparent);
           border-radius: 16px;
           width: 100%;
           max-width: 1540px;
           max-height: 94vh;
           display: flex;
           flex-direction: column;
-          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+          box-shadow: var(--amex-shadow-overlay, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
           overflow: hidden;
         }
         .ruta-builder-header {
           padding: 16px 24px;
-          border-bottom: 1px solid #e2e8f0;
+          border-bottom: 1px solid var(--amex-border, #e2e8f0);
           display: flex;
           justify-content: space-between;
           align-items: center;
-          background: #f8fafc;
+          background: var(--amex-surface-header, #f8fafc);
         }
         .ruta-builder-body {
           padding: 18px 22px;
@@ -415,7 +417,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           border: none;
           border-radius: 8px;
           background: transparent;
-          color: #64748b;
+          color: var(--amex-ink-muted, #64748b);
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -424,8 +426,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           transition: all 0.15s ease;
         }
         .ruta-builder-tab-btn.active {
-          background: #ffffff;
-          color: #1d4ed8;
+          background: var(--amex-surface, #ffffff);
+          color: var(--amex-brand, #1d4ed8);
           box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         .ruta-builder-layout {
@@ -449,8 +451,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           gap: 12px;
         }
         .ruta-preview-card-sticky {
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
+          background: var(--amex-surface-subtle, #f8fafc);
+          border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 16px;
           padding: 14px;
           display: flex;
@@ -462,9 +464,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          background: #dcfce7;
-          border: 1px solid #bbf7d0;
-          color: #15803d;
+          background: var(--amex-ok-bg, #dcfce7);
+          border: 1px solid var(--amex-ok-border, #bbf7d0);
+          color: var(--amex-ok, #15803d);
           font-size: 10.5px;
           font-weight: 800;
           padding: 2px 7px;
@@ -511,7 +513,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           border-radius: 50%;
         }
         .ruta-phone-screen {
-          background: #f1f5f9;
+          background: var(--amex-canvas, #f1f5f9);
           border-radius: 22px;
           overflow-y: auto;
           max-height: calc(92vh - 240px);
@@ -526,12 +528,12 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           width: 4px;
         }
         .ruta-phone-screen::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
+          background: var(--amex-scrollbar-thumb, #cbd5e1);
           border-radius: 4px;
         }
         .ruta-builder-meta-grid {
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
+          background: var(--amex-surface-subtle, #f8fafc);
+          border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
           padding: 16px;
           display: grid;
@@ -552,11 +554,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         }
         .ruta-builder-footer {
           padding: 16px 24px;
-          border-top: 1px solid #e2e8f0;
+          border-top: 1px solid var(--amex-border, #e2e8f0);
           display: flex;
           justify-content: space-between;
           align-items: center;
-          background: #f8fafc;
+          background: var(--amex-surface-header, #f8fafc);
           flex-wrap: wrap;
           gap: 12px;
         }
@@ -573,9 +575,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           display: none;
           font-size: 11px;
           font-weight: 700;
-          color: #2563eb;
-          background: #eff6ff;
-          border: 1px solid #bfdbfe;
+          color: var(--amex-brand, #2563eb);
+          background: var(--amex-brand-subtle, #eff6ff);
+          border: 1px solid var(--amex-brand-border, #bfdbfe);
           padding: 6px 10px;
           border-radius: 6px;
           align-items: center;
@@ -586,10 +588,10 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           .ruta-builder-tabs-nav {
             display: flex;
             gap: 8px;
-            background: #f1f5f9;
+            background: var(--amex-surface-subtle, #f1f5f9);
             padding: 4px;
             border-radius: 10px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--amex-border, #e2e8f0);
           }
           .ruta-builder-layout {
             display: block;
@@ -678,10 +680,10 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         {/* Cabecera del Modal */}
         <div className="ruta-builder-header">
           <div>
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
               🚚 Armar Hoja de Ruta y Despacho Diario
             </h2>
-            <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#64748b' }}>
+            <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
               Reemplazo del Excel manual: ingresa o pega paradas, detecta WRs múltiples automáticamente y previsualiza en vivo para el chofer
             </p>
           </div>
@@ -691,7 +693,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               cursor: 'pointer',
               padding: '6px'
             }}
@@ -729,9 +731,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               {errorMsg && (
                 <div
                   style={{
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    color: '#dc2626',
+                    background: 'var(--amex-danger-bg, #fef2f2)',
+                    border: '1px solid var(--amex-danger-border, #fecaca)',
+                    color: 'var(--amex-danger, #dc2626)',
                     padding: '10px 14px',
                     borderRadius: '8px',
                     fontSize: '12.5px',
@@ -748,10 +750,10 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               {/* Formulario de Datos de la Ruta */}
               <div className="ruta-builder-meta-grid">
                 <div className="ruta-builder-chofer-field">
-                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
                     <span>Chofer / Usuario Responsable *</span>
                     {isLoadingUsuarios && (
-                      <span style={{ fontSize: '10.5px', color: '#2563eb', fontWeight: 600 }}>Cargando usuarios...</span>
+                      <span style={{ fontSize: '10.5px', color: 'var(--amex-brand, #2563eb)', fontWeight: 600 }}>Cargando usuarios...</span>
                     )}
                   </label>
 
@@ -763,11 +765,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '13px',
                       fontWeight: 700,
-                      background: '#ffffff',
-                      color: '#0f172a',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       cursor: 'pointer'
                     }}
                   >
@@ -794,13 +796,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                           width: '100%',
                           padding: '7px 10px',
                           borderRadius: '6px',
-                          border: '1px solid #93c5fd',
+                          border: '1px solid var(--amex-brand-border, #93c5fd)',
                           fontSize: '12.5px',
                           fontWeight: 600,
-                          background: '#eff6ff'
+                          background: 'var(--amex-brand-subtle, #eff6ff)'
                         }}
                       />
-                      <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
+                      <div style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
                         Chofer no registrado en el sistema
                       </div>
                     </div>
@@ -808,7 +810,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
                     Fecha de Despacho
                   </label>
                   <input
@@ -819,14 +821,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '13px'
                     }}
                   />
                 </div>
 
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
                     Observaciones / Instrucciones de Ruta
                   </label>
                   <input
@@ -838,7 +840,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontSize: '13px'
                     }}
                   />
@@ -847,7 +849,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
 
               {/* Barra de Herramientas de Paradas */}
               <div className="ruta-builder-toolbar">
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Paradas de Entrega ({paradas.filter(p => p.destinatario.trim()).length} clientes ingresados)
                 </div>
 
@@ -856,9 +858,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     type="button"
                     onClick={() => setShowPasteArea(!showPasteArea)}
                     style={{
-                      background: showPasteArea ? '#e2e8f0' : '#eff6ff',
-                      border: '1px solid #bfdbfe',
-                      color: '#1d4ed8',
+                      background: showPasteArea ? 'var(--amex-surface-hover, #e2e8f0)' : 'var(--amex-brand-subtle, #eff6ff)',
+                      border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                      color: 'var(--amex-brand, #1d4ed8)',
                       borderRadius: '8px',
                       padding: '7px 12px',
                       fontSize: '12px',
@@ -876,9 +878,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     type="button"
                     onClick={handleAddFila}
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
-                      color: '#334155',
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink-secondary, #334155)',
                       borderRadius: '8px',
                       padding: '7px 12px',
                       fontSize: '12px',
@@ -897,9 +899,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               {feedbackMsg && (
                 <div
                   style={{
-                    background: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
-                    color: '#065f46',
+                    background: 'var(--amex-ok-bg, #ecfdf5)',
+                    border: '1px solid var(--amex-ok-border, #a7f3d0)',
+                    color: 'var(--amex-ok, #065f46)',
                     borderRadius: '8px',
                     padding: '8px 14px',
                     fontSize: '12px',
@@ -918,8 +920,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               {showPasteArea && (
                 <div
                   style={{
-                    background: '#f0fdf4',
-                    border: '1px dashed #86efac',
+                    background: 'var(--amex-ok-bg, #f0fdf4)',
+                    border: '1px dashed var(--amex-ok-border, #86efac)',
                     borderRadius: '12px',
                     padding: '14px',
                     display: 'flex',
@@ -928,16 +930,16 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 800, color: '#166534' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ok, #166534)' }}>
                       📋 Pegar Filas o Columna de Códigos WR desde Excel:
                     </div>
                     <button
                       type="button"
                       onClick={handlePasteFromClipboard}
                       style={{
-                        background: '#ffffff',
-                        border: '1px solid #86efac',
-                        color: '#15803d',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-ok-border, #86efac)',
+                        color: 'var(--amex-ok, #15803d)',
                         borderRadius: '6px',
                         padding: '4px 10px',
                         fontSize: '11px',
@@ -951,7 +953,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       <ClipboardPaste className="w-3.5 h-3.5" /> Pegar Portapapeles (Ctrl+V)
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '11px', color: '#4b5563' }}>
+                  <p style={{ margin: 0, fontSize: '11px', color: 'var(--amex-ink-secondary, #4b5563)' }}>
                     ✨ Al pegar una columna de WRs (varias filas de Excel), se asignan juntas a <strong>1 sola parada de la ruta</strong>. Si pegas una tabla de varias columnas (Destinatario, WR, Dirección, etc.), cada cliente es una parada independiente.
                   </p>
 
@@ -964,14 +966,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       width: '100%',
                       padding: '8px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       fontFamily: 'monospace',
                       fontSize: '11.5px'
                     }}
                   />
 
                   {pasteError && (
-                    <div style={{ fontSize: '11.5px', color: '#dc2626', fontWeight: 600 }}>{pasteError}</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--amex-danger, #dc2626)', fontWeight: 600 }}>{pasteError}</div>
                   )}
 
                   <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
@@ -981,7 +983,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#64748b',
+                        color: 'var(--amex-ink-muted, #64748b)',
                         fontSize: '12px',
                         cursor: 'pointer'
                       }}
@@ -1016,10 +1018,10 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               </div>
 
               {/* Tabla Editable de Paradas */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+              <div style={{ border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '950px' }}>
                   <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 800 }}>
+                    <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
                       <th style={{ padding: '8px 10px', width: '38px', textAlign: 'center' }}>#</th>
                       <th style={{ padding: '8px 10px', minWidth: '150px' }}>Destinatario *</th>
                       <th style={{ padding: '8px 10px', minWidth: '170px' }}>Códigos WR *</th>
@@ -1037,8 +1039,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       const parsedInfo = parseWrAndBultos(wrValue);
 
                       return (
-                        <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '6px 10px', fontWeight: 800, color: '#64748b', textAlign: 'center' }}>
+                        <tr key={idx} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
+                          <td style={{ padding: '6px 10px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textAlign: 'center' }}>
                             {idx + 1}
                           </td>
 
@@ -1052,7 +1054,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 width: '100%',
                                 padding: '6px 8px',
                                 borderRadius: '4px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 fontWeight: 700
                               }}
                             />
@@ -1072,7 +1074,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   width: '100%',
                                   padding: '6px 8px',
                                   borderRadius: '4px',
-                                  border: '1px solid #cbd5e1',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                   fontFamily: 'monospace',
                                   fontWeight: 600,
                                   fontSize: '12px'
@@ -1082,9 +1084,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 <span
                                   style={{
                                     fontSize: '10px',
-                                    color: '#15803d',
-                                    background: '#dcfce7',
-                                    border: '1px solid #bbf7d0',
+                                    color: 'var(--amex-ok, #15803d)',
+                                    background: 'var(--amex-ok-bg, #dcfce7)',
+                                    border: '1px solid var(--amex-ok-border, #bbf7d0)',
                                     padding: '1px 6px',
                                     borderRadius: '4px',
                                     fontWeight: 800,
@@ -1097,7 +1099,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   ✨ {parsedInfo.count} WRs detectados
                                 </span>
                               ) : parsedInfo.count === 1 ? (
-                                <span style={{ fontSize: '10px', color: '#2563eb', fontWeight: 700, paddingLeft: '2px' }}>
+                                <span style={{ fontSize: '10px', color: 'var(--amex-brand, #2563eb)', fontWeight: 700, paddingLeft: '2px' }}>
                                   🏷️ 1 WR detectado
                                 </span>
                               ) : null}
@@ -1115,7 +1117,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 width: '100%',
                                 padding: '6px 8px',
                                 borderRadius: '4px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 fontSize: '12px',
                                 fontWeight: 700,
                                 textAlign: 'center'
@@ -1133,7 +1135,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 width: '100%',
                                 padding: '6px 8px',
                                 borderRadius: '4px',
-                                border: '1px solid #cbd5e1'
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)'
                               }}
                             />
                           </td>
@@ -1155,7 +1157,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 width: '100%',
                                 padding: '6px 8px',
                                 borderRadius: '4px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 fontFamily: 'monospace'
                               }}
                             />
@@ -1173,7 +1175,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 width: '100%',
                                 padding: '6px 8px',
                                 borderRadius: '4px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 textAlign: 'right'
                               }}
                             />
@@ -1208,9 +1210,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 type="button"
                 onClick={handleAddFila}
                 style={{
-                  background: '#f8fafc',
-                  border: '1px dashed #cbd5e1',
-                  color: '#2563eb',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  border: '1px dashed var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-brand, #2563eb)',
                   borderRadius: '8px',
                   padding: '8px',
                   fontSize: '12.5px',
@@ -1233,8 +1235,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div style={{
-                      background: '#eff6ff',
-                      color: '#2563eb',
+                      background: 'var(--amex-brand-subtle, #eff6ff)',
+                      color: 'var(--amex-brand, #2563eb)',
                       padding: '6px',
                       borderRadius: '8px',
                       display: 'flex',
@@ -1244,10 +1246,10 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       <Smartphone className="w-4 h-4" />
                     </div>
                     <div>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
+                      <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', lineHeight: 1.2 }}>
                         Vista Previa Chofer
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                         Reflejo interactivo en tiempo real
                       </div>
                     </div>
@@ -1274,13 +1276,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '5px 8px',
-                      background: '#ffffff',
+                      background: 'var(--amex-surface, #ffffff)',
                       borderRadius: '10px',
-                      border: '1px solid #e2e8f0'
+                      border: '1px solid var(--amex-border, #e2e8f0)'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontSize: '13px' }}>🚚</span>
-                        <span style={{ fontSize: '11px', fontWeight: 900, color: '#1e3a8a', letterSpacing: '0.03em' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 900, color: 'var(--amex-brand, #1e3a8a)', letterSpacing: '0.03em' }}>
                           AMEX COURIER
                         </span>
                       </div>
@@ -1288,7 +1290,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                         fontSize: '9.5px',
                         fontWeight: 800,
                         color: '#16a34a',
-                        background: '#dcfce7',
+                        background: 'var(--amex-ok-bg, #dcfce7)',
                         padding: '2px 6px',
                         borderRadius: '4px'
                       }}>
@@ -1344,12 +1346,12 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     {/* Notas / Indicaciones si existen */}
                     {notas.trim() && (
                       <div style={{
-                        background: '#fef3c7',
-                        border: '1px solid #fde68a',
+                        background: 'var(--amex-amber-bg, #fef3c7)',
+                        border: '1px solid var(--amex-amber-border, #fde68a)',
                         borderRadius: '8px',
                         padding: '8px 10px',
                         fontSize: '11px',
-                        color: '#92400e',
+                        color: 'var(--amex-amber, #92400e)',
                         display: 'flex',
                         alignItems: 'flex-start',
                         gap: '6px'
@@ -1369,24 +1371,24 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                         alignItems: 'center',
                         fontSize: '11px',
                         fontWeight: 800,
-                        color: '#475569',
+                        color: 'var(--amex-ink-secondary, #475569)',
                         padding: '0 2px'
                       }}>
                         <span>Paradas ({paradasValidas.length})</span>
-                        <span style={{ fontSize: '10px', color: '#64748b' }}>Orden de entrega</span>
+                        <span style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)' }}>Orden de entrega</span>
                       </div>
 
                       {paradasValidas.length === 0 ? (
                         <div style={{
-                          background: '#ffffff',
-                          border: '2px dashed #cbd5e1',
+                          background: 'var(--amex-surface, #ffffff)',
+                          border: '2px dashed var(--amex-border-strong, #cbd5e1)',
                           borderRadius: '12px',
                           padding: '24px 14px',
                           textAlign: 'center',
-                          color: '#64748b'
+                          color: 'var(--amex-ink-muted, #64748b)'
                         }}>
                           <Eye className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                          <div style={{ fontSize: '12px', fontWeight: 800, color: '#334155', marginBottom: '4px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
                             Sin paradas agregadas
                           </div>
                           <div style={{ fontSize: '11px', lineHeight: 1.4 }}>
@@ -1402,8 +1404,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                             <div
                               key={idx}
                               style={{
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
+                                background: 'var(--amex-surface, #ffffff)',
+                                border: '1px solid var(--amex-border, #e2e8f0)',
                                 borderRadius: '10px',
                                 padding: '10px 10px',
                                 display: 'flex',
@@ -1430,7 +1432,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   <div style={{
                                     fontSize: '12.5px',
                                     fontWeight: 800,
-                                    color: '#0f172a',
+                                    color: 'var(--amex-ink, #0f172a)',
                                     lineHeight: 1.25,
                                     wordBreak: 'break-word'
                                   }}>
@@ -1440,8 +1442,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
 
                                 <span style={{
                                   fontSize: '9px',
-                                  background: '#f1f5f9',
-                                  color: '#475569',
+                                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                                  color: 'var(--amex-ink-secondary, #475569)',
                                   padding: '2px 5px',
                                   borderRadius: '4px',
                                   fontWeight: 700,
@@ -1454,9 +1456,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                               {/* Badges de Bultos y WRs */}
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
                                 <span style={{
-                                  background: '#eff6ff',
-                                  color: '#1d4ed8',
-                                  border: '1px solid #bfdbfe',
+                                  background: 'var(--amex-brand-subtle, #eff6ff)',
+                                  color: 'var(--amex-brand, #1d4ed8)',
+                                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
                                   fontSize: '10.5px',
                                   fontWeight: 800,
                                   padding: '2px 6px',
@@ -1470,9 +1472,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                     <span
                                       key={wIdx}
                                       style={{
-                                        background: '#f8fafc',
-                                        color: '#0f172a',
-                                        border: '1px solid #cbd5e1',
+                                        background: 'var(--amex-canvas, #f8fafc)',
+                                        color: 'var(--amex-ink, #0f172a)',
+                                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                         fontSize: '10px',
                                         fontFamily: 'monospace',
                                         fontWeight: 800,
@@ -1485,9 +1487,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   ))
                                 ) : parada.wrCodes ? (
                                   <span style={{
-                                    background: '#f8fafc',
-                                    color: '#0f172a',
-                                    border: '1px solid #cbd5e1',
+                                    background: 'var(--amex-canvas, #f8fafc)',
+                                    color: 'var(--amex-ink, #0f172a)',
+                                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                     fontSize: '10px',
                                     fontFamily: 'monospace',
                                     fontWeight: 800,
@@ -1500,7 +1502,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                               </div>
 
                               {/* Dirección y Distrito */}
-                              <div style={{ fontSize: '11px', color: '#334155', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.3 }}>
+                              <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #334155)', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.3 }}>
                                 <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                                 <div>
                                   <span>{parada.direccion.trim() || 'Dirección por definir'}</span>
@@ -1510,8 +1512,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                       marginLeft: '4px',
                                       fontSize: '9.5px',
                                       fontWeight: 800,
-                                      color: '#0369a1',
-                                      background: '#e0f2fe',
+                                      color: 'var(--amex-info, #0369a1)',
+                                      background: 'var(--amex-info-bg, #e0f2fe)',
                                       padding: '1px 4px',
                                       borderRadius: '3px'
                                     }}>
@@ -1523,7 +1525,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
 
                               {/* Teléfono */}
                               {parada.telefono && (
-                                <div style={{ fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #475569)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                   <Phone className="w-3 h-3 text-slate-400" />
                                   <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{parada.telefono}</span>
                                 </div>
@@ -1532,9 +1534,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                               {/* Cobro si aplica */}
                               {Number(parada.montoCobro) > 0 && (
                                 <div style={{
-                                  background: '#fef3c7',
-                                  border: '1px solid #fde68a',
-                                  color: '#b45309',
+                                  background: 'var(--amex-amber-bg, #fef3c7)',
+                                  border: '1px solid var(--amex-amber-border, #fde68a)',
+                                  color: 'var(--amex-amber, #b45309)',
                                   fontSize: '11px',
                                   fontWeight: 800,
                                   padding: '3px 8px',
@@ -1555,7 +1557,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 gap: '4px',
                                 marginTop: '2px',
                                 paddingTop: '6px',
-                                borderTop: '1px dashed #e2e8f0'
+                                borderTop: '1px dashed var(--amex-border, #e2e8f0)'
                               }}>
                                 <div style={{
                                   background: '#22c55e',
@@ -1622,14 +1624,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           <div className="ruta-builder-footer-summary">
             <span>
               Total Paradas:{' '}
-              <strong style={{ color: '#0f172a' }}>
+              <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>
                 {paradasValidas.length}
               </strong>
             </span>
             {totalCobro > 0 && (
               <span>
                 Total a Cobrar:{' '}
-                <strong style={{ color: '#b45309' }}>
+                <strong style={{ color: 'var(--amex-amber, #b45309)' }}>
                   $ {totalCobro.toFixed(2)} USD
                 </strong>
               </span>
@@ -1642,9 +1644,9 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
               onClick={onClose}
               disabled={isSubmitting}
               style={{
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
-                color: '#475569',
+                background: 'var(--amex-surface, #ffffff)',
+                border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                color: 'var(--amex-ink-secondary, #475569)',
                 borderRadius: '8px',
                 padding: '10px 18px',
                 fontSize: '13px',

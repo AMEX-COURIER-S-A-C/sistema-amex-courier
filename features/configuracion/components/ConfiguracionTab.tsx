@@ -264,7 +264,7 @@ export default function ConfiguracionTab({
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               margin: 0,
               display: 'inline-flex',
               alignItems: 'center',
@@ -274,7 +274,7 @@ export default function ConfiguracionTab({
             <span>Configuración General</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>18</span>
           </h1>
-          <span style={{ fontSize: 12, color: '#64748b' }}>
+          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
             Infraestructura de almacenes, capacidades WMS y parámetros
           </span>
         </div>
@@ -303,9 +303,9 @@ export default function ConfiguracionTab({
           type="button"
           onClick={() => setActiveSection('almacen')}
           style={{
-            background: activeSection === 'almacen' ? '#2563eb' : '#ffffff',
-            color: activeSection === 'almacen' ? '#ffffff' : '#475569',
-            border: activeSection === 'almacen' ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
+            background: activeSection === 'almacen' ? '#2563eb' : 'var(--amex-surface, #ffffff)',
+            color: activeSection === 'almacen' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
+            border: activeSection === 'almacen' ? '1px solid #1d4ed8' : '1px solid var(--amex-border-strong, #cbd5e1)',
             fontWeight: 800,
             fontSize: '12.5px',
             display: 'inline-flex',
@@ -322,8 +322,8 @@ export default function ConfiguracionTab({
           <span>1. Anaqueles, Pisos & Capacidad WMS</span>
           <span
             style={{
-              background: activeSection === 'almacen' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-              color: activeSection === 'almacen' ? '#ffffff' : '#475569',
+              background: activeSection === 'almacen' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-subtle, #f1f5f9)',
+              color: activeSection === 'almacen' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
               fontSize: '11px',
               padding: '1px 7px',
               borderRadius: '999px',
@@ -338,9 +338,9 @@ export default function ConfiguracionTab({
           type="button"
           onClick={() => setActiveSection('parametros')}
           style={{
-            background: activeSection === 'parametros' ? '#0f766e' : '#ffffff',
-            color: activeSection === 'parametros' ? '#ffffff' : '#475569',
-            border: activeSection === 'parametros' ? '1px solid #115e59' : '1px solid #cbd5e1',
+            background: activeSection === 'parametros' ? '#0f766e' : 'var(--amex-surface, #ffffff)',
+            color: activeSection === 'parametros' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
+            border: activeSection === 'parametros' ? '1px solid #115e59' : '1px solid var(--amex-border-strong, #cbd5e1)',
             fontWeight: 800,
             fontSize: '12.5px',
             display: 'inline-flex',
@@ -387,31 +387,31 @@ export default function ConfiguracionTab({
           {/* Card: Reglas de Guía WR */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '12px',
               padding: '20px',
               boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span style={{ background: '#dbeafe', color: '#1d4ed8', padding: '8px', borderRadius: '8px', display: 'flex' }}>
+              <span style={{ background: 'var(--amex-brand-subtle, #dbeafe)', color: 'var(--amex-brand, #1d4ed8)', padding: '8px', borderRadius: '8px', display: 'flex' }}>
                 <Box className="w-5 h-5" />
               </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Reglas de Guías WR (Warehouse Receipt)
                 </h3>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Validación estricta de 11 caracteres</span>
+                <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>Validación estricta de 11 caracteres</span>
               </div>
             </div>
-            <p style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', lineHeight: 1.5, margin: 0 }}>
               Todas las guías deben cumplir con el estándar de <strong>exactamente 11 caracteres</strong> alfanuméricos y comenzar con el prefijo <code>WR</code> (ej. <code>WR000474478</code>).
             </p>
-            <div style={{ marginTop: '14px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', color: '#334155' }}>
+            <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--amex-canvas, #f8fafc)', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)', fontSize: '12px', color: 'var(--amex-ink-secondary, #334155)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Longitud Exacta:</span>
-                <span style={{ fontWeight: 800, color: '#2563eb' }}>11 caracteres</span>
+                <span style={{ fontWeight: 800, color: 'var(--amex-brand, #2563eb)' }}>11 caracteres</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Prefijo Requerido:</span>
@@ -427,31 +427,31 @@ export default function ConfiguracionTab({
           {/* Card: Infraestructura de Almacén */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '12px',
               padding: '20px',
               boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span style={{ background: '#fef3c7', color: '#b45309', padding: '8px', borderRadius: '8px', display: 'flex' }}>
+              <span style={{ background: 'var(--amex-amber-bg, #fef3c7)', color: 'var(--amex-amber, #b45309)', padding: '8px', borderRadius: '8px', display: 'flex' }}>
                 <Warehouse className="w-5 h-5" />
               </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Sede Central & Zonas de Almacén
                 </h3>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Infraestructura de custodia Lince</span>
+                <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>Infraestructura de custodia Lince</span>
               </div>
             </div>
-            <p style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', lineHeight: 1.5, margin: 0 }}>
               Almacén principal ubicado en Lima (Lince). Los paquetes se organizan físicamente en estantes con control de pisos y capacidad de carga en kilogramos.
             </p>
-            <div style={{ marginTop: '14px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', color: '#334155' }}>
+            <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--amex-canvas, #f8fafc)', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)', fontSize: '12px', color: 'var(--amex-ink-secondary, #334155)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Sede Activa:</span>
-                <span style={{ fontWeight: 800, color: '#2563eb' }}>Lince (Lima, Perú)</span>
+                <span style={{ fontWeight: 800, color: 'var(--amex-brand, #2563eb)' }}>Lince (Lima, Perú)</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Zonas Definidas:</span>
@@ -467,31 +467,31 @@ export default function ConfiguracionTab({
           {/* Card: Rótulos Térmicos */}
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              background: 'var(--amex-surface, #ffffff)',
+              border: '1px solid var(--amex-border, #e2e8f0)',
               borderRadius: '12px',
               padding: '20px',
               boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span style={{ background: '#dcfce7', color: '#15803d', padding: '8px', borderRadius: '8px', display: 'flex' }}>
+              <span style={{ background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #15803d)', padding: '8px', borderRadius: '8px', display: 'flex' }}>
                 <Layers className="w-5 h-5" />
               </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                   Formatos de Impresión Térmica
                 </h3>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Rótulos de paquete y agencias</span>
+                <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>Rótulos de paquete y agencias</span>
               </div>
             </div>
-            <p style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', lineHeight: 1.5, margin: 0 }}>
               El sistema genera automáticamente etiquetas optimizadas para impresoras térmicas comerciales (Xprinter, Zebra, etc.) con códigos de barras Code128.
             </p>
-            <div style={{ marginTop: '14px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', color: '#334155' }}>
+            <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--amex-canvas, #f8fafc)', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)', fontSize: '12px', color: 'var(--amex-ink-secondary, #334155)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Medida Estándar:</span>
-                <span style={{ fontWeight: 800, color: '#2563eb' }}>4 x 6 pulgadas (100 x 150 mm)</span>
+                <span style={{ fontWeight: 800, color: 'var(--amex-brand, #2563eb)' }}>4 x 6 pulgadas (100 x 150 mm)</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <span style={{ fontWeight: 700 }}>Código de Barras:</span>

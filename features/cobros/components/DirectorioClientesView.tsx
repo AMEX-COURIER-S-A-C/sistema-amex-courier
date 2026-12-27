@@ -60,9 +60,9 @@ const PaginationStrip: React.FC<PaginationStripProps> = ({
     minWidth: 32,
     padding: '0 10px',
     borderRadius: 6,
-    border: '1px solid #cbd2df',
-    background: '#ffffff',
-    color: '#334155',
+    border: '1px solid var(--amex-border-strong, #cbd2df)',
+    background: 'var(--amex-surface, #ffffff)',
+    color: 'var(--amex-ink-secondary, #334155)',
     fontSize: 12,
     fontWeight: 600,
     cursor: isLoading ? 'wait' : 'pointer',
@@ -81,14 +81,14 @@ const PaginationStrip: React.FC<PaginationStripProps> = ({
         flexWrap: 'wrap',
         gap: '10px 16px',
         padding: '10px 16px',
-        background: '#fafbfc',
-        borderBottom: '1px solid #e2e6ed',
+        background: 'var(--amex-surface-header, #fafbfc)',
+        borderBottom: '1px solid var(--amex-border, #e2e6ed)',
       }}
     >
-      <span style={{ fontSize: 12, color: '#475569' }}>
-        Página <strong style={{ color: '#0f172a' }}>{page.toLocaleString('es-PE')}</strong> de{' '}
-        <strong style={{ color: '#0f172a' }}>{totalPages.toLocaleString('es-PE')}</strong>{' '}
-        <span style={{ color: '#64748b' }}>
+      <span style={{ fontSize: 12, color: 'var(--amex-ink-secondary, #475569)' }}>
+        Página <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{page.toLocaleString('es-PE')}</strong> de{' '}
+        <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{totalPages.toLocaleString('es-PE')}</strong>{' '}
+        <span style={{ color: 'var(--amex-ink-muted, #64748b)' }}>
           ({total.toLocaleString('es-PE')} consignatarios)
         </span>
       </span>
@@ -132,9 +132,9 @@ const PaginationStrip: React.FC<PaginationStripProps> = ({
                 ...baseBtnStyle,
                 minWidth: 32,
                 padding: '0 8px',
-                background: isActive ? '#1e40af' : '#ffffff',
-                borderColor: isActive ? '#1e40af' : '#cbd2df',
-                color: isActive ? '#ffffff' : '#334155',
+                background: isActive ? '#1e40af' : 'var(--amex-surface, #ffffff)',
+                borderColor: isActive ? '#1e40af' : 'var(--amex-border-strong, #cbd2df)',
+                color: isActive ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
                 fontWeight: isActive ? 700 : 600,
               }}
             >
@@ -302,7 +302,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
               left: 11,
               top: '50%',
               transform: 'translateY(-50%)',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               pointerEvents: 'none',
             }}
           />
@@ -321,10 +321,10 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
               height: 36,
               padding: searchInput ? '0 34px 0 34px' : '0 12px 0 34px',
               borderRadius: 6,
-              border: '1px solid #cbd2df',
+              border: '1px solid var(--amex-border-strong, #cbd2df)',
               fontSize: 13,
-              color: '#0f172a',
-              background: '#ffffff',
+              color: 'var(--amex-ink, #0f172a)',
+              background: 'var(--amex-surface, #ffffff)',
               outline: 'none',
             }}
           />
@@ -345,7 +345,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                 transform: 'translateY(-50%)',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -357,15 +357,15 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
           )}
         </div>
 
-        <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 500 }}>
+        <span style={{ fontSize: 12.5, color: 'var(--amex-ink-secondary, #475569)', fontWeight: 500 }}>
           {total > 0 ? (
             <>
               Mostrando{' '}
-              <strong className="amex-mono" style={{ color: '#0f172a' }}>
+              <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>
                 {startIdx.toLocaleString('es-PE')}–{endIdx.toLocaleString('es-PE')}
               </strong>{' '}
               de{' '}
-              <strong className="amex-mono" style={{ color: '#0f172a' }}>
+              <strong className="amex-mono" style={{ color: 'var(--amex-ink, #0f172a)' }}>
                 {total.toLocaleString('es-PE')}
               </strong>{' '}
               consignatarios
@@ -387,9 +387,9 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
             gap: 12,
             padding: '10px 14px',
             borderRadius: 8,
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#991b1b',
+            background: 'var(--amex-danger-bg, #fef2f2)',
+            border: '1px solid var(--amex-danger-border, #fecaca)',
+            color: 'var(--amex-danger, #991b1b)',
             fontSize: 12.5,
             fontWeight: 600,
           }}
@@ -436,8 +436,8 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
             <thead>
               <tr
                 style={{
-                  background: '#f8fafc',
-                  borderBottom: '1px solid #e2e6ed',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  borderBottom: '1px solid var(--amex-border, #e2e6ed)',
                 }}
               >
                 <th
@@ -446,7 +446,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'left',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                   }}
@@ -459,7 +459,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'left',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     width: 115,
@@ -473,7 +473,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'center',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     width: 130,
@@ -487,7 +487,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'center',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     width: 115,
@@ -501,7 +501,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'center',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     width: 115,
@@ -515,7 +515,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                     textAlign: 'center',
                     fontSize: 11,
                     fontWeight: 700,
-                    color: '#475569',
+                    color: 'var(--amex-ink-secondary, #475569)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     width: 115,
@@ -528,14 +528,14 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
             <tbody>
               {isLoading && rows.length === 0 ? (
                 Array.from({ length: 8 }).map((_, idx) => (
-                  <tr key={`sk-${idx}`} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={`sk-${idx}`} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
                     <td colSpan={6} style={{ padding: '12px 16px' }}>
                       <div
                         style={{
                           height: 16,
                           width: `${55 + (idx % 3) * 14}%`,
                           borderRadius: 4,
-                          background: '#f1f5f9',
+                          background: 'var(--amex-surface-subtle, #f1f5f9)',
                         }}
                       />
                     </td>
@@ -553,13 +553,13 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         maxWidth: 420,
                       }}
                     >
-                      <Users size={34} style={{ color: '#94a3b8' }} />
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
+                      <Users size={34} style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                         {debouncedQuery
                           ? `Sin coincidencias para "${debouncedQuery}"`
                           : 'El catálogo local de consignatarios TIB está vacío'}
                       </div>
-                      <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>
+                      <p style={{ margin: 0, fontSize: 12.5, color: 'var(--amex-ink-muted, #64748b)', lineHeight: 1.45 }}>
                         {debouncedQuery
                           ? 'Prueba con otro nombre, apellido o ID numérico de TIB.'
                           : 'Ejecuta la primera sincronización para importar todos los consignatarios históricos de TIB (3,588+) a la base de datos del ERP.'}
@@ -591,12 +591,12 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                   <tr
                     key={row.id}
                     style={{
-                      borderBottom: '1px solid #f1f5f9',
+                      borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
                       opacity: isLoading ? 0.65 : 1,
                       transition: 'background 0.12s ease',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#f8fafc';
+                      e.currentTarget.style.background = 'var(--amex-surface-hover, #f8fafc)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background = 'transparent';
@@ -607,7 +607,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         padding: '11px 16px',
                         fontSize: 13,
                         fontWeight: 600,
-                        color: '#0f172a',
+                        color: 'var(--amex-ink, #0f172a)',
                       }}
                     >
                       {row.nombre}
@@ -619,7 +619,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         padding: '11px 14px',
                         fontSize: 12,
                         fontWeight: 600,
-                        color: row.iclient ? '#475569' : '#94a3b8',
+                        color: row.iclient ? 'var(--amex-ink-secondary, #475569)' : 'var(--amex-ink-faint, #94a3b8)',
                       }}
                     >
                       {row.iclient ? `#${row.iclient}` : '—'}
@@ -635,9 +635,9 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                           borderRadius: 999,
                           fontSize: 12,
                           fontWeight: 700,
-                          background: '#eff6ff',
-                          border: '1px solid #bfdbfe',
-                          color: '#1e40af',
+                          background: 'var(--amex-brand-subtle, #eff6ff)',
+                          border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                          color: 'var(--amex-brand, #1e40af)',
                         }}
                       >
                         {row.total_paquetes.toLocaleString('es-PE')}
@@ -651,7 +651,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         textAlign: 'center',
                         fontSize: 12.5,
                         fontWeight: row.recibidos > 0 ? 700 : 500,
-                        color: row.recibidos > 0 ? '#b45309' : '#94a3b8',
+                        color: row.recibidos > 0 ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-faint, #94a3b8)',
                       }}
                     >
                       {row.recibidos.toLocaleString('es-PE')}
@@ -664,7 +664,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         textAlign: 'center',
                         fontSize: 12.5,
                         fontWeight: row.enviados > 0 ? 700 : 500,
-                        color: row.enviados > 0 ? '#1e40af' : '#94a3b8',
+                        color: row.enviados > 0 ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)',
                       }}
                     >
                       {row.enviados.toLocaleString('es-PE')}
@@ -677,7 +677,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
                         textAlign: 'center',
                         fontSize: 12.5,
                         fontWeight: row.entregados > 0 ? 700 : 500,
-                        color: row.entregados > 0 ? '#15803d' : '#94a3b8',
+                        color: row.entregados > 0 ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-faint, #94a3b8)',
                       }}
                     >
                       {row.entregados.toLocaleString('es-PE')}
@@ -690,7 +690,7 @@ export const DirectorioClientesView: React.FC<DirectorioClientesViewProps> = ({
         </div>
 
         {total > DEFAULT_PAGE_SIZE && (
-          <div style={{ borderTop: '1px solid #e2e6ed' }}>
+          <div style={{ borderTop: '1px solid var(--amex-border, #e2e6ed)' }}>
             <PaginationStrip
               page={page}
               totalPages={totalPages}

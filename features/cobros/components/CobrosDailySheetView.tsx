@@ -151,38 +151,38 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          background: '#ffffff',
-          border: '1px solid #e2e6ed',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e6ed)',
           borderRadius: 8,
           overflow: 'hidden',
         }}
       >
-        <div style={{ padding: '14px 18px', borderRight: '1px solid #e2e6ed' }}>
+        <div style={{ padding: '14px 18px', borderRight: '1px solid var(--amex-border, #e2e6ed)' }}>
           <div
             style={{
               fontSize: 10.5,
               fontWeight: 700,
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
             }}
           >
             Facturado
           </div>
-          <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 4 }}>
+          <div className="amex-mono" style={{ fontSize: 20, fontWeight: 700, color: 'var(--amex-ink, #0f172a)', marginTop: 4 }}>
             ${statsActivas.totalUsd.toFixed(2)}
           </div>
-          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--amex-ink-muted, #64748b)', marginTop: 2 }}>
             {statsActivas.totalClientes} {statsActivas.totalClientes === 1 ? 'cliente' : 'clientes'} · {statsActivas.totalWrs} WRs
           </div>
         </div>
 
-        <div style={{ padding: '14px 18px', borderRight: '1px solid #e2e6ed' }}>
+        <div style={{ padding: '14px 18px', borderRight: '1px solid var(--amex-border, #e2e6ed)' }}>
           <div
             style={{
               fontSize: 10.5,
               fontWeight: 700,
-              color: '#15803d',
+              color: 'var(--amex-ok, #15803d)',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
             }}
@@ -199,14 +199,14 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
               marginTop: 4,
             }}
           >
-            <span style={{ fontSize: 20, fontWeight: 700, color: '#15803d' }}>
+            <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--amex-ok, #15803d)' }}>
               ${cobradoUsd.toFixed(2)}
             </span>
-            <span style={{ fontSize: 15, fontWeight: 700, color: '#1e40af' }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--amex-brand, #1e40af)' }}>
               S/ {cobradoPen.toFixed(2)}
             </span>
           </div>
-          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--amex-ink-muted, #64748b)', marginTop: 2 }}>
             Dólares y Soles por separado (sin conversión)
           </div>
         </div>
@@ -216,7 +216,7 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
             style={{
               fontSize: 10.5,
               fontWeight: 700,
-              color: statsActivas.pendienteUsd > 0 ? '#b45309' : '#64748b',
+              color: statsActivas.pendienteUsd > 0 ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-muted, #64748b)',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
             }}
@@ -228,13 +228,13 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
             style={{
               fontSize: 20,
               fontWeight: 700,
-              color: statsActivas.pendienteUsd > 0 ? '#b45309' : '#0f172a',
+              color: statsActivas.pendienteUsd > 0 ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink, #0f172a)',
               marginTop: 4,
             }}
           >
             ${statsActivas.pendienteUsd.toFixed(2)}
           </div>
-          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--amex-ink-muted, #64748b)', marginTop: 2 }}>
             {(statsActivas.clientesPendientes ?? 0) + (statsActivas.clientesParciales ?? 0)} pendientes / parciales
           </div>
         </div>
@@ -260,7 +260,7 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
               left: 11,
               top: '50%',
               transform: 'translateY(-50%)',
-              color: '#64748b',
+              color: 'var(--amex-ink-muted, #64748b)',
               pointerEvents: 'none',
             }}
           />
@@ -274,10 +274,10 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
               height: 35,
               padding: filtros.busqueda ? '0 32px 0 34px' : '0 12px 0 34px',
               borderRadius: 6,
-              border: '1px solid #cbd2df',
-              background: '#ffffff',
+              border: '1px solid var(--amex-border-strong, #cbd2df)',
+              background: 'var(--amex-surface, #ffffff)',
               fontSize: 13,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               outline: 'none',
               boxSizing: 'border-box',
             }}
@@ -294,7 +294,7 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                 transform: 'translateY(-50%)',
                 border: 'none',
                 background: 'transparent',
-                color: '#64748b',
+                color: 'var(--amex-ink-muted, #64748b)',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 padding: 4,
@@ -340,14 +340,14 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
         <div style={{ overflowX: 'auto', width: '100%' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 780 }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e6ed' }}>
-                <th style={{ padding: '10px 12px', width: 42, textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#475569' }}>
+              <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e6ed)' }}>
+                <th style={{ padding: '10px 12px', width: 42, textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>
                   #
                 </th>
-                <th style={{ padding: '10px 14px', minWidth: 180, fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 14px', minWidth: 180, fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Cliente
                 </th>
-                <th style={{ padding: '10px 14px', minWidth: 220, fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 14px', minWidth: 220, fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <span>WRs</span>
                     {lotes.length > 0 && (
@@ -359,9 +359,9 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                           fontWeight: 600,
                           padding: '2px 7px',
                           borderRadius: 5,
-                          border: '1px solid #cbd2df',
-                          background: '#ffffff',
-                          color: '#475569',
+                          border: '1px solid var(--amex-border-strong, #cbd2df)',
+                          background: 'var(--amex-surface, #ffffff)',
+                          color: 'var(--amex-ink-secondary, #475569)',
                           cursor: 'pointer',
                           textTransform: 'none',
                           display: 'inline-flex',
@@ -384,16 +384,16 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                     )}
                   </div>
                 </th>
-                <th style={{ padding: '10px 12px', width: 92, textAlign: 'right', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 12px', width: 92, textAlign: 'right', fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Peso
                 </th>
-                <th style={{ padding: '10px 12px', width: 105, textAlign: 'right', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 12px', width: 105, textAlign: 'right', fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Total ($)
                 </th>
-                <th style={{ padding: '10px 14px', minWidth: 195, textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 14px', minWidth: 195, textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Estado y Pago
                 </th>
-                <th style={{ padding: '10px 14px', width: 135, textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 14px', width: 135, textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Acciones
                 </th>
               </tr>
@@ -401,12 +401,12 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
             <tbody>
               {lotes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: '44px 16px', textAlign: 'center', color: '#64748b' }}>
-                    <User size={30} style={{ color: '#94a3b8', margin: '0 auto 8px auto', display: 'block' }} />
-                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>
+                  <td colSpan={7} style={{ padding: '44px 16px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
+                    <User size={30} style={{ color: 'var(--amex-ink-faint, #94a3b8)', margin: '0 auto 8px auto', display: 'block' }} />
+                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--amex-ink, #0f172a)' }}>
                       No hay cobros registrados
                     </div>
-                    <p style={{ fontSize: 12.5, color: '#64748b', margin: '4px 0 0 0' }}>
+                    <p style={{ fontSize: 12.5, color: 'var(--amex-ink-muted, #64748b)', margin: '4px 0 0 0' }}>
                       Usa el botón &quot;Nuevo cobro&quot; para registrar un cliente y sus WRs.
                     </p>
                   </td>
@@ -429,23 +429,23 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                     <tr
                       key={lote.id}
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        background: isPaid ? '#ffffff' : isPartial ? '#f8faff' : '#fffdf5',
+                        borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                        background: isPaid ? 'var(--amex-surface, #ffffff)' : isPartial ? 'var(--amex-brand-subtle, #f8faff)' : 'var(--amex-amber-bg, #fffdf5)',
                       }}
                     >
-                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'center', fontSize: 11.5, color: '#94a3b8' }}>
+                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'center', fontSize: 11.5, color: 'var(--amex-ink-faint, #94a3b8)' }}>
                         {idx + 1}
                       </td>
 
                       <td style={{ padding: '11px 14px' }}>
-                        <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
+                        <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--amex-ink, #0f172a)' }}>
                           {lote.clienteNombre}
                         </div>
                         {lote.observacionesLote && (
                           <div
                             style={{
                               fontSize: 11.5,
-                              color: '#64748b',
+                              color: 'var(--amex-ink-muted, #64748b)',
                               marginTop: 2,
                               maxWidth: 260,
                               whiteSpace: 'nowrap',
@@ -470,19 +470,19 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                               gap: 6,
                               padding: '4px 10px',
                               borderRadius: 6,
-                              border: '1px solid #cbd2df',
-                              background: '#ffffff',
-                              color: '#334155',
+                              border: '1px solid var(--amex-border-strong, #cbd2df)',
+                              background: 'var(--amex-surface, #ffffff)',
+                              color: 'var(--amex-ink-secondary, #334155)',
                               fontSize: 12,
                               fontWeight: 600,
                               cursor: 'pointer',
                             }}
                           >
-                            <Package size={13} style={{ color: '#1e40af' }} />
+                            <Package size={13} style={{ color: 'var(--amex-brand, #1e40af)' }} />
                             <span className="amex-mono">
                               {lote.itemsWR.length} {lote.itemsWR.length === 1 ? 'WR' : 'WRs'}
                             </span>
-                            <ChevronDown size={12} style={{ color: '#64748b' }} />
+                            <ChevronDown size={12} style={{ color: 'var(--amex-ink-muted, #64748b)' }} />
                           </button>
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -496,9 +496,9 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                                 gap: 5,
                                 padding: '2px 8px',
                                 borderRadius: 6,
-                                border: '1px solid #bfdbfe',
-                                background: '#eff6ff',
-                                color: '#1e40af',
+                                border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                                background: 'var(--amex-brand-subtle, #eff6ff)',
+                                color: 'var(--amex-brand, #1e40af)',
                                 fontSize: 11,
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -521,9 +521,9 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                                     borderRadius: 5,
                                     fontSize: 11,
                                     fontWeight: 600,
-                                    border: wr.estadoPago === 'PAGADO' ? '1px solid #86efac' : '1px solid #fcd34d',
-                                    background: wr.estadoPago === 'PAGADO' ? '#f0fdf4' : '#fffbeb',
-                                    color: wr.estadoPago === 'PAGADO' ? '#14532d' : '#78350f',
+                                    border: wr.estadoPago === 'PAGADO' ? '1px solid var(--amex-ok-border, #86efac)' : '1px solid var(--amex-amber-border, #fcd34d)',
+                                    background: wr.estadoPago === 'PAGADO' ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-amber-bg, #fffbeb)',
+                                    color: wr.estadoPago === 'PAGADO' ? 'var(--amex-ok, #14532d)' : 'var(--amex-amber, #78350f)',
                                   }}
                                 >
                                   <span>{wr.wr}</span>
@@ -536,11 +536,11 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                         )}
                       </td>
 
-                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'right', fontSize: 12.5, color: '#334155' }}>
+                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'right', fontSize: 12.5, color: 'var(--amex-ink-secondary, #334155)' }}>
                         {lote.totalPesoKg.toFixed(2)} kg
                       </td>
 
-                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                      <td className="amex-mono" style={{ padding: '11px 12px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
                         ${lote.totalPrecioUsd.toFixed(2)}
                       </td>
 
@@ -565,8 +565,8 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                               : isPartial
                               ? '1px solid #93c5fd'
                               : '1px solid #fcd34d',
-                            background: isPaid ? '#dcfce7' : isPartial ? '#dbeafe' : '#fef3c7',
-                            color: isPaid ? '#14532d' : isPartial ? '#1e3a8a' : '#78350f',
+                            background: isPaid ? 'var(--amex-ok-bg, #dcfce7)' : isPartial ? 'var(--amex-brand-subtle, #dbeafe)' : 'var(--amex-amber-bg, #fef3c7)',
+                            color: isPaid ? 'var(--amex-ok, #14532d)' : isPartial ? 'var(--amex-brand, #1e3a8a)' : 'var(--amex-amber, #78350f)',
                           }}
                         >
                           {isPaid ? (
@@ -627,9 +627,9 @@ export const CobrosDailySheetView: React.FC<CobrosDailySheetViewProps> = ({
                               width: 28,
                               height: 28,
                               borderRadius: 6,
-                              border: '1px solid #fecaca',
-                              background: '#ffffff',
-                              color: '#b91c1c',
+                              border: '1px solid var(--amex-danger-border, #fecaca)',
+                              background: 'var(--amex-surface, #ffffff)',
+                              color: 'var(--amex-danger, #b91c1c)',
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',

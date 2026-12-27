@@ -40,8 +40,8 @@ export default function ShelfMatrixGrid({
       {/* Header & Botón Crear */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '14px',
           padding: '16px 20px',
           display: 'flex',
@@ -58,7 +58,7 @@ export default function ShelfMatrixGrid({
               margin: 0,
               fontSize: '16px',
               fontWeight: 800,
-              color: '#0f172a',
+              color: 'var(--amex-ink, #0f172a)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
@@ -66,7 +66,7 @@ export default function ShelfMatrixGrid({
           >
             <Layers className="w-5 h-5 text-indigo-600" /> Mapa Visual de Anaqueles & Slotting (Almacén Lince)
           </h3>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
             Vista gráfica interactiva de estantes físicos, niveles de piso, capacidad en tiempo real y paquetes almacenados
           </p>
         </div>
@@ -93,8 +93,8 @@ export default function ShelfMatrixGrid({
       {/* Barra de Filtros y Búsqueda en el Mapa */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--amex-surface, #ffffff)',
+          border: '1px solid var(--amex-border, #e2e8f0)',
           borderRadius: '12px',
           padding: '12px 16px',
           display: 'flex',
@@ -112,7 +112,7 @@ export default function ShelfMatrixGrid({
               top: '9px',
               width: '15px',
               height: '15px',
-              color: '#94a3b8'
+              color: 'var(--amex-ink-faint, #94a3b8)'
             }}
           />
           <input
@@ -124,7 +124,7 @@ export default function ShelfMatrixGrid({
               width: '100%',
               padding: '6px 10px 6px 32px',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               fontSize: '12.5px',
               outline: 'none'
             }}
@@ -132,16 +132,16 @@ export default function ShelfMatrixGrid({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>Zona:</span>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Zona:</span>
           <select
             value={shelfZoneFilter}
             onChange={e => setShelfZoneFilter(e.target.value)}
             style={{
               padding: '5px 8px',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               fontSize: '12px',
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               fontWeight: 600
             }}
           >
@@ -155,16 +155,16 @@ export default function ShelfMatrixGrid({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>Ocupación:</span>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Ocupación:</span>
           <select
             value={shelfOccupancyFilter}
             onChange={e => setShelfOccupancyFilter(e.target.value)}
             style={{
               padding: '5px 8px',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--amex-border-strong, #cbd5e1)',
               fontSize: '12px',
-              background: '#ffffff',
+              background: 'var(--amex-surface, #ffffff)',
               fontWeight: 600
             }}
           >
@@ -183,9 +183,9 @@ export default function ShelfMatrixGrid({
               setShelfOccupancyFilter('ALL');
             }}
             style={{
-              background: '#fee2e2',
-              border: '1px solid #fca5a5',
-              color: '#dc2626',
+              background: 'var(--amex-danger-bg, #fee2e2)',
+              border: '1px solid var(--amex-danger-border, #fca5a5)',
+              color: 'var(--amex-danger, #dc2626)',
               padding: '4px 10px',
               borderRadius: '6px',
               fontSize: '12px',
@@ -247,7 +247,7 @@ export default function ShelfMatrixGrid({
               <div
                 key={shelfCode}
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--amex-surface, #ffffff)',
                   border: `2px solid ${borderColor}`,
                   borderRadius: '14px',
                   overflow: 'hidden',
@@ -259,9 +259,9 @@ export default function ShelfMatrixGrid({
                 {/* Cabecera del Anaquel */}
                 <div
                   style={{
-                    background: isSpecialZone ? '#fffbeb' : '#f8fafc',
+                    background: isSpecialZone ? 'var(--amex-amber-bg, #fffbeb)' : 'var(--amex-canvas, #f8fafc)',
                     padding: '12px 16px',
-                    borderBottom: '1px solid #e2e8f0',
+                    borderBottom: '1px solid var(--amex-border, #e2e8f0)',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -284,7 +284,7 @@ export default function ShelfMatrixGrid({
                       {shelfCode}
                     </span>
                     <div>
-                      <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a' }}>
+                      <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                         {shelfCode === 'OFI' || shelfCode === 'REC'
                           ? 'Oficina (OFI)'
                           : shelfCode === 'DSP-Z1'
@@ -295,7 +295,7 @@ export default function ShelfMatrixGrid({
                           ? 'Zona de Despacho'
                           : `Anaquel ${shelfCode}`}
                       </span>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                         {isSpecialZone ? 'Zona directa sin niveles' : `${positions.length} niveles configurados`}
                       </div>
                     </div>
@@ -306,8 +306,8 @@ export default function ShelfMatrixGrid({
                       style={{
                         fontSize: '11.5px',
                         fontWeight: 800,
-                        background: '#eff6ff',
-                        color: '#1d4ed8',
+                        background: 'var(--amex-brand-subtle, #eff6ff)',
+                        color: 'var(--amex-brand, #1d4ed8)',
                         padding: '3px 8px',
                         borderRadius: '6px'
                       }}
@@ -319,14 +319,14 @@ export default function ShelfMatrixGrid({
                       title={`Filtrar existencias del Anaquel ${shelfCode}`}
                       onClick={() => onFilterShelf(shelfCode)}
                       style={{
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
                         padding: '3px 6px',
                         borderRadius: '6px',
                         fontSize: '11px',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        color: '#334155'
+                        color: 'var(--amex-ink-secondary, #334155)'
                       }}
                     >
                       🔍 Filtrar
@@ -362,8 +362,8 @@ export default function ShelfMatrixGrid({
                       <div
                         key={posItem.id}
                         style={{
-                          background: '#f8fafc',
-                          border: '1px solid #e2e8f0',
+                          background: 'var(--amex-canvas, #f8fafc)',
+                          border: '1px solid var(--amex-border, #e2e8f0)',
                           borderRadius: '10px',
                           padding: '10px 12px',
                           display: 'flex',
@@ -381,14 +381,14 @@ export default function ShelfMatrixGrid({
                                 fontSize: '11.5px',
                                 padding: '2px 6px',
                                 borderRadius: '4px',
-                                background: '#eff6ff',
-                                color: '#1d4ed8',
-                                border: '1px solid #bfdbfe'
+                                background: 'var(--amex-brand-subtle, #eff6ff)',
+                                color: 'var(--amex-brand, #1d4ed8)',
+                                border: '1px solid var(--amex-brand-border, #bfdbfe)'
                               }}
                             >
                               {posCode}
                             </span>
-                            <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-secondary, #334155)' }}>
                               {isSpecialZone ? posItem.descripcion || posCode : floorLabel}
                             </span>
                           </div>
@@ -398,8 +398,8 @@ export default function ShelfMatrixGrid({
                               title="Editar capacidad / peso de este piso"
                               onClick={() => onEditPosition(posItem)}
                               style={{
-                                background: '#ffffff',
-                                border: '1px solid #cbd5e1',
+                                background: 'var(--amex-surface, #ffffff)',
+                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 width: '24px',
                                 height: '24px',
                                 borderRadius: '4px',
@@ -407,7 +407,7 @@ export default function ShelfMatrixGrid({
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 cursor: 'pointer',
-                                color: '#475569'
+                                color: 'var(--amex-ink-secondary, #475569)'
                               }}
                             >
                               <Edit3 className="w-3 h-3" />
@@ -417,9 +417,9 @@ export default function ShelfMatrixGrid({
                               style={{
                                 fontSize: '11.5px',
                                 fontWeight: 800,
-                                color: pkgsInFloor.length > 0 ? '#1d4ed8' : '#64748b',
-                                background: pkgsInFloor.length > 0 ? '#eff6ff' : '#ffffff',
-                                border: pkgsInFloor.length > 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                                color: pkgsInFloor.length > 0 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
+                                background: pkgsInFloor.length > 0 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                                border: pkgsInFloor.length > 0 ? '1px solid var(--amex-brand-border, #bfdbfe)' : '1px solid var(--amex-border, #e2e8f0)',
                                 padding: '2px 8px',
                                 borderRadius: '6px'
                               }}
@@ -441,11 +441,11 @@ export default function ShelfMatrixGrid({
                                   fontSize: '10px',
                                   fontWeight: 800,
                                   fontFamily: 'monospace',
-                                  background: '#ffffff',
-                                  border: '1px solid #cbd5e1',
+                                  background: 'var(--amex-surface, #ffffff)',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                   padding: '2px 5px',
                                   borderRadius: '4px',
-                                  color: '#1e293b',
+                                  color: 'var(--amex-ink, #1e293b)',
                                   cursor: 'pointer'
                                 }}
                               >
@@ -457,7 +457,7 @@ export default function ShelfMatrixGrid({
                                 onClick={() => onFilterShelf(shelfCode, posItem.nivelPiso)}
                                 style={{
                                   fontSize: '10px',
-                                  color: '#2563eb',
+                                  color: 'var(--amex-brand, #2563eb)',
                                   fontWeight: 800,
                                   alignSelf: 'center',
                                   cursor: 'pointer',
@@ -469,7 +469,7 @@ export default function ShelfMatrixGrid({
                             )}
                           </div>
                         ) : (
-                          <div style={{ fontSize: '10.5px', color: '#94a3b8', fontStyle: 'italic' }}>
+                          <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-faint, #94a3b8)', fontStyle: 'italic' }}>
                             Piso vacío • Listo para almacenar carga
                           </div>
                         )}

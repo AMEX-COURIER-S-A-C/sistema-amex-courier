@@ -856,3 +856,100 @@
   border-top-color: #e2e6ed;
   color: #64748b;
 }
+
+/* Variante Apple Graphite Pro cuando el usuario eligió Modo Oscuro */
+html[data-theme="dark"] .amex-login-viewport.is-corporate {
+  background: #0f1115 !important;
+  color: #f5f7fa;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-card {
+  color: #f5f7fa;
+  background: #181b21;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-title {
+  color: #f5f7fa;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-subtitle {
+  color: #8a93a2;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-field-label {
+  color: #b8c0cc;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-input-icon {
+  color: #8a93a2;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-input-field {
+  background: #13161b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f7fa;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-input-field::placeholder {
+  color: #636c7c;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-input-field:focus {
+  background: #13161b;
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.34);
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-eye-btn:hover {
+  color: #f5f7fa;
+  background: #20242c;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-checkbox-box {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #13161b;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-checkbox:checked + .amex-checkbox-box {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-remember-text {
+  color: #b8c0cc;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-submit-btn:hover:not(:disabled) {
+  background: #409cff;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-alert--error {
+  background: rgba(255, 69, 58, 0.14);
+  border-color: rgba(255, 69, 58, 0.34);
+  color: #ff6961;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-alert--success,
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-alert--info {
+  background: rgba(48, 209, 88, 0.14);
+  border-color: rgba(48, 209, 88, 0.32);
+  color: #30d158;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-alert-body {
+  color: #b8c0cc;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-capslock-badge {
+  background: rgba(255, 159, 10, 0.14);
+  border-color: rgba(255, 159, 10, 0.34);
+  color: #ff9f0a;
+}
+
+html[data-theme="dark"] .amex-login-viewport.is-corporate .amex-login-footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+  color: #8a93a2;
+}
