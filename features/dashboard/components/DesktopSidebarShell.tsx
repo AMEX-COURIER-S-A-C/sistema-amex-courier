@@ -19,8 +19,8 @@ interface DesktopSidebarShellProps {
   overlays?: React.ReactNode;
 }
 
-export const OPEN_HOVER_DELAY_MS = 65;
-export const CLOSE_HOVER_DELAY_MS = 220;
+export const OPEN_HOVER_DELAY_MS = 100;
+export const CLOSE_HOVER_DELAY_MS = 200;
 
 const SIDEBAR_PREF_KEY = 'amex_sidebar_expanded_v1';
 
@@ -57,6 +57,8 @@ export default function DesktopSidebarShell({
   const [isDesktopSidebarPeeking, setIsDesktopSidebarPeeking] = useState(false);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Evita que el riel se reabra de inmediato tras seleccionar un módulo o presionar Esc
+  const suppressReopenRef = useRef(false);
 
   const clearHoverTimers = useCallback(() => {
     if (openTimerRef.current) {
@@ -89,6 +91,7 @@ export default function DesktopSidebarShell({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         clearHoverTimers();
+        suppressReopenRef.current = true;
         setIsDesktopSidebarPeeking(false);
       }
     };
@@ -96,32 +99,32 @@ export default function DesktopSidebarShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDesktopSidebarPeeking, clearHoverTimers]);
 
-  const handleDesktopMenuEnter = useCallback(() => {
+  const schedulePeekOpen = useCallback(() => {
     if (typeof window === 'undefined' || window.innerWidth <= 768) return;
     if (isDesktopSidebarPinned) return;
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    if (isDesktopSidebarPeeking || openTimerRef.current) return;
+    if (suppressReopenRef.current || isDesktopSidebarPeeking || openTimerRef.current) return;
     openTimerRef.current = setTimeout(() => {
       openTimerRef.current = null;
       setIsDesktopSidebarPeeking(true);
     }, OPEN_HOVER_DELAY_MS);
   }, [isDesktopSidebarPinned, isDesktopSidebarPeeking]);
 
-  // Solo mantiene abierta la vista flotante si ya se activó desde el botón superior
+  const handleDesktopMenuEnter = useCallback(() => {
+    schedulePeekOpen();
+  }, [schedulePeekOpen]);
+
+  // Despliega la vista flotante al pasar el cursor por cualquier icono del riel contraído
   const handleDesktopSidebarEnter = useCallback(() => {
-    if (typeof window === 'undefined' || window.innerWidth <= 768) return;
-    if (isDesktopSidebarPinned) return;
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }, [isDesktopSidebarPinned]);
+    schedulePeekOpen();
+  }, [schedulePeekOpen]);
 
   const handleDesktopHoverLeave = useCallback(() => {
     if (typeof window === 'undefined' || window.innerWidth <= 768) return;
+    suppressReopenRef.current = false;
     if (openTimerRef.current) {
       clearTimeout(openTimerRef.current);
       openTimerRef.current = null;
@@ -136,6 +139,7 @@ export default function DesktopSidebarShell({
 
   const handleToggleDesktopPin = useCallback(() => {
     clearHoverTimers();
+    suppressReopenRef.current = false;
     setIsDesktopSidebarPinned((prev) => {
       // Si estaba flotando (peek), el clic lo fija abierto
       const next = isDesktopSidebarPeeking ? true : !prev;
@@ -155,6 +159,7 @@ export default function DesktopSidebarShell({
   const handleSelectTabFromSidebar = useCallback(
     (tab: string) => {
       clearHoverTimers();
+      suppressReopenRef.current = true;
       setIsDesktopSidebarPeeking(false);
       setActiveTab(tab);
       if (typeof window !== 'undefined' && window.innerWidth <= 768) {

@@ -170,7 +170,7 @@ function Sidebar({
 
   return (
     <nav
-      className={`sap-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isDesktopPinned ? 'is-expanded' : 'is-rail'}`}
+      className={`sap-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isDesktopPinned ? 'is-expanded' : 'is-rail'} ${isDesktopPeeking ? 'is-peeking' : ''}`}
       aria-label="Menú principal de módulos"
       onMouseEnter={onDesktopMouseEnter}
       onMouseLeave={onDesktopMouseLeave}

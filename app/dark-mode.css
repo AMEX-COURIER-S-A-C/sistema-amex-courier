@@ -154,6 +154,11 @@
     background: var(--amex-brand);
   }
 
+  html[data-theme="dark"] .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar,
+  html[data-theme="dark"] .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar.collapsed {
+    box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.72), 4px 0 18px -4px rgba(0, 0, 0, 0.45) !important;
+  }
+
   html[data-theme="dark"] .sidebar-sublist {
     border-left-color: var(--amex-border);
   }

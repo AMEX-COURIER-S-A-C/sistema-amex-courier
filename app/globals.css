@@ -709,6 +709,17 @@ input[type="number"],
   color: var(--amex-ink, #0f172a);
 }
 
+.sidebar-nav-btn:focus,
+.sidebar-sub-btn:focus {
+  outline: none;
+}
+
+.sidebar-nav-btn:focus-visible,
+.sidebar-sub-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--amex-shadow-focus);
+}
+
 .sidebar-nav-btn.is-active {
   background: var(--amex-brand-subtle, #eff6ff);
   color: var(--amex-brand, #1e40af);
@@ -983,7 +994,18 @@ input[type="number"],
     line-height: 1;
   }
 
-  /* Vista flotante (peek) al pasar el cursor sobre el botón superior — no empuja el contenido */
+  /* Vista flotante (peek) al pasar el cursor por el riel o botón superior — no empuja el contenido */
+  @keyframes amexSidebarPeekIn {
+    from {
+      opacity: 0.88;
+      transform: translate3d(-10px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
   .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar,
   .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar.collapsed {
     position: fixed !important;
@@ -993,8 +1015,17 @@ input[type="number"],
     width: var(--amex-sidebar-width, 232px) !important;
     min-width: var(--amex-sidebar-width, 232px) !important;
     max-width: var(--amex-sidebar-width, 232px) !important;
-    box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.16), 4px 0 12px -4px rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 14px 32px -8px rgba(34, 31, 26, 0.2), 4px 0 12px -4px rgba(34, 31, 26, 0.08) !important;
     border-right: 1px solid var(--amex-border-strong, #cbd2df) !important;
+    animation: amexSidebarPeekIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar,
+    .app-layout-shell.desktop-sidebar-rail.desktop-sidebar-peeking .sap-sidebar.collapsed {
+      animation: none;
+    }
   }
 
   .header-menu-btn.is-peeking {

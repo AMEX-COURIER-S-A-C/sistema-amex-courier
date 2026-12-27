@@ -35,10 +35,14 @@ describe('Desktop Sidebar Hover & FPS Performance Guard', () => {
     const sidebarSrc = readFileSync(resolve(root, 'components/Sidebar.tsx'), 'utf8');
     const headerSrc = readFileSync(resolve(root, 'components/HeaderBar.tsx'), 'utf8');
 
-    expect(OPEN_HOVER_DELAY_MS).toBeGreaterThanOrEqual(50);
+    expect(OPEN_HOVER_DELAY_MS).toBeGreaterThanOrEqual(80);
     expect(CLOSE_HOVER_DELAY_MS).toBeGreaterThanOrEqual(180);
 
     expect(shellSrc).toContain('isDesktopPeeking={isDesktopSidebarPeeking}');
+    expect(shellSrc).toContain('suppressReopenRef');
+    expect(shellSrc).toMatch(/handleDesktopSidebarEnter[\s\S]{0,120}schedulePeekOpen/);
+    const css = readFileSync(resolve(root, 'app/globals.css'), 'utf8');
+    expect(css).toContain('amexSidebarPeekIn');
     expect(pageSrc).not.toContain('isDesktopSidebarPeeking');
     expect(tabContentSrc).toContain('memo(DashboardTabContent)');
     expect(sidebarSrc).toContain('React.memo(Sidebar)');
