@@ -76,7 +76,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
               new Paragraph({
                 children: [
                   new TextRun({
-                    text: data.remitente || 'AMEX COURRIER',
+                    text: data.remitente || 'AMEX COURIER',
                     font: 'Calibri',
                     size: 20,
                   }),
@@ -122,12 +122,12 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
 
   // 2. Tabla Detallada de Paquetes (6 Columnas + Cabecera repetida en cada página)
   const colSpecs = [
-    { label: '#', width: 6, align: AlignmentType.CENTER },
-    { label: 'WR', width: 17, align: AlignmentType.LEFT },
-    { label: 'CONSIGNATARIO', width: 31, align: AlignmentType.LEFT },
-    { label: 'TRACKING', width: 24, align: AlignmentType.LEFT },
+    { label: '#', width: 5, align: AlignmentType.CENTER },
+    { label: 'WR', width: 17.5, align: AlignmentType.LEFT },
+    { label: 'CONSIGNATARIO', width: 26.5, align: AlignmentType.LEFT },
+    { label: 'TRACKING', width: 28, align: AlignmentType.LEFT },
     { label: 'TIPO', width: 10, align: AlignmentType.CENTER },
-    { label: 'PESO (KG)', width: 12, align: AlignmentType.RIGHT },
+    { label: 'PESO (KG)', width: 13, align: AlignmentType.RIGHT },
   ];
 
   const headerRow = new TableRow({
@@ -137,24 +137,24 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
       (col) =>
         new TableCell({
           width: { size: col.width, type: WidthType.PERCENTAGE },
-          shading: { fill: '0F172A' },
+          shading: { fill: 'F1F5F9' },
           borders: {
             top: darkBorder,
             bottom: darkBorder,
-            left: darkBorder,
-            right: darkBorder,
+            left: cellBorder,
+            right: cellBorder,
           },
           children: [
             new Paragraph({
               alignment: col.align,
-              spacing: { before: 40, after: 40 },
+              spacing: { before: 45, after: 45 },
               children: [
                 new TextRun({
                   text: col.label,
                   bold: true,
                   font: 'Calibri',
                   size: 16,
-                  color: 'FFFFFF',
+                  color: '0F172A',
                 }),
               ],
             }),
@@ -208,8 +208,8 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                       new TextRun({
                         text: item.wr,
                         bold: true,
-                        font: 'Courier New',
-                        size: 16,
+                        font: 'Calibri',
+                        size: 18,
                         color: '0F172A',
                       }),
                     ],
@@ -228,7 +228,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                         text: item.consignatario || '—',
                         bold: Boolean(item.consignatario),
                         font: 'Calibri',
-                        size: 16,
+                        size: 17,
                         color: '0F172A',
                       }),
                     ],
@@ -245,9 +245,9 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                     children: [
                       new TextRun({
                         text: item.tracking || '—',
-                        font: 'Courier New',
-                        size: 15,
-                        color: '1E293B',
+                        font: 'Calibri',
+                        size: 17,
+                        color: '0F172A',
                       }),
                     ],
                   }),
@@ -330,7 +330,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
             children: [
               new TableCell({
                 columnSpan: 4,
-                shading: { fill: 'E2E8F0' },
+                shading: { fill: 'F1F5F9' },
                 borders: {
                   top: darkBorder,
                   bottom: darkBorder,
@@ -353,7 +353,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                 ],
               }),
               new TableCell({
-                shading: { fill: 'E2E8F0' },
+                shading: { fill: 'F1F5F9' },
                 borders: {
                   top: darkBorder,
                   bottom: darkBorder,
@@ -377,7 +377,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                 ],
               }),
               new TableCell({
-                shading: { fill: 'E2E8F0' },
+                shading: { fill: 'F1F5F9' },
                 borders: {
                   top: darkBorder,
                   bottom: darkBorder,
@@ -577,7 +577,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
             spacing: { after: 200 },
             children: [
               new TextRun({
-                text: 'Anteriormente en buen estado y conforme a lo descrito.',
+                text: 'anteriormente en buen estado y conforme a lo descrito.',
                 underline: { type: UnderlineType.SINGLE },
                 font: 'Calibri',
                 size: 18,

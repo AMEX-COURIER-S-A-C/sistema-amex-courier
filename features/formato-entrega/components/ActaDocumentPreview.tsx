@@ -27,7 +27,7 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
   return (
     <div className="acta-document-container" id="acta-print-area">
       <div className="acta-a4-sheet">
-        {/* Encabezado: Logo AMEX Courier + Título */}
+        {/* Encabezado Simple: Logo AMEX Courier + Título */}
         <div className="acta-header-row">
           <div className="acta-logo-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -42,7 +42,7 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
           </div>
         </div>
 
-        {/* 1. Tabla Superior de Datos */}
+        {/* 1. Tabla Superior de Datos (Simple 3 filas) */}
         <table className="acta-meta-table">
           <tbody>
             <tr>
@@ -51,7 +51,7 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
             </tr>
             <tr>
               <td className="acta-meta-label">Remitente:</td>
-              <td className="acta-meta-value">{data.remitente || 'AMEX COURRIER'}</td>
+              <td className="acta-meta-value">{data.remitente || 'AMEX COURIER'}</td>
             </tr>
             <tr>
               <td className="acta-meta-label">Destinatario:</td>
@@ -62,7 +62,7 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
           </tbody>
         </table>
 
-        {/* 2. Tabla Detallada de Paquetes (6 Columnas + Totales al pie, multipágina en impresión) */}
+        {/* 2. Tabla Detallada de Paquetes (Diseño simple + tipografía tabular legible) */}
         <div className="acta-table-section">
           <table className="acta-items-table">
             <thead>
@@ -88,7 +88,7 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
                       <td className="col-peso">{formatPesoKg(item.pesoKg)}</td>
                     </tr>
                   ))}
-                  {/* Fila única de totales al pie de la tabla (dentro de tbody para no repetirse en cada hoja) */}
+                  {/* Fila única de totales al pie de la tabla */}
                   <tr className="acta-items-total-row">
                     <td colSpan={4} className="acta-total-label-cell">
                       TOTAL ENTREGADO: {countLabel}
@@ -122,12 +122,12 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
             </div>
             <div className="acta-cargo-line-2">
               <span className="acta-cargo-underlined">
-                Anteriormente en buen estado y conforme a lo descrito.
+                anteriormente en buen estado y conforme a lo descrito.
               </span>
             </div>
           </div>
 
-          {/* 4. Tabla Recibido Por */}
+          {/* 4. Tabla Recibido Por (Simple con renglones amplios) */}
           <div className="acta-recibido-section">
             <div className="acta-recibido-header">
               Recibido por

@@ -109,7 +109,7 @@ export const ActaCloudService = {
         return {
           id: row.id,
           fecha: row.fecha || '',
-          remitente: 'AMEX COURRIER',
+          remitente: 'AMEX COURIER',
           destinatario: row.destinatario || '',
           paquetes,
           paquetesDetalle,

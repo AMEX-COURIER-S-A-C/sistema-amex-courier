@@ -685,7 +685,7 @@ export function useFormatoEntrega(
     (item: ActaHistorialItem) => {
       const hydrated = hydrateActaData({
         fecha: item.fecha || getTodayFormatted(),
-        remitente: item.remitente || 'AMEX COURRIER',
+        remitente: item.remitente || 'AMEX COURIER',
         destinatario: item.destinatario || '',
         paquetes: [...(item.paquetes || [])],
         paquetesDetalle: item.paquetesDetalle ? [...item.paquetesDetalle] : undefined,

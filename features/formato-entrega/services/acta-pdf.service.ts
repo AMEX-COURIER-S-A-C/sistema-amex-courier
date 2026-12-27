@@ -82,11 +82,11 @@ interface PdfColDef {
 
 const PDF_COLUMNS: PdfColDef[] = [
   { key: 'idx', label: '#', width: 9, align: 'center' },
-  { key: 'wr', label: 'WR', width: 28, align: 'left' },
-  { key: 'consignatario', label: 'CONSIGNATARIO', width: 58, align: 'left' },
-  { key: 'tracking', label: 'TRACKING', width: 47, align: 'left' },
-  { key: 'tipo', label: 'TIPO', width: 19, align: 'center' },
-  { key: 'peso', label: 'PESO (KG)', width: 21, align: 'right' },
+  { key: 'wr', label: 'WR', width: 31, align: 'left' },
+  { key: 'consignatario', label: 'CONSIGNATARIO', width: 47, align: 'left' },
+  { key: 'tracking', label: 'TRACKING', width: 53, align: 'left' },
+  { key: 'tipo', label: 'TIPO', width: 18, align: 'center' },
+  { key: 'peso', label: 'PESO (KG)', width: 24, align: 'right' },
 ]; // Suma exacta: 182 mm (210 - 2 * 14 mm)
 
 /**
@@ -148,7 +148,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
 
   const tableFields = [
     { label: 'Fecha:', value: sanitizeText(data.fecha) || '-' },
-    { label: 'Remitente:', value: sanitizeText(data.remitente || 'AMEX COURRIER') },
+    { label: 'Remitente:', value: sanitizeText(data.remitente || 'AMEX COURIER') },
     { label: 'Destinatario:', value: sanitizeText(data.destinatario).toUpperCase() || '' },
   ];
 
@@ -180,18 +180,19 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
   const headerHeight = 7.5;
 
   const drawTableHeader = (y: number) => {
-    doc.setFillColor(15, 23, 42);
+    doc.setFillColor(241, 245, 249);
     doc.rect(marginX, y, contentWidth, headerHeight, 'F');
-    doc.setDrawColor(15, 23, 42);
+    doc.setDrawColor(51, 65, 85);
     doc.setLineWidth(0.35);
     doc.rect(marginX, y, contentWidth, headerHeight, 'S');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
-    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(7.6);
+    doc.setTextColor(15, 23, 42);
 
     let colX = marginX;
-    for (const col of PDF_COLUMNS) {
+    for (let ci = 0; ci < PDF_COLUMNS.length; ci++) {
+      const col = PDF_COLUMNS[ci];
       const textY = y + 5.1;
       if (col.align === 'center') {
         doc.text(col.label, colX + col.width / 2, textY, { align: 'center' });
@@ -201,6 +202,10 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
         doc.text(col.label, colX + 2, textY);
       }
       colX += col.width;
+      if (ci < PDF_COLUMNS.length - 1) {
+        doc.setDrawColor(148, 163, 184);
+        doc.line(colX, y, colX, y + headerHeight);
+      }
     }
 
     return y + headerHeight;
@@ -224,17 +229,17 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
     const lineStep = 3.3;
 
     items.forEach((item, idx) => {
-      // Calcular líneas envueltas de Consignatario y Tracking
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.6);
+      // Calcular líneas envueltas de Consignatario y Tracking (tipografía sans-serif nítida)
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
       const consignatarioLines = wrapTextStrict(doc, item.consignatario || '-', PDF_COLUMNS[2].width - 3.2);
 
-      doc.setFont('courier', 'normal');
-      doc.setFontSize(7.1);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.0);
       const trackingLines = wrapTextStrict(doc, item.tracking || '-', PDF_COLUMNS[3].width - 3.2);
 
       const maxLines = Math.max(1, consignatarioLines.length, trackingLines.length);
-      const rowH = Math.max(6.2, maxLines * lineStep + 2.4);
+      const rowH = Math.max(6.8, maxLines * lineStep + 2.8);
 
       // Salto de página automático antes de dibujar una fila que no cabe
       if (currentY + rowH > pageBottomLimit) {
@@ -254,19 +259,19 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
       doc.rect(marginX, currentY, contentWidth, rowH, 'S');
 
       let x = marginX;
-      const singleLineY = currentY + rowH / 2 + 1.1;
+      const singleLineY = currentY + rowH / 2 + 1.2;
 
       // Col 1: #
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
+      doc.setFontSize(7.6);
       doc.setTextColor(71, 85, 105);
       doc.text(String(idx + 1), x + PDF_COLUMNS[0].width / 2, singleLineY, { align: 'center' });
       x += PDF_COLUMNS[0].width;
       doc.line(x, currentY, x, currentY + rowH);
 
-      // Col 2: WR
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(7.6);
+      // Col 2: WR (negrita clara y legible)
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.3);
       doc.setTextColor(15, 23, 42);
       doc.text(sanitizeText(item.wr), x + 1.8, singleLineY);
       x += PDF_COLUMNS[1].width;
@@ -274,7 +279,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
 
       // Col 3: Consignatario (multilínea)
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
+      doc.setFontSize(7.8);
       doc.setTextColor(15, 23, 42);
       const consStartY = currentY + (rowH - consignatarioLines.length * lineStep) / 2 + 2.4;
       consignatarioLines.forEach((line, li) => {
@@ -283,10 +288,10 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
       x += PDF_COLUMNS[2].width;
       doc.line(x, currentY, x, currentY + rowH);
 
-      // Col 4: Tracking (multilínea)
-      doc.setFont('courier', 'normal');
-      doc.setFontSize(7.1);
-      doc.setTextColor(30, 41, 59);
+      // Col 4: Tracking (sans-serif nítida de alto contraste)
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.0);
+      doc.setTextColor(15, 23, 42);
       const trkStartY = currentY + (rowH - trackingLines.length * lineStep) / 2 + 2.4;
       trackingLines.forEach((line, li) => {
         doc.text(line, x + 1.8, trkStartY + li * lineStep);
@@ -296,7 +301,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
 
       // Col 5: Tipo
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.2);
+      doc.setFontSize(7.4);
       doc.setTextColor(30, 41, 59);
       doc.text(sanitizeText(item.tipo) || '-', x + PDF_COLUMNS[4].width / 2, singleLineY, {
         align: 'center',
@@ -306,7 +311,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
 
       // Col 6: Peso (kg)
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.6);
+      doc.setFontSize(8.0);
       doc.setTextColor(15, 23, 42);
       const pesoTxt = item.pesoKg !== null && item.pesoKg !== undefined ? formatPesoKg(item.pesoKg) : '-';
       doc.text(pesoTxt, x + PDF_COLUMNS[5].width - 2, singleLineY, { align: 'right' });
@@ -321,10 +326,10 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
       currentY = drawTableHeader(marginTop);
     }
 
-    doc.setFillColor(226, 232, 240);
+    doc.setFillColor(241, 245, 249);
     doc.rect(marginX, currentY, contentWidth, totalRowH, 'F');
-    doc.setDrawColor(15, 23, 42);
-    doc.setLineWidth(0.45);
+    doc.setDrawColor(51, 65, 85);
+    doc.setLineWidth(0.4);
     doc.rect(marginX, currentY, contentWidth, totalRowH, 'S');
 
     const leftSpanW = PDF_COLUMNS[0].width + PDF_COLUMNS[1].width + PDF_COLUMNS[2].width + PDF_COLUMNS[3].width;
@@ -363,7 +368,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
   // Cláusula de Cargo (Centrado horizontal)
   const tagText = 'CARGO: ';
   const cargoLine1 = 'Certifico que he recibido el(los) paquete(s) indicado(s)';
-  const cargoLine2 = 'Anteriormente en buen estado y conforme a lo descrito.';
+  const cargoLine2 = 'anteriormente en buen estado y conforme a lo descrito.';
 
   doc.setFontSize(9.2);
   doc.setFont('helvetica', 'bold');

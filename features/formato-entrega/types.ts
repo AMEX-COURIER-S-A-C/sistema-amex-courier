@@ -48,7 +48,7 @@ export interface ActaHistorialItem extends ActaEntregaData {
 
 export const DEFAULT_ACTA_DATA: ActaEntregaData = {
   fecha: '',
-  remitente: 'AMEX COURRIER',
+  remitente: 'AMEX COURIER',
   destinatario: '',
   paquetes: [],
   paquetesDetalle: [],

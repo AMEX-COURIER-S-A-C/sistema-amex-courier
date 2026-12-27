@@ -663,16 +663,21 @@
   min-height: 1120px;
   background: #ffffff;
   color: #0f172a;
-  padding: 60px 72px;
+  padding: 50px 56px;
   box-sizing: border-box;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 15px 40px rgba(15, 23, 42, 0.16);
   border-radius: 4px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   display: flex;
   flex-direction: column;
 }
 
-/* Encabezado */
+/* Proteger las tablas del documento A4 de los hovers globales */
+.acta-a4-sheet table tr:hover {
+  background: inherit !important;
+}
+
+/* Encabezado Simple */
 .acta-header-row {
   display: flex;
   align-items: center;
@@ -709,12 +714,12 @@
   text-transform: uppercase;
 }
 
-/* 1. Tabla Superior de Datos */
+/* 1. Tabla Superior de Datos (Simple y limpia) */
 .acta-meta-table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
 }
 
 .acta-meta-table tr {
@@ -726,27 +731,31 @@
 }
 
 .acta-meta-label {
-  width: 140px;
-  padding: 8px 14px;
-  background-color: #f1f5f9;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #1e293b;
+  width: 136px;
+  padding: 8px 14px !important;
+  background-color: #f1f5f9 !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  border-bottom: none !important;
   vertical-align: middle;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .acta-meta-value {
-  padding: 8px 16px;
-  font-size: 0.92rem;
-  color: #0f172a;
+  padding: 8px 16px !important;
+  font-size: 0.92rem !important;
+  color: #0f172a !important;
+  border-bottom: none !important;
   vertical-align: middle;
 }
 
 .acta-meta-value.font-bold-name {
-  font-weight: 700;
+  font-weight: 700 !important;
 }
 
-/* 2. Tabla Detallada de Paquetes (6 Columnas + Totales al pie) */
+/* 2. Tabla Detallada de Paquetes (Diseño simple + tipografía tabular legible) */
 .acta-table-section {
   width: 100%;
   margin-bottom: 18px;
@@ -756,8 +765,8 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  border: 1.5px solid #0f172a;
-  font-size: 0.78rem;
+  border: 1.4px solid #334155;
+  font-size: 0.82rem;
   color: #0f172a;
 }
 
@@ -766,119 +775,139 @@
 }
 
 .acta-items-table thead th {
-  background-color: #0f172a;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.73rem;
+  background: #f1f5f9 !important;
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  font-size: 0.73rem !important;
   text-transform: uppercase;
   letter-spacing: 0.35px;
-  padding: 7px 6px;
-  border: 1px solid #0f172a;
+  padding: 8px 7px !important;
+  border: 1px solid #94a3b8 !important;
+  border-bottom: 1.5px solid #334155 !important;
   text-align: left;
+  white-space: nowrap;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .acta-items-table tbody td {
-  padding: 5.5px 6px;
-  border: 1px solid #cbd5e1;
+  padding: 7px 7px !important;
+  border: 1px solid #cbd5e1 !important;
   vertical-align: middle;
-  line-height: 1.28;
+  line-height: 1.32;
+  color: #0f172a !important;
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
 
 .acta-items-table tbody tr:nth-child(even):not(.acta-items-total-row) {
-  background-color: #f8fafc;
+  background-color: #f8fafc !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.acta-items-table tbody tr:nth-child(odd):not(.acta-items-total-row) {
+  background-color: #ffffff !important;
 }
 
 .acta-items-table .col-idx {
-  width: 5.5%;
+  width: 5%;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
   color: #475569;
 }
 
 .acta-items-table .col-wr {
-  width: 17%;
-  font-family: 'Courier New', 'Consolas', monospace;
-  font-weight: 700;
+  width: 17.5%;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 0.83rem;
+  letter-spacing: 0.25px;
   white-space: nowrap;
-  font-size: 0.75rem;
 }
 
 .acta-items-table .col-consignatario {
-  width: 31%;
-  font-weight: 600;
+  width: 26.5%;
+  font-weight: 700;
+  font-size: 0.8rem;
 }
 
 .acta-items-table .col-tracking {
-  width: 24.5%;
-  font-family: 'Courier New', 'Consolas', monospace;
-  font-size: 0.72rem;
-  color: #1e293b;
+  width: 28%;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.81rem;
+  letter-spacing: 0.2px;
 }
 
 .acta-items-table .col-tipo {
   width: 10%;
   text-align: center;
-  font-weight: 600;
-  font-size: 0.73rem;
+  font-weight: 700;
+  font-size: 0.74rem;
 }
 
 .acta-items-table .col-peso {
-  width: 12%;
+  width: 13%;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 0.82rem;
   white-space: nowrap;
 }
 
 .acta-items-table thead th.col-idx,
 .acta-items-table thead th.col-tipo {
-  text-align: center;
-  color: #ffffff;
+  text-align: center !important;
+  color: #0f172a !important;
 }
 
 .acta-items-table thead th.col-peso {
-  text-align: right;
-  color: #ffffff;
+  text-align: right !important;
+  color: #0f172a !important;
 }
 
+.acta-items-table thead th.col-wr,
+.acta-items-table thead th.col-consignatario,
 .acta-items-table thead th.col-tracking {
   font-family: inherit;
-  color: #ffffff;
+  color: #0f172a !important;
 }
 
 .acta-items-total-row td {
-  background-color: #e2e8f0 !important;
-  border-top: 1.5px solid #0f172a !important;
-  border-bottom: 1.5px solid #0f172a !important;
-  font-weight: 800;
-  color: #0f172a;
-  padding: 7px 6px !important;
+  background-color: #f1f5f9 !important;
+  border-top: 1.5px solid #334155 !important;
+  border-bottom: 1.4px solid #334155 !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  padding: 8px 7px !important;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .acta-total-label-cell {
-  font-size: 0.8rem;
+  font-size: 0.82rem !important;
   letter-spacing: 0.3px;
 }
 
 .acta-total-sub-cell {
   font-size: 0.7rem !important;
-  color: #334155;
+  color: #334155 !important;
 }
 
 .acta-total-weight-cell {
-  font-size: 0.8rem;
+  font-size: 0.84rem !important;
 }
 
 .acta-items-empty-cell {
   text-align: center;
   padding: 28px 12px !important;
-  color: #94a3b8;
+  color: #64748b !important;
   font-style: italic;
   font-size: 0.86rem;
 }
@@ -888,9 +917,9 @@
   page-break-inside: avoid;
 }
 
-/* 3. Cláusula de Cargo */
+/* 3. Cláusula de Cargo (Simple centrada) */
 .acta-cargo-clause {
-  font-size: 0.90rem;
+  font-size: 0.9rem;
   line-height: 1.55;
   color: #0f172a;
   margin-bottom: 16px;
@@ -919,19 +948,21 @@
   text-underline-offset: 2.5px;
 }
 
-/* 4. Tabla Recibido Por con Renglones Amplios para Escritura Manual */
+/* 4. Tabla Recibido Por (Simple con renglones amplios para escritura manual) */
 .acta-recibido-section {
   margin-bottom: 18px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
 }
 
 .acta-recibido-header {
-  background-color: #f1f5f9;
+  background-color: #f1f5f9 !important;
   font-size: 0.92rem;
   font-weight: 700;
-  color: #1e293b;
+  color: #1e293b !important;
   padding: 8px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .acta-recibido-table {
@@ -949,23 +980,25 @@
 
 .acta-field-label {
   width: 120px;
-  padding: 9px 16px;
-  font-size: 0.90rem;
-  font-weight: 700;
-  color: #334155;
+  padding: 9px 16px !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  border-bottom: none !important;
   vertical-align: middle;
 }
 
 .acta-field-fill {
-  padding: 9px 16px;
-  font-size: 0.90rem;
-  color: #0f172a;
+  padding: 9px 16px !important;
+  font-size: 0.9rem !important;
+  color: #0f172a !important;
+  border-bottom: none !important;
   vertical-align: middle;
 }
 
-/* 5. Firma con Espacio Amplio para Rúbrica y Sello */
+/* 5. Firma Simple con Espacio Amplio */
 .acta-signature-section {
-  margin-top: 24px;
+  margin-top: 26px;
   margin-bottom: 12px;
   display: flex;
   align-items: flex-end;
@@ -1203,7 +1236,7 @@
 
   .acta-items-table {
     border: 1.4px solid #000000 !important;
-    font-size: 0.72rem !important;
+    font-size: 0.76rem !important;
   }
 
   .acta-items-table thead {
@@ -1216,22 +1249,31 @@
   }
 
   .acta-items-table thead th {
-    background-color: #0f172a !important;
-    color: #ffffff !important;
-    padding: 5px 5px !important;
-    font-size: 0.68rem !important;
+    background: #f1f5f9 !important;
+    background-color: #f1f5f9 !important;
+    color: #000000 !important;
+    padding: 6px 6px !important;
+    font-size: 0.69rem !important;
     border-color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   .acta-items-table tbody td {
-    padding: 4px 5px !important;
-    border-color: #cbd5e1 !important;
+    padding: 5px 6px !important;
+    border-color: #94a3b8 !important;
+  }
+
+  .acta-items-table .col-wr {
+    font-size: 0.79rem !important;
+  }
+
+  .acta-items-table .col-tracking {
+    font-size: 0.77rem !important;
   }
 
   .acta-items-total-row td {
-    background-color: #e2e8f0 !important;
+    background-color: #f1f5f9 !important;
     border-top: 1.4px solid #000000 !important;
     border-bottom: 1.4px solid #000000 !important;
     -webkit-print-color-adjust: exact;
@@ -1259,6 +1301,7 @@
   .acta-meta-label,
   .acta-recibido-header {
     background-color: #f1f5f9 !important;
+    color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -1281,7 +1324,7 @@
   }
 
   .acta-sig-label {
-    font-size: 0.90rem !important;
+    font-size: 0.9rem !important;
   }
 
   .acta-sig-line {

@@ -303,7 +303,7 @@ export default function ActaControlPanel({
                 className="acta-input"
                 value={formData.remitente}
                 onChange={(e) => onUpdateField('remitente', e.target.value)}
-                placeholder="AMEX COURRIER"
+                placeholder="AMEX COURIER"
               />
             </div>
           </div>

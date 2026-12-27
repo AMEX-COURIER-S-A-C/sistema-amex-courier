@@ -95,8 +95,8 @@
     "semantic_hash": ""
   },
   "app/login/page.tsx": {
-    "mtime": 1798230023.1943583,
-    "ast_hash": "bdfb8b6fc6e4d712456240e103c94111",
+    "mtime": 1798258086.526302,
+    "ast_hash": "c9b538d11266904450dd93823aff7b9d",
     "semantic_hash": ""
   },
   "app/page.tsx": {
@@ -566,8 +566,8 @@
     "semantic_hash": ""
   },
   "features/dni-matrix/components/DniSlotEditor.tsx": {
-    "mtime": 1798232330.5395722,
-    "ast_hash": "a45416c5e40b33b2b8638e83f4112d88",
+    "mtime": 1798256736.8382654,
+    "ast_hash": "7bce5b3af873dd00dfce56c24fbb4c82",
     "semantic_hash": ""
   },
   "features/dni-matrix/components/DniSlotsGrid.tsx": {
@@ -576,8 +576,8 @@
     "semantic_hash": ""
   },
   "features/dni-matrix/components/DniToolbar.tsx": {
-    "mtime": 1798232330.746892,
-    "ast_hash": "ccd36328c7fb1c387a0988adb4768acf",
+    "mtime": 1798257014.509547,
+    "ast_hash": "f2f4d98ed7836f2d31479ce9d277d4fe",
     "semantic_hash": ""
   },
   "features/dni-matrix/hooks/useDniExport.ts": {
@@ -626,43 +626,43 @@
     "semantic_hash": ""
   },
   "features/formato-entrega/components/ActaControlPanel.tsx": {
-    "mtime": 1798243344.2880843,
-    "ast_hash": "900c1a4472fe47a46a71de6a833574a8",
+    "mtime": 1798346492.2450418,
+    "ast_hash": "3c7161881b36f71e48718ab436120fa2",
     "semantic_hash": ""
   },
   "features/formato-entrega/components/ActaDocumentPreview.tsx": {
-    "mtime": 1796272392.41752,
-    "ast_hash": "f42d9004b6f89db53ec4d7eb26245e54",
+    "mtime": 1798346465.5482223,
+    "ast_hash": "a582d2dd41f572258c637156355b1683",
     "semantic_hash": ""
   },
   "features/formato-entrega/components/FormatoEntregaTab.tsx": {
-    "mtime": 1798232844.1803439,
-    "ast_hash": "6e0f20bf805b829af3eb94202c491909",
+    "mtime": 1798339210.5155854,
+    "ast_hash": "8c7af7ccb442f9e17544bd858d422f1b",
     "semantic_hash": ""
   },
   "features/formato-entrega/hooks/useFormatoEntrega.ts": {
-    "mtime": 1796769905.1834724,
-    "ast_hash": "9ea590d3af0ef33958bf92fc7e44bd66",
+    "mtime": 1798346492.4543753,
+    "ast_hash": "82cb438a6602d90f3a2166b904e5f8bd",
     "semantic_hash": ""
   },
   "features/formato-entrega/index.ts": {
-    "mtime": 1790562767.9692433,
-    "ast_hash": "59b09ae132431e5a1f2fb424eb4aec63",
+    "mtime": 1798339210.5209928,
+    "ast_hash": "741a7eaae38c8dd5ea064e2c0623cab1",
     "semantic_hash": ""
   },
   "features/formato-entrega/services/acta-docx.service.ts": {
-    "mtime": 1792732650.728613,
-    "ast_hash": "40de93e23c1e143cf7981ee926d31205",
+    "mtime": 1798346465.948947,
+    "ast_hash": "43434e2122fd6d27bb28ad47e2c4663f",
     "semantic_hash": ""
   },
   "features/formato-entrega/services/acta-pdf.service.ts": {
-    "mtime": 1792732650.7310598,
-    "ast_hash": "5726034bcd1230b889db496c64e3f8f1",
+    "mtime": 1798346465.767276,
+    "ast_hash": "b9c0210fe4ff1d42e52fe4b2008257f1",
     "semantic_hash": ""
   },
   "features/formato-entrega/types.ts": {
-    "mtime": 1792732650.7332795,
-    "ast_hash": "c08d73e623e054d20ef434c1ae88f59b",
+    "mtime": 1798346492.0363395,
+    "ast_hash": "b23b0e24cfd458d7b9d17b384d3a78a7",
     "semantic_hash": ""
   },
   "features/info-amex/components/InfoAmexTab.tsx": {
@@ -826,18 +826,18 @@
     "semantic_hash": ""
   },
   "features/live-sheets/components/LiveSheetsBottomBar.tsx": {
-    "mtime": 1798093095.8679779,
-    "ast_hash": "ccfa4aa0957c64a8d6bde500ce9ed5f3",
+    "mtime": 1798341934.456541,
+    "ast_hash": "54b010d837ff6612916e89f01182e5b2",
     "semantic_hash": ""
   },
   "features/live-sheets/components/LiveSheetsHeader.tsx": {
-    "mtime": 1798230859.8712966,
-    "ast_hash": "7b2beaf656cd5e93414c7b38bc366f55",
+    "mtime": 1798344606.4855158,
+    "ast_hash": "fdcfbf3768da57d3f516da2e24788608",
     "semantic_hash": ""
   },
   "features/live-sheets/components/LiveSheetsTab.tsx": {
-    "mtime": 1798231903.5243254,
-    "ast_hash": "6b26f8c03b7e91d41fcd8d64de337da5",
+    "mtime": 1798344376.4215539,
+    "ast_hash": "ef9142e23f3acf1c0c6a67b6b6c9e292",
     "semantic_hash": ""
   },
   "features/live-sheets/components/LiveSheetsToolbar.tsx": {
@@ -846,8 +846,8 @@
     "semantic_hash": ""
   },
   "features/live-sheets/components/SheetsHub.tsx": {
-    "mtime": 1798093095.8764842,
-    "ast_hash": "f10d0e68ed56649e0cc489971f9f8045",
+    "mtime": 1798342767.21875,
+    "ast_hash": "0aa846221d6d09de6890abfb5f9422e4",
     "semantic_hash": ""
   },
   "features/live-sheets/components/SpreadsheetGrid.tsx": {
@@ -856,13 +856,13 @@
     "semantic_hash": ""
   },
   "features/live-sheets/hooks/useLiveSheetsData.ts": {
-    "mtime": 1798093095.8884268,
-    "ast_hash": "10e7c3bb42f4d429270b4ffcb343fa5e",
+    "mtime": 1798345263.3706949,
+    "ast_hash": "0bc9938fd357bfd0cb0265cae94b7832",
     "semantic_hash": ""
   },
   "features/live-sheets/hooks/useLiveSheetsKeyboard.ts": {
-    "mtime": 1795841319.9842596,
-    "ast_hash": "1b66491e643c3d5d1985cc7363526aba",
+    "mtime": 1798345288.3154137,
+    "ast_hash": "26a202b4375457bd811d51fbc58369bc",
     "semantic_hash": ""
   },
   "features/live-sheets/hooks/useLiveSheetsPresence.ts": {
@@ -951,8 +951,8 @@
     "semantic_hash": ""
   },
   "lib/audio/soundEffects.ts": {
-    "mtime": 1795841319.992107,
-    "ast_hash": "61ebc23308f9570f60524cdb5e374cd7",
+    "mtime": 1798341254.1910868,
+    "ast_hash": "9e86aa5d1222eec747b3b588d4f7f13c",
     "semantic_hash": ""
   },
   "lib/audit/logger.ts": {
@@ -1066,8 +1066,8 @@
     "semantic_hash": "251bbc2cbda7fdcf91cfa9cb3e42f173"
   },
   "next-env.d.ts": {
-    "mtime": 1798249878.0914176,
-    "ast_hash": "0e4a65e8b2b9aa3ed0f8957b9406bd41",
+    "mtime": 1798339556.2556372,
+    "ast_hash": "c7b887684e81cfa5830eeeb7286485f6",
     "semantic_hash": ""
   },
   "next.config.ts": {
@@ -1662,8 +1662,8 @@
     "semantic_hash": ""
   },
   "features/inventory/modals/TibImageModal.tsx": {
-    "mtime": 1798249021.0033653,
-    "ast_hash": "168f8504f3afcda0713c582b06772e63",
+    "mtime": 1798339210.53601,
+    "ast_hash": "5cca0e44923b0c4a2098c22ae8815544",
     "semantic_hash": ""
   },
   "features/manifiestos-tib/components/ManifiestosTibTab.tsx": {
@@ -1857,8 +1857,8 @@
     "semantic_hash": ""
   },
   "features/formato-entrega/services/actaCloud.service.ts": {
-    "mtime": 1798093095.8559647,
-    "ast_hash": "14f8c6f4b86c6e9ec619ceb10f22397e",
+    "mtime": 1798346492.6285198,
+    "ast_hash": "6557716731503aca8cea2cd5c7ea20b9",
     "semantic_hash": ""
   },
   "features/invoices/services/invoiceCloud.service.ts": {
@@ -2442,8 +2442,8 @@
     "semantic_hash": ""
   },
   "features/live-sheets/components/UniverAmexSheet.tsx": {
-    "mtime": 1798227987.153752,
-    "ast_hash": "30221a6d3a71e13d70903780a9f285ea",
+    "mtime": 1798345218.0609643,
+    "ast_hash": "59863ab7708135b455370a50a09171ee",
     "semantic_hash": ""
   },
   "lib/auth/appUrl.ts": {
@@ -2547,8 +2547,8 @@
     "semantic_hash": ""
   },
   "app/api/ai/tts/route.ts": {
-    "mtime": 1795841319.9332988,
-    "ast_hash": "28c1831066c537f7af50bcd7ef768e12",
+    "mtime": 1798341254.2701795,
+    "ast_hash": "f36d55f29f0138340b80c81506047134",
     "semantic_hash": ""
   },
   "app/api/cobros/portal-cuentas/route.ts": {
@@ -2627,8 +2627,8 @@
     "semantic_hash": ""
   },
   "tests/unit/soundEffects.test.ts": {
-    "mtime": 1795841320.0080855,
-    "ast_hash": "982b6bfc9679200dd8d9ef86401a63a8",
+    "mtime": 1798341460.5157993,
+    "ast_hash": "490d802c61ba5137cf24884c7e741a99",
     "semantic_hash": ""
   },
   "tests/unit/tibV2CargoSystem.test.ts": {
@@ -2637,8 +2637,8 @@
     "semantic_hash": ""
   },
   "tests/unit/ttsApiRoute.test.ts": {
-    "mtime": 1795841320.010791,
-    "ast_hash": "8382f76d752ea57ed594db2569622e5b",
+    "mtime": 1798341501.0766773,
+    "ast_hash": "5f0ac15b30c9460b03998568d2976d82",
     "semantic_hash": ""
   },
   "features/inventory/components/DeliveryMethodSelector.tsx": {
@@ -2702,13 +2702,13 @@
     "semantic_hash": ""
   },
   "features/auth/components/LoginCard.tsx": {
-    "mtime": 1798255881.1195166,
-    "ast_hash": "32173f8d8248ac5c97badaf2652476cd",
+    "mtime": 1798258086.242479,
+    "ast_hash": "9ff55dd79fcc145996ad7230aba04caf",
     "semantic_hash": ""
   },
   "features/auth/hooks/useLoginAuth.ts": {
-    "mtime": 1798010984.068422,
-    "ast_hash": "e893a72403cb1b0757ebbb93d14d551c",
+    "mtime": 1798298158.4894035,
+    "ast_hash": "e0687415cf19458bb9e78c48971f61bf",
     "semantic_hash": ""
   },
   "features/rotulos/utils/keyboardNav.ts": {
@@ -2987,8 +2987,8 @@
     "semantic_hash": ""
   },
   "features/live-sheets/utils/univerAutoScroll.ts": {
-    "mtime": 1798093095.8964527,
-    "ast_hash": "807a568310171fcfa54904c387c3072c",
+    "mtime": 1798341934.4121506,
+    "ast_hash": "aea42bdff64940e9c96e9bc46b6e70c8",
     "semantic_hash": ""
   },
   "features/manifiestos-tib/services/manifestUpload.ts": {
@@ -3102,8 +3102,8 @@
     "semantic_hash": ""
   },
   "tests/unit/tibPhotoViewer.test.ts": {
-    "mtime": 1798249457.6494782,
-    "ast_hash": "9064e5c5e0d129388a29b93b33baf498",
+    "mtime": 1798339210.5573237,
+    "ast_hash": "ba2afe545cef430a8b0a0c42b7fb00cd",
     "semantic_hash": ""
   },
   "public/images/logo-amex-mark.svg": {
@@ -3114,6 +3114,96 @@
   "public/images/logo-sistema-amex-courier.svg": {
     "mtime": 1798255672.5896323,
     "ast_hash": "7783035400c0ad46805d173d5b4ab2f7",
+    "semantic_hash": ""
+  },
+  "features/formato-entrega/utils/actaHandoff.ts": {
+    "mtime": 1798339210.5317578,
+    "ast_hash": "4bac0ee74ff76554efd083c37b7c8570",
+    "semantic_hash": ""
+  },
+  "features/formato-entrega/utils/actaPackages.ts": {
+    "mtime": 1798339210.533792,
+    "ast_hash": "54858470f1260848b42195c753c56d11",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/components/ExtractCotejoWrsModal.tsx": {
+    "mtime": 1798339210.5375173,
+    "ast_hash": "ee9fcaa2eb5168f4bf9e70892915cd40",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/utils/cotejoFastIndex.ts": {
+    "mtime": 1798341289.792345,
+    "ast_hash": "c6f862b0cdd64086b9ea681f9348a01c",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/utils/extractCotejoWrs.ts": {
+    "mtime": 1798339210.5497932,
+    "ast_hash": "08e0162c6298afaf2dbb9537e87eac07",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/utils/sheetTemplateMeta.ts": {
+    "mtime": 1798339210.5497932,
+    "ast_hash": "1bde711c0d7e85fc3dacd4c8c3b2ed38",
+    "semantic_hash": ""
+  },
+  "tests/unit/cotejoFastIndex.test.ts": {
+    "mtime": 1798341460.678262,
+    "ast_hash": "35f69c35c81f31748cb67c4179ae2c83",
+    "semantic_hash": ""
+  },
+  "tests/unit/extractCotejoWrs.test.ts": {
+    "mtime": 1798339210.5497932,
+    "ast_hash": "05c9e60e29cf4f251706adab51780a1d",
+    "semantic_hash": ""
+  },
+  "tests/unit/formatoEntregaTibCross.test.ts": {
+    "mtime": 1798339210.5497932,
+    "ast_hash": "bd67cdacc0334c576fc9c9e238e4e7e8",
+    "semantic_hash": ""
+  },
+  "tests/unit/loginPasswordManagers.test.ts": {
+    "mtime": 1798298158.6230967,
+    "ast_hash": "efc95e5b775f86246c9f1bb71d6e84ca",
+    "semantic_hash": ""
+  },
+  "tests/unit/sheetTemplateMeta.test.ts": {
+    "mtime": 1798339210.5552635,
+    "ast_hash": "8b8929c85a0cff0bfc8dc87f565ad1c7",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/components/LiveSheetsMobileHeader.tsx": {
+    "mtime": 1798343517.502545,
+    "ast_hash": "c7c3b6220e38337ed46314b6aecac953",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/components/MobileAmexSheet.tsx": {
+    "mtime": 1798345218.462312,
+    "ast_hash": "89009b03e1d35d8854dcc2bd11142870",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/utils/mobileViewport.ts": {
+    "mtime": 1798341934.372221,
+    "ast_hash": "db6120205beebf8c916d5f0debbcd2cd",
+    "semantic_hash": ""
+  },
+  "tests/unit/mobileViewport.test.ts": {
+    "mtime": 1798342159.5426161,
+    "ast_hash": "5a37f4f9cd8d31d59bdbeda70286d8b6",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/hooks/useSheetOfflineSync.ts": {
+    "mtime": 1798345218.1557026,
+    "ast_hash": "6d99f31ffeeb3a310fd3ad0f706f32f9",
+    "semantic_hash": ""
+  },
+  "features/live-sheets/utils/sheetOfflineQueue.ts": {
+    "mtime": 1798345218.3301795,
+    "ast_hash": "0919e0a9a1176aa1ecb2eed1321732bd",
+    "semantic_hash": ""
+  },
+  "tests/unit/sheetOfflineQueue.test.ts": {
+    "mtime": 1798345288.6497314,
+    "ast_hash": "fb6778f66728dbf2724d9136d96c59cc",
     "semantic_hash": ""
   }
 }
