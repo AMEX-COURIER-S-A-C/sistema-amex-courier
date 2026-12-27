@@ -136,4 +136,36 @@ describe('/api/ai/tts route', () => {
     expect(res.headers.get('X-TTS-Voice')).toBe('shimmer');
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
+
+  it('devuelve 429 estructurado (no 500) y activa circuit-breaker en servidor cuando OpenAI responde sin créditos', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: 'Too Many Requests',
+      text: async () => '{"error":{"message":"You have no credits remaining","type":"insufficient_quota"}}'
+    });
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const req1 = new NextRequest('http://localhost:3000/api/ai/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: `SIN CREDITO 1 ${Date.now()}` })
+    });
+    const res1 = await POST(req1);
+    expect(res1.status).toBe(429);
+    const body1 = await res1.json();
+    expect(body1.ok).toBe(false);
+    expect(body1.code).toBe('TTS_QUOTA_EXCEEDED');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Segunda llamada inmediata se corta en servidor sin golpear OpenAI otra vez
+    const req2 = new NextRequest('http://localhost:3000/api/ai/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: `SIN CREDITO 2 ${Date.now()}` })
+    });
+    const res2 = await POST(req2);
+    expect(res2.status).toBe(429);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

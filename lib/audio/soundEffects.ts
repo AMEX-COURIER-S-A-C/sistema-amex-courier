@@ -29,6 +29,7 @@ const MAX_RAM_BUFFERS = 400;
 const MAX_PERSISTENT_CACHE_ENTRIES = 500;
 const NEURAL_WAIT_BUDGET_MS = 1200;
 const NEURAL_FAILURE_COOLDOWN_MS = 60_000;
+const NEURAL_QUOTA_COOLDOWN_MS = 300_000;
 
 const BROWSER_RATE_BY_PRESET: Record<VoiceSpeedPreset, number> = {
   normal: 1.05,
@@ -36,10 +37,13 @@ const BROWSER_RATE_BY_PRESET: Record<VoiceSpeedPreset, number> = {
   turbo: 1.42
 };
 
+// Separación clara tras el fin del bip (éxito: 150ms, error: 220ms).
+// La cancelación de la locución anterior ocurre en paralelo en t=0 (junto al bip),
+// eliminando pausas apiladas extras antes de empezar a hablar.
 const SCAN_VOICE_DELAY_BY_PRESET: Record<VoiceSpeedPreset, { found: number; notFound: number }> = {
-  normal: { found: 130, notFound: 175 },
-  rapido: { found: 105, notFound: 145 },
-  turbo: { found: 80, notFound: 115 }
+  normal: { found: 190, notFound: 240 },
+  rapido: { found: 170, notFound: 225 },
+  turbo: { found: 155, notFound: 215 }
 };
 
 /**
@@ -220,7 +224,8 @@ export class SoundSynthesizer {
   private volume: number = 0.95;
   private voiceEnabled: boolean = true;
   private voiceSpeedPreset: VoiceSpeedPreset = 'rapido';
-  private neuralTtsEnabled: boolean = true;
+  // Voz 100% local del navegador (Windows/SAPI5) por defecto: latencia cero de red y $0 de costo
+  private neuralTtsEnabled: boolean = false;
   private neuralTtsCooldownUntil: number = 0;
 
   // Caché L1 en RAM (AudioBuffer recortado y listo para sonar en 0.001ms por el mismo canal del BIP)
@@ -672,7 +677,16 @@ export class SoundSynthesizer {
         }
 
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403 || res.status === 503) {
+          if (res.status === 402 || res.status === 429) {
+            this.neuralTtsCooldownUntil = Date.now() + NEURAL_QUOTA_COOLDOWN_MS;
+          } else if (
+            res.status === 401 ||
+            res.status === 403 ||
+            res.status === 500 ||
+            res.status === 502 ||
+            res.status === 503 ||
+            res.status === 504
+          ) {
             this.neuralTtsCooldownUntil = Date.now() + NEURAL_FAILURE_COOLDOWN_MS;
           }
           return null;
@@ -688,6 +702,7 @@ export class SoundSynthesizer {
         void this.writeToPersistentCache(cacheKey, rawBytes);
         return decoded;
       } catch {
+        this.neuralTtsCooldownUntil = Date.now() + NEURAL_FAILURE_COOLDOWN_MS;
         return null;
       } finally {
         this.pendingAudioLoads.delete(cacheKey);
@@ -1075,7 +1090,8 @@ export class SoundSynthesizer {
     cleanText: string,
     token: number,
     ignoreMute: boolean,
-    force: boolean
+    force: boolean,
+    preCancelledInParallel: boolean = false
   ) {
     if (token !== this.speechGeneration) return;
     if ((this.isMuted && !ignoreMute) || (!this.voiceEnabled && !force)) return;
@@ -1219,11 +1235,13 @@ export class SoundSynthesizer {
     try {
       const synth = window.speechSynthesis;
       const wasIdleLong = this.lastBrowserSpeakAt > 0 && Date.now() - this.lastBrowserSpeakAt > 8000;
-      if (synth.speaking || synth.pending || wasIdleLong) {
+      if (preCancelledInParallel && !synth.speaking && !synth.pending) {
+        dispatchUtterance(0);
+      } else if (synth.speaking || synth.pending || (!preCancelledInParallel && wasIdleLong)) {
         synth.cancel();
         this.speechTimer = setTimeout(() => {
           dispatchUtterance(0);
-        }, 90);
+        }, preCancelledInParallel ? 50 : 90);
       } else {
         dispatchUtterance(0);
       }
@@ -1265,6 +1283,22 @@ export class SoundSynthesizer {
     const delayMs = options?.delayMs ?? 25;
     const speedPreset = this.voiceSpeedPreset;
     const useNeural = !options?.preferLocalOnly && this.isNeuralAvailable();
+
+    // En modo local (SAPI5), cancelar cualquier voz previa o reactivar tras inactividad
+    // en t=0 (mientras suena el bip), para que al terminar el bip la voz salga sin +90ms extra.
+    let preCancelledInParallel = false;
+    if (!useNeural && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const synth = window.speechSynthesis;
+        const wasIdleLong = this.lastBrowserSpeakAt > 0 && Date.now() - this.lastBrowserSpeakAt > 8000;
+        if (synth.speaking || synth.pending || wasIdleLong) {
+          synth.cancel();
+          preCancelledInParallel = true;
+        }
+      } catch {
+        // ignore
+      }
+    }
 
     if (useNeural) {
       const cacheKey = this.getCacheKey(cleanText, speedPreset);
@@ -1312,7 +1346,13 @@ export class SoundSynthesizer {
         }
       }
 
-      await this.speakWithBrowserFallback(cleanText, token, ignoreMute, force);
+      await this.speakWithBrowserFallback(
+        cleanText,
+        token,
+        ignoreMute,
+        force,
+        preCancelledInParallel
+      );
     };
 
     if (useNeural) {
@@ -1320,10 +1360,11 @@ export class SoundSynthesizer {
       return;
     }
 
+    const effectiveDelayMs = preCancelledInParallel ? Math.max(delayMs, 75) : delayMs;
     this.speechTimer = setTimeout(() => {
       this.speechTimer = null;
       void runHybridPipeline();
-    }, delayMs);
+    }, effectiveDelayMs);
   }
 
   // Feedback integral de escaneo WR: Bip compacto + Voz HD instantánea sin aire muerto inicial

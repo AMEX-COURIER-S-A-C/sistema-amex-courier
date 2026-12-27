@@ -377,6 +377,7 @@ export function attachUniverDragAutoScroll({
   };
 
   const handlePointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     if (e.button !== 0) return;
     if (isTextEditorOpen?.()) return;
 

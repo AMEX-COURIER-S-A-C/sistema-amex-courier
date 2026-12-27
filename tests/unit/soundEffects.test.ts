@@ -271,8 +271,44 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     expect(pointerListener?.capture).toBe(true);
   });
 
-  it('usa preset rápido por defecto (105ms tras bip) y persiste cambios de velocidad en localStorage', async () => {
+  it('usa voz local SAPI5 por defecto (0 llamadas a /api/ai/tts) con separación clara tras el bip y cancelación paralela en t=0', async () => {
+    mockVoices = [makeVoice({ name: 'Microsoft Sabina', lang: 'es-MX', localService: true })];
     const synth = new SoundSynthesizer();
+    expect(synth.getVoiceSpeedPreset()).toBe('rapido');
+
+    // Escaneo 1 (ENCONTRADO en modo Rápido -> 170ms tras inicio del bip)
+    synth.announceScanResult({ status: 'FOUND', clientName: 'REINA SOFIA' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(spokenUtterances.length).toBe(0);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(spokenUtterances.length).toBe(1);
+    expect(spokenUtterances[0].text).toBe('Reina Sofia');
+    expect(spokenUtterances[0].rate).toBe(1.24);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Escaneo 2 mientras la voz anterior sigue hablando (modo Turbo -> 215ms para NO ENCONTRADO):
+    // cancel() debe ejecutarse en t=0 (junto al bip) sin sumar +90ms extras después de 215ms
+    synth.setVoiceSpeedPreset('turbo');
+    expect(storageMap.get('amex_tts_speed_preset')).toBe('turbo');
+    synthMock.speaking = true;
+
+    synth.announceScanResult({ status: 'NOT_FOUND' });
+    expect(synthMock.cancel).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(200);
+    expect(spokenUtterances.length).toBe(1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(spokenUtterances.length).toBe(2);
+    expect(spokenUtterances[1].text).toBe('No encontrado');
+    expect(spokenUtterances[1].rate).toBe(1.42);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('si se habilita explícitamente modo neural, respeta caché por velocidad y activa cooldown ante 429/500', async () => {
+    mockVoices = [makeVoice({ name: 'Microsoft Sabina', lang: 'es-MX', localService: true })];
+    const synth = new SoundSynthesizer();
+    synth.setNeuralTtsEnabled(true);
     expect(synth.getVoiceSpeedPreset()).toBe('rapido');
 
     synth.prefetchTexts(['RUTAALESKA', 'RUTAALESKA', 'No encontrado']);
@@ -284,10 +320,10 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
 
     synth.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
     expect(playedBufferSources.length).toBe(1);
-    expect(playedBufferSources[0].startedAt).toBeCloseTo(1.105, 3);
+    expect(playedBufferSources[0].startedAt).toBeCloseTo(1.17, 3);
     expect(spokenUtterances.length).toBe(0);
 
-    // Cambiar a turbo actualiza localStorage, reduce el delay a 80ms y pide audio con speedPreset=turbo
+    // Cambiar a turbo actualiza localStorage, ajusta el delay a 155ms y pide audio con speedPreset=turbo
     synth.setVoiceSpeedPreset('turbo');
     expect(storageMap.get('amex_tts_speed_preset')).toBe('turbo');
     synth.prefetchTexts(['RUTAALESKA']);
@@ -295,16 +331,30 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     expect(JSON.parse(fetchSpy.mock.calls[2][1].body).speedPreset).toBe('turbo');
 
     synth.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
-    expect(playedBufferSources[1].startedAt).toBeCloseTo(1.08, 3);
+    expect(playedBufferSources[1].startedAt).toBeCloseTo(1.155, 3);
+
+    // Si /api/ai/tts devuelve 429 o 500, activa cooldown y el siguiente escaneo NO vuelve a llamar a la red
+    fetchSpy.mockResolvedValueOnce({ ok: false, status: 429 });
+    synth.announceScanResult({ status: 'FOUND', clientName: 'CLIENTE SIN CREDITO' });
+    await vi.advanceTimersByTimeAsync(30);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(spokenUtterances.length).toBe(1);
+
+    synth.announceScanResult({ status: 'FOUND', clientName: 'OTRO CLIENTE' });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(spokenUtterances.length).toBe(2);
   });
 
-  it('recupera audio desde caché persistente (L2) entre recargas con 0 llamadas de red', async () => {
+  it('recupera audio desde caché persistente (L2) entre recargas con 0 llamadas de red cuando neural está habilitado', async () => {
     const firstSession = new SoundSynthesizer();
+    firstSession.setNeuralTtsEnabled(true);
     firstSession.prefetchTexts(['RUTAALESKA']);
     await vi.advanceTimersByTimeAsync(20);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     const secondSession = new SoundSynthesizer();
+    secondSession.setNeuralTtsEnabled(true);
     secondSession.announceScanResult({ status: 'FOUND', clientName: 'RUTAALESKA' });
     await vi.advanceTimersByTimeAsync(20);
 
@@ -312,7 +362,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     expect(playedBufferSources.length).toBe(1);
   });
 
-  it('si /api/ai/tts supera el presupuesto de 1.2s en un nombre nuevo, cae automáticamente al fallback local SAPI5', async () => {
+  it('si /api/ai/tts supera el presupuesto de 1.2s en modo neural, cae automáticamente al fallback local SAPI5', async () => {
     mockVoices = [makeVoice({ name: 'Microsoft Sabina', lang: 'es-MX', localService: true })];
 
     let resolveSlowFetch!: (val: any) => void;
@@ -324,6 +374,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     );
 
     const synth = new SoundSynthesizer();
+    synth.setNeuralTtsEnabled(true);
     synth.announceScanResult({ status: 'FOUND', clientName: 'CLIENTE NUEVO LENTO' });
 
     await vi.advanceTimersByTimeAsync(600);
@@ -371,7 +422,7 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
       clientName: 'AMEX / FREDDIE RENZO RIVERA RIOS'
     });
 
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(180);
     expect(spokenUtterances.length).toBe(0);
 
     mockVoices = [
@@ -391,8 +442,9 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     expect(spokenUtterances.length).toBe(2);
   });
 
-  it('corta limpiamente un AudioBuffer anterior cuando entra un nuevo escaneo en ráfaga', async () => {
+  it('corta limpiamente un AudioBuffer anterior cuando entra un nuevo escaneo en ráfaga (modo neural)', async () => {
     const synth = new SoundSynthesizer();
+    synth.setNeuralTtsEnabled(true);
     synth.prefetchTexts(['PRIMER CLIENTE', 'SEGUNDO CLIENTE']);
     await vi.advanceTimersByTimeAsync(20);
 
@@ -405,14 +457,17 @@ describe('SoundSynthesizer (Híbrido AudioContext HD + presets de velocidad + Fa
     expect(playedBufferSources.length).toBe(2);
   });
 
-  it('testVoice reproduce voz HD incluso si el audio estaba silenciado', async () => {
+  it('testVoice reproduce voz local incluso si el audio estaba silenciado', async () => {
+    mockVoices = [makeVoice({ name: 'Microsoft Sabina', lang: 'es-MX', localService: true })];
     const synth = new SoundSynthesizer();
     synth.setMuted(true);
 
     synth.testVoice();
-    await vi.advanceTimersByTimeAsync(20);
+    await vi.advanceTimersByTimeAsync(200);
 
-    expect(playedBufferSources.length).toBe(1);
+    expect(spokenUtterances.length).toBe(1);
+    expect(spokenUtterances[0].text).toBe('Voz de escáner Amex activada');
     expect(synth.getIsMuted()).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

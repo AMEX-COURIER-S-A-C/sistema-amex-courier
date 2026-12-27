@@ -28,7 +28,20 @@ const SPANISH_TTS_INSTRUCTIONS =
 
 const SERVER_CACHE_VERSION = 'v2';
 const MAX_SERVER_CACHE_ENTRIES = 250;
+const OPENAI_QUOTA_COOLDOWN_MS = 5 * 60_000;
 const serverAudioCache = new Map<string, Uint8Array>();
+let openAiUnavailableUntil = 0;
+let openAiUnavailableStatus: 429 | 503 = 503;
+
+class OpenAiTtsUpstreamError extends Error {
+  status: number;
+  detail: string;
+  constructor(status: number, detail: string) {
+    super(`OpenAI TTS HTTP ${status}: ${detail.slice(0, 200)}`);
+    this.status = status;
+    this.detail = detail;
+  }
+}
 
 function getServerCachedAudio(key: string): Uint8Array | null {
   const hit = serverAudioCache.get(key);
@@ -124,7 +137,7 @@ async function synthesizeWithOpenAi(
     }
   }
 
-  throw new Error(`OpenAI TTS HTTP ${lastStatus}: ${lastDetail.slice(0, 200)}`);
+  throw new OpenAiTtsUpstreamError(lastStatus, lastDetail);
 }
 
 export const POST = withApi(
@@ -172,21 +185,62 @@ export const POST = withApi(
       });
     }
 
-    const { bytes, model, voice } = await synthesizeWithOpenAi(apiKey, spokenText, speed);
-    setServerCachedAudio(cacheKey, bytes);
+    if (Date.now() < openAiUnavailableUntil) {
+      return apiError(
+        openAiUnavailableStatus === 429 ? 'TTS_QUOTA_EXCEEDED' : 'TTS_UNAVAILABLE',
+        'El servicio de voz neural no está disponible temporalmente. Usando voz local.',
+        requestId,
+        openAiUnavailableStatus
+      );
+    }
 
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    return new Response(copy.buffer, {
-      status: 200,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'private, max-age=2592000, immutable',
-        'X-TTS-Cache': 'MISS',
-        'X-TTS-Model': model,
-        'X-TTS-Voice': voice,
-        'X-TTS-Speed': speedPreset,
-      },
-    });
+    try {
+      const { bytes, model, voice } = await synthesizeWithOpenAi(apiKey, spokenText, speed);
+      setServerCachedAudio(cacheKey, bytes);
+
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      return new Response(copy.buffer, {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'private, max-age=2592000, immutable',
+          'X-TTS-Cache': 'MISS',
+          'X-TTS-Model': model,
+          'X-TTS-Voice': voice,
+          'X-TTS-Speed': speedPreset,
+        },
+      });
+    } catch (err) {
+      if (err instanceof OpenAiTtsUpstreamError) {
+        if (err.status === 429 || err.status === 402) {
+          openAiUnavailableStatus = 429;
+          openAiUnavailableUntil = Date.now() + OPENAI_QUOTA_COOLDOWN_MS;
+          return apiError(
+            'TTS_QUOTA_EXCEEDED',
+            'Sin créditos o límite alcanzado en OpenAI TTS. Usa voz local.',
+            requestId,
+            429
+          );
+        }
+        if (err.status === 401 || err.status === 403) {
+          openAiUnavailableStatus = 503;
+          openAiUnavailableUntil = Date.now() + OPENAI_QUOTA_COOLDOWN_MS;
+          return apiError(
+            'TTS_UNAVAILABLE',
+            'Credenciales de OpenAI TTS inválidas. Usa voz local.',
+            requestId,
+            503
+          );
+        }
+        return apiError(
+          'TTS_UPSTREAM_ERROR',
+          'No se pudo sintetizar la voz neural en este momento.',
+          requestId,
+          503
+        );
+      }
+      throw err;
+    }
   }
 );

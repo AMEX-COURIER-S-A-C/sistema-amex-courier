@@ -22,6 +22,7 @@ import {
 } from '../utils/codeFormatters';
 import { sheetsService } from '../services/sheets.service';
 import { formatEstadoAmexLabel } from './useLiveSheetsData';
+import { loadOfflineQueue, type PendingRowSyncOp } from '../utils/sheetOfflineQueue';
 
 interface UseLiveSheetsKeyboardProps {
   activeHojaId: string | null;
@@ -37,6 +38,13 @@ interface UseLiveSheetsKeyboardProps {
   handleClearScanAtRow: (itemId: string) => Promise<void>;
   broadcastActiveCell: (col: string, row: number) => void;
   fetchItems?: (hojaId: string) => Promise<void>;
+  onEnqueueRows?: (ops: PendingRowSyncOp[], hojaId?: string) => void;
+  onEnqueueExtraCells?: (
+    descripcion: string,
+    extraCells: Record<string, string>,
+    mode?: SheetTemplateMode,
+    hojaId?: string
+  ) => void;
 }
 
 export function useLiveSheetsKeyboard({
@@ -51,7 +59,9 @@ export function useLiveSheetsKeyboard({
   operatorName,
   checkCodeInManifest,
   handleClearScanAtRow,
-  broadcastActiveCell
+  broadcastActiveCell,
+  onEnqueueRows,
+  onEnqueueExtraCells
 }: UseLiveSheetsKeyboardProps) {
   // Barcode Gun Scanning Input State
   const [barcodeInput, setBarcodeInput] = useState('');
@@ -120,30 +130,6 @@ export function useLiveSheetsKeyboard({
     };
   }, [activeHojaId, templateMode, isVoiceEnabled, isMuted]);
 
-  // Precargar en segundo plano las voces HD de los nombres únicos de la hoja + frases fijas ("No encontrado", "Encontrado")
-  useEffect(() => {
-    if (!activeHojaId || templateMode === 'BLANK' || !isVoiceEnabled || isMuted) return;
-
-    const timer = setTimeout(() => {
-      const candidates: string[] = ['No encontrado', 'Encontrado'];
-      for (const it of items) {
-        const name = (it.consignatario || '').trim();
-        if (
-          name &&
-          name !== '[NOMBRE]' &&
-          name !== 'CLIENTE AMEX' &&
-          name !== 'NO ASIGNADO' &&
-          name !== 'NO ENCONTRADO EN BD'
-        ) {
-          candidates.push(name);
-        }
-      }
-      soundEffects.prefetchTexts(candidates, { maxItems: 60, concurrency: 3 });
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [activeHojaId, templateMode, isVoiceEnabled, isMuted, items, voiceSpeed]);
-
   const focusBarcodeInput = useCallback(() => {
     if (barcodeInputRef.current) {
       barcodeInputRef.current.focus();
@@ -167,7 +153,8 @@ export function useLiveSheetsKeyboard({
       | undefined;
     if (currentHoja && loadedExtraHojaRef.current !== activeHojaId) {
       loadedExtraHojaRef.current = activeHojaId;
-      setExtraCells(currentHoja.extraCells || {});
+      const offlinePending = loadOfflineQueue(activeHojaId).pendingExtraMeta?.extraCells;
+      setExtraCells(offlinePending || currentHoja.extraCells || {});
     }
   }, [activeHojaId, hojas]);
 
@@ -195,16 +182,20 @@ export function useLiveSheetsKeyboard({
       }
 
       extraSaveTimerRef.current = setTimeout(() => {
-        void sheetsService.saveSheetExtraMeta(
-          targetHojaId,
-          currentDesc,
-          nextExtra,
-          undefined,
-          currentMode
-        );
+        if (onEnqueueExtraCells) {
+          onEnqueueExtraCells(currentDesc, nextExtra, currentMode, targetHojaId);
+        } else {
+          void sheetsService.saveSheetExtraMeta(
+            targetHojaId,
+            currentDesc,
+            nextExtra,
+            undefined,
+            currentMode
+          );
+        }
       }, 350);
     },
-    [activeHojaId, hojas, setHojas, templateMode]
+    [activeHojaId, hojas, onEnqueueExtraCells, setHojas, templateMode]
   );
 
   // Obtener valor de celda por col y row (1-based)
@@ -416,7 +407,33 @@ export function useLiveSheetsKeyboard({
             itemId: getItemIdForRow(nextRowNum)
           });
 
-          if (!targetItem.id.startsWith('temp-')) {
+          const nextVeces = (targetItem.vecesEscaneado || 0) + 1;
+          const rowOrder = targetItem.orden || targetIdx + 1;
+
+          if (onEnqueueRows) {
+            onEnqueueRows(
+              [
+                {
+                  itemIdx: targetIdx,
+                  tempOrRealId: targetItem.id,
+                  consignatario: displayClient,
+                  codigoWr: resolvedWr,
+                  casillero: targetItem.casillero || cleanDigits,
+                  tracking: displayTracking,
+                  pesoKg: displayPeso,
+                  posicionEstante: displayUbicacion,
+                  notas: displayEstadoAmex,
+                  estado: rowEstado,
+                  vecesEscaneado: nextVeces,
+                  escaneadoEn: nowIso,
+                  escaneadoPor: operatorName,
+                  orden: rowOrder,
+                  actualizadoEn: nowIso
+                }
+              ],
+              activeHojaId
+            );
+          } else if (!targetItem.id.startsWith('temp-')) {
             await supabase
               .from('hojas_cotejo_items')
               .update({
@@ -429,14 +446,15 @@ export function useLiveSheetsKeyboard({
                 estado: rowEstado,
                 escaneado_en: nowIso,
                 escaneado_por: operatorName,
-                veces_escaneado: (targetItem.vecesEscaneado || 0) + 1,
+                veces_escaneado: nextVeces,
                 actualizado_en: nowIso
               })
               .eq('id', targetItem.id);
           }
         } else {
           const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-          const newOrder = currentItems.length + 1;
+          const maxExistingOrder = currentItems.reduce((acc, it) => Math.max(acc, it.orden || 0), currentItems.length);
+          const newOrder = maxExistingOrder + 1;
           const nextRowNum = currentItems.length + 3;
           const optimisticRow: ItemCotejo = {
             id: tempId,
@@ -468,43 +486,68 @@ export function useLiveSheetsKeyboard({
             itemId: undefined
           });
 
-          const { data: newRow } = await supabase
-            .from('hojas_cotejo_items')
-            .insert({
-              hoja_id: activeHojaId,
-              codigo_wr: resolvedWr,
-              casillero: cleanDigits,
-              consignatario: displayClient,
-              tracking: displayTracking,
-              peso_kg: displayPeso,
-              posicion_estante: displayUbicacion,
-              notas: displayEstadoAmex,
-              estado: rowEstado,
-              escaneado_en: nowIso,
-              escaneado_por: operatorName,
-              veces_escaneado: 1,
-              orden: newOrder
-            })
-            .select()
-            .single();
+          if (onEnqueueRows) {
+            onEnqueueRows(
+              [
+                {
+                  itemIdx: currentItems.length,
+                  tempOrRealId: tempId,
+                  consignatario: displayClient,
+                  codigoWr: resolvedWr,
+                  casillero: cleanDigits,
+                  tracking: displayTracking,
+                  pesoKg: displayPeso,
+                  posicionEstante: displayUbicacion,
+                  notas: displayEstadoAmex,
+                  estado: rowEstado,
+                  vecesEscaneado: 1,
+                  escaneadoEn: nowIso,
+                  escaneadoPor: operatorName,
+                  orden: newOrder,
+                  actualizadoEn: nowIso
+                }
+              ],
+              activeHojaId
+            );
+          } else {
+            const { data: newRow } = await supabase
+              .from('hojas_cotejo_items')
+              .insert({
+                hoja_id: activeHojaId,
+                codigo_wr: resolvedWr,
+                casillero: cleanDigits,
+                consignatario: displayClient,
+                tracking: displayTracking,
+                peso_kg: displayPeso,
+                posicion_estante: displayUbicacion,
+                notas: displayEstadoAmex,
+                estado: rowEstado,
+                escaneado_en: nowIso,
+                escaneado_por: operatorName,
+                veces_escaneado: 1,
+                orden: newOrder
+              })
+              .select()
+              .single();
 
-          if (newRow) {
-            setItems(prev => {
-              const reconciled = prev
-                .filter(it => it.id !== newRow.id || it.id === tempId)
-                .map(it =>
-                  it.id === tempId
-                    ? {
-                        ...it,
-                        id: newRow.id,
-                        creadoEn: newRow.creado_en,
-                        actualizadoEn: newRow.actualizado_en
-                      }
-                    : it
-                );
-              liveItemsRef.current = reconciled;
-              return reconciled;
-            });
+            if (newRow) {
+              setItems(prev => {
+                const reconciled = prev
+                  .filter(it => it.id !== newRow.id || it.id === tempId)
+                  .map(it =>
+                    it.id === tempId
+                      ? {
+                          ...it,
+                          id: newRow.id,
+                          creadoEn: newRow.creado_en,
+                          actualizadoEn: newRow.actualizado_en
+                        }
+                      : it
+                  );
+                liveItemsRef.current = reconciled;
+                return reconciled;
+              });
+            }
           }
         }
         return;
@@ -566,7 +609,33 @@ export function useLiveSheetsKeyboard({
           itemId: getItemIdForRow(nextRowNumber)
         });
 
-        if (!targetItem.id.startsWith('temp-')) {
+        const nextVeces = (targetItem.vecesEscaneado || 0) + 1;
+        const rowOrder = targetItem.orden || targetItemIndex + 1;
+
+        if (onEnqueueRows) {
+          onEnqueueRows(
+            [
+              {
+                itemIdx: targetItemIndex,
+                tempOrRealId: targetItem.id,
+                consignatario: targetItem.consignatario || '',
+                codigoWr: targetItem.codigoWr || '',
+                casillero: targetItem.casillero || '',
+                tracking: cleanCode,
+                pesoKg: targetItem.pesoKg || 0,
+                posicionEstante: targetItem.posicionEstante || 'REC',
+                notas: finalNotes,
+                estado: newEstado,
+                vecesEscaneado: nextVeces,
+                escaneadoEn: nowIso,
+                escaneadoPor: operatorName,
+                orden: rowOrder,
+                actualizadoEn: nowIso
+              }
+            ],
+            activeHojaId
+          );
+        } else if (!targetItem.id.startsWith('temp-')) {
           await supabase
             .from('hojas_cotejo_items')
             .update({
@@ -575,7 +644,7 @@ export function useLiveSheetsKeyboard({
               estado: newEstado,
               escaneado_en: nowIso,
               escaneado_por: operatorName,
-              veces_escaneado: (targetItem.vecesEscaneado || 0) + 1,
+              veces_escaneado: nextVeces,
               actualizado_en: nowIso
             })
             .eq('id', targetItem.id);
@@ -583,7 +652,8 @@ export function useLiveSheetsKeyboard({
       } else {
         // Insertar nueva fila optimista al instante en memoria antes del await de red
         const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const newOrder = currentItems.length + 1;
+        const maxExistingOrder = currentItems.reduce((acc, it) => Math.max(acc, it.orden || 0), currentItems.length);
+        const newOrder = maxExistingOrder + 1;
         const nextRowNumber = currentItems.length + 3;
         const optimisticRow: ItemCotejo = {
           id: tempId,
@@ -615,47 +685,73 @@ export function useLiveSheetsKeyboard({
           itemId: undefined
         });
 
-        const { data: newRow } = await supabase
-          .from('hojas_cotejo_items')
-          .insert({
-            hoja_id: activeHojaId,
-            codigo_wr: '',
-            casillero: cleanDigits,
-            consignatario: '',
-            tracking: cleanCode,
-            notas: finalNotes,
-            estado: newEstado,
-            escaneado_en: nowIso,
-            escaneado_por: operatorName,
-            veces_escaneado: 1,
-            orden: newOrder
-          })
-          .select()
-          .single();
+        if (onEnqueueRows) {
+          onEnqueueRows(
+            [
+              {
+                itemIdx: currentItems.length,
+                tempOrRealId: tempId,
+                consignatario: '',
+                codigoWr: '',
+                casillero: cleanDigits,
+                tracking: cleanCode,
+                pesoKg: 0,
+                posicionEstante: 'REC',
+                notas: finalNotes,
+                estado: newEstado,
+                vecesEscaneado: 1,
+                escaneadoEn: nowIso,
+                escaneadoPor: operatorName,
+                orden: newOrder,
+                actualizadoEn: nowIso
+              }
+            ],
+            activeHojaId
+          );
+        } else {
+          const { data: newRow } = await supabase
+            .from('hojas_cotejo_items')
+            .insert({
+              hoja_id: activeHojaId,
+              codigo_wr: '',
+              casillero: cleanDigits,
+              consignatario: '',
+              tracking: cleanCode,
+              notas: finalNotes,
+              estado: newEstado,
+              escaneado_en: nowIso,
+              escaneado_por: operatorName,
+              veces_escaneado: 1,
+              orden: newOrder
+            })
+            .select()
+            .single();
 
-        if (newRow) {
-          setItems(prev => {
-            const reconciled = prev
-              .filter(it => it.id !== newRow.id || it.id === tempId)
-              .map(it =>
-                it.id === tempId
-                  ? {
-                      ...it,
-                      id: newRow.id,
-                      creadoEn: newRow.creado_en,
-                      actualizadoEn: newRow.actualizado_en
-                    }
-                  : it
-              );
-            liveItemsRef.current = reconciled;
-            return reconciled;
-          });
+          if (newRow) {
+            setItems(prev => {
+              const reconciled = prev
+                .filter(it => it.id !== newRow.id || it.id === tempId)
+                .map(it =>
+                  it.id === tempId
+                    ? {
+                        ...it,
+                        id: newRow.id,
+                        creadoEn: newRow.creado_en,
+                        actualizadoEn: newRow.actualizado_en
+                      }
+                    : it
+                );
+              liveItemsRef.current = reconciled;
+              return reconciled;
+            });
+          }
         }
       }
     },
     [
       activeHojaId,
       getItemIdForRow,
+      onEnqueueRows,
       operatorName,
       paquetes,
       playScanFeedback,

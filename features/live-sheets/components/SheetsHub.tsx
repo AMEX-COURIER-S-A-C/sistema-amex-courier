@@ -20,7 +20,6 @@ import {
   Sparkles,
   ChevronDown,
   X,
-  Menu,
   RotateCcw,
   ArrowLeft,
   ShieldCheck,
@@ -137,21 +136,60 @@ export default function SheetsHub({
     }, undoSheetId ? 6500 : 2600);
   };
 
-  const handleCopyLongCode = (e: React.MouseEvent, sheet: HojaCotejo) => {
-    e.stopPropagation();
-    const code = getSheetLongCode(sheet.id);
-    navigator.clipboard.writeText(code);
-    setCopiedCodeId(sheet.id);
-    showToast(`Código largo copiado: ${code}`);
-    setTimeout(() => setCopiedCodeId(null), 2000);
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Continuar al fallback clásico (iOS/Android en HTTP LAN o permisos restringidos)
+    }
+
+    try {
+      if (typeof document === 'undefined') return false;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return copied;
+    } catch {
+      return false;
+    }
   };
 
-  const handleCopyLink = (e: React.MouseEvent, sheet: HojaCotejo) => {
+  const handleCopyLongCode = async (e: React.MouseEvent, sheet: HojaCotejo) => {
+    e.stopPropagation();
+    const code = getSheetLongCode(sheet.id);
+    const copied = await copyTextSafely(code);
+    if (copied) {
+      setCopiedCodeId(sheet.id);
+      showToast(`Código largo copiado: ${code}`);
+      setTimeout(() => setCopiedCodeId(null), 2000);
+    } else {
+      showToast(`Código: ${code}`);
+    }
+  };
+
+  const handleCopyLink = async (e: React.MouseEvent, sheet: HojaCotejo) => {
     e.stopPropagation();
     const code = getSheetLongCode(sheet.id);
     const fullUrl = `${window.location.origin}/amex-excel/d/${code}`;
-    navigator.clipboard.writeText(fullUrl);
-    showToast('Enlace directo copiado al portapapeles');
+    const copied = await copyTextSafely(fullUrl);
+    showToast(
+      copied
+        ? 'Enlace directo copiado al portapapeles'
+        : 'No se pudo copiar automáticamente (usa HTTPS para portapapeles directo)'
+    );
     setMenuOpenId(null);
   };
 
@@ -494,17 +532,6 @@ export default function SheetsHub({
       {/* 1. Header Superior de Google Sheets Hub */}
       <header className="gsheet-hub-header">
         <div className="gsheet-hub-header-left">
-          <button
-            type="button"
-            className="gsheet-hub-menu-btn"
-            title="Inicio de AMEX Excel"
-            onClick={() => {
-              setShowTrash(false);
-              setSearchTerm('');
-            }}
-          >
-            <Menu size={20} />
-          </button>
           <div
             className="gsheet-hub-logo-brand"
             onClick={() => {
@@ -682,51 +709,7 @@ export default function SheetsHub({
         <div className="gsheet-hub-section-inner">
           <div className="gsheet-hub-recents-bar">
             <span className="gsheet-hub-group-heading" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              {!showTrash && (
-            <div className="gsheet-hub-type-tabs" role="tablist" aria-label="Separación por tipo de archivo">
-              {SHEET_TYPE_FILTER_ORDER.map(filterKey => {
-                const isActive = typeFilter === filterKey;
-                const count = typeCounts[filterKey];
-                const label =
-                  filterKey === 'ALL'
-                    ? 'Todos los archivos'
-                    : SHEET_TEMPLATE_META[filterKey].label;
-                const meta = filterKey === 'ALL' ? null : SHEET_TEMPLATE_META[filterKey];
-
-                return (
-                  <button
-                    key={filterKey}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`gsheet-hub-type-tab ${isActive ? 'is-active' : ''}`}
-                    onClick={() => setTypeFilter(filterKey)}
-                    style={
-                      isActive && meta
-                        ? {
-                            background: meta.badgeBg,
-                            borderColor: meta.badgeBorder,
-                            color: meta.badgeColor,
-                          }
-                        : undefined
-                    }
-                  >
-                    {meta && (
-                      <span
-                        className="gsheet-hub-type-dot"
-                        style={{ backgroundColor: meta.iconColor }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{label}</span>
-                    <span className="gsheet-hub-type-count">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {showTrash ? (
+              {showTrash ? (
                 <>
                   <button
                     type="button"

@@ -1,7 +1,6 @@
 'use client';
 
-import AppIcon from '@/components/ui/AppIcon';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import PasteWrListModal from '@/components/modals/PasteWrListModal';
@@ -16,11 +15,15 @@ import type { LiveSheetsTabProps } from '../types';
 import { useLiveSheetsData } from '../hooks/useLiveSheetsData';
 import { useLiveSheetsPresence } from '../hooks/useLiveSheetsPresence';
 import { useLiveSheetsKeyboard } from '../hooks/useLiveSheetsKeyboard';
+import { useSheetOfflineSync } from '../hooks/useSheetOfflineSync';
 import { sheetsService } from '../services/sheets.service';
 import { LiveSheetsHeader } from './LiveSheetsHeader';
+import { LiveSheetsMobileHeader } from './LiveSheetsMobileHeader';
+import MobileAmexSheet from './MobileAmexSheet';
 import { LiveSheetsBottomBar } from './LiveSheetsBottomBar';
 import ExtractCotejoWrsModal from './ExtractCotejoWrsModal';
 import type { CotejoExtractionCategory } from '../utils/extractCotejoWrs';
+import { useIsMobileSheet } from '../utils/mobileViewport';
 
 const UniverAmexSheet = dynamic(() => import('./UniverAmexSheet'), {
   ssr: false,
@@ -54,8 +57,20 @@ export default function LiveSheetsTab({
   currentUser
 }: LiveSheetsTabProps) {
   const operatorName = currentUser?.nombre || 'Operador Lince';
+  const isMobileSheet = useIsMobileSheet();
   const [isMobileCanvasFullscreen, setIsMobileCanvasFullscreen] = useState(false);
-  const [dismissedLandscapeHint, setDismissedLandscapeHint] = useState(false);
+  const openUniverFindRef = useRef<(() => void) | null>(null);
+  const [formatRibbonPref, setFormatRibbonPref] = useState<boolean | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const saved = window.localStorage?.getItem('amex_excel_show_format_ribbon');
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+    } catch {
+      // ignore
+    }
+    return null;
+  });
   const [extractModalState, setExtractModalState] = useState<{
     open: boolean;
     category: CotejoExtractionCategory;
@@ -93,6 +108,14 @@ export default function LiveSheetsTab({
     setDocTitle: data.setDocTitle
   });
 
+  // 2.5. Hook de cola offline persistente (resiste cortes de internet en PC y móvil + precache WASM cámara)
+  const offlineSync = useSheetOfflineSync({
+    activeHojaId: data.activeHojaId,
+    templateMode: data.activeTemplateMode,
+    items: data.items,
+    setItems: data.setItems
+  });
+
   // 3. Hook para lógica de escaneo por pistola láser, voz TTS y sincronización de celdas
   const keyboard = useLiveSheetsKeyboard({
     activeHojaId: data.activeHojaId,
@@ -107,8 +130,27 @@ export default function LiveSheetsTab({
     checkCodeInManifest: data.checkCodeInManifest,
     handleClearScanAtRow: data.handleClearScanAtRow,
     broadcastActiveCell: presence.broadcastActiveCell,
-    fetchItems: data.fetchItems
+    fetchItems: data.fetchItems,
+    onEnqueueRows: offlineSync.enqueueRows,
+    onEnqueueExtraCells: offlineSync.enqueueExtraCells
   });
+
+  const showFormatRibbon =
+    data.activeTemplateMode === 'BLANK'
+      ? formatRibbonPref ?? true
+      : formatRibbonPref ?? false;
+
+  const handleToggleFormatRibbon = () => {
+    const next = !showFormatRibbon;
+    setFormatRibbonPref(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage?.setItem('amex_excel_show_format_ribbon', String(next));
+      } catch {
+        // ignore
+      }
+    }
+  };
 
   // Si no hay hoja o libro abierto, mostrar el Hub de Hojas de Cálculo
   if (!data.activeHojaId && !data.activeLibroId) {
@@ -134,97 +176,136 @@ export default function LiveSheetsTab({
   }
 
   return (
-    <div className={`gsheet-container ${isMobileCanvasFullscreen ? 'gsheet-container--mobile-fullscreen' : ''}`}>
-      {/* Barra compacta móvil: sugerencia horizontal y pantalla completa para el canvas Univer */}
-      <div className="gsheet-mobile-bar">
-        {!dismissedLandscapeHint && !isMobileCanvasFullscreen ? (
-          <span className="gsheet-mobile-bar__hint">
-            <AppIcon className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
-            <span>Gira a horizontal para editar celdas más cómodo</span>
-          </span>
-        ) : (
-          <span className="gsheet-mobile-bar__hint">
-            <AppIcon className="fa-solid fa-table-cells" aria-hidden="true" />
-            <span>Amex Excel</span>
-          </span>
-        )}
-        <div className="gsheet-mobile-bar__actions">
-          <button
-            type="button"
-            className="gsheet-mobile-bar__btn gsheet-mobile-bar__btn--primary"
-            onClick={toggleMobileFullscreen}
-          >
-            <AppIcon className={`fa-solid ${isMobileCanvasFullscreen ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true" />
-            <span>{isMobileCanvasFullscreen ? 'Salir' : 'Pantalla completa'}</span>
-          </button>
-          {!dismissedLandscapeHint && !isMobileCanvasFullscreen && (
-            <button
-              type="button"
-              className="gsheet-mobile-bar__btn"
-              onClick={() => setDismissedLandscapeHint(true)}
-              aria-label="Ocultar sugerencia"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </div>
-      {/* Barra superior minimalista de control AMEX WR */}
-      <LiveSheetsHeader
-        activeHojaId={data.activeLibroId || data.activeHojaId || ''}
-        templateMode={data.activeTemplateMode}
-        docTitle={data.docTitle}
-        setDocTitle={data.setDocTitle}
-        onTitleBlur={data.handleTitleBlur}
-        isStarred={data.isStarred}
-        setIsStarred={data.setIsStarred}
-        realtimeStatus={presence.realtimeStatus}
-        collaborators={presence.collaborators}
-        stats={data.stats}
-        onBackToHub={data.closeWorkbook}
-        onExportExcel={data.handleExportExcel}
-        onOpenPasteModal={() => keyboard.setIsPasteModalOpen(true)}
-        onFocusBarcodeInput={keyboard.focusBarcodeInput}
-        onLoadFromDatabase={data.handleLoadFromDatabase}
-        onResetScans={data.handleResetScans}
-        barcodeInput={keyboard.barcodeInput}
-        setBarcodeInput={keyboard.setBarcodeInput}
-        barcodeInputRef={keyboard.barcodeInputRef}
-        onManualScanSubmit={keyboard.handleManualScanSubmit}
-        onOpenCameraScanner={() => keyboard.setIsCameraScannerOpen(true)}
-        isMuted={keyboard.isMuted}
-        setIsMuted={keyboard.setIsMuted}
-        isVoiceEnabled={keyboard.isVoiceEnabled}
-        setIsVoiceEnabled={keyboard.setIsVoiceEnabled}
-        voiceSpeed={keyboard.voiceSpeed}
-        setVoiceSpeed={keyboard.setVoiceSpeed}
-        onSyncToMainPackages={data.handleSyncToMainPackages}
-        onOpenExtractWrsModal={(category = 'total') =>
-          setExtractModalState({ open: true, category })
-        }
-      />
+    <div
+      className={`gsheet-container ${
+        isMobileSheet ? 'gsheet-container--mobile-native' : ''
+      } ${isMobileCanvasFullscreen ? 'gsheet-container--mobile-fullscreen' : ''}`}
+    >
+      {isMobileSheet ? (
+        <>
+          <LiveSheetsMobileHeader
+            templateMode={data.activeTemplateMode}
+            docTitle={data.docTitle}
+            setDocTitle={data.setDocTitle}
+            onTitleBlur={data.handleTitleBlur}
+            realtimeStatus={presence.realtimeStatus}
+            collaborators={presence.collaborators}
+            stats={data.stats}
+            onBackToHub={data.closeWorkbook}
+            onExportExcel={data.handleExportExcel}
+            onOpenPasteModal={() => keyboard.setIsPasteModalOpen(true)}
+            onResetScans={data.handleResetScans}
+            barcodeInput={keyboard.barcodeInput}
+            setBarcodeInput={keyboard.setBarcodeInput}
+            barcodeInputRef={keyboard.barcodeInputRef}
+            onManualScanSubmit={keyboard.handleManualScanSubmit}
+            onOpenCameraScanner={() => keyboard.setIsCameraScannerOpen(true)}
+            isMuted={keyboard.isMuted}
+            setIsMuted={keyboard.setIsMuted}
+            isVoiceEnabled={keyboard.isVoiceEnabled}
+            setIsVoiceEnabled={keyboard.setIsVoiceEnabled}
+            voiceSpeed={keyboard.voiceSpeed}
+            setVoiceSpeed={keyboard.setVoiceSpeed}
+            onSyncToMainPackages={data.handleSyncToMainPackages}
+            onOpenExtractWrsModal={(category = 'total') =>
+              setExtractModalState({ open: true, category })
+            }
+            isFullscreen={isMobileCanvasFullscreen}
+            onToggleFullscreen={toggleMobileFullscreen}
+            isOnline={offlineSync.isOnline}
+            pendingOfflineCount={offlineSync.pendingCount}
+            onRetryOfflineSync={offlineSync.retryNow}
+          />
 
-      {/* Motor de hoja de cálculo Univer (Canvas de alto rendimiento, barra de herramientas y fx nativos) */}
-      <UniverAmexSheet
-        activeHojaId={data.activeHojaId || ''}
-        templateMode={data.activeTemplateMode}
-        docTitle={data.docTitle}
-        isLoadingItems={data.isLoadingItems}
-        items={data.items}
-        setItems={data.setItems}
-        sheetRows={data.sheetRows}
-        paquetes={paquetes}
-        operatorName={presence.operatorName}
-        extraCells={keyboard.extraCells}
-        setExtraCells={keyboard.setExtraCells}
-        persistExtraCells={keyboard.persistExtraCells}
-        resolveScannedCodeMatch={keyboard.resolveScannedCodeMatch}
-        playScanFeedback={keyboard.playScanFeedback}
-        activeCell={keyboard.activeCell}
-        setActiveCell={keyboard.setActiveCell}
-        setSelectionRange={keyboard.setSelectionRange}
-        broadcastActiveCell={presence.broadcastActiveCell}
-      />
+          <MobileAmexSheet
+            activeHojaId={data.activeHojaId || ''}
+            templateMode={data.activeTemplateMode}
+            isLoadingItems={data.isLoadingItems}
+            items={data.items}
+            setItems={data.setItems}
+            sheetRows={data.sheetRows}
+            paquetes={paquetes}
+            operatorName={presence.operatorName}
+            extraCells={keyboard.extraCells}
+            setExtraCells={keyboard.setExtraCells}
+            persistExtraCells={keyboard.persistExtraCells}
+            playScanFeedback={keyboard.playScanFeedback}
+            activeCell={keyboard.activeCell}
+            setActiveCell={keyboard.setActiveCell}
+            setSelectionRange={keyboard.setSelectionRange}
+            broadcastActiveCell={presence.broadcastActiveCell}
+            offlineSync={offlineSync}
+          />
+        </>
+      ) : (
+        <>
+          {/* Barra superior minimalista de control AMEX WR (Desktop) */}
+          <LiveSheetsHeader
+            activeHojaId={data.activeLibroId || data.activeHojaId || ''}
+            templateMode={data.activeTemplateMode}
+            docTitle={data.docTitle}
+            setDocTitle={data.setDocTitle}
+            onTitleBlur={data.handleTitleBlur}
+            isStarred={data.isStarred}
+            setIsStarred={data.setIsStarred}
+            realtimeStatus={presence.realtimeStatus}
+            collaborators={presence.collaborators}
+            stats={data.stats}
+            onBackToHub={data.closeWorkbook}
+            onExportExcel={data.handleExportExcel}
+            onOpenPasteModal={() => keyboard.setIsPasteModalOpen(true)}
+            onFocusBarcodeInput={keyboard.focusBarcodeInput}
+            onLoadFromDatabase={data.handleLoadFromDatabase}
+            onResetScans={data.handleResetScans}
+            barcodeInput={keyboard.barcodeInput}
+            setBarcodeInput={keyboard.setBarcodeInput}
+            barcodeInputRef={keyboard.barcodeInputRef}
+            onManualScanSubmit={keyboard.handleManualScanSubmit}
+            onOpenCameraScanner={() => keyboard.setIsCameraScannerOpen(true)}
+            isMuted={keyboard.isMuted}
+            setIsMuted={keyboard.setIsMuted}
+            isVoiceEnabled={keyboard.isVoiceEnabled}
+            setIsVoiceEnabled={keyboard.setIsVoiceEnabled}
+            voiceSpeed={keyboard.voiceSpeed}
+            setVoiceSpeed={keyboard.setVoiceSpeed}
+            onSyncToMainPackages={data.handleSyncToMainPackages}
+            onOpenExtractWrsModal={(category = 'total') =>
+              setExtractModalState({ open: true, category })
+            }
+            onOpenFindDialog={() => openUniverFindRef.current?.()}
+            showFormatRibbon={showFormatRibbon}
+            onToggleFormatRibbon={handleToggleFormatRibbon}
+            isOnline={offlineSync.isOnline}
+            pendingOfflineCount={offlineSync.pendingCount}
+            onRetryOfflineSync={offlineSync.retryNow}
+          />
+
+          {/* Motor de hoja de cálculo Univer (Desktop: Canvas de alto rendimiento, barra de herramientas y fx nativos) */}
+          <UniverAmexSheet
+            activeHojaId={data.activeHojaId || ''}
+            templateMode={data.activeTemplateMode}
+            docTitle={data.docTitle}
+            isLoadingItems={data.isLoadingItems}
+            items={data.items}
+            setItems={data.setItems}
+            sheetRows={data.sheetRows}
+            paquetes={paquetes}
+            operatorName={presence.operatorName}
+            extraCells={keyboard.extraCells}
+            setExtraCells={keyboard.setExtraCells}
+            persistExtraCells={keyboard.persistExtraCells}
+            resolveScannedCodeMatch={keyboard.resolveScannedCodeMatch}
+            playScanFeedback={keyboard.playScanFeedback}
+            activeCell={keyboard.activeCell}
+            setActiveCell={keyboard.setActiveCell}
+            setSelectionRange={keyboard.setSelectionRange}
+            broadcastActiveCell={presence.broadcastActiveCell}
+            offlineSync={offlineSync}
+            showFormatRibbon={showFormatRibbon}
+            openFindRef={openUniverFindRef}
+          />
+        </>
+      )}
 
       {/* Barra inferior de pestañas de hojas + estadísticas rápidas */}
       <LiveSheetsBottomBar

@@ -217,8 +217,11 @@
   padding: 2px 10px;
   gap: 6px;
   box-shadow: 0 1px 4px rgba(26, 115, 232, 0.2);
-  flex: 1 1 260px;
+  flex: 1 1 200px;
+  min-width: 180px;
   max-width: 440px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .gsheet-gun-icon {
@@ -946,6 +949,414 @@
 .gsheet-stats-ready {
   color: #80868b;
   font-style: normal;
+}
+
+/* ==========================================================================
+ * BARRA SUPERIOR MINIMALISTA DE 1 SOLA FILA (DESKTOP) + MODO COMPACTO UNIVER
+ * ========================================================================== */
+.gsheet-header-minimal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  min-height: 46px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  z-index: 35;
+  position: relative;
+}
+
+.gsheet-hm-left,
+.gsheet-hm-center,
+.gsheet-hm-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gsheet-hm-left {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.gsheet-hm-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
+}
+
+.gsheet-hm-right {
+  flex: 0 0 auto;
+}
+
+.gsheet-hm-back {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.gsheet-hm-back:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.gsheet-hm-type-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.gsheet-hm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: transparent;
+  outline: none;
+  min-width: 88px;
+  width: clamp(100px, 13vw, 180px);
+  text-overflow: ellipsis;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.gsheet-hm-title:hover {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.gsheet-hm-title:focus {
+  background: #ffffff;
+  border-color: #3b82f6;
+}
+
+.gsheet-hm-saved {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gsheet-hm-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gsheet-hm-offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.gsheet-hm-offline-pill.is-offline {
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #b45309;
+  cursor: default;
+}
+
+.gsheet-hm-offline-pill.is-pending {
+  border: 1px solid #38bdf8;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+/* Botones neutros + 1 acento primario */
+.gsheet-hm-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.gsheet-hm-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.gsheet-hm-btn.is-icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.gsheet-hm-btn.is-open {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.gsheet-hm-btn.is-primary {
+  border-color: #15803d;
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.gsheet-hm-btn.is-primary:hover {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.gsheet-hm-btn.is-audio-on {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
+
+.gsheet-hm-btn.is-audio-on:hover {
+  background: #d1fae5;
+}
+
+.gsheet-hm-btn.is-audio-off {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+/* KPI compacto */
+.gsheet-hm-kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gsheet-hm-kpi-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.gsheet-hm-kpi-item.is-found {
+  color: #15803d;
+}
+
+.gsheet-hm-kpi-total {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.gsheet-hm-kpi-item.is-warn {
+  color: #dc2626;
+}
+
+.gsheet-hm-kpi-sep {
+  color: #cbd5e1;
+}
+
+.gsheet-hm-kpi-pct {
+  color: #0369a1;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+}
+
+/* Popovers de Audio y Más */
+.gsheet-hm-menu-wrap {
+  position: relative;
+}
+
+.gsheet-hm-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 245px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  padding: 6px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gsheet-hm-pop-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 6px 8px 4px 8px;
+}
+
+.gsheet-hm-pop-item,
+.gsheet-hm-pop-toggle {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s;
+}
+
+.gsheet-hm-pop-toggle {
+  justify-content: space-between;
+}
+
+.gsheet-hm-pop-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gsheet-hm-pop-item:hover,
+.gsheet-hm-pop-toggle:hover {
+  background: #f1f5f9;
+}
+
+.gsheet-hm-pop-item.is-danger {
+  color: #c2410c;
+}
+
+.gsheet-hm-pop-item.is-danger:hover {
+  background: #fff7ed;
+}
+
+.gsheet-hm-pill-state {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.gsheet-hm-pill-state.is-on {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.gsheet-hm-pop-section {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gsheet-hm-pop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.gsheet-hm-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.gsheet-hm-seg-btn {
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gsheet-hm-seg-btn.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+.gsheet-hm-pop-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 6px;
+}
+
+/* Ocultar ribbon de formato de Univer en modo enfoque (conserva barra fx + sin franja blanca vacía) */
+.gsheet-univer-compact [data-u-comp="ribbon-header-menu"],
+.gsheet-univer-compact [data-u-comp="ribbon-toolbar"],
+.gsheet-univer-compact [data-u-comp="ribbon-grid-toolbar"],
+.gsheet-univer-compact :has(> [data-u-comp="ribbon-toolbar"]),
+.gsheet-univer-compact :has(> [data-u-comp="ribbon-grid-toolbar"]) {
+  display: none !important;
 }
 
 

@@ -12,6 +12,11 @@ import {
   sanitizeScanInput,
   splitManifestCodes
 } from '../utils/codeFormatters';
+import {
+  clearOfflineQueue,
+  loadOfflineQueue,
+  mergeOfflineQueueIntoItems
+} from '../utils/sheetOfflineQueue';
 
 export function formatEstadoAmexLabel(estadoAmex?: string, ubicacionActual?: string): string {
   if (estadoAmex === 'entregado' || ubicacionActual === 'Entregado') return 'ENTREGADO';
@@ -121,7 +126,8 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
           deduped.push(item);
         }
       }
-      setItems(deduped);
+      const merged = mergeOfflineQueueIntoItems(deduped, loadOfflineQueue(hojaId));
+      setItems(merged);
     } catch (err: any) {
       console.error('Error in fetchItems:', err?.message || err);
     } finally {
@@ -624,6 +630,15 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   const handleResetScans = async () => {
     if (!activeHojaId) return;
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await alertDialog({
+        title: 'Sin conexión a internet',
+        message: 'Conéctate a internet antes de reiniciar o limpiar los escaneos de la hoja.',
+        variant: 'info'
+      });
+      return;
+    }
+
     if (activeTemplateMode === 'WR_LOOKUP') {
       const confirmed = await confirmDialog({
         title: 'Limpiar escaneos WR',
@@ -633,6 +648,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       });
       if (!confirmed) return;
 
+      clearOfflineQueue(activeHojaId);
       setItems([]);
       try {
         await sheetsService.snapshotAndClearAllItems(activeHojaId, {
@@ -656,6 +672,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       return;
     }
 
+    clearOfflineQueue(activeHojaId);
     setItems(prev =>
       prev.map(i => ({
         ...i,
@@ -676,6 +693,15 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handleSyncToMainPackages = async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await alertDialog({
+        title: 'Sin conexión a internet',
+        message: 'Tus escaneos están seguros en este dispositivo. Espera a que vuelva la red para sincronizar con el inventario central de Lince.',
+        variant: 'info'
+      });
+      return;
+    }
+
     const scannedItems = items.filter(i => i.estado === 'ESCANEADO' || (i.tracking && checkCodeInManifest(i.tracking)));
     if (scannedItems.length === 0) {
       await alertDialog({
