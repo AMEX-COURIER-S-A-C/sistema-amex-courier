@@ -4,6 +4,7 @@ import {
   resolveLegacyTibMediaUrl,
   splitPhotoUrls,
 } from '@/lib/tib/cargoSystemHelpers';
+import { formatPackageAmexLocation } from '@/features/inventory/modals/TibImageModal';
 
 describe('Visor de Fotos WR en Inventario (Estilo Portal Clientes)', () => {
   it('separa correctamente múltiples URLs de foto válidas separadas por coma y descarta inválidas', () => {
@@ -64,5 +65,34 @@ describe('Visor de Fotos WR en Inventario (Estilo Portal Clientes)', () => {
     expect(resolveLegacyTibMediaUrl('files/packageimg/foto_123.png')).toBe(
       'https://www.tibcourier.com/global-courier/ajax/files/packageimg/foto_123.png'
     );
+  });
+
+  it('formatea correctamente la Ubicación AMEX para el visor de foto', () => {
+    expect(
+      formatPackageAmexLocation({
+        posicionEstante: 'DSP-Z2',
+        anaquel: 'DSP-Z2',
+        piso: undefined,
+        ubicacionActual: 'AmexLince',
+      })
+    ).toBe('DSP-Z2');
+
+    expect(
+      formatPackageAmexLocation({
+        posicionEstante: '',
+        anaquel: 'a1',
+        piso: 'p3',
+        ubicacionActual: 'AmexLince',
+      })
+    ).toBe('A1-P3');
+
+    expect(
+      formatPackageAmexLocation({
+        posicionEstante: '',
+        anaquel: 'ofi',
+        piso: undefined,
+        ubicacionActual: 'AmexLince',
+      })
+    ).toBe('OFI');
   });
 });

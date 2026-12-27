@@ -16,6 +16,7 @@ import {
   Loader2,
   ImageOff,
   RotateCw,
+  MapPin,
 } from 'lucide-react';
 import NativeModalDialog from '@/components/ui/NativeModalDialog';
 import type { Paquete } from '@/types';
@@ -64,6 +65,17 @@ function decodeImageElement(img: HTMLImageElement): Promise<void> {
 function withRetryParam(url: string, retry: number): string {
   if (retry <= 0) return url;
   return `${url}${url.includes('?') ? '&' : '?'}retry=${retry}`;
+}
+
+export function formatPackageAmexLocation(paquete: Pick<Paquete, 'posicionEstante' | 'anaquel' | 'piso' | 'ubicacionActual'>): string {
+  const pos = (paquete.posicionEstante || '').trim();
+  if (pos) return pos.toUpperCase();
+  const anaquel = (paquete.anaquel || '').trim();
+  const piso = (paquete.piso || '').trim();
+  if (anaquel && piso) return `${anaquel}-${piso}`.toUpperCase();
+  if (anaquel) return anaquel.toUpperCase();
+  const fallback = (paquete.ubicacionActual || '').trim();
+  return fallback || '—';
 }
 
 function PhotoLightboxContent({
@@ -263,6 +275,7 @@ function PhotoLightboxContent({
   const pesoLabel = numericPeso != null ? `${numericPeso.toFixed(2)} kg` : '—';
   const tipoBultoLabel = (paquete.tipoEmpaque?.trim() || 'CAJA').toUpperCase();
   const trackingLabel = paquete.tracking?.trim() || '—';
+  const ubicacionAmexLabel = formatPackageAmexLocation(paquete);
 
   return (
     <>
@@ -800,7 +813,7 @@ function PhotoLightboxContent({
       {!isZoomed && (
         <dl
           aria-label="Datos del paquete"
-          className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,0.8fr)_minmax(0,0.85fr)_minmax(0,1.5fr)] gap-x-3 gap-y-2.5"
+          className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.55fr)_minmax(0,0.95fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,1.4fr)] gap-x-3 gap-y-2.5"
           style={{
             margin: '12px 0 0',
             padding: '10px 12px',
@@ -838,6 +851,43 @@ function PhotoLightboxContent({
               }}
             >
               {consignatarioLabel}
+            </dd>
+          </div>
+
+          <div className="min-w-0">
+            <dt
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+                color: '#64748b',
+                marginBottom: '2px',
+              }}
+            >
+              <MapPin style={{ width: '11px', height: '11px', color: ACCENT, flexShrink: 0 }} aria-hidden="true" />
+              <span>Ubicación AMEX</span>
+            </dt>
+            <dd style={{ margin: 0, lineHeight: 1.3 }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  padding: '2px 8px',
+                  borderRadius: '5px',
+                  backgroundColor: ACCENT_SOFT,
+                  border: '1px solid #bfdbfe',
+                  color: ACCENT,
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  fontFamily: 'var(--amex-font-mono, monospace)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {ubicacionAmexLabel}
+              </span>
             </dd>
           </div>
 
