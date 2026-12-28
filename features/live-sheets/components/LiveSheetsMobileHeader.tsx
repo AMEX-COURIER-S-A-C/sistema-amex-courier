@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,6 +28,17 @@ import { Collaborator, SheetStats, SheetTemplateMode } from '../types';
 import type { CotejoExtractionCategory } from '../utils/extractCotejoWrs';
 import { SHEET_TEMPLATE_META } from '../utils/sheetTemplateMeta';
 import { soundEffects, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
+import {
+  BURST_AUTO_COMMIT_DELAY_MS,
+  createBurstTrackerState,
+  extractBarcodeFromInputBurst,
+  markAutoCommit,
+  recordPrintableKey,
+  resetBurstStreak,
+  shouldAbsorbTrailingTerminator,
+  shouldCommitOnSpace,
+  shouldScheduleAutoBurstCommit
+} from '../utils/mobileBarcodeBuffer';
 
 export interface LiveSheetsMobileHeaderProps {
   templateMode?: SheetTemplateMode;
@@ -104,6 +115,36 @@ export function LiveSheetsMobileHeader({
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [titleSavedFeedback, setTitleSavedFeedback] = useState(false);
+  const headerBurstTrackerRef = useRef(createBurstTrackerState());
+  const headerBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scanFormRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (headerBurstTimerRef.current) clearTimeout(headerBurstTimerRef.current);
+    };
+  }, []);
+
+  const triggerHeaderAutoSubmit = (rawValue: string, isAutoBurst = false) => {
+    if (headerBurstTimerRef.current) {
+      clearTimeout(headerBurstTimerRef.current);
+      headerBurstTimerRef.current = null;
+    }
+    const clean = extractBarcodeFromInputBurst(rawValue);
+    if (!clean) return;
+    if (isAutoBurst) {
+      markAutoCommit(headerBurstTrackerRef.current, performance.now());
+    } else {
+      resetBurstStreak(headerBurstTrackerRef.current);
+    }
+    if (barcodeInputRef?.current) {
+      barcodeInputRef.current.value = clean;
+    }
+    setBarcodeInput?.(clean);
+    requestAnimationFrame(() => {
+      scanFormRef.current?.requestSubmit();
+    });
+  };
 
   const commitTitleChange = async () => {
     const saved = await onTitleBlur();
@@ -236,7 +277,18 @@ export function LiveSheetsMobileHeader({
         {/* Fila 2 (Cotejo / Consulta WR): Campo rápido de escaneo + Cámara + Progreso */}
         {!isBlankMode && onManualScanSubmit && setBarcodeInput && (
           <div className="msheet-header__row2">
-            <form onSubmit={onManualScanSubmit} className="msheet-scan-form">
+            <form
+              ref={scanFormRef}
+              onSubmit={(e) => {
+                if (headerBurstTimerRef.current) {
+                  clearTimeout(headerBurstTimerRef.current);
+                  headerBurstTimerRef.current = null;
+                }
+                resetBurstStreak(headerBurstTrackerRef.current);
+                onManualScanSubmit(e);
+              }}
+              className="msheet-scan-form"
+            >
               <Zap size={15} className="msheet-scan-form__icon" aria-hidden="true" />
               <input
                 ref={barcodeInputRef as React.RefObject<HTMLInputElement>}
@@ -249,8 +301,50 @@ export function LiveSheetsMobileHeader({
                 spellCheck={false}
                 className="msheet-scan-form__input"
                 value={barcodeInput}
-                onFocus={() => soundEffects.primeAudio()}
-                onChange={(e) => setBarcodeInput(e.target.value)}
+                onFocus={() => {
+                  soundEffects.primeAudio();
+                  resetBurstStreak(headerBurstTrackerRef.current);
+                }}
+                onKeyDown={(e) => {
+                  const now = performance.now();
+                  if (shouldAbsorbTrailingTerminator(headerBurstTrackerRef.current, e.key, now)) {
+                    e.preventDefault();
+                    return;
+                  }
+                  if (
+                    e.key === ' ' &&
+                    shouldCommitOnSpace(headerBurstTrackerRef.current, barcodeInput, now)
+                  ) {
+                    e.preventDefault();
+                    triggerHeaderAutoSubmit(barcodeInput, false);
+                  }
+                }}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  const prevLen = barcodeInput.length;
+                  setBarcodeInput(nextVal);
+
+                  if (nextVal.length === prevLen + 1) {
+                    const now = performance.now();
+                    recordPrintableKey(headerBurstTrackerRef.current, now);
+                    if (headerBurstTimerRef.current) {
+                      clearTimeout(headerBurstTimerRef.current);
+                      headerBurstTimerRef.current = null;
+                    }
+                    if (shouldScheduleAutoBurstCommit(headerBurstTrackerRef.current)) {
+                      headerBurstTimerRef.current = setTimeout(() => {
+                        headerBurstTimerRef.current = null;
+                        triggerHeaderAutoSubmit(nextVal, true);
+                      }, BURST_AUTO_COMMIT_DELAY_MS);
+                    }
+                  } else {
+                    resetBurstStreak(headerBurstTrackerRef.current);
+                    if (headerBurstTimerRef.current) {
+                      clearTimeout(headerBurstTimerRef.current);
+                      headerBurstTimerRef.current = null;
+                    }
+                  }
+                }}
                 placeholder={
                   isWrLookupMode ? 'Escanear o escribir WR...' : 'Pistolear o escribir WR...'
                 }

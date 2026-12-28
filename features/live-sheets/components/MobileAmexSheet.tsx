@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, Check, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Trash2,
+  X
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { ItemCotejo, Paquete, TipoEstadoItemCotejo } from '@/types';
@@ -22,6 +30,20 @@ import {
   buildCotejoFastIndex,
   matchCodeInCotejoFastIndex
 } from '../utils/cotejoFastIndex';
+import {
+  BURST_AUTO_COMMIT_DELAY_MS,
+  CellMoveDirection,
+  computeNextCellAfterMove,
+  createBurstTrackerState,
+  extractBarcodeFromInputBurst,
+  markAutoCommit,
+  recordPrintableKey,
+  resetBurstStreak,
+  resolveMobileScanTarget,
+  shouldAbsorbTrailingTerminator,
+  shouldCommitOnSpace,
+  shouldScheduleAutoBurstCommit
+} from '../utils/mobileBarcodeBuffer';
 import { formatEstadoAmexLabel } from '../hooks/useLiveSheetsData';
 import type { SheetOfflineSyncBridge } from './UniverAmexSheet';
 
@@ -144,7 +166,39 @@ export default function MobileAmexSheet({
   const [isEditorDirty, setIsEditorDirty] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [scanPreview, setScanPreview] = useState<{
+    col: string;
+    row: number;
+    text: string;
+  } | null>(null);
+  const [justCommittedKey, setJustCommittedKey] = useState<string | null>(null);
   const lastTapRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const commitFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Refs síncronas para captura global de pistola Bluetooth/USB-OTG (< 0.01ms)
+  const liveScanBufferRef = useRef<string>('');
+  const liveScanStartCoordRef = useRef<{ col: string; row: number } | null>(null);
+  const burstTrackerRef = useRef(createBurstTrackerState());
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fxBurstTrackerRef = useRef(createBurstTrackerState());
+  const fxBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeCellRef = useRef<ActiveCell>(activeCell);
+  const extraCellsRef = useRef<Record<string, string>>(extraCells);
+  const isEditorDirtyRef = useRef<boolean>(isEditorDirty);
+  const editorTextRef = useRef<string>(editorText);
+
+  useEffect(() => {
+    activeCellRef.current = activeCell;
+  }, [activeCell]);
+  useEffect(() => {
+    extraCellsRef.current = extraCells;
+  }, [extraCells]);
+  useEffect(() => {
+    isEditorDirtyRef.current = isEditorDirty;
+  }, [isEditorDirty]);
+  useEffect(() => {
+    editorTextRef.current = editorText;
+  }, [editorText]);
 
   // Reiniciar estado local cuando cambia de hoja o plantilla
   useEffect(() => {
@@ -152,6 +206,19 @@ export default function MobileAmexSheet({
     setIsSearchOpen(false);
     setSearchQuery('');
     setSyncError(null);
+    setScanPreview(null);
+    liveScanBufferRef.current = '';
+    liveScanStartCoordRef.current = null;
+    resetBurstStreak(burstTrackerRef.current);
+    resetBurstStreak(fxBurstTrackerRef.current);
+    if (burstTimerRef.current) {
+      clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = null;
+    }
+    if (fxBurstTimerRef.current) {
+      clearTimeout(fxBurstTimerRef.current);
+      fxBurstTimerRef.current = null;
+    }
     const defaultCol = templateMode === 'COTEJO' ? 'D' : 'A';
     const defaultRow = templateMode === 'BLANK' ? 1 : 2;
     setActiveCell({ col: defaultCol, row: defaultRow, val: '' });
@@ -581,21 +648,76 @@ export default function MobileAmexSheet({
     [activeHojaId, offlineSync, setItems]
   );
 
-  // Guardar valor editado en la celda (col, rowNum 1-based)
+  // Guardar valor editado en la celda (col, rowNum 1-based) y mover opcionalmente
   const commitCellValue = useCallback(
-    (col: string, rowNum: number, rawValue: string, advanceOnScan = false) => {
-      const trimmed = rawValue.trim();
+    (
+      col: string,
+      rowNum: number,
+      rawValue: string,
+      moveDirection: CellMoveDirection | boolean = 'NONE'
+    ) => {
+      const resolvedMove: CellMoveDirection =
+        typeof moveDirection === 'boolean'
+          ? moveDirection
+            ? 'DOWN'
+            : 'NONE'
+          : moveDirection;
+      const trimmed = extractBarcodeFromInputBurst(rawValue);
       setIsEditorDirty(false);
+
+      const flashCell = (flashCol: string, flashRow: number) => {
+        if (commitFlashTimerRef.current) {
+          clearTimeout(commitFlashTimerRef.current);
+        }
+        setJustCommittedKey(`${flashCol}-${flashRow}`);
+        commitFlashTimerRef.current = setTimeout(() => {
+          setJustCommittedKey(null);
+          commitFlashTimerRef.current = null;
+        }, 550);
+      };
+
+      const applyMove = (fromCol: string, fromRow: number) => {
+        if (resolvedMove === 'NONE') return;
+        const maxRow = Math.max(
+          fromRow + 5,
+          displayRows.length > 0
+            ? displayRows[displayRows.length - 1].sheetRowNum + 5
+            : fromRow + 5
+        );
+        const nextCoord = computeNextCellAfterMove(
+          fromCol,
+          fromRow,
+          resolvedMove,
+          templateMode,
+          visibleColumns,
+          maxRow
+        );
+        setActiveCell({ col: nextCoord.col, row: nextCoord.row, val: '' });
+        setSelectionRange({
+          startCol: nextCoord.col,
+          startRow: nextCoord.row,
+          endCol: nextCoord.col,
+          endRow: nextCoord.row
+        });
+        setEditorText(readCellText(nextCoord.col, nextCoord.row));
+        broadcastActiveCell(nextCoord.col, nextCoord.row);
+        requestAnimationFrame(() => {
+          scrollToCell(nextCoord.col, nextCoord.row);
+        });
+      };
 
       // 1. Modo BLANK o columnas extra G..Z
       const colIdx = SPREADSHEET_COLUMNS.indexOf(col as (typeof SPREADSHEET_COLUMNS)[number]);
       if (isBlankMode || colIdx >= 6) {
         const key = `${col}-${rowNum}`;
-        const nextExtra = { ...extraCells };
+        const nextExtra = { ...extraCellsRef.current };
         if (trimmed) nextExtra[key] = trimmed;
         else delete nextExtra[key];
+        extraCellsRef.current = nextExtra;
         setExtraCells(nextExtra);
         void persistExtraCells(nextExtra);
+        if (trimmed) flashCell(col, rowNum);
+        applyMove(col, rowNum);
         return;
       }
 
@@ -790,18 +912,10 @@ export default function MobileAmexSheet({
 
           enqueueDbOps(optimisticNext, pendingOps);
 
-          if (advanceOnScan && cleanCode) {
-            const nextRow = rowNum + 1;
-            setActiveCell({ col: 'A', row: nextRow, val: '' });
-            setSelectionRange({
-              startCol: 'A',
-              startRow: nextRow,
-              endCol: 'A',
-              endRow: nextRow
-            });
-            broadcastActiveCell('A', nextRow);
-            scrollToCell('A', nextRow);
-          }
+          if (cleanCode) flashCell('A', rowNum);
+          applyMove('A', rowNum);
+        } else if (resolvedMove !== 'NONE') {
+          applyMove(col, rowNum);
         }
         return;
       }
@@ -933,37 +1047,295 @@ export default function MobileAmexSheet({
 
       enqueueDbOps(optimisticNext, pendingOps);
 
-      if (advanceOnScan && col === 'D' && trimmed) {
-        const nextRow = rowNum + 1;
-        setActiveCell({ col: 'D', row: nextRow, val: '' });
-        setSelectionRange({
-          startCol: 'D',
-          startRow: nextRow,
-          endCol: 'D',
-          endRow: nextRow
-        });
-        broadcastActiveCell('D', nextRow);
-        scrollToCell('D', nextRow);
-      }
+      if (trimmed) flashCell(col, rowNum);
+      applyMove(col, rowNum);
     },
     [
       activeHojaId,
       broadcastActiveCell,
       cotejoFastIndex,
+      displayRows,
       enqueueDbOps,
-      extraCells,
       isBlankMode,
       isWrLookupMode,
       operatorName,
       paquetesByWrMap,
       persistExtraCells,
       playScanFeedback,
+      readCellText,
       scrollToCell,
       setActiveCell,
       setExtraCells,
-      setSelectionRange
+      setSelectionRange,
+      templateMode,
+      visibleColumns
     ]
   );
+
+  const commitCellValueRef = useRef(commitCellValue);
+  useEffect(() => {
+    commitCellValueRef.current = commitCellValue;
+  }, [commitCellValue]);
+
+  // Mover selección sin modificar la celda (flechas / botones rápidos ↑↓)
+  const moveSelection = useCallback(
+    (direction: CellMoveDirection) => {
+      if (direction === 'NONE') return;
+      if (isEditorDirtyRef.current) {
+        commitCellValueRef.current(
+          activeCellRef.current.col,
+          activeCellRef.current.row,
+          editorTextRef.current,
+          direction
+        );
+        return;
+      }
+
+      const maxRow = Math.max(
+        activeCellRef.current.row + 5,
+        displayRows.length > 0
+          ? displayRows[displayRows.length - 1].sheetRowNum + 5
+          : activeCellRef.current.row + 5
+      );
+      const nextCoord = computeNextCellAfterMove(
+        activeCellRef.current.col,
+        activeCellRef.current.row,
+        direction,
+        templateMode,
+        visibleColumns,
+        maxRow
+      );
+      const nextVal = readCellText(nextCoord.col, nextCoord.row);
+      setActiveCell({ col: nextCoord.col, row: nextCoord.row, val: nextVal });
+      setSelectionRange({
+        startCol: nextCoord.col,
+        startRow: nextCoord.row,
+        endCol: nextCoord.col,
+        endRow: nextCoord.row
+      });
+      setEditorText(nextVal);
+      setIsEditorDirty(false);
+      broadcastActiveCell(nextCoord.col, nextCoord.row);
+      requestAnimationFrame(() => {
+        scrollToCell(nextCoord.col, nextCoord.row);
+      });
+    },
+    [
+      broadcastActiveCell,
+      displayRows,
+      readCellText,
+      scrollToCell,
+      setActiveCell,
+      setSelectionRange,
+      templateMode,
+      visibleColumns
+    ]
+  );
+
+  const moveSelectionRef = useRef(moveSelection);
+  useEffect(() => {
+    moveSelectionRef.current = moveSelection;
+  }, [moveSelection]);
+
+  // Limpiar timers al desmontar
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+      if (fxBurstTimerRef.current) clearTimeout(fxBurstTimerRef.current);
+      if (commitFlashTimerRef.current) clearTimeout(commitFlashTimerRef.current);
+    };
+  }, []);
+
+  // Interceptor global de pistola Bluetooth / USB-OTG en fase CAPTURE (paridad 1:1 con PC UniverAmexSheet)
+  useEffect(() => {
+    const clearLiveBuffer = () => {
+      if (burstTimerRef.current) {
+        clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = null;
+      }
+      liveScanBufferRef.current = '';
+      liveScanStartCoordRef.current = null;
+      setScanPreview(null);
+    };
+
+    const commitLiveBuffer = (
+      direction: CellMoveDirection,
+      source: 'TERMINATOR' | 'AUTO_BURST' = 'TERMINATOR'
+    ) => {
+      const text = liveScanBufferRef.current;
+      const startCoord = liveScanStartCoordRef.current;
+      clearLiveBuffer();
+
+      if (source === 'AUTO_BURST') {
+        markAutoCommit(burstTrackerRef.current, performance.now());
+      } else {
+        resetBurstStreak(burstTrackerRef.current);
+      }
+
+      if (!startCoord || !text.trim()) return;
+      commitCellValueRef.current(startCoord.col, startCoord.row, text, direction);
+    };
+
+    const handleCaptureKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest?.('[contenteditable="true"]'))
+        ) {
+          return;
+        }
+      }
+      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="dialog"]')) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
+      const now = performance.now();
+      const isBuffering = Boolean(liveScanStartCoordRef.current);
+
+      // Absorber Enter/Tab/Espacio rezagado justo tras un auto-commit de ráfaga
+      if (!isBuffering && shouldAbsorbTrailingTerminator(burstTrackerRef.current, e.key, now)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // Espacio como sufijo de pistola: si viene de una ráfaga rápida (>= 4 teclas), confirmar y bajar 1 celda
+      if (e.key === ' ' && isBuffering && shouldCommitOnSpace(burstTrackerRef.current, liveScanBufferRef.current, now)) {
+        e.preventDefault();
+        e.stopPropagation();
+        commitLiveBuffer('DOWN', 'TERMINATOR');
+        return;
+      }
+
+      // Carácter imprimible (pistola lectora o teclado físico)
+      if (e.key.length === 1) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (!isBuffering) {
+          soundEffects.primeAudio();
+          const { targetCol, targetRow } = resolveMobileScanTarget(
+            activeCellRef.current.col,
+            activeCellRef.current.row,
+            templateMode
+          );
+          liveScanStartCoordRef.current = { col: targetCol, row: targetRow };
+          if (targetCol !== activeCellRef.current.col || targetRow !== activeCellRef.current.row) {
+            setActiveCell({ col: targetCol, row: targetRow, val: '' });
+            setSelectionRange({
+              startCol: targetCol,
+              startRow: targetRow,
+              endCol: targetCol,
+              endRow: targetRow
+            });
+          }
+        }
+
+        recordPrintableKey(burstTrackerRef.current, now);
+        liveScanBufferRef.current += e.key;
+        const coord = liveScanStartCoordRef.current!;
+        const previewText = liveScanBufferRef.current;
+        setScanPreview({ col: coord.col, row: coord.row, text: previewText });
+        setEditorText(previewText);
+
+        if (burstTimerRef.current) {
+          clearTimeout(burstTimerRef.current);
+          burstTimerRef.current = null;
+        }
+        if (shouldScheduleAutoBurstCommit(burstTrackerRef.current)) {
+          burstTimerRef.current = setTimeout(() => {
+            commitLiveBuffer('DOWN', 'AUTO_BURST');
+          }, BURST_AUTO_COMMIT_DELAY_MS);
+        }
+        return;
+      }
+
+      // Teclas de control cuando hay buffer activo
+      if (isBuffering) {
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (burstTimerRef.current) {
+            clearTimeout(burstTimerRef.current);
+            burstTimerRef.current = null;
+          }
+          resetBurstStreak(burstTrackerRef.current);
+          liveScanBufferRef.current = liveScanBufferRef.current.slice(0, -1);
+          const coord = liveScanStartCoordRef.current!;
+          setScanPreview({ col: coord.col, row: coord.row, text: liveScanBufferRef.current });
+          setEditorText(liveScanBufferRef.current);
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          const coord = liveScanStartCoordRef.current!;
+          clearLiveBuffer();
+          resetBurstStreak(burstTrackerRef.current);
+          setEditorText(readCellText(coord.col, coord.row));
+          return;
+        }
+
+        if (e.key === 'Enter' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+          commitLiveBuffer('DOWN', 'TERMINATOR');
+          return;
+        }
+
+        if (e.key === 'Tab' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          commitLiveBuffer('RIGHT', 'TERMINATOR');
+          return;
+        }
+
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
+          commitLiveBuffer('UP', 'TERMINATOR');
+          return;
+        }
+
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          e.stopPropagation();
+          commitLiveBuffer('LEFT', 'TERMINATOR');
+          return;
+        }
+        return;
+      }
+
+      // Navegación con flechas de teclado físico sin buffer activo
+      if (e.key === 'ArrowDown' || e.key === 'Enter') {
+        e.preventDefault();
+        moveSelectionRef.current('DOWN');
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveSelectionRef.current('UP');
+      } else if (e.key === 'ArrowRight' || e.key === 'Tab') {
+        e.preventDefault();
+        moveSelectionRef.current('RIGHT');
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        moveSelectionRef.current('LEFT');
+      }
+    };
+
+    window.addEventListener('keydown', handleCaptureKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleCaptureKeyDown, true);
+    };
+  }, [readCellText, setActiveCell, setSelectionRange, templateMode]);
 
   // Tocar una celda: 1 toque selecciona; doble toque rápido abre teclado en la barra fx
   const handleSelectCell = (col: string, sheetRowNum: number) => {
@@ -1041,6 +1413,10 @@ export default function MobileAmexSheet({
     isWrLookupMode &&
     activeCell.col !== 'A' &&
     SPREADSHEET_COLUMNS.indexOf(activeCell.col as (typeof SPREADSHEET_COLUMNS)[number]) < 6;
+
+  const isScanningBurst = Boolean(scanPreview);
+  const scanTargetMeta = resolveMobileScanTarget(activeCell.col, activeCell.row, templateMode);
+  const minEditableRow = isBlankMode ? 1 : 2;
 
   return (
     <div className="msheet-root">
@@ -1171,18 +1547,33 @@ export default function MobileAmexSheet({
         </div>
       )}
 
-      {/* Barra de edición fx compatible con Android e iOS (font-size 16px evita auto-zoom en iOS) */}
+      {/* Barra de edición fx compatible con Android e iOS + soporte de pistola (Espacio/Enter/ráfaga) + botones ↑↓ */}
       <form
         className="msheet-fx-bar"
         onSubmit={(e) => {
           e.preventDefault();
+          if (fxBurstTimerRef.current) {
+            clearTimeout(fxBurstTimerRef.current);
+            fxBurstTimerRef.current = null;
+          }
+          resetBurstStreak(fxBurstTrackerRef.current);
           if (isReadOnlyComputedCol) return;
-          commitCellValue(activeCell.col, activeCell.row, editorText, true);
+          commitCellValue(activeCell.col, activeCell.row, editorText, 'DOWN');
         }}
       >
-        <span className="msheet-fx-cell-ref">
-          {activeCell.col}
-          {activeCell.row}
+        <span
+          className={`msheet-fx-cell-ref ${isScanningBurst ? 'is-scanning' : 'is-armed'}`}
+          title={
+            scanTargetMeta.redirectedFromReadOnly
+              ? `Pistola lista: redirige a ${scanTargetMeta.targetCol}${scanTargetMeta.targetRow}`
+              : `Pistola lista en celda ${activeCell.col}${activeCell.row} (baja 1 fila al escanear)`
+          }
+        >
+          <span className="msheet-fx-armed-dot" aria-hidden="true" />
+          <span>
+            {activeCell.col}
+            {activeCell.row}
+          </span>
         </span>
         <input
           ref={formulaInputRef}
@@ -1190,26 +1581,124 @@ export default function MobileAmexSheet({
           className="msheet-fx-input"
           value={editorText}
           readOnly={isReadOnlyComputedCol}
-          enterKeyHint="done"
+          enterKeyHint="next"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          onFocus={() => soundEffects.primeAudio({ skipWarmupUtterance: true })}
+          onFocus={() => {
+            soundEffects.primeAudio({ skipWarmupUtterance: true });
+            resetBurstStreak(fxBurstTrackerRef.current);
+          }}
+          onKeyDown={(e) => {
+            const now = performance.now();
+            if (shouldAbsorbTrailingTerminator(fxBurstTrackerRef.current, e.key, now)) {
+              e.preventDefault();
+              return;
+            }
+            if (
+              !isReadOnlyComputedCol &&
+              e.key === ' ' &&
+              shouldCommitOnSpace(fxBurstTrackerRef.current, editorText, now)
+            ) {
+              e.preventDefault();
+              if (fxBurstTimerRef.current) {
+                clearTimeout(fxBurstTimerRef.current);
+                fxBurstTimerRef.current = null;
+              }
+              resetBurstStreak(fxBurstTrackerRef.current);
+              commitCellValue(activeCell.col, activeCell.row, editorText, 'DOWN');
+              formulaInputRef.current?.blur();
+              return;
+            }
+            if (e.key === 'Enter' && !isReadOnlyComputedCol) {
+              e.preventDefault();
+              if (fxBurstTimerRef.current) {
+                clearTimeout(fxBurstTimerRef.current);
+                fxBurstTimerRef.current = null;
+              }
+              resetBurstStreak(fxBurstTrackerRef.current);
+              commitCellValue(activeCell.col, activeCell.row, editorText, 'DOWN');
+              return;
+            }
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              moveSelection('DOWN');
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              moveSelection('UP');
+            }
+          }}
           onChange={(e) => {
-            setEditorText(e.target.value);
+            const nextVal = e.target.value;
+            const prevLen = editorText.length;
+            setEditorText(nextVal);
             setIsEditorDirty(true);
+
+            // Detectar ráfaga rápida de pistola dentro de fx (solo cuando inserta 1 caracter)
+            if (nextVal.length === prevLen + 1) {
+              const now = performance.now();
+              recordPrintableKey(fxBurstTrackerRef.current, now);
+              if (fxBurstTimerRef.current) {
+                clearTimeout(fxBurstTimerRef.current);
+                fxBurstTimerRef.current = null;
+              }
+              if (!isReadOnlyComputedCol && shouldScheduleAutoBurstCommit(fxBurstTrackerRef.current)) {
+                const capturedCol = activeCell.col;
+                const capturedRow = activeCell.row;
+                fxBurstTimerRef.current = setTimeout(() => {
+                  fxBurstTimerRef.current = null;
+                  markAutoCommit(fxBurstTrackerRef.current, performance.now());
+                  commitCellValueRef.current(capturedCol, capturedRow, nextVal, 'DOWN');
+                  formulaInputRef.current?.blur();
+                }, BURST_AUTO_COMMIT_DELAY_MS);
+              }
+            } else {
+              resetBurstStreak(fxBurstTrackerRef.current);
+              if (fxBurstTimerRef.current) {
+                clearTimeout(fxBurstTimerRef.current);
+                fxBurstTimerRef.current = null;
+              }
+            }
           }}
           onBlur={() => {
+            if (fxBurstTimerRef.current) {
+              clearTimeout(fxBurstTimerRef.current);
+              fxBurstTimerRef.current = null;
+            }
+            resetBurstStreak(fxBurstTrackerRef.current);
             if (isEditorDirty && !isReadOnlyComputedCol) {
-              commitCellValue(activeCell.col, activeCell.row, editorText, false);
+              commitCellValue(activeCell.col, activeCell.row, editorText, 'NONE');
             }
           }}
           placeholder={
             isReadOnlyComputedCol
-              ? 'Campo automático de BD (edita Col A)'
-              : `Editar celda ${activeCell.col}${activeCell.row}...`
+              ? 'Pistolea para ir a Col A (BD automática)'
+              : `Pistolear o editar ${activeCell.col}${activeCell.row}...`
           }
         />
+
+        <div className="msheet-fx-nav-group" aria-label="Mover fila">
+          <button
+            type="button"
+            className="msheet-fx-btn is-nav"
+            onClick={() => moveSelection('UP')}
+            disabled={activeCell.row <= minEditableRow}
+            aria-label="Subir una celda"
+            title="Subir una fila"
+          >
+            <ChevronUp size={15} />
+          </button>
+          <button
+            type="button"
+            className="msheet-fx-btn is-nav"
+            onClick={() => moveSelection('DOWN')}
+            aria-label="Bajar una celda"
+            title="Bajar una fila"
+          >
+            <ChevronDown size={15} />
+          </button>
+        </div>
+
         {!isReadOnlyComputedCol && (
           <>
             {editorText && (
@@ -1218,7 +1707,7 @@ export default function MobileAmexSheet({
                 className="msheet-fx-btn is-clear"
                 onClick={() => {
                   setEditorText('');
-                  commitCellValue(activeCell.col, activeCell.row, '', false);
+                  commitCellValue(activeCell.col, activeCell.row, '', 'NONE');
                 }}
                 aria-label="Borrar celda"
                 title="Borrar contenido de la celda"
@@ -1229,8 +1718,8 @@ export default function MobileAmexSheet({
             <button
               type="submit"
               className={`msheet-fx-btn is-save ${isEditorDirty ? 'is-dirty' : ''}`}
-              aria-label="Guardar celda"
-              title="Guardar cambio"
+              aria-label="Guardar y bajar celda"
+              title="Guardar y bajar 1 fila"
             >
               <Check size={16} />
             </button>
@@ -1405,14 +1894,20 @@ export default function MobileAmexSheet({
                         }
 
                         const isSelected = isRowActive && activeCell.col === col;
+                        const isScanPreviewCell =
+                          Boolean(scanPreview && scanPreview.row === rowNum && scanPreview.col === col);
+                        const isJustCommittedCell = justCommittedKey === `${col}-${rowNum}`;
+                        const displayCellText = isScanPreviewCell ? scanPreview!.text : cellVal;
 
                         return (
                           <td
                             key={`mc-${rowNum}-${col}`}
-                            className={`msheet-td ${cellTone} ${isSelected ? 'is-selected' : ''}`}
+                            className={`msheet-td ${cellTone} ${isSelected ? 'is-selected' : ''} ${
+                              isScanPreviewCell ? 'is-scan-preview' : ''
+                            } ${isJustCommittedCell ? 'is-just-committed' : ''}`}
                             onClick={() => handleSelectCell(col, rowNum)}
                           >
-                            <div className="msheet-td-text">{cellVal}</div>
+                            <div className="msheet-td-text">{displayCellText}</div>
                           </td>
                         );
                       })}

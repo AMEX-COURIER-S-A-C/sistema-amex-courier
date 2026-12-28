@@ -660,6 +660,24 @@
     outline: 2px solid #0a84ff !important;
   }
 
+  html[data-theme="dark"] .msheet-td.is-scan-preview {
+    background: #1e3a5f !important;
+    color: #dbeafe !important;
+    outline: 2px solid #38bdf8 !important;
+  }
+
+  html[data-theme="dark"] .msheet-fx-cell-ref.is-armed {
+    background: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    color: #6ee7b7 !important;
+  }
+
+  html[data-theme="dark"] .msheet-fx-cell-ref.is-scanning {
+    background: rgba(56, 189, 248, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.55) !important;
+    color: #bae6fd !important;
+  }
+
   html[data-theme="dark"] .msheet-sheet-panel {
     background: var(--amex-surface-elevated) !important;
     color: var(--amex-ink) !important;
