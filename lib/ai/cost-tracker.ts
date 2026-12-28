@@ -8,6 +8,7 @@ export interface AiUsageRecord {
     | 'invoice-analysis'
     | 'shalom-boleta'
     | 'rotulo-parsing'
+    | 'ruta-parsing'
     | 'manifest-tib'
     | 'tts-voice'
     | 'generic';

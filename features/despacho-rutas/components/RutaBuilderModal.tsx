@@ -14,18 +14,28 @@ import {
   Smartphone,
   Eye,
   MapPin,
+  Undo2,
   UserCheck
 } from 'lucide-react';
-import { CrearRutaInput, CrearParadaInput } from '@/types/despacho';
+import { CrearRutaInput, CrearParadaInput, MonedaCobro } from '@/types/despacho';
 import {
   ZONAS_LIMA_DISTRITOS,
   parseQuickPasteRows,
   parseWrAndBultos,
   isWrOrWrList
 } from '@/lib/utils/phoneUtils';
+import {
+  calculateCobroTotalsByCurrency,
+  consolidateRutaParadas,
+  formatCobroSummary
+} from '@/lib/utils/rutaAiMerge';
 import { confirmDialog } from '@/lib/dialog';
 import { despachoService } from '../services/despacho.service';
 import DistrictSearchSelect from './DistrictSearchSelect';
+import AmexitoAiRutaPanel, {
+  AmexitoRutaImageItem,
+  processImageFilesForRutaAi
+} from './AmexitoAiRutaPanel';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 
 interface UsuarioChofer {
@@ -74,6 +84,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
   const [showPasteArea, setShowPasteArea] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteError, setPasteError] = useState('');
+
+  // AMEXito IA (multi-imagen + texto)
+  const [showAmexitoAi, setShowAmexitoAi] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiImages, setAiImages] = useState<AmexitoRutaImageItem[]>([]);
+  const [isAiProcessing, setIsAiProcessing] = useState(false);
+  const [aiErrorMsg, setAiErrorMsg] = useState('');
+  const [lastAiSnapshot, setLastAiSnapshot] = useState<CrearParadaInput[] | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -255,7 +273,122 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     setPasteError('');
 
     setFeedbackMsg(`${parsed.length} paradas agregadas desde el contenido pegado.`);
+    setLastAiSnapshot(null);
     setTimeout(() => setFeedbackMsg(null), 5000);
+  };
+
+  // Extraer y cargar paradas con AMEXito IA (consolidando destinatarios repetidos)
+  const handleProcessAmexitoAi = async () => {
+    if (aiImages.length === 0 && !aiText.trim()) {
+      setAiErrorMsg('Agrega al menos una imagen o texto con las rutas y WRs.');
+      return;
+    }
+
+    try {
+      setIsAiProcessing(true);
+      setAiErrorMsg('');
+
+      const result = await despachoService.parseRutaWithAi({
+        text: aiText,
+        images: aiImages.map(img => img.dataUrl)
+      });
+
+      if (!result.paradas || result.paradas.length === 0) {
+        setAiErrorMsg('AMEXito IA no detectó paradas válidas en las imágenes o texto enviado.');
+        return;
+      }
+
+      // Guardar snapshot para "Deshacer última carga IA"
+      setLastAiSnapshot(paradas.map(p => ({ ...p })));
+
+      let totalMergedWithExisting = result.stats.mergedCount;
+      let finalCount = 0;
+
+      setParadas(prev => {
+        const filledPrev = prev.filter(
+          p =>
+            p.destinatario.trim() !== '' ||
+            (p.wrCodes && p.wrCodes.trim() !== '') ||
+            (p.direccion && p.direccion.trim() !== '')
+        );
+
+        if (filledPrev.length === 0) {
+          finalCount = result.paradas.length;
+          return result.paradas;
+        }
+
+        // Consolidar también contra las paradas ya existentes en la tabla sin perderlas
+        const combined = consolidateRutaParadas([
+          ...filledPrev.map(p => ({
+            destinatario: p.destinatario,
+            wrCodesRaw: p.wrCodes || p.wrBultos || '',
+            bultos: p.bultos || '',
+            direccion: p.direccion,
+            distrito: p.distrito,
+            telefono: p.telefono,
+            montoCobro: p.montoCobro || 0,
+            monedaCobro: p.monedaCobro || 'PEN'
+          })),
+          ...result.paradas.map(p => ({
+            destinatario: p.destinatario,
+            wrCodesRaw: p.wrCodes || p.wrBultos || '',
+            bultos: p.bultos || '',
+            direccion: p.direccion,
+            distrito: p.distrito,
+            telefono: p.telefono,
+            montoCobro: p.montoCobro || 0,
+            monedaCobro: p.monedaCobro || 'PEN'
+          }))
+        ]);
+
+        totalMergedWithExisting = result.stats.mergedCount + combined.mergedCount;
+        finalCount = combined.paradas.length;
+        return combined.paradas;
+      });
+
+      const mergedNote =
+        totalMergedWithExisting > 0
+          ? ` · ${totalMergedWithExisting} ${totalMergedWithExisting === 1 ? 'fusión' : 'fusiones'}`
+          : '';
+      setFeedbackMsg(
+        `AMEXito IA cargó ${result.paradas.length} ${result.paradas.length === 1 ? 'parada' : 'paradas'} (${result.stats.totalWrCount} WRs detectados${mergedNote}). Total en tabla: ${finalCount}.`
+      );
+      setAiImages([]);
+      setAiText('');
+      setShowAmexitoAi(false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al procesar con AMEXito IA.';
+      setAiErrorMsg(msg);
+    } finally {
+      setIsAiProcessing(false);
+    }
+  };
+
+  const handleUndoLastAiImport = () => {
+    if (!lastAiSnapshot) return;
+    setParadas(lastAiSnapshot);
+    setLastAiSnapshot(null);
+    setFeedbackMsg('Se deshizo la última carga de AMEXito IA.');
+    setTimeout(() => setFeedbackMsg(null), 4000);
+  };
+
+  const handleQuickPasteOnAiButton = async (e: React.ClipboardEvent<HTMLButtonElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith('image/')) {
+        const file = items[i].getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (files.length === 0) return;
+    e.preventDefault();
+    setShowAmexitoAi(true);
+    setShowPasteArea(false);
+    const { items: processed, warning } = await processImageFilesForRutaAi(files, aiImages.length);
+    if (processed.length > 0) setAiImages(prev => [...prev, ...processed]);
+    if (warning) setAiErrorMsg(warning);
   };
 
   // Pegar directo desde portapapeles en el textarea
@@ -358,7 +491,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     }
   };
 
-  const totalCobro = paradas.reduce((acc, p) => acc + (Number(p.montoCobro) || 0), 0);
+  const cobroTotals = calculateCobroTotalsByCurrency(paradas);
+  const cobroSummaryText = formatCobroSummary(paradas);
   const paradasValidas = paradas.filter(
     p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== '') || (p.direccion && p.direccion.trim() !== '')
   );
@@ -856,7 +990,52 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 <div className="ruta-builder-toolbar-actions">
                   <button
                     type="button"
-                    onClick={() => setShowPasteArea(!showPasteArea)}
+                    onClick={() => {
+                      setShowAmexitoAi(prev => !prev);
+                      if (!showAmexitoAi) setShowPasteArea(false);
+                    }}
+                    onPaste={handleQuickPasteOnAiButton}
+                    title="Abrir AMEXito IA para cargar paradas desde varias imágenes o texto"
+                    style={{
+                      background: showAmexitoAi
+                        ? 'linear-gradient(135deg, #6d28d9, #1d4ed8)'
+                        : 'linear-gradient(135deg, #7c3aed, #2563eb)',
+                      border: '1px solid rgba(124, 58, 237, 0.5)',
+                      color: '#ffffff',
+                      borderRadius: '8px',
+                      padding: '7px 12px',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 8px rgba(124, 58, 237, 0.25)'
+                    }}
+                  >
+                    <span style={{ fontSize: '13.5px', lineHeight: 1 }}>🤖</span>
+                    <span>AMEXito IA</span>
+                    {aiImages.length > 0 && (
+                      <span
+                        style={{
+                          background: 'rgba(255,255,255,0.22)',
+                          padding: '0 6px',
+                          borderRadius: '999px',
+                          fontSize: '10px',
+                          fontWeight: 800
+                        }}
+                      >
+                        {aiImages.length}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPasteArea(!showPasteArea);
+                      if (!showPasteArea) setShowAmexitoAi(false);
+                    }}
                     style={{
                       background: showPasteArea ? 'var(--amex-surface-hover, #e2e8f0)' : 'var(--amex-brand-subtle, #eff6ff)',
                       border: '1px solid var(--amex-brand-border, #bfdbfe)',
@@ -908,13 +1087,58 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '8px'
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap'
                   }}
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>{feedbackMsg}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span>{feedbackMsg}</span>
+                  </div>
+                  {lastAiSnapshot && (
+                    <button
+                      type="button"
+                      onClick={handleUndoLastAiImport}
+                      style={{
+                        background: 'var(--amex-surface, #ffffff)',
+                        border: '1px solid var(--amex-ok-border, #6ee7b7)',
+                        color: 'var(--amex-ok, #065f46)',
+                        borderRadius: '6px',
+                        padding: '4px 10px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Undo2 className="w-3.5 h-3.5" /> Deshacer última carga IA
+                    </button>
+                  )}
                 </div>
               )}
+
+              {/* Panel AMEXito IA (Multi-imagen + texto) */}
+              <AmexitoAiRutaPanel
+                isOpen={showAmexitoAi}
+                onClose={() => setShowAmexitoAi(false)}
+                aiText={aiText}
+                onAiTextChange={setAiText}
+                aiImages={aiImages}
+                onAddImages={items => setAiImages(prev => [...prev, ...items])}
+                onRemoveImage={id => setAiImages(prev => prev.filter(img => img.id !== id))}
+                onClearAll={() => {
+                  setAiText('');
+                  setAiImages([]);
+                  setAiErrorMsg('');
+                }}
+                onProcess={handleProcessAmexitoAi}
+                isProcessing={isAiProcessing}
+                errorMsg={aiErrorMsg}
+                onError={setAiErrorMsg}
+              />
 
               {/* Área de Pegado Rápido desde Excel (Quick Paste) */}
               {showPasteArea && (
@@ -1029,7 +1253,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       <th style={{ padding: '8px 10px', minWidth: '180px' }}>Dirección Completa *</th>
                       <th style={{ padding: '8px 10px', width: '170px' }}>Distrito (Zona)</th>
                       <th style={{ padding: '8px 10px', width: '120px' }}>Teléfono Celular</th>
-                      <th style={{ padding: '8px 10px', width: '90px' }}>Cobrar ($)</th>
+                      <th style={{ padding: '8px 10px', width: '138px' }}>Cobrar (S/ | $)</th>
                       <th style={{ padding: '8px 10px', width: '38px' }}></th>
                     </tr>
                   </thead>
@@ -1164,21 +1388,42 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                           </td>
 
                           <td style={{ padding: '6px 8px' }}>
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              placeholder="0.00"
-                              value={parada.montoCobro || ''}
-                              onChange={e => handleUpdateFila(idx, 'montoCobro', parseFloat(e.target.value) || 0)}
-                              style={{
-                                width: '100%',
-                                padding: '6px 8px',
-                                borderRadius: '4px',
-                                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                                textAlign: 'right'
-                              }}
-                            />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <select
+                                value={parada.monedaCobro || 'USD'}
+                                onChange={e => handleUpdateFila(idx, 'monedaCobro', e.target.value as MonedaCobro)}
+                                aria-label={`Moneda parada ${idx + 1}`}
+                                style={{
+                                  padding: '6px 3px',
+                                  borderRadius: '4px',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                  background: 'var(--amex-surface, #ffffff)',
+                                  color: 'var(--amex-ink, #0f172a)',
+                                  fontSize: '11.5px',
+                                  fontWeight: 800,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <option value="PEN">S/</option>
+                                <option value="USD">$</option>
+                              </select>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                                value={parada.montoCobro || ''}
+                                onChange={e => handleUpdateFila(idx, 'montoCobro', parseFloat(e.target.value) || 0)}
+                                style={{
+                                  width: '100%',
+                                  minWidth: '64px',
+                                  padding: '6px 6px',
+                                  borderRadius: '4px',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                  textAlign: 'right'
+                                }}
+                              />
+                            </div>
                           </td>
 
                           <td style={{ padding: '6px 8px', textAlign: 'center' }}>
@@ -1336,8 +1581,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                         </div>
                         <div>
                           <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>COBRO TOTAL:</span>
-                          <strong style={{ color: totalCobro > 0 ? '#fde047' : '#ffffff' }}>
-                            {totalCobro > 0 ? `$${totalCobro.toFixed(2)}` : '$0.00'}
+                          <strong style={{ color: cobroTotals.hasAny ? '#fde047' : '#ffffff', fontSize: cobroTotals.pen > 0 && cobroTotals.usd > 0 ? '9.5px' : '11px' }}>
+                            {cobroTotals.hasAny ? cobroSummaryText : 'S/ 0.00'}
                           </strong>
                         </div>
                       </div>
@@ -1546,7 +1791,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   justifyContent: 'space-between'
                                 }}>
                                   <span>💵 Cobrar al entregar:</span>
-                                  <span>${Number(parada.montoCobro).toFixed(2)} USD</span>
+                                  <span>
+                                    {(parada.monedaCobro || 'USD') === 'PEN'
+                                      ? `S/ ${Number(parada.montoCobro).toFixed(2)}`
+                                      : `$${Number(parada.montoCobro).toFixed(2)} USD`}
+                                  </span>
                                 </div>
                               )}
 
@@ -1628,11 +1877,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 {paradasValidas.length}
               </strong>
             </span>
-            {totalCobro > 0 && (
+            {cobroTotals.hasAny && (
               <span>
                 Total a Cobrar:{' '}
                 <strong style={{ color: 'var(--amex-amber, #b45309)' }}>
-                  $ {totalCobro.toFixed(2)} USD
+                  {cobroSummaryText}
                 </strong>
               </span>
             )}

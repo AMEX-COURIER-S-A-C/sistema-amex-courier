@@ -23,6 +23,7 @@ export const FAST_TEXT_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 export const MANIFEST_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 export const SHALOM_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 export const ROTULO_AI_MODEL = OPENAI_ROTULO_LUNA_MODEL;
+export const RUTA_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 export const DNI_AI_MODEL = OPENAI_TERRA_DEFAULT_MODEL;
 
 /**
@@ -1200,5 +1201,147 @@ REGLAS ESTRICTAS:
   } catch (err) {
     console.error('Error al parsear respuesta JSON de IA para ticket Shalom:', ultrafastResult.text, err);
     throw new Error('No se pudo estructurar la información del comprobante de Shalom.');
+  }
+}
+
+export const RUTA_PARADAS_JSON_SCHEMA = {
+  name: 'amex_ruta_paradas',
+  strict: true,
+  schema: {
+    type: 'object',
+    properties: {
+      paradas: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            destinatario: { type: 'string' },
+            wrCodesRaw: { type: 'string' },
+            bultos: { type: 'string' },
+            direccion: { type: 'string' },
+            distrito: { type: 'string' },
+            telefono: { type: 'string' },
+            montoCobro: { type: 'number' },
+            monedaCobro: { type: 'string', enum: ['PEN', 'USD'] }
+          },
+          required: [
+            'destinatario',
+            'wrCodesRaw',
+            'bultos',
+            'direccion',
+            'distrito',
+            'telefono',
+            'montoCobro',
+            'monedaCobro'
+          ],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ['paradas'],
+    additionalProperties: false
+  }
+};
+
+const RUTA_PARSING_STATIC_INSTRUCTIONS = `Eres AMEXito IA, asistente logístico de AMEX Courier Perú para armar Hojas de Ruta y Despacho Diario de choferes en Lima/Callao.
+Analiza TODAS las imágenes (tablas de Excel, listas de WRs, fotos de etiquetas, capturas de WhatsApp) y/o texto proporcionado, y extrae cada parada de entrega en JSON.
+
+Reglas estrictas:
+1. "destinatario": Nombre completo del cliente/ruta en MAYÚSCULAS (ej: "MAURICIO PACHECO ZEA", "RUTA ALESKA").
+2. "wrCodesRaw": TODOS los códigos WR asociados al cliente en una sola cadena separados por " - " (incluyendo saltos de línea dentro de una misma celda de Excel; conserva los dígitos exactos sin inventar ni omitir ninguno, ej: "518032 - 517958 - 517959 - 517669 - 517041 - 517330 - 517279"). No trunques ni omitas códigos.
+3. "bultos": Si se indica explícitamente cantidad/tipo de bultos (ej: "2 CAJAS", "1 SOBRE"), colócalo en MAYÚSCULAS; si no aparece, devuelve "".
+4. "direccion": Dirección limpia de entrega (calle/av., número, dpto/int, piso, mz/lote, referencia). Quita frases de relleno como "Direccion de envio es" o "Enviar a:". No dupliques el distrito si ya viene en su propia columna.
+5. "distrito": Distrito de Lima/Callao en MAYÚSCULAS (ej: "SURQUILLO", "SAN ISIDRO", "SAN BORJA", "MIRAFLORES"). Si no figura, deduce solo si está escrito explícitamente en la dirección; si no, "".
+6. "telefono": Número celular limpio (solo dígitos o con espacios estándar de 9 dígitos Perú, ej: "985 025 240"). Si no figura, "".
+7. "montoCobro" y "monedaCobro": Si hay un monto a cobrar (ej: en una columna extra sin título como "S/ 20.00" o en un mensaje "cobrar $15"), extrae el número exacto y moneda ("PEN" para S/, soles; "USD" para $, dólares). Si no hay cobro, usa 0 y "PEN".
+8. Si recibes varias imágenes, extrae todas las paradas visibles. Nunca inventes filas ni datos faltantes.
+9. Ignora filas de encabezado ("NOMBRE", "wr", "DIRECCIÓN Y TELEFONO", "DISTRITO", "CELULAR").`;
+
+export interface ParsedRutaAiResult {
+  paradas: Array<{
+    destinatario: string;
+    wrCodesRaw: string;
+    bultos: string;
+    direccion: string;
+    distrito: string;
+    telefono: string;
+    montoCobro: number;
+    monedaCobro: 'PEN' | 'USD';
+  }>;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+    cached_tokens?: number;
+    model: string;
+    attempt_count?: number;
+    hedged?: boolean;
+  };
+}
+
+/**
+ * AMEXito IA (gpt-6.1-terra): Extrae múltiples paradas de entrega desde una o varias imágenes
+ * (tablas de Excel, listas de WRs, capturas de WhatsApp) y/o texto no estructurado.
+ */
+export async function parseRutaWithAi(input: {
+  text?: string;
+  images?: Array<{ imageBase64: string; imageMimeType?: string }>;
+}): Promise<ParsedRutaAiResult> {
+  const imageList = (input.images || []).filter((img) => img && img.imageBase64);
+  const isTextOnly = imageList.length === 0 && Boolean(input.text && input.text.trim());
+  const maxOutputTokens = isTextOnly ? 1600 : 2800;
+
+  const ultrafastResult = await callOpenAiResponsesUltrafast({
+    model: RUTA_AI_MODEL,
+    instructions: RUTA_PARSING_STATIC_INSTRUCTIONS,
+    prompt: imageList.length > 0
+      ? `Extrae todas las paradas de entrega de ${imageList.length === 1 ? 'esta imagen' : `estas ${imageList.length} imágenes`}${input.text?.trim() ? ' y del texto adjunto' : ''}.`
+      : 'Extrae todas las paradas de entrega del siguiente texto.',
+    text: input.text,
+    images: imageList.map((img, idx) => ({
+      label: imageList.length > 1 ? `Imagen ${idx + 1}:` : undefined,
+      imageBase64: img.imageBase64,
+      imageMimeType: img.imageMimeType,
+      detail: 'high',
+    })),
+    maxOutputTokens,
+    attemptTimeoutsMs: [35_000, 50_000],
+    store: false,
+    jsonSchema: RUTA_PARADAS_JSON_SCHEMA,
+  });
+
+  try {
+    const parsed = parseAiJsonResponse(ultrafastResult.text);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rawList: any[] = Array.isArray(parsed.paradas)
+      ? parsed.paradas
+      : (Array.isArray(parsed) ? parsed : []);
+
+    const paradas = rawList.map((p) => {
+      const rawCurrency = String(p?.monedaCobro || '').toUpperCase().trim();
+      const monedaCobro: 'PEN' | 'USD' = rawCurrency === 'USD' ? 'USD' : 'PEN';
+      const monto = typeof p?.montoCobro === 'number' && Number.isFinite(p.montoCobro)
+        ? Math.max(0, p.montoCobro)
+        : Number.parseFloat(String(p?.montoCobro || '0')) || 0;
+
+      return {
+        destinatario: String(p?.destinatario || '').trim(),
+        wrCodesRaw: String(p?.wrCodesRaw || '').trim(),
+        bultos: String(p?.bultos || '').trim(),
+        direccion: String(p?.direccion || '').trim(),
+        distrito: String(p?.distrito || '').trim(),
+        telefono: String(p?.telefono || '').trim(),
+        montoCobro: Number.isFinite(monto) ? monto : 0,
+        monedaCobro,
+      };
+    });
+
+    return {
+      paradas,
+      usage: ultrafastResult.usage,
+    };
+  } catch (err) {
+    console.error('Error al parsear respuesta JSON de IA para ruta:', ultrafastResult.text, err);
+    throw new Error('No se pudo estructurar las paradas de la ruta con AMEXito IA.');
   }
 }

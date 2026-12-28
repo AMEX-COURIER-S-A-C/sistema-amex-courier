@@ -335,6 +335,49 @@ export class DespachoService {
     return data.fotos || [];
   }
 
+  /**
+   * Extrae paradas de entrega usando AMEXito IA desde una o varias imágenes y/o texto.
+   */
+  async parseRutaWithAi(input: {
+    text?: string;
+    images?: string[];
+  }): Promise<{
+    paradas: CrearParadaInput[];
+    stats: {
+      rawCount: number;
+      paradasCount: number;
+      mergedCount: number;
+      totalWrCount: number;
+      imageCount: number;
+    };
+  }> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+    } catch {
+      // Continuar usando cookies HttpOnly
+    }
+
+    const res = await fetch('/api/ai/parse-ruta', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        text: input.text?.trim() || undefined,
+        images: input.images && input.images.length > 0 ? input.images : undefined,
+      }),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success || !json?.data) {
+      throw new Error(json?.error || 'AMEXito IA no pudo procesar las imágenes o el texto.');
+    }
+
+    return json.data;
+  }
+
   private mapRutaDbToDomain(db: any): DespachoRuta {
     return {
       id: db.id,
