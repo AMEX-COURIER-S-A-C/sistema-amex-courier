@@ -257,14 +257,17 @@ export function useLiveSheetsKeyboard({
       const currentList = liveItemsRef.current;
       if (typeof targetItemIndex === 'number' && targetItemIndex >= 0 && targetItemIndex < currentList.length) {
         const it = currentList[targetItemIndex];
-        const rowKeys = [
-          ...splitManifestCodes(it.codigoWr).flatMap(t => getCodeLookupKeys(t)),
-          ...(it.casillero ? getCodeLookupKeys(it.casillero) : [])
-        ];
-        if (rowKeys.some(k => scanKeySet.has(k))) {
-          rowItemMatch = true;
-          if (it.consignatario && it.consignatario.trim() && it.consignatario.trim() !== '[NOMBRE]') {
-            rowItemConsignee = it.consignatario.trim();
+        const wrTokens = splitManifestCodes(it.codigoWr);
+        if (wrTokens.length > 0) {
+          const rowKeys = [
+            ...wrTokens.flatMap(t => getCodeLookupKeys(t)),
+            ...(it.casillero ? getCodeLookupKeys(it.casillero) : [])
+          ];
+          if (rowKeys.some(k => scanKeySet.has(k))) {
+            rowItemMatch = true;
+            if (it.consignatario && it.consignatario.trim() && it.consignatario.trim() !== '[NOMBRE]') {
+              rowItemConsignee = it.consignatario.trim();
+            }
           }
         }
       }
@@ -620,7 +623,7 @@ export function useLiveSheetsKeyboard({
                 tempOrRealId: targetItem.id,
                 consignatario: targetItem.consignatario || '',
                 codigoWr: targetItem.codigoWr || '',
-                casillero: targetItem.casillero || '',
+                casillero: targetItem.codigoWr ? (targetItem.casillero || '') : '',
                 tracking: cleanCode,
                 pesoKg: targetItem.pesoKg || 0,
                 posicionEstante: targetItem.posicionEstante || 'REC',
@@ -659,7 +662,7 @@ export function useLiveSheetsKeyboard({
           id: tempId,
           hojaId: activeHojaId,
           codigoWr: '',
-          casillero: cleanDigits,
+          casillero: '',
           consignatario: '',
           tracking: cleanCode,
           pesoKg: 0,
@@ -693,7 +696,7 @@ export function useLiveSheetsKeyboard({
                 tempOrRealId: tempId,
                 consignatario: '',
                 codigoWr: '',
-                casillero: cleanDigits,
+                casillero: '',
                 tracking: cleanCode,
                 pesoKg: 0,
                 posicionEstante: 'REC',
@@ -714,7 +717,7 @@ export function useLiveSheetsKeyboard({
             .insert({
               hoja_id: activeHojaId,
               codigo_wr: '',
-              casillero: cleanDigits,
+              casillero: '',
               consignatario: '',
               tracking: cleanCode,
               notas: finalNotes,

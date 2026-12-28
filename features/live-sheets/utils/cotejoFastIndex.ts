@@ -47,7 +47,9 @@ export function buildCotejoFastIndex(items: ItemCotejo[]): CotejoFastIndex {
     const rawConsignee = (it.consignatario || '').trim();
     const wrTokens = splitManifestCodes(it.codigoWr);
     const hasWr = wrTokens.length > 0;
-    const tibClean = extractLast6Digits(it.codigoWr) || sanitizeScanInput(it.casillero);
+    // Regla estricta: en COTEJO solo filas con Columna B (codigo_wr) válida pertenecen al manifiesto.
+    // Una fila sin codigo_wr (ej. escaneo al final de la hoja) jamás debe auto-emparejarse por Columna C.
+    const tibClean = hasWr ? extractLast6Digits(it.codigoWr) || sanitizeScanInput(it.casillero) : '';
 
     if (rawConsignee && rawConsignee !== '[NOMBRE]') {
       runningGroupName = rawConsignee;
@@ -63,14 +65,16 @@ export function buildCotejoFastIndex(items: ItemCotejo[]): CotejoFastIndex {
         : '';
 
     const entryKeys = new Set<string>();
-    for (const token of wrTokens) {
-      for (const key of getCodeLookupKeys(token)) {
-        entryKeys.add(key);
+    if (hasWr) {
+      for (const token of wrTokens) {
+        for (const key of getCodeLookupKeys(token)) {
+          entryKeys.add(key);
+        }
       }
-    }
-    if (tibClean) {
-      for (const key of getCodeLookupKeys(tibClean)) {
-        entryKeys.add(key);
+      if (tibClean) {
+        for (const key of getCodeLookupKeys(tibClean)) {
+          entryKeys.add(key);
+        }
       }
     }
 

@@ -93,4 +93,34 @@ describe('cotejoFastIndex (O(1) fast-path para hojas grandes)', () => {
     expect(r4.affectedManifestIndices).toEqual([0]);
     expect(r4.isManifestRowFound(0)).toBe(false);
   });
+
+  it('NO auto-empareja códigos escaneados cuya fila no tiene codigoWr en Col B (regresión 512121 vs 522121)', () => {
+    const items: ItemCotejo[] = [
+      makeItem({ id: '1', consignatario: 'RUTH NOEMI', codigoWr: 'WR000522121', orden: 1 }),
+      makeItem({
+        id: '99',
+        consignatario: '',
+        codigoWr: '',
+        casillero: '512121',
+        tracking: 'WR000512121',
+        estado: 'NO_LISTADO',
+        notas: 'NO ASIGNADO',
+        orden: 99
+      })
+    ];
+
+    const index = buildCotejoFastIndex(items);
+
+    const falseScanWr = matchCodeInCotejoFastIndex(index, 'WR000512121');
+    expect(falseScanWr.isMatch).toBe(false);
+    expect(falseScanWr.resolvedName).toBe('NO ASIGNADO');
+
+    const falseScanDigits = matchCodeInCotejoFastIndex(index, '512121');
+    expect(falseScanDigits.isMatch).toBe(false);
+    expect(falseScanDigits.resolvedName).toBe('NO ASIGNADO');
+
+    const realScan = matchCodeInCotejoFastIndex(index, '522121');
+    expect(realScan.isMatch).toBe(true);
+    expect(realScan.clientName).toBe('RUTH NOEMI');
+  });
 });

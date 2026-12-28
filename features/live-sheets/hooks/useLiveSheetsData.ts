@@ -251,8 +251,9 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     const map = new Map<string, ItemCotejo>();
     items.forEach((m, idx) => {
       const wrTokens = splitManifestCodes(m.codigoWr);
+      // Solo filas con Columna B (codigo_wr) válida pertenecen al manifiesto de cotejo
+      if (wrTokens.length === 0) return;
       const mTib = sanitizeScanInput(m.casillero);
-      if (wrTokens.length === 0 && !mTib) return;
 
       const inheritedName =
         inheritedConsignees.get(m.id || `idx-${idx}`) ||
@@ -390,13 +391,16 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       const effectiveGroupConsignee = inheritedConsignees.get(it.id || `idx-${idx}`) || consignee;
 
       const wrTokens = splitManifestCodes(it.codigoWr);
-      const tibUpper = sanitizeScanInput(it.casillero);
-      const rowKeys = [
-        ...wrTokens.flatMap(t => getCodeLookupKeys(t)),
-        ...(tibUpper ? getCodeLookupKeys(tibUpper) : [])
-      ];
+      const hasWr = wrTokens.length > 0;
+      const tibUpper = hasWr ? sanitizeScanInput(it.casillero) : '';
+      const rowKeys = hasWr
+        ? [
+            ...wrTokens.flatMap(t => getCodeLookupKeys(t)),
+            ...(tibUpper ? getCodeLookupKeys(tibUpper) : [])
+          ]
+        : [];
 
-      const isManifestFound = rowKeys.some(k => allScannedCodes.has(k));
+      const isManifestFound = hasWr && rowKeys.some(k => allScannedCodes.has(k));
 
       let displayEstado: 'ENCONTRADO' | 'NO ENCONTRADO' | 'PENDIENTE' | '' = '';
       const scannedCode = (it.tracking || '').trim();
