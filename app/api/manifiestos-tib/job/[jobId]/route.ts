@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeUser } from '@/lib/auth/guards';
+import { recordAiUsage } from '@/lib/ai/cost-tracker';
 import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
 import {
   getManifestEngineHeaders,
@@ -8,6 +9,18 @@ import {
 } from '@/lib/manifiestos-tib/vpsEngine';
 
 const JOB_ID_REGEX = /^[a-f0-9]{16,64}$/i;
+const loggedVpsJobIds = new Set<string>();
+const MAX_LOGGED_JOB_IDS = 500;
+
+function markVpsJobLogged(jobId: string): boolean {
+  if (loggedVpsJobIds.has(jobId)) return false;
+  if (loggedVpsJobIds.size >= MAX_LOGGED_JOB_IDS) {
+    const oldest = loggedVpsJobIds.values().next().value;
+    if (oldest) loggedVpsJobIds.delete(oldest);
+  }
+  loggedVpsJobIds.add(jobId);
+  return true;
+}
 
 /**
  * GET /api/manifiestos-tib/job/[jobId]
@@ -73,6 +86,42 @@ export async function GET(
 
       const cuadre = reconcileManifestCuadre(encabezado, filas, { engineSuffix: suffix });
       const vpsCuadre = resultObj.cuadre as { auditoria?: { total_wrs_duplicados?: number; wrs_duplicados?: unknown[] } } | undefined;
+
+      // Registrar consumo real de OpenAI reportado por el VPS (una sola vez por job)
+      const openaiUsage = telemetria?.openai_usage as
+        | {
+            model?: string;
+            prompt_tokens?: number;
+            completion_tokens?: number;
+            total_tokens?: number;
+            cached_tokens?: number;
+          }
+        | undefined;
+      if (
+        openaiUsage &&
+        (Number(openaiUsage.prompt_tokens || 0) > 0 || Number(openaiUsage.completion_tokens || 0) > 0) &&
+        markVpsJobLogged(cleanJobId)
+      ) {
+        void recordAiUsage({
+          feature: 'manifest-tib',
+          model: String(openaiUsage.model || 'gpt-6.1-terra'),
+          promptTokens: Number(openaiUsage.prompt_tokens || 0),
+          completionTokens: Number(openaiUsage.completion_tokens || 0),
+          totalTokens:
+            Number(openaiUsage.total_tokens || 0) ||
+            Number(openaiUsage.prompt_tokens || 0) + Number(openaiUsage.completion_tokens || 0),
+          usuarioId: auth.user.id,
+          usuarioEmail: auth.user.email,
+          metadata: {
+            jobId: cleanJobId,
+            fileName: resultObj.archivo,
+            totalPages: resultObj.total_paginas,
+            openaiRescuePages: Number(telemetria?.paginas_rescate_openai || 0),
+            cachedTokens: Number(openaiUsage.cached_tokens || 0),
+            motor: resultObj.motor || 'vps_hybrid_rapidocr_plus_ai_rescue',
+          },
+        });
+      }
 
       return NextResponse.json({
         ...payload,

@@ -290,6 +290,13 @@ async def run_hybrid_manifest_pipeline(
     inherited_layout: Optional[Dict[str, float]] = None
     breaker = ProviderCircuitBreaker()
     warnings: List[str] = []
+    openai_usage_agg: Dict[str, Any] = {
+        "model": OPENAI_MANIFEST_MODEL,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "cached_tokens": 0,
+    }
 
     try:
         # FASE 1: OCR local streaming página por página ($0)
@@ -353,6 +360,14 @@ async def run_hybrid_manifest_pipeline(
                 reason=reason_text,
             )
             del img_b64
+
+            if res.usage:
+                openai_usage_agg["prompt_tokens"] += int(res.usage.get("prompt_tokens") or 0)
+                openai_usage_agg["completion_tokens"] += int(res.usage.get("completion_tokens") or 0)
+                openai_usage_agg["total_tokens"] += int(res.usage.get("total_tokens") or 0)
+                openai_usage_agg["cached_tokens"] += int(res.usage.get("cached_tokens") or 0)
+                if res.usage.get("model"):
+                    openai_usage_agg["model"] = str(res.usage["model"])
 
             if res.ok:
                 # Reemplazar encabezado solo si pág. 1 devolvió valores útiles
@@ -556,6 +571,7 @@ async def run_hybrid_manifest_pipeline(
                 "ahorro_ia_pct": round((ocr_local_count / max(1, total_pages)) * 100),
                 "openai_estado": breaker.openai_disabled_reason or ("activo" if OPENAI_API_KEY else "no_configurado"),
                 "gemini_estado": breaker.gemini_disabled_reason or ("activo" if GEMINI_API_KEY else "no_configurado"),
+                "openai_usage": openai_usage_agg if openai_usage_agg["total_tokens"] > 0 else None,
                 "wrs_duplicados": duplicados,
                 "alertas": warnings,
                 "paginas": paginas_detalle,

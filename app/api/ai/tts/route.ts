@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { withApi } from '@/lib/api/withApi';
 import { apiError } from '@/lib/contracts/api';
 import { normalizeTextForSpeech, type VoiceSpeedPreset } from '@/lib/audio/soundEffects';
+import { recordAiUsage } from '@/lib/ai/cost-tracker';
 
 export const runtime = 'nodejs';
 
@@ -150,7 +151,7 @@ export const POST = withApi(
     },
     bodySchema: TtsBodySchema,
   },
-  async ({ body, requestId }) => {
+  async ({ body, requestId, user }) => {
     const apiKey = (process.env.OPENAI_API_KEY || '').trim();
     if (!apiKey) {
       return apiError(
@@ -197,6 +198,28 @@ export const POST = withApi(
     try {
       const { bytes, model, voice } = await synthesizeWithOpenAi(apiKey, spokenText, speed);
       setServerCachedAudio(cacheKey, bytes);
+
+      // Registrar consumo estimado de TTS en ai_usage_logs (evita punto ciego en costos)
+      const estimatedInputTokens = Math.max(
+        1,
+        Math.ceil((spokenText.length + SPANISH_TTS_INSTRUCTIONS.length) / 4)
+      );
+      void recordAiUsage({
+        feature: 'tts-voice',
+        model,
+        promptTokens: estimatedInputTokens,
+        completionTokens: 0,
+        totalTokens: estimatedInputTokens,
+        usuarioId: user?.id,
+        usuarioEmail: user?.email,
+        metadata: {
+          voice,
+          speedPreset,
+          inputChars: spokenText.length,
+          audioBytes: bytes.byteLength,
+          cache: 'MISS',
+        },
+      });
 
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);

@@ -46,8 +46,8 @@ if (-not $engineApiKey) {
 }
 
 $openaiKey = $envValues.OPENAI_API_KEY
-$openaiModel = if ($envValues.OPENAI_MANIFEST_MODEL) { $envValues.OPENAI_MANIFEST_MODEL } else { "gpt-6.1-sol" }
-$openaiTier = if ($envValues.OPENAI_SERVICE_TIER) { $envValues.OPENAI_SERVICE_TIER } else { "ultrafast" }
+$openaiModel = if ($envValues.OPENAI_MANIFEST_MODEL) { $envValues.OPENAI_MANIFEST_MODEL } else { "gpt-6.1-terra" }
+$openaiTier = if ($envValues.OPENAI_SERVICE_TIER) { $envValues.OPENAI_SERVICE_TIER } else { "auto" }
 $openaiReasoning = if ($envValues.OPENAI_REASONING_EFFORT) { $envValues.OPENAI_REASONING_EFFORT } else { "low" }
 $geminiKey = $envValues.GEMINI_API_KEY
 $geminiModel = if ($envValues.GEMINI_MANIFEST_MODEL) { $envValues.GEMINI_MANIFEST_MODEL } else { "gemini-3.8-flash" }

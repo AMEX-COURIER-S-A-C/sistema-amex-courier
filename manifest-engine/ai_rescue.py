@@ -34,6 +34,7 @@ class RescueResult:
     model: Optional[str] = None
     encabezado: Optional[Dict[str, Any]] = None
     rows: List[Dict[str, Any]] = field(default_factory=list)
+    usage: Dict[str, Any] = field(default_factory=dict)
     error: Optional[str] = None
 
 
@@ -62,35 +63,28 @@ def _clean_json_text(text: str) -> Dict[str, Any]:
     return {}
 
 
-def _build_rescue_prompt(page_num: int, is_first_page: bool, reason: str = "") -> str:
-    header_block = (
-        """1. "encabezado" (Solo en página 1):
-   - "fecha_vuelo": Texto en 'FECHA DE VUELO' (ej: "23-12" o "4-10").
-   - "cliente": Nombre del cliente (ej: "AMEX").
-   - "modalidad": Uno de ["OFICINA", "DOMICILIO", "PROVINCIA"] según el recuadro que tenga la 'X'.
-   - "guias_declaradas": Número entero en '# GUIAS' (si está en blanco, devuelve 0).
-   - "paquetes_declarados": Número entero en '# PAQUETES EMBARCADOS' o '# PAQUETES ENTREGADOS'.
-"""
-        if is_first_page
-        else ""
-    )
-
-    reason_note = f"Motivo de verificación: {reason}.\n" if reason else ""
-
-    return f"""Eres el motor forense de rescate visual de AMEX Courier para la Página {page_num} de un manifiesto TIB.
-{reason_note}La tabla tiene 3 columnas: "GUIA", "OBSERVACION" y "WR".
+STATIC_RESCUE_INSTRUCTIONS = """Eres el motor forense de rescate visual de AMEX Courier para manifiestos TIB.
+La tabla tiene 3 columnas: "GUIA", "OBSERVACION" y "WR".
 
 Extrae ÚNICAMENTE un JSON válido con:
-{header_block}2. "filas": Arreglo ordenado de arriba hacia abajo con TODAS las filas visibles con datos:
-   - "guia": Código "AMX..." si existe en la columna GUIA; si la columna GUIA está en blanco (manifiesto Solo-WR), devuelve "".
-   - "wrs": Arreglo de códigos WR canónicos de 11 caracteres ("WR000XXXXXX"). Si una fila tiene varios WR separados por '/' o '-', inclúyelos todos.
-   - "observacion": Texto en la columna OBSERVACION o "".
+- "encabezado" (solo cuando se solicite en página 1): fecha_vuelo, cliente, modalidad (OFICINA|DOMICILIO|PROVINCIA según la 'X'), guias_declaradas (0 si está en blanco), paquetes_declarados.
+- "filas": Arreglo ordenado de arriba hacia abajo con TODAS las filas visibles con datos:
+  - "guia": Código "AMX..." si existe en la columna GUIA; si está en blanco (manifiesto Solo-WR), devuelve "".
+  - "wrs": Arreglo de códigos WR canónicos de 11 caracteres ("WR000XXXXXX"). Si una fila tiene varios WR separados por '/' o '-', inclúyelos todos.
+  - "observacion": Texto en la columna OBSERVACION o "".
 
 REGLAS CRÍTICAS DE MATRIZ DE PUNTOS:
 - Todo WR tiene 11 caracteres: WR + 3 ceros + 6 dígitos (ej. WR000519864). Si falta un cero en el borde izquierdo (WR00...), normalízalo a WR000...
 - Distingue con extrema precisión: 0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7.
 - NO omitas ninguna fila con datos y NO incluyas renglones completamente en blanco al final de la hoja.
 - Responde SOLO JSON puro sin texto adicional."""
+
+
+def _build_rescue_prompt(page_num: int, is_first_page: bool, reason: str = "") -> str:
+    reason_note = f" Motivo: {reason}." if reason else ""
+    if is_first_page:
+        return f"Página 1 (incluye 'encabezado' y 'filas').{reason_note}"
+    return f"Página {page_num} (solo 'filas').{reason_note}"
 
 
 def _normalize_ai_payload(
@@ -158,20 +152,23 @@ async def _call_openai_vision(
     prompt: str,
     img_base64: str,
     breaker: ProviderCircuitBreaker,
-) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+) -> Tuple[Optional[Dict[str, Any]], Optional[str], Dict[str, Any]]:
     if not OPENAI_API_KEY:
         breaker.openai_disabled_reason = "OPENAI_API_KEY no configurada en VPS"
-        return None, breaker.openai_disabled_reason
+        return None, breaker.openai_disabled_reason, {}
     if breaker.openai_disabled_reason:
-        return None, breaker.openai_disabled_reason
+        return None, breaker.openai_disabled_reason, {}
 
     headers = {
         "Authorization": f"Bearer {OPENAI_API_KEY}",
         "Content-Type": "application/json",
     }
 
+    # `instructions` fijo mejora Prompt Cache Hits entre páginas; `reasoning.effort: "low"` evita gasto innecesario
     responses_payload: Dict[str, Any] = {
         "model": OPENAI_MANIFEST_MODEL,
+        "instructions": STATIC_RESCUE_INSTRUCTIONS,
+        "store": False,
         "input": [
             {
                 "role": "user",
@@ -184,6 +181,11 @@ async def _call_openai_vision(
     }
     if OPENAI_SERVICE_TIER:
         responses_payload["service_tier"] = OPENAI_SERVICE_TIER
+    if OPENAI_REASONING_EFFORT:
+        responses_payload["reasoning"] = {"effort": OPENAI_REASONING_EFFORT}
+
+    usage_out: Dict[str, Any] = {}
+    allow_chat_fallback = False
 
     async with httpx.AsyncClient(timeout=AI_REQUEST_TIMEOUT_SECONDS) as client:
         # 1. Intentar Responses API
@@ -191,6 +193,15 @@ async def _call_openai_vision(
             res = await client.post("https://api.openai.com/v1/responses", headers=headers, json=responses_payload)
             if res.status_code == 200:
                 data = res.json()
+                raw_usage = data.get("usage") or {}
+                in_details = raw_usage.get("input_tokens_details") or {}
+                usage_out = {
+                    "model": OPENAI_MANIFEST_MODEL,
+                    "prompt_tokens": int(raw_usage.get("input_tokens") or 0),
+                    "completion_tokens": int(raw_usage.get("output_tokens") or 0),
+                    "total_tokens": int(raw_usage.get("total_tokens") or 0),
+                    "cached_tokens": int(in_details.get("cached_tokens") or 0),
+                }
                 chunks: List[str] = []
                 for item in data.get("output", []):
                     if item.get("type") == "message":
@@ -199,29 +210,37 @@ async def _call_openai_vision(
                                 chunks.append(c["text"])
                 parsed = _clean_json_text("\n".join(chunks))
                 if parsed:
-                    return parsed, None
+                    return parsed, None, usage_out
+                last_err = "OpenAI Responses devolvió salida sin JSON válido"
             else:
                 body_snippet = res.text[:260]
                 if _is_fatal_quota_or_auth_error(res.status_code, body_snippet):
                     reason = f"OpenAI HTTP {res.status_code} (sin créditos o credencial inválida)"
                     breaker.openai_disabled_reason = reason
-                    return None, reason
+                    return None, reason, usage_out
+                # Solo usar fallback Chat Completions si el endpoint/parámetro no es soportado (400/404),
+                # NUNCA tras timeouts ni 429/5xx para no duplicar cobros de imágenes completas en OpenAI.
+                allow_chat_fallback = res.status_code in (400, 404)
+                last_err = f"OpenAI Responses HTTP {res.status_code}"
         except Exception as err:
             last_err = f"OpenAI Responses error: {err}"
-        else:
-            last_err = f"OpenAI Responses HTTP {res.status_code}"
+            return None, last_err, usage_out
 
-        # 2. Fallback a Chat Completions JSON solo si NO fue error fatal de saldo/auth
+        if not allow_chat_fallback:
+            return None, last_err, usage_out
+
+        # 2. Fallback a Chat Completions JSON solo por incompatibilidad explícita de Responses API (400/404)
         chat_payload: Dict[str, Any] = {
             "model": OPENAI_MANIFEST_MODEL,
             "messages": [
+                {"role": "system", "content": STATIC_RESCUE_INSTRUCTIONS},
                 {
                     "role": "user",
                     "content": [
                         {"type": "text", "text": prompt},
                         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_base64}"}},
                     ],
-                }
+                },
             ],
             "response_format": {"type": "json_object"},
             "max_completion_tokens": 4096,
@@ -233,6 +252,14 @@ async def _call_openai_vision(
             res2 = await client.post("https://api.openai.com/v1/chat/completions", headers=headers, json=chat_payload)
             if res2.status_code == 200:
                 data2 = res2.json()
+                raw_usage2 = data2.get("usage") or {}
+                usage_out = {
+                    "model": OPENAI_MANIFEST_MODEL,
+                    "prompt_tokens": int(raw_usage2.get("prompt_tokens") or 0),
+                    "completion_tokens": int(raw_usage2.get("completion_tokens") or 0),
+                    "total_tokens": int(raw_usage2.get("total_tokens") or 0),
+                    "cached_tokens": int((raw_usage2.get("prompt_tokens_details") or {}).get("cached_tokens") or 0),
+                }
                 text2 = (
                     data2.get("choices", [{}])[0]
                     .get("message", {})
@@ -240,15 +267,15 @@ async def _call_openai_vision(
                 )
                 parsed2 = _clean_json_text(text2)
                 if parsed2:
-                    return parsed2, None
+                    return parsed2, None, usage_out
             body_snippet2 = res2.text[:260]
             if _is_fatal_quota_or_auth_error(res2.status_code, body_snippet2):
                 reason = f"OpenAI HTTP {res2.status_code} (sin créditos o credencial inválida)"
                 breaker.openai_disabled_reason = reason
-                return None, reason
-            return None, f"OpenAI Chat HTTP {res2.status_code}: {body_snippet2[:120]}"
+                return None, reason, usage_out
+            return None, f"OpenAI Chat HTTP {res2.status_code}: {body_snippet2[:120]}", usage_out
         except Exception as err2:
-            return None, f"{last_err}; Chat fallback error: {err2}"
+            return None, f"{last_err}; Chat fallback error: {err2}", usage_out
 
 
 async def _call_gemini_vision(
@@ -335,7 +362,7 @@ async def rescue_page_with_ai(
 
     # 1. OpenAI principal
     openai_was_active = breaker.openai_disabled_reason is None
-    parsed_openai, openai_err = await _call_openai_vision(prompt, img_base64, breaker)
+    parsed_openai, openai_err, openai_usage = await _call_openai_vision(prompt, img_base64, breaker)
     if parsed_openai is not None:
         enc, rows = _normalize_ai_payload(parsed_openai, page_num, is_first_page, "openai")
         if rows or (is_first_page and enc):
@@ -345,6 +372,7 @@ async def rescue_page_with_ai(
                 model=OPENAI_MANIFEST_MODEL,
                 encabezado=enc,
                 rows=rows,
+                usage=openai_usage,
             )
         openai_err = "OpenAI no devolvió filas ni encabezado"
 
@@ -364,6 +392,7 @@ async def rescue_page_with_ai(
                 model=GEMINI_MANIFEST_MODEL,
                 encabezado=enc,
                 rows=rows,
+                usage=openai_usage,
             )
         gemini_err = "Gemini no devolvió filas ni encabezado"
 
@@ -372,5 +401,6 @@ async def rescue_page_with_ai(
 
     return RescueResult(
         ok=False,
+        usage=openai_usage,
         error=" | ".join(errors) or "Sin proveedores IA disponibles",
     )

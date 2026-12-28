@@ -66,8 +66,8 @@ MANIFEST_ENGINE_API_KEY = get_env_str("MANIFEST_ENGINE_API_KEY", "")
 
 # Proveedores IA para rescate selectivo (OpenAI principal -> Gemini respaldo)
 OPENAI_API_KEY = get_env_str("OPENAI_API_KEY", "")
-OPENAI_MANIFEST_MODEL = get_env_str("OPENAI_MANIFEST_MODEL", "gpt-6.1-sol")
-OPENAI_SERVICE_TIER = get_env_str("OPENAI_SERVICE_TIER", "ultrafast")
+OPENAI_MANIFEST_MODEL = get_env_str("OPENAI_MANIFEST_MODEL", "gpt-6.1-terra")
+OPENAI_SERVICE_TIER = get_env_str("OPENAI_SERVICE_TIER", "auto")
 OPENAI_REASONING_EFFORT = get_env_str("OPENAI_REASONING_EFFORT", "low")
 
 GEMINI_API_KEY = get_env_str("GEMINI_API_KEY", "")

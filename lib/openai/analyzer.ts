@@ -226,6 +226,9 @@ export interface UltrafastResponseResult {
     prompt_tokens: number;
     completion_tokens: number;
     total_tokens: number;
+    cached_tokens?: number;
+    attempt_count?: number;
+    hedged?: boolean;
     model: string;
     service_tier: string;
   };
@@ -425,12 +428,16 @@ export async function callOpenAiResponsesUltrafast(params: {
       }
 
       const usage = json.usage || {};
+      const inputDetails = (usage.input_tokens_details || {}) as { cached_tokens?: number };
       return {
         text: outputText || '{}',
         usage: {
           prompt_tokens: Number(usage.input_tokens || 0),
           completion_tokens: Number(usage.output_tokens || 0),
           total_tokens: Number(usage.total_tokens || 0),
+          cached_tokens: Number(inputDetails.cached_tokens || 0),
+          attempt_count: 1,
+          hedged: false,
           model: resolvedModel,
           service_tier: json.service_tier || resolvedServiceTier
         }
@@ -490,7 +497,14 @@ export async function callOpenAiResponsesUltrafast(params: {
           settled = true;
           clearHedgeTimer();
           loser.abort();
-          resolve(result);
+          resolve({
+            ...result,
+            usage: {
+              ...result.usage,
+              attempt_count: hedgeLaunched ? 2 : 1,
+              hedged: hedgeLaunched
+            }
+          });
         };
 
         const launchSecond = () => {
@@ -567,7 +581,14 @@ export async function callOpenAiResponsesUltrafast(params: {
   for (let attempt = 1; attempt <= totalAttempts; attempt++) {
     const currentTimeoutMs = attemptTimeouts[attempt - 1];
     try {
-      return await executeSingleAttempt(currentTimeoutMs);
+      return await executeSingleAttempt(currentTimeoutMs).then((res) => ({
+        ...res,
+        usage: {
+          ...res.usage,
+          attempt_count: attempt,
+          hedged: false
+        }
+      }));
     } catch (err) {
       lastError = (err instanceof Error ? err : new Error(String(err))) as RetryableError;
       const isTimeout = lastError.name === 'TimeoutError' || lastError.name === 'AbortError';

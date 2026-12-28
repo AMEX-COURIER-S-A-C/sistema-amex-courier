@@ -3,7 +3,14 @@ import { sendEmail } from '@/lib/email/resend';
 import * as Sentry from '@sentry/nextjs';
 
 export interface AiUsageRecord {
-  feature: 'dni-extraction' | 'invoice-analysis' | 'shalom-boleta' | 'rotulo-parsing' | 'generic';
+  feature:
+    | 'dni-extraction'
+    | 'invoice-analysis'
+    | 'shalom-boleta'
+    | 'rotulo-parsing'
+    | 'manifest-tib'
+    | 'tts-voice'
+    | 'generic';
   model: string;
   promptTokens: number;
   completionTokens: number;
@@ -27,6 +34,9 @@ const MODEL_PRICING_PER_MILLION: Record<string, { prompt: number; completion: nu
   'gpt-6_1-terra': { prompt: 1.50, completion: 6.00 },
   'gpt-6.1-sol': { prompt: 2.50, completion: 10.00 },
   'gpt-6_1-sol': { prompt: 2.50, completion: 10.00 },
+  // TTS (referencia aproximada para monitoreo de volumen; audio facturado aparte por OpenAI)
+  'gpt-4o-mini-tts': { prompt: 0.60, completion: 12.00 },
+  'tts-1': { prompt: 0.50, completion: 15.00 },
 };
 
 export function estimateAiCost(model: string, promptTokens: number, completionTokens: number): number {

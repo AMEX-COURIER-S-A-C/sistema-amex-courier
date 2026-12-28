@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeUser } from '@/lib/auth/guards';
 import { callOpenAiResponsesUltrafast } from '@/lib/openai/analyzer';
+import { recordAiUsage } from '@/lib/ai/cost-tracker';
 import sharp from 'sharp';
 import { getFileFromR2, R2_ROOT_FOLDER, uploadFileToR2 } from '@/lib/r2/client';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
@@ -19,6 +20,26 @@ export const maxDuration = 300; // 5 minutos para contingencia de documentos esc
 const VPS_MAX_TIMEOUT_MS = 90_000; // Margen para fallback síncrono VPS legacy
 const OPENAI_PAGE_CONCURRENCY = 6; // Procesar hasta 6 páginas en paralelo en el plan B
 const ALLOWED_R2_PREFIX = `${R2_ROOT_FOLDER}/manifiestos-tib/`;
+
+/**
+ * Prefijo estático idéntico en TODAS las páginas para maximizar Prompt Cache Hits en OpenAI Responses API.
+ * Nunca incluir número de página aquí (va en el input de cada página).
+ */
+const MANIFEST_OCR_STATIC_INSTRUCTIONS = `Eres el motor OCR de manifiestos físicos diarios de entrega de TIB Courier a AMEX.
+La tabla contiene 3 columnas principales: "GUIA", "OBSERVACION" y "WR".
+
+INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
+- FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). NUNCA omitas el tercer cero aunque la tinta del margen izquierdo esté desgastada o cortada. Si ves "WR00482...", el código real impreso es "WR000482...".
+- ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7): En esta tipografía de agujas, NUNCA confundas:
+  * "0" con "8": "WR000482002" termina en "2002" (NO "2802"); "WR000481988" termina en "988" (NO "908").
+  * "3" con "8": verifica si el lado izquierdo está cerrado ("8") o abierto ("3"); ej: "WR000509886" tiene "886" (NO "386"), "WR000509838" termina en "838" (NO "338").
+  * "1" con "4": "WR000480131" tiene "131" (NO "431"); "WR000481904" termina en "904" (NO "901").
+  * "1" con "7": "WR000480177" tiene "177" (NO "777"); "WR000481101" tiene "101" (NO "701").
+- FORMATO DE GUÍA AMX: Cuando la columna GUIA tenga valor, inicia con "AMX" seguido de dígitos correlativos (ej: "AMX000010658"). Si la columna GUIA está en blanco (manifiesto solo con WRs), deja "guia": "" y extrae normalmente el código WR de esa fila.
+- ALINEACIÓN POR LÍNEA HORIZONTAL: Cada fila está estrictamente delimitada por las líneas horizontales negras continuas de la tabla. Sigue la cuadrícula fila por fila de arriba a abajo sin desplazar filas.
+- FILAS CON MÚLTIPLES PAQUETES: Si una fila tiene 2 o más códigos WR dentro de la misma celda, agrúpalos TODOS en el arreglo "wrs" de esa misma fila.
+- Si una celda WR estuviese vacía (y la fila tiene guía), asigna "wrs": []. Ignora filas completamente vacías al final de la hoja.
+- No omitas ninguna fila visible con datos.`;
 
 interface ExtractedManifestRow {
   guia: string;
@@ -415,44 +436,10 @@ export async function POST(req: NextRequest) {
           const pageBase64 = processedBuffer.toString('base64');
 
           const pagePrompt = isFirstPage
-            ? `Esta es la Página 1 de un manifiesto físico diario de entrega de TIB Courier a AMEX.
-La tabla contiene 3 columnas principales: "GUIA", "OBSERVACION" y "WR".
-
-Debes extraer con total precisión:
-1. "encabezado":
-   - "fecha_vuelo": Texto en 'FECHA DE VUELO' (ej: "4-10" o "V02/12").
-   - "cliente": Nombre del cliente (ej: "AMEX").
-   - "modalidad": Uno de ['OFICINA', 'DOMICILIO', 'PROVINCIA']. Observa con sumo cuidado los recuadros a la derecha de DOMICILIO, OFICINA y PROVINCIA: identifica cuál tiene marcada la 'X', cruz o aspa. Si solo aparece OFICINA marcada con 'X', usa "OFICINA".
-   - "guias_declaradas": El número en '# GUIAS' (ej: 159). Si la casilla '# GUIAS' está vacía o en blanco, devuelve 0.
-   - "paquetes_declarados": El número en '# PAQUETES EMBARCADOS' o '# PAQUETES ENTREGADOS' (ej: 196 o 284).
-2. "filas": Todas las filas con datos presentes en esta página 1:
-   INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
-   - FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). NUNCA omitas el tercer cero aunque la tinta del margen izquierdo esté desgastada o cortada. Si ves "WR00482...", el código real impreso es "WR000482...".
-   - ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7): En esta tipografía de agujas, NUNCA confundas:
-     * "0" con "8": "WR000482002" termina en "2002" (NO "2802"); "WR000481988" termina en "988" (NO "908").
-     * "3" con "8": verifica si el lado izquierdo está cerrado ("8") o abierto ("3"); ej: "WR000509886" tiene "886" (NO "386"), "WR000509838" termina en "838" (NO "338").
-     * "1" con "4": "WR000480131" tiene "131" (NO "431"); "WR000481904" termina en "904" (NO "901").
-     * "1" con "7": "WR000480177" tiene "177" (NO "777"); "WR000481101" tiene "101" (NO "701").
-   - FORMATO DE GUÍA AMX: Cuando la columna GUIA tenga valor, inicia con "AMX" seguido de dígitos correlativos (ej: "AMX000010658"). Si la columna GUIA está en blanco (manifiesto solo con WRs), deja "guia": "" y extrae normalmente el código WR de esa fila.
-   - ALINEACIÓN POR LÍNEA HORIZONTAL: Cada fila está estrictamente delimitada por las líneas horizontales negras continuas de la tabla. Sigue la cuadrícula fila por fila de arriba a abajo.
-   - FILAS CON MÚLTIPLES PAQUETES: Si una fila tiene 2 o más códigos WR dentro de la misma celda, agrúpalos TODOS en el arreglo "wrs" de esa misma fila.
-   - NUNCA DESPLACES FILAS: Si una celda WR estuviese vacía (y la fila tiene guía), asigna "wrs": []. Ignora filas completamente vacías al final de la hoja.
-   - No omitas ninguna fila visible con datos.`
-            : `Esta es la Página ${pageNum} del manifiesto físico de entrega de TIB Courier a AMEX.
-La tabla contiene 3 columnas: "GUIA", "OBSERVACION" y "WR".
-
-INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
-- FORMATO CANÓNICO DE CÓDIGO WR: Todo recibo de bodega TIB tiene EXACTAMENTE 11 caracteres: "WR" + TRES CEROS INICIALES ("000") + 6 DÍGITOS CORRELATIVOS (ejemplo: "WR000481141"). Si la tinta del borde izquierdo está tenue o cortada y ves "WR00...", siempre son 3 ceros: "WR000...".
-- ALERTA TIPOGRÁFICA DE MATRIZ DE PUNTOS (0 vs 8, 3 vs 8, 1 vs 4, 1 vs 7): Mucho cuidado con no confundir:
-  * "0" con "8" (ej: "WR000482002" termina en "2002", NO "2802"; "WR000481988" termina en "988", NO "908").
-  * "3" con "8" (verifica si el lado izquierdo del trazo está cerrado en "8" o abierto en "3"; ej: "WR000509886" tiene "886", NO "386"; "WR000509838" tiene "838", NO "338").
-  * "1" con "4" (ej: "WR000480131" tiene "131", NO "431"; "WR000481904" termina en "904", NO "901").
-  * "1" con "7" (ej: "WR000480177" tiene "177", NO "777"; "WR000481101" tiene "101", NO "701").
-- COLUMNA GUIA: Si está vacía (manifiesto solo con WRs), deja "guia": "" y extrae normalmente el código WR de cada fila.
-- ALINEACIÓN POR LÍNEA HORIZONTAL: Sigue la cuadrícula fila por fila de arriba a abajo sin desplazar filas.
-- FILAS CON MÚLTIPLES PAQUETES: Si una celda contiene 2 o más códigos WR, agrúpalos TODOS en "wrs" de esa misma fila.
-- IGNORA FILAS TOTALMENTE VACÍAS: No incluyas renglones en blanco al pie de la última hoja.
-- REVISA TODAS LAS FILAS DE ARRIBA A ABAJO: No omitas ninguna fila visible con datos.`;
+            ? `Página 1 del manifiesto. Extrae:
+1. "encabezado": fecha_vuelo (texto en 'FECHA DE VUELO'), cliente (ej. "AMEX"), modalidad (['OFICINA','DOMICILIO','PROVINCIA'] según recuadro marcado con 'X'), guias_declaradas ('# GUIAS' o 0 si está en blanco), paquetes_declarados ('# PAQUETES EMBARCADOS' o '# PAQUETES ENTREGADOS').
+2. "filas": todas las filas visibles con datos en esta página 1.`
+            : `Página ${pageNum} del manifiesto. Extrae en "filas" todas las filas visibles con datos de arriba a abajo.`;
 
           const schema = isFirstPage
             ? {
@@ -509,11 +496,13 @@ INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
               };
 
           const pageResponse = await callOpenAiResponsesUltrafast({
+            instructions: MANIFEST_OCR_STATIC_INSTRUCTIONS,
             prompt: pagePrompt,
             imageBase64: pageBase64,
             imageMimeType: pageItem.mime,
-            timeoutMs: 35_000,
-            attemptTimeoutsMs: [22_000, 35_000],
+            // Timeouts holgados para evitar abortar páginas pesadas a los 22s y pagar doble intento
+            timeoutMs: 60_000,
+            attemptTimeoutsMs: [45_000, 60_000],
             jsonSchema: {
               name: `page_${pageNum}_extraction`,
               strict: true,
@@ -546,6 +535,7 @@ INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
           return {
             encabezado: isFirstPage ? parsedContent.encabezado : undefined,
             rows: pageRows,
+            usage: pageResponse.usage,
           };
         }
       );
@@ -555,8 +545,44 @@ INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
       }
 
       const todasLasFilas: ExtractedManifestRow[] = [];
+      let totalPromptTokens = 0;
+      let totalCompletionTokens = 0;
+      let totalTokens = 0;
+      let totalCachedTokens = 0;
+      let totalAttempts = 0;
+      let modelUsed = 'gpt-6.1-terra';
+
       for (const pageOut of pageOutputs) {
         todasLasFilas.push(...pageOut.rows);
+        if (pageOut.usage) {
+          totalPromptTokens += Number(pageOut.usage.prompt_tokens || 0);
+          totalCompletionTokens += Number(pageOut.usage.completion_tokens || 0);
+          totalTokens += Number(pageOut.usage.total_tokens || 0);
+          totalCachedTokens += Number(pageOut.usage.cached_tokens || 0);
+          totalAttempts += Number(pageOut.usage.attempt_count || 1);
+          if (pageOut.usage.model) modelUsed = pageOut.usage.model;
+        }
+      }
+
+      // Registrar consumo real de OpenAI en ai_usage_logs (elimina punto ciego en Manifiestos TIB)
+      if (totalPromptTokens > 0 || totalCompletionTokens > 0 || totalTokens > 0) {
+        void recordAiUsage({
+          feature: 'manifest-tib',
+          model: modelUsed,
+          promptTokens: totalPromptTokens,
+          completionTokens: totalCompletionTokens,
+          totalTokens: totalTokens || totalPromptTokens + totalCompletionTokens,
+          usuarioId: auth.user.id,
+          usuarioEmail: auth.user.email,
+          metadata: {
+            fileName,
+            totalPages: pageImages.length,
+            rowsExtracted: todasLasFilas.length,
+            cachedTokens: totalCachedTokens,
+            attemptCount: totalAttempts,
+            motor: 'openai_vision_multipage_parallel',
+          },
+        });
       }
 
       const archivoUrl = await r2UploadPromise;
@@ -571,6 +597,14 @@ INSTRUCCIONES CRÍTICAS DE FORMATO Y OCR:
         encabezado: encabezadoExtraid,
         cuadre,
         filas: todasLasFilas,
+        usage: {
+          model: modelUsed,
+          prompt_tokens: totalPromptTokens,
+          completion_tokens: totalCompletionTokens,
+          total_tokens: totalTokens || totalPromptTokens + totalCompletionTokens,
+          cached_tokens: totalCachedTokens,
+          attempt_count: totalAttempts,
+        },
       });
     }
 

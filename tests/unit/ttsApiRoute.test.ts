@@ -18,6 +18,11 @@ vi.mock('@/lib/auth/guards', () => ({
   })
 }));
 
+const recordAiUsageMock = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/lib/ai/cost-tracker', () => ({
+  recordAiUsage: (...args: unknown[]) => recordAiUsageMock(...args)
+}));
+
 import { POST } from '@/app/api/ai/tts/route';
 
 describe('/api/ai/tts route', () => {
@@ -88,6 +93,15 @@ describe('/api/ai/tts route', () => {
     expect(res2.status).toBe(200);
     expect(res2.headers.get('X-TTS-Cache')).toBe('HIT');
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(recordAiUsageMock).toHaveBeenCalledTimes(1);
+    expect(recordAiUsageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'tts-voice',
+        model: 'gpt-4o-mini-tts',
+        usuarioId: 'user-1',
+        usuarioEmail: 'operador@amex.pe'
+      })
+    );
 
     // Mismo nombre con preset turbo usa llave independiente y speed 1.48
     const req3 = new NextRequest('http://localhost:3000/api/ai/tts', {
