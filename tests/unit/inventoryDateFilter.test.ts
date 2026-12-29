@@ -115,13 +115,13 @@ describe('Inventory Date Filter Utilities', () => {
     });
 
     expect(resolveDateFilterRange({ type: 'TODAY' }, referenceNow)).toEqual({
-      fechaDesde: '2026-10-08T00:00:00.000Z',
-      fechaHasta: '2026-10-08T23:59:59.999Z'
+      fechaDesde: '2026-10-08T05:00:00.000Z',
+      fechaHasta: '2026-10-09T04:59:59.999Z'
     });
 
     expect(resolveDateFilterRange({ type: 'EXACT_DAY', exactDate: '2026-10-03' }, referenceNow)).toEqual({
-      fechaDesde: '2026-10-03T00:00:00.000Z',
-      fechaHasta: '2026-10-03T23:59:59.999Z'
+      fechaDesde: '2026-10-03T05:00:00.000Z',
+      fechaHasta: '2026-10-04T04:59:59.999Z'
     });
 
     expect(
@@ -130,8 +130,8 @@ describe('Inventory Date Filter Utilities', () => {
         referenceNow
       )
     ).toEqual({
-      fechaDesde: '2026-10-01T00:00:00.000Z',
-      fechaHasta: '2026-10-15T23:59:59.999Z'
+      fechaDesde: '2026-10-01T05:00:00.000Z',
+      fechaHasta: '2026-10-16T04:59:59.999Z'
     });
   });
 });

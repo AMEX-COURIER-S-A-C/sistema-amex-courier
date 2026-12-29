@@ -525,27 +525,31 @@ export async function POST(req: NextRequest) {
         .not('eliminado_en', 'is', null);
     }
 
-    if (auditLogId) {
-      await admin.from('auditoria_sistema').insert({
-        usuario_id: auth.user.id,
-        usuario_nombre: getUserDisplayName(auth.user),
-        usuario_email: auth.user.email || '',
-        modulo,
-        accion: 'RESTAURAR',
-        categoria: 'DATOS',
-        severidad: 'INFO',
-        tabla_afectada: spec.table,
-        registro_id: registroId,
-        detalles: `Restauración ejecutada desde Papelera Centralizada (origen: ${auditLogId})`,
-        valores_anteriores: { audit_log_origen: auditLogId, eliminado: true },
-        valores_nuevos: { restaurado: true, restaurado_en: nowIso },
-      });
-    }
+    // Registrar siempre la restauración en la bitácora forense
+    await admin.from('auditoria_sistema').insert({
+      usuario_id: auth.user.id,
+      usuario_nombre: getUserDisplayName(auth.user),
+      usuario_email: auth.user.email || '',
+      modulo,
+      accion: 'RESTAURAR',
+      categoria: 'DATOS',
+      severidad: 'INFO',
+      tabla_afectada: spec.table,
+      registro_id: registroId,
+      detalles: auditLogId
+        ? `Restauración ejecutada desde Papelera Centralizada (origen: ${auditLogId})`
+        : 'Restauración ejecutada desde Papelera Centralizada',
+      valores_anteriores: { audit_log_origen: auditLogId || null, eliminado: true },
+      valores_nuevos: { restaurado: true, restaurado_en: nowIso },
+    });
 
     return NextResponse.json({ success: true, registro_id: registroId });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error al restaurar el registro.';
     console.error('[POST /api/auditoria]', err);
+    const message =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al restaurar el registro.';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -568,6 +572,18 @@ export async function DELETE(req: NextRequest) {
     if (modulo === 'AMEX_EXCEL_LOTE') {
       const { error } = await admin.from('papelera_lotes_datos').delete().eq('id', id);
       if (error) throw error;
+      await admin.from('auditoria_sistema').insert({
+        usuario_id: auth.user.id,
+        usuario_nombre: getUserDisplayName(auth.user),
+        usuario_email: auth.user.email || '',
+        modulo: 'AMEX_EXCEL_LOTE',
+        accion: 'ELIMINAR_DEFINITIVO',
+        categoria: 'SEGURIDAD',
+        severidad: 'ALTA',
+        tabla_afectada: 'papelera_lotes_datos',
+        registro_id: id,
+        detalles: 'Eliminación definitiva de lote desde Papelera Centralizada',
+      });
       return NextResponse.json({ success: true });
     }
 
@@ -593,10 +609,26 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    await admin.from('auditoria_sistema').insert({
+      usuario_id: auth.user.id,
+      usuario_nombre: getUserDisplayName(auth.user),
+      usuario_email: auth.user.email || '',
+      modulo,
+      accion: 'ELIMINAR_DEFINITIVO',
+      categoria: 'SEGURIDAD',
+      severidad: 'ALTA',
+      tabla_afectada: spec.table,
+      registro_id: id,
+      detalles: `Eliminación definitiva ejecutada desde Papelera Centralizada (${spec.table})`,
+    });
+
     return NextResponse.json({ success: true, deletedId: id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error eliminando definitivamente.';
     console.error('[DELETE /api/auditoria]', err);
+    const message =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error eliminando definitivamente.';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

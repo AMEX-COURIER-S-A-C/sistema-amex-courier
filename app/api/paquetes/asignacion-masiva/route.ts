@@ -141,19 +141,22 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = getSupabaseAdmin();
-    const userDisplayName = operador?.trim() || getUserDisplayName(auth.user);
+    // Atribución estricta al usuario autenticado (nunca confiar en body.operador)
+    const userDisplayName = getUserDisplayName(auth.user);
     const userEmail = auth.user.email || 'operador@amexcourier.com';
     const userId = auth.user.id;
 
-    // 1. Localizar los paquetes existentes
+    // 1. Localizar los paquetes activos (excluye Papelera)
     const [byWr, byTrk] = await Promise.all([
       admin
         .from('paquetes')
         .select('id, numero_recibo_bodega, tracking, nombre_consignatario, ubicacion_actual, anaquel, piso, posicion_estante, estado_amex')
+        .is('eliminado_en', null)
         .in('numero_recibo_bodega', cleanCodes),
       admin
         .from('paquetes')
         .select('id, numero_recibo_bodega, tracking, nombre_consignatario, ubicacion_actual, anaquel, piso, posicion_estante, estado_amex')
+        .is('eliminado_en', null)
         .in('tracking', cleanCodes)
     ]);
 

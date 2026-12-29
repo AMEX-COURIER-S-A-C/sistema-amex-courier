@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { authorizeUser, getUserDisplayName } from '@/lib/auth/guards';
+import { authorizeAdmin, getUserDisplayName } from '@/lib/auth/guards';
 
 export async function DELETE(req: NextRequest) {
   try {
-    const auth = await authorizeUser();
+    const auth = await authorizeAdmin();
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -36,7 +36,10 @@ export async function DELETE(req: NextRequest) {
 
     if (error) {
       console.error('Error al mover manifiesto a papelera:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json(
+        { error: process.env.NODE_ENV === 'development' ? error.message : 'Error al eliminar manifiesto.' },
+        { status: 500 }
+      );
     }
 
     if (!data) {
@@ -48,7 +51,11 @@ export async function DELETE(req: NextRequest) {
       mensaje: 'Manifiesto movido a la papelera. Puedes restaurarlo en 1 clic desde 14. Auditoría & Gobernanza.',
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error al eliminar manifiesto';
+    console.error('Error en DELETE /api/manifiestos-tib/eliminar:', err);
+    const message =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al eliminar manifiesto';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

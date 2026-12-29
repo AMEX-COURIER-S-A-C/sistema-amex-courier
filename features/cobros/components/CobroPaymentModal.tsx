@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import { X, CheckCircle2, Clock, AlertCircle, Package } from 'lucide-react';
 import { ClienteCobroLote, CotizacionKambista, MetodoPagoCobro, VoucherCobroItem } from '../types';
+import { parseMoneyOrZero } from '@/lib/utils/money';
 
 export type EstadoPagoModal = 'PAGADO' | 'PARCIAL' | 'FALTA';
 
@@ -97,11 +98,13 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
   };
 
   const handleChangeMoneda = (nextMoneda: 'USD' | 'PEN') => {
+    if (nextMoneda === moneda) return;
     setMoneda(nextMoneda);
-    if (nextMoneda === 'USD' && !montoEditadoManual && estadoPago === 'PAGADO') {
+    setMontoEditadoManual(false);
+    // Nunca arrastrar un monto en USD como si fuera PEN ($50 -> S/ 50)
+    if (nextMoneda === 'USD' && estadoPago === 'PAGADO') {
       setMontoInput(totalSeleccionadoUsd.toFixed(2));
-    }
-    if (nextMoneda === 'PEN' && !montoEditadoManual) {
+    } else {
       setMontoInput('');
     }
   };
@@ -140,7 +143,10 @@ const CobroPaymentModalContent: React.FC<CobroPaymentModalProps & { lote: Client
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedAmount = estadoPago === 'FALTA' ? 0 : Math.max(0, parseFloat(montoInput) || 0);
+    const parsedAmount = estadoPago === 'FALTA' ? 0 : Math.max(0, parseMoneyOrZero(montoInput));
+    if (estadoPago !== 'FALTA' && parsedAmount <= 0) {
+      return;
+    }
 
     onConfirmPago({
       loteId: lote.id,

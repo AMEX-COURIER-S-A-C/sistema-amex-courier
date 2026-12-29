@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { SESSION_MAX_AGE_SECONDS, SESSION_START_COOKIE } from '@/lib/auth/constants';
+import { isSafeInternalPath } from '@/lib/security/sanitize';
 import { readRememberedEmail, writeRememberedEmail } from '@/lib/themes/seasonalConfig';
 
 export interface PasswordStrengthResult {
@@ -238,18 +239,16 @@ export function useLoginAuth() {
           const emailLower = (authUser.email || '').trim().toLowerCase();
           const rol =
             (appMetadata.rol as string) ||
-            (metadata.rol as string) ||
             (emailLower === 'sistemaamexcourier@gmail.com'
               ? 'Administrador'
               : 'Operador Logístico');
           const normRole = rol.trim().toLowerCase();
           const isAdmin =
-            normRole === 'admin' ||
-            normRole === 'administrador' ||
+            ['admin', 'administrador', 'gerente general', 'gerente_general'].includes(normRole) ||
             emailLower === 'sistemaamexcourier@gmail.com';
+          // Nunca usar user_metadata.permisos para autorización/caché UI
           const permisosFromMeta =
             (appMetadata.permisos as Record<string, unknown>) ||
-            (metadata.permisos as Record<string, unknown>) ||
             {};
 
           sessionStorage.setItem(
@@ -272,7 +271,7 @@ export function useLoginAuth() {
 
       setIsTransitioningIn(true);
       const nextPath = new URLSearchParams(window.location.search).get('next');
-      const targetPath = nextPath?.startsWith('/') ? nextPath : '/dashboard';
+      const targetPath = isSafeInternalPath(nextPath) ? nextPath! : '/dashboard';
 
       setTimeout(() => {
         window.location.replace(targetPath);

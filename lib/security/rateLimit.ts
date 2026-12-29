@@ -6,6 +6,7 @@ interface RateLimitRecord {
 }
 
 const cache = new Map<string, RateLimitRecord>();
+const MAX_CACHE_ENTRIES = 10_000;
 
 // Limpieza periódica de llaves expiradas cada 5 minutos
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
@@ -13,13 +14,18 @@ let lastCleanup = Date.now();
 
 function purgeExpired() {
   const now = Date.now();
-  if (now - lastCleanup < CLEANUP_INTERVAL_MS) return;
+  if (now - lastCleanup < CLEANUP_INTERVAL_MS && cache.size < MAX_CACHE_ENTRIES) return;
   lastCleanup = now;
 
   for (const [key, record] of cache.entries()) {
     if (record.resetAt <= now) {
       cache.delete(key);
     }
+  }
+  while (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (!oldestKey) break;
+    cache.delete(oldestKey);
   }
 }
 

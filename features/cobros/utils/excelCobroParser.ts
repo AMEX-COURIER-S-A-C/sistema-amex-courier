@@ -96,29 +96,11 @@ export function splitTsvRows(text: string): string[][] {
   return rows;
 }
 
+import { parseMoney } from '@/lib/utils/money';
+
 function parseNumericValue(val: string): number | null {
-  if (!val) return null;
-  const trimmed = val.trim();
-  if (!trimmed) return null;
-
-  // Limpiar caracteres no numéricos excepto números, punto y coma
-  let cleaned = trimmed.replace(/[$sS\/]/g, '').trim();
-
-  if (cleaned.includes(',') && cleaned.includes('.')) {
-    // Si la coma está antes del punto: "1,250.50"
-    if (cleaned.indexOf(',') < cleaned.indexOf('.')) {
-      cleaned = cleaned.replace(/,/g, '');
-    } else {
-      // Si el punto está antes de la coma: "1.250,50"
-      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    }
-  } else if (cleaned.includes(',')) {
-    cleaned = cleaned.replace(',', '.');
-  }
-
-  cleaned = cleaned.replace(/[^0-9.]/g, '');
-  const num = parseFloat(cleaned);
-  return !isNaN(num) && num > 0 ? num : null;
+  const num = parseMoney(val);
+  return num !== null && num > 0 ? num : null;
 }
 
 export function parseExcelCobroBlock(

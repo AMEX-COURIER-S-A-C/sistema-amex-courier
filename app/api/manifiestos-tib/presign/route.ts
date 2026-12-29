@@ -51,10 +51,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (size > MAX_MANIFEST_FILE_BYTES) {
+    if (!Number.isFinite(size) || size <= 0 || size > MAX_MANIFEST_FILE_BYTES) {
       return NextResponse.json(
-        { error: 'El archivo supera el límite máximo permitido de 50 MB.' },
-        { status: 413 }
+        { error: 'El archivo debe tener un tamaño válido entre 1 byte y 50 MB.' },
+        { status: size > MAX_MANIFEST_FILE_BYTES ? 413 : 400 }
       );
     }
 
@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
         Bucket: R2_BUCKET_NAME,
         Key: key,
         ContentType: contentType,
+        ContentLength: size,
       }),
       { expiresIn: 900 }
     );

@@ -15,7 +15,7 @@ export async function validateBody<T>(
   req: NextRequest
 ): Promise<{ ok: true; data: T } | { ok: false; response: NextResponse }> {
   try {
-    const raw = await req.json().catch(() => ({}));
+    const raw = await req.json();
     const result = schema.safeParse(raw);
     if (!result.success) {
       const details = formatZodError(result.error);

@@ -198,9 +198,13 @@ async function handlePost(req: NextRequest) {
     const workerPort = process.env.WORKER_PORT || '10000';
     const workerUrl = process.env.INVENTORY_WORKER_URL || process.env.WORKER_URL || `http://${vpsHost}:${workerPort}`;
     if (workerUrl) {
+      const workerToken = process.env.WORKER_API_TOKEN;
       void fetch(`${workerUrl.replace(/\/+$/, '')}/trigger-job`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(workerToken ? { Authorization: `Bearer ${workerToken}` } : {}),
+        },
         signal: AbortSignal.timeout(2000),
       }).catch(() => {
         // Fallback garantizado: si el worker no responde el webhook directo, lo tomará por polling

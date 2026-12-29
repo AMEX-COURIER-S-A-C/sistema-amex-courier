@@ -301,7 +301,7 @@ function createTibDailySync(options) {
       ...(Array.isArray(inactiveKeys) ? inactiveKeys : []),
     ].filter((key) => isManagedReportKey(key, r2Root)));
 
-    const failed = [];
+    const failedSet = new Set();
     const deletedKeys = [];
     for (const key of keys) {
       try {
@@ -311,7 +311,7 @@ function createTibDailySync(options) {
         );
         deletedKeys.push(key);
       } catch (error) {
-        failed.push(key);
+        failedSet.add(key);
         log('warn', `No se pudo eliminar un reporte TIB anterior de R2: ${key}`, { error: error.message });
       }
     }
@@ -320,14 +320,15 @@ function createTibDailySync(options) {
       try {
         await markHistoryKeysDeleted(deletedKeys);
       } catch (error) {
-        failed.push(...deletedKeys);
+        for (const key of deletedKeys) failedSet.add(key);
         log('warn', 'No se pudo registrar en Supabase la limpieza de versiones TIB históricas.', {
           error: error.message,
         });
       }
     }
 
-    return { deleted: keys.size - failed.length, failed };
+    const failed = [...failedSet];
+    return { deleted: Math.max(0, keys.size - failed.length), failed };
   }
 
   async function syncCacheForRows(rows) {
@@ -348,13 +349,23 @@ function createTibDailySync(options) {
     const date = getLimaDateString(now());
     const currentRows = await listActiveFiles(date);
     const current = Array.isArray(currentRows) ? currentRows : [];
+    const isRowPublishedToday = (row) => {
+      if (row.r2_key.includes(`/diario/${date}/`)) return true;
+      if (row.subido_en) {
+        const uploadedAt = new Date(row.subido_en);
+        if (!Number.isNaN(uploadedAt.getTime()) && getLimaDateString(uploadedAt) === date) {
+          return true;
+        }
+      }
+      return false;
+    };
     const alreadyPublished = REPORT_SLOTS.every((slot) =>
       current.some((row) =>
         row.tipo === slot.tipo &&
         row.es_activo === true &&
         row.subido_por_nombre === PUBLISHER_NAME &&
         isManagedReportKey(row.r2_key, r2Root) &&
-        row.r2_key.includes(`/diario/${date}/`)
+        isRowPublishedToday(row)
       )
     );
 

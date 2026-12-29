@@ -47,16 +47,22 @@ export function useInventoryQuery(options: UseInventoryQueryOptions = {}) {
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isFirstSearchEffectRef = useRef(true);
 
-  // Debounce para el término de búsqueda
+  // Debounce para el término de búsqueda (sin resetear page en mount)
   useEffect(() => {
+    if (isFirstSearchEffectRef.current) {
+      isFirstSearchEffectRef.current = false;
+      return;
+    }
+    if (search === debouncedSearch) return;
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1); // Volver a la primera página al buscar
     }, debounceMs);
 
     return () => clearTimeout(handler);
-  }, [search, debounceMs]);
+  }, [search, debouncedSearch, debounceMs]);
 
   const fetchPackages = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -108,6 +114,14 @@ export function useInventoryQuery(options: UseInventoryQueryOptions = {}) {
   useEffect(() => {
     void fetchPackages();
   }, [fetchPackages]);
+
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   return {
     paquetes,

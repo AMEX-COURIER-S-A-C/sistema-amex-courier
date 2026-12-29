@@ -42,6 +42,21 @@ async function sendCollaboratorActivationEmail(params: {
   });
 }
 
+async function listAllAuthUsers(supabase: ReturnType<typeof getSupabaseAdmin>) {
+  const allUsers: Array<Awaited<ReturnType<typeof supabase.auth.admin.listUsers>>['data']['users'][number]> = [];
+  let page = 1;
+  const perPage = 200;
+  while (page <= 20) {
+    const res = await supabase.auth.admin.listUsers({ page, perPage });
+    if (res.error) throw res.error;
+    const batch = res.data.users || [];
+    allUsers.push(...batch);
+    if (batch.length < perPage) break;
+    page += 1;
+  }
+  return allUsers;
+}
+
 // GET: Listar usuarios, perfiles y roles del sistema
 export async function GET() {
   try {
@@ -50,16 +65,15 @@ export async function GET() {
 
     const supabase = getSupabaseAdmin();
 
-    const [usersRes, rolesRes, perfilesRes] = await Promise.all([
-      supabase.auth.admin.listUsers(),
+    const [authUsers, rolesRes, perfilesRes] = await Promise.all([
+      listAllAuthUsers(supabase),
       supabase.from('roles_sistema').select('*').order('nombre'),
       supabase.from('perfiles_usuarios').select('*').order('creado_en', { ascending: false })
     ]);
 
-    if (usersRes.error) throw usersRes.error;
     if (rolesRes.error) throw rolesRes.error;
+    if (perfilesRes.error) throw perfilesRes.error;
 
-    const authUsers = usersRes.data.users || [];
     const roles = rolesRes.data || [];
     const perfiles = perfilesRes.data || [];
 
@@ -96,8 +110,11 @@ export async function GET() {
       roles
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error al listar usuarios';
     console.error('API /api/admin/users GET Error:', err);
+    const msg =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al listar usuarios';
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
@@ -148,15 +165,33 @@ export async function POST(request: Request) {
 
       if (error) throw error;
 
-      // Revocar sesiones de los usuarios asignados a este rol para que sus permisos se actualicen al reingresar
+      // Revocar sesiones de los usuarios asignados a este rol tanto en BD como en auth.users.app_metadata
       const nowIso = new Date().toISOString();
-      await supabase
+      const { data: affectedProfiles, error: revokeProfileErr } = await supabase
         .from('perfiles_usuarios')
         .update({
           session_revoked_at: nowIso,
           actualizado_en: nowIso,
         })
-        .eq('rol_id', id);
+        .eq('rol_id', id)
+        .select('id, permisos');
+
+      if (revokeProfileErr) throw revokeProfileErr;
+
+      if (Array.isArray(affectedProfiles) && affectedProfiles.length > 0) {
+        await Promise.allSettled(
+          affectedProfiles.map((p) => {
+            const hasCustom =
+              p.permisos && typeof p.permisos === 'object' && Object.keys(p.permisos as Record<string, unknown>).length > 0;
+            return supabase.auth.admin.updateUserById(p.id, {
+              app_metadata: {
+                session_revoked_at: nowIso,
+                ...(hasCustom ? {} : { permisos: permisos || {} }),
+              },
+            });
+          })
+        );
+      }
 
       return NextResponse.json({ role: data, session_revoked: true });
     }
@@ -167,6 +202,9 @@ export async function POST(request: Request) {
 
       if (!email || !password || !nombre_completo) {
         return NextResponse.json({ error: 'Correo, contraseña y nombre son requeridos' }, { status: 400 });
+      }
+      if (String(password).trim().length < 8) {
+        return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, { status: 400 });
       }
 
       // Obtener nombre y permisos del rol
@@ -211,14 +249,15 @@ export async function POST(request: Request) {
       const newUser = uData.user;
 
       // Crear o actualizar en perfiles_usuarios
-      await supabase.from('perfiles_usuarios').upsert({
+      const { error: upsertErr } = await supabase.from('perfiles_usuarios').upsert({
         id: newUser.id,
         nombre_completo: nombre_completo.trim(),
         email: email.trim().toLowerCase(),
         rol_id: rol_id || null,
-        permisos: body.permisos || null,
+        permisos: hasCustomPermisos ? body.permisos : null,
         activo: true
       });
+      if (upsertErr) throw upsertErr;
 
       // Enviar correo formal de bienvenida con enlace seguro para definir contraseña
       let welcomeSent = false;
@@ -285,17 +324,19 @@ export async function POST(request: Request) {
       const hasCustomPermisosUpdate = Boolean(
         permisos && typeof permisos === 'object' && Object.keys(permisos as Record<string, unknown>).length > 0
       );
+      const clearingCustomPermisos = permisos === null || (permisos !== undefined && !hasCustomPermisosUpdate);
       const syncedPermisos = hasCustomPermisosUpdate
         ? (permisos as Record<string, unknown>)
         : rolPermisos;
 
       const nowIso = new Date().toISOString();
 
-      // Actualizar metadata de Auth con permisos efectivos y marca de revocación de sesión
+      // Actualizar metadata de Auth con permisos efectivos, marca de revocación y baneo si se suspende
       const updateData: {
         user_metadata?: Record<string, unknown>;
         app_metadata?: Record<string, unknown>;
         password?: string;
+        ban_duration?: string;
       } = {
         user_metadata: {
           ...(rolNombre ? { rol: rolNombre } : {}),
@@ -304,36 +345,49 @@ export async function POST(request: Request) {
         },
         app_metadata: {
           ...(rolNombre ? { rol: rolNombre } : {}),
-          ...(syncedPermisos ? { permisos: syncedPermisos } : {}),
+          ...(syncedPermisos ? { permisos: syncedPermisos } : clearingCustomPermisos ? { permisos: null } : {}),
           session_revoked_at: nowIso,
         }
       };
-      if (password && password.trim()) {
-        updateData.password = password.trim();
+      if (activo === false) {
+        updateData.ban_duration = '876000h'; // ~100 años: impide emitir nuevos tokens en Supabase Auth
+      } else if (activo === true) {
+        updateData.ban_duration = 'none';
+      }
+      if (password && String(password).trim()) {
+        if (String(password).trim().length < 8) {
+          return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, { status: 400 });
+        }
+        updateData.password = String(password).trim();
       }
 
-      await supabase.auth.admin.updateUserById(user_id, updateData);
+      const { error: authUpdateErr } = await supabase.auth.admin.updateUserById(user_id, updateData);
+      if (authUpdateErr) throw authUpdateErr;
 
       // Actualizar perfiles_usuarios registrando session_revoked_at para forzar reinicio de sesión inmediato
-      await supabase
+      const { error: profileUpdateErr } = await supabase
         .from('perfiles_usuarios')
         .update({
           ...(nombre_completo && typeof nombre_completo === 'string' && { nombre_completo: nombre_completo.trim() }),
           ...(rol_id !== undefined && { rol_id }),
           ...(activo !== undefined && { activo }),
-          ...(permisos !== undefined && { permisos }),
+          ...(permisos !== undefined && { permisos: hasCustomPermisosUpdate ? permisos : null }),
           session_revoked_at: nowIso,
           actualizado_en: nowIso,
         })
         .eq('id', user_id);
+      if (profileUpdateErr) throw profileUpdateErr;
 
       return NextResponse.json({ success: true, session_revoked: true, revoked_at: nowIso });
     }
 
     return NextResponse.json({ error: 'Acción no soportada' }, { status: 400 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error procesando solicitud de usuarios';
     console.error('API /api/admin/users POST Error:', err);
+    const msg =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error procesando solicitud de usuarios';
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

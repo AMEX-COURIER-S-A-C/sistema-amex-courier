@@ -17,23 +17,20 @@ import {
 } from '../services/despacho.service';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import { calcularResumenCobros } from '../utils/despachoHelpers';
+import { pathToTab } from '@/lib/navigation/routes';
+import { navigateBackOrFallback, pushAppUrl, replaceAppUrl } from '@/lib/navigation/history';
+import { formatDocumentTitle, useDocumentTitle } from '@/lib/navigation/documentTitle';
 
 export type ViewModeDespacho = 'tablero' | 'detalle' | 'chofer';
 
-function clearRutaQueryParamsFromUrl() {
-  if (typeof window === 'undefined') return;
-  try {
-    const url = new URL(window.location.href);
-    if (url.searchParams.has('rutaId') || url.searchParams.has('modo')) {
-      url.searchParams.delete('rutaId');
-      url.searchParams.delete('modo');
-      const qs = url.searchParams.toString();
-      const nextUrl = `${url.pathname}${qs ? `?${qs}` : ''}${url.hash}`;
-      window.history.replaceState(null, '', nextUrl);
-    }
-  } catch {
-    // Ignorar en entornos sin history API
+function buildDespachoUrl(rutaId?: string | null, modo?: ViewModeDespacho): string {
+  if (!rutaId) return '/despacho-rutas';
+  const params = new URLSearchParams();
+  params.set('rutaId', rutaId);
+  if (modo === 'chofer') {
+    params.set('modo', 'chofer');
   }
+  return `/despacho-rutas?${params.toString()}`;
 }
 
 export function useDespachoRutas() {
@@ -49,6 +46,17 @@ export function useDespachoRutas() {
   const selectedRutaIdRef = useRef<string | null>(null);
   const filtroFechaRef = useRef<string>(filtroFecha);
   const hasHandledUrlQueryRef = useRef<boolean>(false);
+
+  // Título dinámico de pestaña según la ruta abierta
+  const despachoTitle = useMemo(() => {
+    if (viewMode === 'tablero' || !selectedRuta) {
+      return formatDocumentTitle({ tab: 'despacho-rutas' });
+    }
+    const routeLabel = selectedRuta.nombreRuta || selectedRuta.codigoRuta || 'Ruta';
+    const modeSuffix = viewMode === 'chofer' ? ' (Chofer)' : '';
+    return formatDocumentTitle({ tab: 'despacho-rutas', detail: `${routeLabel}${modeSuffix}` });
+  }, [selectedRuta, viewMode]);
+  useDocumentTitle(despachoTitle);
 
   useEffect(() => {
     selectedRutaIdRef.current = selectedRuta?.id ?? null;
@@ -83,28 +91,61 @@ export function useDespachoRutas() {
     });
   }, [loadRutas]);
 
-  // 2. Seleccionar y cargar ruta activa con paradas
-  const selectRuta = useCallback(async (rutaId: string, targetMode: ViewModeDespacho = 'detalle') => {
-    setIsLoading(true);
-    try {
-      const fullRuta = await despachoService.getRutaById(rutaId);
-      if (fullRuta) {
-        setSelectedRuta(fullRuta);
-        setViewMode(targetMode);
+  // 2. Seleccionar y cargar ruta activa con paradas (soporta push/replace/none en historial)
+  const selectRuta = useCallback(
+    async (
+      rutaId: string,
+      targetMode: ViewModeDespacho = 'detalle',
+      historyMode: 'push' | 'replace' | 'none' = 'push'
+    ) => {
+      setIsLoading(true);
+      try {
+        const fullRuta = await despachoService.getRutaById(rutaId);
+        if (fullRuta) {
+          setSelectedRuta(fullRuta);
+          setViewMode(targetMode);
+          const nextUrl = buildDespachoUrl(rutaId, targetMode);
+          if (historyMode === 'push') {
+            pushAppUrl(nextUrl, { amexFromParent: true, amexRutaId: rutaId });
+          } else if (historyMode === 'replace') {
+            replaceAppUrl(nextUrl, { amexRutaId: rutaId });
+          }
+        }
+      } catch (err) {
+        console.error('Error seleccionando ruta:', err);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error('Error seleccionando ruta:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
-  // Volver al tablero principal limpiando parámetros de URL para evitar re-apertura
+  // Cambiar entre vista detalle y vista chofer de la misma ruta sin duplicar entradas en historial
+  const changeViewMode = useCallback(
+    (nextMode: ViewModeDespacho | ((prev: ViewModeDespacho) => ViewModeDespacho)) => {
+      setViewMode(prev => {
+        const resolved = typeof nextMode === 'function' ? nextMode(prev) : nextMode;
+        if (resolved === 'tablero') {
+          replaceAppUrl('/despacho-rutas', { amexFromParent: false });
+        } else if (selectedRutaIdRef.current) {
+          replaceAppUrl(buildDespachoUrl(selectedRutaIdRef.current, resolved), {
+            amexRutaId: selectedRutaIdRef.current
+          });
+        }
+        return resolved;
+      });
+    },
+    []
+  );
+
+  // Volver al tablero principal usando history.back() si se entró desde el tablero
   const goBackToTablero = useCallback(() => {
-    clearRutaQueryParamsFromUrl();
+    const mode = navigateBackOrFallback('/despacho-rutas');
     setOpenedFromUrl(false);
-    setSelectedRuta(null);
-    setViewMode('tablero');
+    if (mode === 'replace') {
+      setSelectedRuta(null);
+      setViewMode('tablero');
+    }
   }, []);
 
   // 3. Crear y publicar nueva ruta
@@ -242,24 +283,7 @@ export function useDespachoRutas() {
                 ? 'EN_RUTA'
                 : prev.estado;
 
-        // Sincronizar también en la lista general
-        setRutas(prevRutas =>
-          prevRutas.map(r =>
-            r.id === prev.id
-              ? {
-                  ...r,
-                  totalParadas: total,
-                  paradasEntregadas: entregadas,
-                  paradasProblema: problema,
-                  paradasEnCamino: enCamino,
-                  resumenCobros,
-                  estado: nextEstadoRuta
-                }
-              : r
-          )
-        );
-
-        return {
+        const updated: DespachoRutaConParadas = {
           ...prev,
           paradas: updatedParadas,
           totalParadas: total,
@@ -269,6 +293,24 @@ export function useDespachoRutas() {
           resumenCobros,
           estado: nextEstadoRuta
         };
+        queueMicrotask(() => {
+          setRutas(prevRutas =>
+            prevRutas.map(r =>
+              r.id === updated.id
+                ? {
+                    ...r,
+                    totalParadas: total,
+                    paradasEntregadas: entregadas,
+                    paradasProblema: problema,
+                    paradasEnCamino: enCamino,
+                    resumenCobros,
+                    estado: nextEstadoRuta
+                  }
+                : r
+            )
+          );
+        });
+        return updated;
       });
 
       try {
@@ -277,12 +319,15 @@ export function useDespachoRutas() {
         console.error('Error actualizando parada:', err);
         if (rutaActualId) {
           const fresh = await despachoService.getRutaById(rutaActualId);
-          if (fresh) setSelectedRuta(fresh);
+          if (fresh && selectedRutaIdRef.current === rutaActualId) {
+            setSelectedRuta(fresh);
+          }
         }
+        void loadRutas(filtroFechaRef.current || undefined, true);
         throw err;
       }
     },
-    []
+    [loadRutas]
   );
 
   // 4b. Registrar o corregir el método de cobro de una parada
@@ -304,9 +349,11 @@ export function useDespachoRutas() {
         );
         const resumenCobros = calcularResumenCobros(updatedParadas);
 
-        setRutas(prevRutas =>
-          prevRutas.map(r => (r.id === prev.id ? { ...r, resumenCobros } : r))
-        );
+        queueMicrotask(() => {
+          setRutas(prevRutas =>
+            prevRutas.map(r => (r.id === prev.id ? { ...r, resumenCobros } : r))
+          );
+        });
 
         return {
           ...prev,
@@ -321,12 +368,15 @@ export function useDespachoRutas() {
         console.error('Error actualizando método de cobro:', err);
         if (rutaActualId) {
           const fresh = await despachoService.getRutaById(rutaActualId);
-          if (fresh) setSelectedRuta(fresh);
+          if (fresh && selectedRutaIdRef.current === rutaActualId) {
+            setSelectedRuta(fresh);
+          }
         }
+        void loadRutas(filtroFechaRef.current || undefined, true);
         throw err;
       }
     },
-    []
+    [loadRutas]
   );
 
   // 5. Eliminar ruta
@@ -338,6 +388,7 @@ export function useDespachoRutas() {
         if (selectedRutaIdRef.current === rutaId) {
           setSelectedRuta(null);
           setViewMode('tablero');
+          replaceAppUrl('/despacho-rutas', { amexFromParent: false });
         }
       } catch (err) {
         console.error('Error al eliminar ruta:', err);
@@ -461,8 +512,37 @@ export function useDespachoRutas() {
       const isSmallScreen = window.innerWidth <= 768;
       const targetMode: ViewModeDespacho =
         urlModo === 'chofer' || isSmallScreen ? 'chofer' : 'detalle';
-      void selectRuta(urlRutaId, targetMode);
+      void selectRuta(urlRutaId, targetMode, 'none');
     }
+  }, [selectRuta]);
+
+  // 6b-bis. Navegación Atrás / Adelante dentro de Despacho y Rutas
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handlePopState = () => {
+      const { tab } = pathToTab(window.location.pathname);
+      if (tab !== 'despacho-rutas') return;
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRutaId = params.get('rutaId');
+      const urlModo = params.get('modo');
+
+      if (!urlRutaId) {
+        setOpenedFromUrl(false);
+        setSelectedRuta(null);
+        setViewMode('tablero');
+        return;
+      }
+
+      const isSmallScreen = window.innerWidth <= 768;
+      const targetMode: ViewModeDespacho =
+        urlModo === 'chofer' || isSmallScreen ? 'chofer' : 'detalle';
+      void selectRuta(urlRutaId, targetMode, 'none');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, [selectRuta]);
 
   // 6c. Suscripción Realtime estable (una sola vez, sin re-suscribir al cambiar selectedRuta)
@@ -528,7 +608,7 @@ export function useDespachoRutas() {
     isLoading,
     isSubmitting,
     viewMode,
-    setViewMode,
+    setViewMode: changeViewMode,
     openedFromUrl,
     filtroFecha,
     setFiltroFecha,

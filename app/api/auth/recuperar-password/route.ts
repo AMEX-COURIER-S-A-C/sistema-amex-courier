@@ -2,11 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getAppBaseUrl } from '@/lib/auth/appUrl';
 import { sendEmail } from '@/lib/email/resend';
+import { escapeHtml } from '@/lib/security/sanitize';
+import { checkRateLimit } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-// Registro en memoria para evitar flooding/spam de solicitudes por correo (cooldown de 45 segundos)
+// Registro en memoria acotado para evitar flooding/spam de solicitudes por correo (cooldown de 45 segundos)
 const requestCooldownMap = new Map<string, number>();
+const MAX_COOLDOWN_ENTRIES = 5000;
+
+function recordRecoveryCooldown(email: string, now: number) {
+  if (requestCooldownMap.size >= MAX_COOLDOWN_ENTRIES) {
+    const oldestKey = requestCooldownMap.keys().next().value;
+    if (oldestKey) requestCooldownMap.delete(oldestKey);
+  }
+  requestCooldownMap.set(email, now);
+}
 
 function getDeviceSummary(userAgent: string | null): string {
   if (!userAgent) return 'Navegador Web';
@@ -29,6 +40,14 @@ function getDeviceSummary(userAgent: string | null): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const ipRate = checkRateLimit(req, { limit: 15, windowMs: 60_000, prefix: 'recuperar-password' });
+    if (!ipRate.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiadas solicitudes. Intenta nuevamente en unos momentos.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const rawEmail = typeof body.email === 'string' ? body.email.trim() : '';
     const email = rawEmail.toLowerCase();
@@ -55,6 +74,9 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
+
+    // Registrar cooldown SIEMPRE para evitar enumeración de cuentas por diferencia 429 vs 200
+    recordRecoveryCooldown(email, now);
 
     // Determinar la URL canónica de redirección (rechaza dominios obsoletos y unifica a www.sistemaamexcourier.online)
     const siteUrl = getAppBaseUrl(req, { allowLocalhostInDev: true });
@@ -103,9 +125,6 @@ export async function POST(req: NextRequest) {
         { status: 500 }
       );
     }
-
-    // Registrar marca de tiempo para rate-limiting
-    requestCooldownMap.set(email, now);
 
     // Obtener información de contexto para el usuario
     const userAgent = req.headers.get('user-agent');
@@ -171,10 +190,10 @@ export async function POST(req: NextRequest) {
           <tr>
             <td style="padding: 36px 36px 20px 36px;">
               <h2 style="color: #0f172a; margin: 0 0 14px 0; font-size: 21px; font-weight: 800; letter-spacing: -0.3px;">
-                Hola, ${displayName}:
+                Hola, ${escapeHtml(displayName)}:
               </h2>
               <p style="color: #475569; margin: 0 0 20px 0; font-size: 14.5px; line-height: 1.65;">
-                Hemos recibido una solicitud para restablecer la contraseña asociada a tu cuenta operativa (<strong>${email}</strong>). Para definir una nueva clave segura, haz clic en el siguiente botón:
+                Hemos recibido una solicitud para restablecer la contraseña asociada a tu cuenta operativa (<strong>${escapeHtml(email)}</strong>). Para definir una nueva clave segura, haz clic en el siguiente botón:
               </p>
 
               <!-- Botón Bulletproof Centrado -->

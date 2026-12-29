@@ -7,7 +7,14 @@ import { confirmDialog } from '@/lib/dialog';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
+import { useUrlSubTab } from '@/lib/navigation/useUrlSubTab';
 import '../styles/admin-users-mobile.css';
+
+const ADMIN_USERS_VIEWS = ['usuarios', 'roles'] as const;
+const ADMIN_USERS_VIEW_LABELS: Record<View, string> = {
+  usuarios: 'Usuarios',
+  roles: 'Roles',
+};
 
 /* ──── Types ──── */
 interface UserRow {
@@ -504,7 +511,12 @@ export interface AdminUsersTabProps {
 
 /* ══════════════ COMPONENTE PRINCIPAL ══════════════ */
 export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) {
-  const [view, setView] = useState<View>('usuarios');
+  const [view, setView] = useUrlSubTab<View>({
+    moduleTab: 'admin-usuarios',
+    allowedValues: ADMIN_USERS_VIEWS,
+    defaultValue: 'usuarios',
+    labels: ADMIN_USERS_VIEW_LABELS,
+  });
   const [users, setUsers] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<RolRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -716,6 +728,20 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
       const targetUserNombre = editU?.nombre_completo || 'el usuario';
       const isSelf = isEdit && currentUser?.id && targetUserId === currentUser.id;
 
+      const selectedRole = uForm.rol_id ? roles.find((r) => r.id === uForm.rol_id) : undefined;
+      const roleTemplatePerms = selectedRole
+        ? normalizeUserPermissions(selectedRole.permisos)
+        : null;
+      const matchesRoleTemplate =
+        roleTemplatePerms !== null &&
+        MODULOS.every((m) => {
+          const a = uForm.permisos[m.key];
+          const b = roleTemplatePerms[m.key];
+          return JSON.stringify(a || null) === JSON.stringify(b || null);
+        });
+      // Si los permisos coinciden con la plantilla del rol, enviar null para que siga heredando futuras actualizaciones
+      const permisosPayload = matchesRoleTemplate ? null : uForm.permisos;
+
       const body = isEdit
         ? {
             action: 'update_user',
@@ -723,7 +749,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             nombre_completo: uForm.nombre_completo.trim(),
             rol_id: uForm.rol_id || null,
             activo: uForm.activo,
-            permisos: uForm.permisos,
+            permisos: permisosPayload,
             ...(uForm.password && { password: uForm.password }),
           }
         : {
@@ -732,7 +758,7 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
             password: uForm.password,
             nombre_completo: uForm.nombre_completo.trim(),
             rol_id: uForm.rol_id || null,
-            permisos: uForm.permisos,
+            permisos: permisosPayload,
           };
 
       const res = await fetch('/api/admin/users', {
@@ -864,18 +890,32 @@ export default function AdminUsersTab({ currentUser }: AdminUsersTabProps = {}) 
     setSavingR(true);
     try {
       const isEdit = !!editR;
+      // Preservar permisos granulares (objetos { ver, crear, editar, eliminar, exportar }) del rol original
+      // cuando el módulo sigue activo, en lugar de aplanarlos a boolean true (evita escalada silenciosa).
+      const mergedRolePermisos: Record<string, unknown> = {};
+      for (const m of MODULOS) {
+        const enabled = Boolean(rForm.permisos[m.key]);
+        if (!enabled) {
+          mergedRolePermisos[m.key] = false;
+        } else if (isEdit && editR?.permisos && typeof editR.permisos[m.key] === 'object' && editR.permisos[m.key] !== null) {
+          mergedRolePermisos[m.key] = editR.permisos[m.key];
+        } else {
+          mergedRolePermisos[m.key] = true;
+        }
+      }
+
       const body = isEdit
         ? {
             action: 'update_role',
             id: editR!.id,
-            permisos: rForm.permisos,
+            permisos: mergedRolePermisos,
             descripcion: rForm.descripcion,
           }
         : {
             action: 'create_role',
             nombre: rForm.nombre.trim(),
             descripcion: rForm.descripcion,
-            permisos: rForm.permisos,
+            permisos: mergedRolePermisos,
           };
       const res = await fetch('/api/admin/users', {
         method: 'POST',

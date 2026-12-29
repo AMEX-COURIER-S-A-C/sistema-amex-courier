@@ -179,9 +179,13 @@ export async function POST(req: NextRequest) {
     const workerPort = process.env.WORKER_PORT || '10000';
     const workerUrl = process.env.WORKER_URL || `http://${vpsHost}:${workerPort}`;
 
-    void fetch(`${workerUrl}/sync-tib`, {
+    const workerToken = process.env.WORKER_API_TOKEN;
+    void fetch(`${workerUrl.replace(/\/+$/, '')}/sync-tib`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(workerToken ? { Authorization: `Bearer ${workerToken}` } : {}),
+      },
       body: JSON.stringify({ tipo, r2_key, nombre_archivo }),
       signal: AbortSignal.timeout(15000),
     })

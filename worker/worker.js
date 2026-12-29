@@ -124,6 +124,58 @@ const POLL_INTERVAL_BUSY_MS = 2000; // 2s tras procesar un trabajo para drenar c
 const PROCESS_TIMEOUT_MS = Math.max(60_000, Number(process.env.PROCESS_TIMEOUT_MS || 20 * 60 * 1000));
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 10000);
+const WORKER_API_TOKEN = (process.env.WORKER_API_TOKEN || '').trim();
+const MAX_HTTP_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
+const STALE_JOB_REAPER_INTERVAL_MS = 5 * 60 * 1000;
+
+function safeSecretEqual(provided, expected) {
+  if (!provided || !expected) return false;
+  const h1 = crypto.createHash('sha256').update(String(provided), 'utf8').digest();
+  const h2 = crypto.createHash('sha256').update(String(expected), 'utf8').digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
+
+function isAuthorizedWorkerRequest(req) {
+  if (!WORKER_API_TOKEN) {
+    return process.env.WORKER_REQUIRE_AUTH !== 'true';
+  }
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return false;
+  const token = authHeader.slice(7).trim();
+  return safeSecretEqual(token, WORKER_API_TOKEN);
+}
+
+function readJsonBodyWithLimit(req, maxBytes = MAX_HTTP_BODY_BYTES) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalBytes = 0;
+    let aborted = false;
+
+    req.on('data', (chunk) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        aborted = true;
+        const err = new Error('Payload demasiado grande (límite 10 MB).');
+        err.statusCode = 413;
+        req.destroy();
+        reject(err);
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('end', () => {
+      if (aborted) return;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+
+    req.on('error', (err) => {
+      if (aborted) return;
+      reject(err);
+    });
+  });
+}
 
 const SOURCE_KEYS = ['delivered', 'sent', 'received'];
 // Las columnas en inventario_jobs están en español (las claves R2 del job).
@@ -171,6 +223,9 @@ function assertConfig() {
     console.error(`[worker] No se encontró la plantilla vacía en ${EMPTY_TEMPLATE}`);
     process.exit(1);
   }
+  if (!WORKER_API_TOKEN) {
+    workerLog('warn', 'WORKER_API_TOKEN no está configurado: los endpoints HTTP mutables no validarán Bearer token hasta configurar WORKER_API_TOKEN en VPS y Vercel.');
+  }
 }
 
 const s3 = new S3Client({
@@ -205,6 +260,9 @@ async function withRetry(fn, options = {}) {
     try {
       return await fn();
     } catch (err) {
+      if (err && err.noRetry) {
+        throw err;
+      }
       attempt++;
       if (attempt >= maxRetries) {
         workerLog('error', `${operationName} falló definitivamente tras ${maxRetries} intentos: ${err.message}`, {
@@ -235,11 +293,16 @@ async function sbFetch(pathQuery, options = {}) {
     async () => {
       const res = await fetch(`${SUPABASE_URL}/rest/v1${pathQuery}`, {
         ...options,
+        signal: options.signal || AbortSignal.timeout(15_000),
         headers: sbHeaders(options.headers),
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new Error(`Supabase ${res.status}: ${text.slice(0, 300)}`);
+        const err = new Error(`Supabase ${res.status}: ${text.slice(0, 300)}`);
+        if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+          err.noRetry = true;
+        }
+        throw err;
       }
       const text = await res.text();
       return text ? JSON.parse(text) : null;
@@ -269,8 +332,35 @@ async function takeNextJob() {
     }),
   });
   if (!claimed || claimed.length === 0) return null; // otro worker lo tomó
-  const full = await sbFetch(`/inventario_jobs?id=eq.${id}&select=*`);
-  return full[0];
+  return claimed[0];
+}
+
+async function reapStaleJobs() {
+  try {
+    const cutoffIso = new Date(Date.now() - PROCESS_TIMEOUT_MS).toISOString();
+    const reaped = await sbFetch(
+      `/inventario_jobs?estado=eq.processing&iniciado_en=lt.${encodeURIComponent(cutoffIso)}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          estado: 'queued',
+          etapa: 'requeued',
+          mensaje: 'Trabajo reencolado automáticamente tras superar tiempo máximo en processing.',
+          progreso: 0,
+          iniciado_en: null,
+        }),
+      }
+    );
+    if (Array.isArray(reaped) && reaped.length > 0) {
+      workerLog('warn', `Reaper: se reencolaron ${reaped.length} job(s) atascados en processing.`, {
+        jobIds: reaped.map((j) => j.id),
+      });
+      triggerImmediatePoll();
+    }
+  } catch (err) {
+    workerLog('warn', `Reaper de jobs atascados falló: ${err.message}`);
+  }
 }
 
 async function updateJob(id, patch) {
@@ -353,6 +443,7 @@ async function writeTibMeta(tipo, meta) {
 }
 
 const tibLookupCache = new Map(); // tipo -> { mtime, map, totalRows, durationMs, updatedAt }
+const inflightTibSyncs = new Map(); // tipo -> Promise<{ filePath, hit }>
 
 /**
  * Obtiene el archivo TIB directamente desde el disco local del VPS.
@@ -360,43 +451,64 @@ const tibLookupCache = new Map(); // tipo -> { mtime, map, totalRows, durationMs
  * y lo almacena localmente de forma permanente, reemplazando la versión previa.
  */
 async function getOrSyncCachedTibFile(tipo, r2Key, originalName) {
-  await fsp.mkdir(TIB_CACHE_DIR, { recursive: true });
-  const filePath = getTibCacheFilePath(tipo);
-  const meta = await readTibMeta(tipo);
-
-  // CACHE HIT: archivo existe en disco y coincide la clave R2
-  if (fs.existsSync(filePath) && meta && meta.r2_key === r2Key) {
-    console.log(`[worker] [CACHE HIT ⚡] Usando ${tipo} directamente de disco local VPS (${filePath}) - 0ms red`);
-    return { filePath, hit: true };
+  const existing = inflightTibSyncs.get(tipo);
+  if (existing) {
+    return existing;
   }
 
-  // CACHE MISS O ACTUALIZACIÓN: descargar de R2 a disco local
-  console.log(`[worker] [CACHE SYNC 💾] Descargando ${tipo} desde R2 (${r2Key}) para almacenamiento local en VPS...`);
-  const tempPath = `${filePath}.download.${Date.now()}`;
-  await downloadFromR2(r2Key, tempPath);
-  await fsp.rename(tempPath, filePath);
-  tibLookupCache.delete(tipo);
-  await writeTibMeta(tipo, {
-    tipo,
-    r2_key: r2Key,
-    nombre_archivo: originalName || path.basename(r2Key),
-    updated_at: new Date().toISOString(),
-  });
-  console.log(`[worker] [CACHE GUARDADO ✅] ${tipo} guardado con éxito en disco VPS: ${filePath}`);
+  const syncPromise = (async () => {
+    await fsp.mkdir(TIB_CACHE_DIR, { recursive: true });
+    const filePath = getTibCacheFilePath(tipo);
+    const meta = await readTibMeta(tipo);
 
-  // Precalentamiento inmediato en RAM (eager warm-up):
-  // Construye el índice de WRs en segundo plano para que el primer cruce tome 2ms en lugar de 24s.
-  setTimeout(() => {
-    try {
-      console.log(`[worker] [AUTO-WARMUP 🚀] Sincronización completada. Precalentando índice en RAM para ${tipo}...`);
-      getOrBuildTibLookup(tipo);
-      processorClient.warmup();
-    } catch (warmErr) {
-      console.warn(`[worker] [AUTO-WARMUP ⚠️] Error en precalentamiento para ${tipo}:`, warmErr.message);
+    // CACHE HIT: archivo existe en disco y coincide la clave R2
+    if (fs.existsSync(filePath) && meta && meta.r2_key === r2Key) {
+      console.log(`[worker] [CACHE HIT ⚡] Usando ${tipo} directamente de disco local VPS (${filePath}) - 0ms red`);
+      return { filePath, hit: true };
     }
-  }, 50);
 
-  return { filePath, hit: false };
+    // CACHE MISS O ACTUALIZACIÓN: descargar de R2 a disco local
+    console.log(`[worker] [CACHE SYNC 💾] Descargando ${tipo} desde R2 (${r2Key}) para almacenamiento local en VPS...`);
+    const tempPath = `${filePath}.download.${Date.now()}.${crypto.randomUUID()}`;
+    try {
+      await downloadFromR2(r2Key, tempPath);
+      await fsp.rename(tempPath, filePath);
+    } catch (err) {
+      await fsp.unlink(tempPath).catch(() => {});
+      throw err;
+    }
+    tibLookupCache.delete(tipo);
+    await writeTibMeta(tipo, {
+      tipo,
+      r2_key: r2Key,
+      nombre_archivo: originalName || path.basename(r2Key),
+      updated_at: new Date().toISOString(),
+    });
+    console.log(`[worker] [CACHE GUARDADO ✅] ${tipo} guardado con éxito en disco VPS: ${filePath}`);
+
+    // Precalentamiento inmediato en RAM (eager warm-up):
+    // Construye el índice de WRs en segundo plano para que el primer cruce tome 2ms en lugar de 24s.
+    setTimeout(() => {
+      try {
+        console.log(`[worker] [AUTO-WARMUP 🚀] Sincronización completada. Precalentando índice en RAM para ${tipo}...`);
+        getOrBuildTibLookup(tipo);
+        processorClient.warmup();
+      } catch (warmErr) {
+        console.warn(`[worker] [AUTO-WARMUP ⚠️] Error en precalentamiento para ${tipo}:`, warmErr.message);
+      }
+    }, 50);
+
+    return { filePath, hit: false };
+  })();
+
+  inflightTibSyncs.set(tipo, syncPromise);
+  try {
+    return await syncPromise;
+  } finally {
+    if (inflightTibSyncs.get(tipo) === syncPromise) {
+      inflightTibSyncs.delete(tipo);
+    }
+  }
 }
 
 const tibDailySync = createTibDailySync({
@@ -752,8 +864,6 @@ async function processJob(job) {
 
     const inventoryPath = path.join(jobDir, INVENTORY_FILE_NAME);
     await downloadFromR2(job.inventario_key, inventoryPath);
-    // Eliminar de inmediato el archivo de entrada en R2 ya que ya está en el disco local del worker
-    void deleteFromR2(job.inventario_key);
 
     const sourcePaths = [];
     const emptyTemplate = await fsp.readFile(EMPTY_TEMPLATE);
@@ -803,6 +913,8 @@ async function processJob(job) {
       segundos: result.processingSeconds ?? null,
       terminado_en: new Date().toISOString(),
     });
+    // Eliminar archivo de entrada en R2 solo después de persistir estado 'done'
+    void deleteFromR2(job.inventario_key);
     console.log(`[worker] Job ${jobId} OK: ${result.matched}/${result.totalInventory} en ${result.processingSeconds}s`);
   } catch (err) {
     console.error(`[worker] Job ${jobId} ERROR: ${err.message}`);
@@ -954,46 +1066,61 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    const errBody = Buffer.from(JSON.stringify({ error: 'URL inválida.' }));
+    res.writeHead(400, { 'Content-Type': 'application/json', 'Content-Length': errBody.length });
+    res.end(errBody);
+    return;
+  }
+
+  // Autenticación Bearer para rutas operativas/mutables
+  const protectedPaths = new Set(['/sync-tib', '/prewarm-cobros', '/prewarm-inventario', '/trigger-job', '/cruzar-cobros', '/api/cruzar-cobros']);
+  if (protectedPaths.has(parsedUrl.pathname) && !isAuthorizedWorkerRequest(req)) {
+    const errBody = Buffer.from(JSON.stringify({ error: 'No autorizado.' }));
+    res.writeHead(401, { 'Content-Type': 'application/json', 'Content-Length': errBody.length });
+    res.end(errBody);
+    return;
+  }
 
   // Endpoint de sincronización anticipada: POST /sync-tib
   if (req.method === 'POST' && parsedUrl.pathname === '/sync-tib') {
-    let bodyText = '';
-    req.on('data', (chunk) => { bodyText += chunk; });
-    req.on('end', async () => {
-      try {
-        const payload = JSON.parse(bodyText || '{}');
-        const { tipo, r2_key, nombre_archivo } = payload;
-        if (!tipo || !SOURCE_KEYS.includes(tipo) || !r2_key) {
-          const errBody = Buffer.from(JSON.stringify({ error: 'Parámetros inválidos (tipo y r2_key requeridos).' }));
-          res.writeHead(400, { 'Content-Type': 'application/json', 'Content-Length': errBody.length });
-          res.end(errBody);
-          return;
-        }
-
-        console.log(`[worker] Petición /sync-tib recibida para ${tipo}: ${r2_key}`);
-        const result = await getOrSyncCachedTibFile(tipo, r2_key, nombre_archivo);
-        const stats = await fsp.stat(result.filePath).catch(() => null);
-
-        const resp = Buffer.from(JSON.stringify({
-          ok: true,
-          tipo,
-          r2_key,
-          cachedPath: result.filePath,
-          cacheHit: result.hit,
-          sizeBytes: stats ? stats.size : 0,
-          time: new Date().toISOString(),
-        }));
-
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': resp.length });
-        res.end(resp);
-      } catch (err) {
-        console.error(`[worker] Error en /sync-tib: ${err.message}`);
-        const errResp = Buffer.from(JSON.stringify({ error: err.message }));
-        res.writeHead(500, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
-        res.end(errResp);
+    try {
+      const bodyText = await readJsonBodyWithLimit(req);
+      const payload = JSON.parse(bodyText || '{}');
+      const { tipo, r2_key, nombre_archivo } = payload;
+      if (!tipo || !SOURCE_KEYS.includes(tipo) || !r2_key) {
+        const errBody = Buffer.from(JSON.stringify({ error: 'Parámetros inválidos (tipo y r2_key requeridos).' }));
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Content-Length': errBody.length });
+        res.end(errBody);
+        return;
       }
-    });
+
+      console.log(`[worker] Petición /sync-tib recibida para ${tipo}: ${r2_key}`);
+      const result = await getOrSyncCachedTibFile(tipo, r2_key, nombre_archivo);
+      const stats = await fsp.stat(result.filePath).catch(() => null);
+
+      const resp = Buffer.from(JSON.stringify({
+        ok: true,
+        tipo,
+        r2_key,
+        cachedPath: result.filePath,
+        cacheHit: result.hit,
+        sizeBytes: stats ? stats.size : 0,
+        time: new Date().toISOString(),
+      }));
+
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': resp.length });
+      res.end(resp);
+    } catch (err) {
+      const status = err?.statusCode === 413 ? 413 : err instanceof SyntaxError ? 400 : 500;
+      console.error(`[worker] Error en /sync-tib: ${err.message}`);
+      const errResp = Buffer.from(JSON.stringify({ error: err.message }));
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
+      res.end(errResp);
+    }
     return;
   }
 
@@ -1087,52 +1214,50 @@ const server = http.createServer(async (req, res) => {
 
   // Endpoint de cruce de cobros (Planilla de Cobros): POST /cruzar-cobros
   if (req.method === 'POST' && (parsedUrl.pathname === '/cruzar-cobros' || parsedUrl.pathname === '/api/cruzar-cobros')) {
-    let bodyText = '';
-    req.on('data', (chunk) => { bodyText += chunk; });
-    req.on('end', async () => {
-      try {
-        const payload = JSON.parse(bodyText || '{}');
-        const filas = payload.filas || [];
-        const fuente = payload.fuente || 'sent';
+    try {
+      const bodyText = await readJsonBodyWithLimit(req);
+      const payload = JSON.parse(bodyText || '{}');
+      const filas = payload.filas || [];
+      const fuente = payload.fuente || 'sent';
 
-        if (!Array.isArray(filas) || filas.length === 0) {
-          const errResp = Buffer.from(JSON.stringify({ error: 'Se requiere un arreglo de "filas" no vacío.' }));
-          res.writeHead(400, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
-          res.end(errResp);
-          return;
-        }
-
-        const tStart = Date.now();
-        console.log(`[worker] Petición /cruzar-cobros recibida con ${filas.length} filas (fuente: ${fuente})`);
-
-        const resultado = cruzarFilasCobros(filas, { fuente, includeFallbacks: payload.includeFallbacks !== false });
-        const duracionMs = Date.now() - tStart;
-
-        console.log(`[worker] Cruce completado en ${duracionMs}ms. Coincidencias: ${resultado.countFull}/${filas.length}`);
-
-        const resp = Buffer.from(JSON.stringify({
-          ok: true,
-          totalFilas: resultado.totalFilas,
-          coincidenciasCompletas: resultado.countFull,
-          coincidenciasParciales: resultado.countPartial,
-          sinCoincidencia: resultado.countNone,
-          duracionMs,
-          fuenteUsada: resultado.fuenteUsada,
-          tibRows: resultado.primaryRows,
-          tibWrs: resultado.primaryWrs,
-          filasCruzadas: resultado.filasCruzadas,
-          time: new Date().toISOString(),
-        }));
-
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': resp.length });
-        res.end(resp);
-      } catch (err) {
-        console.error(`[worker] Error en /cruzar-cobros: ${err.message}`);
-        const errResp = Buffer.from(JSON.stringify({ error: err.message }));
-        res.writeHead(500, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
+      if (!Array.isArray(filas) || filas.length === 0) {
+        const errResp = Buffer.from(JSON.stringify({ error: 'Se requiere un arreglo de "filas" no vacío.' }));
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
         res.end(errResp);
+        return;
       }
-    });
+
+      const tStart = Date.now();
+      console.log(`[worker] Petición /cruzar-cobros recibida con ${filas.length} filas (fuente: ${fuente})`);
+
+      const resultado = cruzarFilasCobros(filas, { fuente, includeFallbacks: payload.includeFallbacks !== false });
+      const duracionMs = Date.now() - tStart;
+
+      console.log(`[worker] Cruce completado en ${duracionMs}ms. Coincidencias: ${resultado.countFull}/${filas.length}`);
+
+      const resp = Buffer.from(JSON.stringify({
+        ok: true,
+        totalFilas: resultado.totalFilas,
+        coincidenciasCompletas: resultado.countFull,
+        coincidenciasParciales: resultado.countPartial,
+        sinCoincidencia: resultado.countNone,
+        duracionMs,
+        fuenteUsada: resultado.fuenteUsada,
+        tibRows: resultado.primaryRows,
+        tibWrs: resultado.primaryWrs,
+        filasCruzadas: resultado.filasCruzadas,
+        time: new Date().toISOString(),
+      }));
+
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': resp.length });
+      res.end(resp);
+    } catch (err) {
+      const status = err?.statusCode === 413 ? 413 : err instanceof SyntaxError ? 400 : 500;
+      console.error(`[worker] Error en /cruzar-cobros: ${err.message}`);
+      const errResp = Buffer.from(JSON.stringify({ error: err.message }));
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': errResp.length });
+      res.end(errResp);
+    }
     return;
   }
 
@@ -1194,10 +1319,16 @@ const server = http.createServer(async (req, res) => {
   res.end(body);
 });
 
+let staleJobReaperTimer = null;
+
 function requestGracefulShutdown(signal) {
   if (shutdownPromise) return shutdownPromise;
 
   shutdownRequested = true;
+  if (staleJobReaperTimer) {
+    clearInterval(staleJobReaperTimer);
+    staleJobReaperTimer = null;
+  }
   workerLog('info', `Señal ${signal} recibida; esperando el trabajo actual y cerrando el daemon.`);
   tibDailySyncScheduler.stop();
   triggerImmediatePoll();
@@ -1248,6 +1379,11 @@ Promise.all([
         },
       });
       realtimeWatcher.start();
+      void reapStaleJobs();
+      staleJobReaperTimer = setInterval(() => {
+        void reapStaleJobs();
+      }, STALE_JOB_REAPER_INTERVAL_MS);
+      staleJobReaperTimer.unref?.();
       void bootWarmUpTibIndices();
       if (!TIB_DAILY_SYNC_ENABLED) {
         workerLog('warn', 'Sincronización diaria TIB desactivada por falta de credenciales TIB_API_EMAIL/TIB_API_PASSWORD o por TIB_DAILY_SYNC_ENABLED=false.');

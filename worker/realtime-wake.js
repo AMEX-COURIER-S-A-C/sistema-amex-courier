@@ -129,36 +129,44 @@ function createJobRealtimeWatcher({
     const socket = new WebSocketCtor(url);
     ws = socket;
 
+    const safeSend = (payload) => {
+      if (ws !== socket || socket.readyState !== 1) return false;
+      try {
+        socket.send(JSON.stringify(payload));
+        return true;
+      } catch (err) {
+        logger.warn?.(`[worker:realtime] Error enviando por WebSocket: ${err?.message || err}`);
+        handleCloseOrError();
+        return false;
+      }
+    };
+
     const handleOpen = () => {
       if (stopped || ws !== socket) return;
-      reconnectAttempt = 0;
       joinRef = nextRef();
-      socket.send(
-        JSON.stringify({
-          topic,
-          event: 'phx_join',
-          payload: {
-            config: {
-              broadcast: { ack: false, self: false },
-              presence: { key: '', enabled: false },
-              postgres_changes: [
-                { event: 'INSERT', schema: 'public', table: 'inventario_jobs', filter: 'estado=eq.queued' },
-                { event: 'UPDATE', schema: 'public', table: 'inventario_jobs', filter: 'estado=eq.queued' },
-              ],
-              private: false,
-            },
-            access_token: supabaseServiceKey,
+      const sent = safeSend({
+        topic,
+        event: 'phx_join',
+        payload: {
+          config: {
+            broadcast: { ack: false, self: false },
+            presence: { key: '', enabled: false },
+            postgres_changes: [
+              { event: 'INSERT', schema: 'public', table: 'inventario_jobs', filter: 'estado=eq.queued' },
+              { event: 'UPDATE', schema: 'public', table: 'inventario_jobs', filter: 'estado=eq.queued' },
+            ],
+            private: false,
           },
-          ref: joinRef,
-        })
-      );
+          access_token: supabaseServiceKey,
+        },
+        ref: joinRef,
+      });
+      if (!sent) return;
 
       clearNativeTimers();
       heartbeatTimer = setInterval(() => {
         if (ws === socket && socket.readyState === 1) {
-          socket.send(
-            JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() })
-          );
+          safeSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() });
         }
       }, HEARTBEAT_INTERVAL_MS);
     };
@@ -174,11 +182,18 @@ function createJobRealtimeWatcher({
 
       if (msg.event === 'phx_reply' && msg.ref === joinRef) {
         if (msg.payload?.status === 'ok') {
+          reconnectAttempt = 0;
           setConnected(true);
           logger.log?.('[worker:realtime] WebSocket nativo conectado a inventario_jobs (despertar < 1s).');
         } else {
           setConnected(false);
           logger.warn?.(`[worker:realtime] Join rechazado: ${JSON.stringify(msg.payload)}`);
+          try {
+            socket.close();
+          } catch {
+            // noop
+          }
+          handleCloseOrError();
         }
         return;
       }

@@ -114,16 +114,20 @@ export const inventoryService = {
     const targetPos = parsed.posicionEstante;
 
     const nowTransfer = new Date().toISOString();
-    await supabase
-      .from('paquetes')
-      .update({
-        ubicacion_actual: transferData.targetUbicacion,
-        anaquel: targetAnaquel,
-        piso: targetPiso,
-        posicion_estante: targetPos,
-        actualizado_en: nowTransfer
-      })
-      .in('id', idsToMove);
+    for (let i = 0; i < idsToMove.length; i += 150) {
+      const chunk = idsToMove.slice(i, i + 150);
+      const { error: moveErr } = await supabase
+        .from('paquetes')
+        .update({
+          ubicacion_actual: transferData.targetUbicacion,
+          anaquel: targetAnaquel,
+          piso: targetPiso,
+          posicion_estante: targetPos,
+          actualizado_en: nowTransfer
+        })
+        .in('id', chunk);
+      if (moveErr) throw moveErr;
+    }
 
     const kardexInserts = [];
     const updatedPackages: Paquete[] = [];
@@ -157,7 +161,8 @@ export const inventoryService = {
     }
 
     if (kardexInserts.length > 0) {
-      await supabase.from('movimientos_kardex').insert(kardexInserts);
+      const { error: kardexErr } = await supabase.from('movimientos_kardex').insert(kardexInserts);
+      if (kardexErr) throw kardexErr;
     }
 
     return { updatedPackages };
@@ -166,7 +171,7 @@ export const inventoryService = {
   // Guardar edición de paquete
   async updatePackage(updated: Paquete): Promise<void> {
     const nowIso = new Date().toISOString();
-    await supabase
+    const { error } = await supabase
       .from('paquetes')
       .update({
         numero_recibo_bodega: updated.numeroReciboBodega,
@@ -192,6 +197,7 @@ export const inventoryService = {
         actualizado_en: nowIso
       })
       .eq('id', updated.id);
+    if (error) throw error;
   },
 
   // Eliminar paquete individual con Soft Delete y Auditoría
@@ -200,7 +206,7 @@ export const inventoryService = {
     const userId = authData?.user?.id || null;
     const now = new Date().toISOString();
 
-    await supabase
+    const { error: delErr } = await supabase
       .from('paquetes')
       .update({
         eliminado_en: now,
@@ -208,8 +214,9 @@ export const inventoryService = {
         motivo_eliminacion: motivo
       })
       .eq('id', id);
+    if (delErr) throw delErr;
 
-    await supabase.from('auditoria_sistema').insert({
+    const { error: audErr } = await supabase.from('auditoria_sistema').insert({
       usuario_id: userId,
       usuario_nombre: authData?.user?.user_metadata?.nombre_completo || 'Operador Logístico AMEX',
       usuario_email: authData?.user?.email || 'sistemaamexcourier@gmail.com',
@@ -220,14 +227,21 @@ export const inventoryService = {
       valores_anteriores: { id, eliminado: false },
       valores_nuevos: { id, eliminado_en: now, motivo_eliminacion: motivo }
     });
+    if (audErr) {
+      console.warn('Error registrando auditoría de deletePackage:', audErr);
+    }
   },
 
   // Cambio rápido de estado individual TIB
   async quickStatusChange(pkg: Paquete, newStatus: TipoEstadoEntrega): Promise<void> {
     const nowIso = new Date().toISOString();
-    await supabase.from('paquetes').update({ estado_tib: newStatus, actualizado_en: nowIso }).eq('id', pkg.id);
+    const { error } = await supabase
+      .from('paquetes')
+      .update({ estado_tib: newStatus, actualizado_en: nowIso })
+      .eq('id', pkg.id);
+    if (error) throw error;
 
-    await supabase.from('movimientos_kardex').insert({
+    const { error: kardexErr } = await supabase.from('movimientos_kardex').insert({
       paquete_id: pkg.id,
       codigo_paquete: pkg.numeroReciboBodega,
       consignatario: pkg.nombreConsignatario || 'Cliente AMEX',
@@ -237,14 +251,21 @@ export const inventoryService = {
       motivo: 'Ajuste operativo desde Almacén Central Lince',
       usuario_operador: 'Operador Logístico AMEX'
     });
+    if (kardexErr) {
+      console.warn('Error registrando Kardex en quickStatusChange:', kardexErr);
+    }
   },
 
   // Cambio rápido de estado operativo individual AMEX
   async quickStatusAmexChange(pkg: Paquete, newStatusAmex: TipoEstadoAmex): Promise<void> {
     const nowIso = new Date().toISOString();
-    await supabase.from('paquetes').update({ estado_amex: newStatusAmex, actualizado_en: nowIso }).eq('id', pkg.id);
+    const { error } = await supabase
+      .from('paquetes')
+      .update({ estado_amex: newStatusAmex, actualizado_en: nowIso })
+      .eq('id', pkg.id);
+    if (error) throw error;
 
-    await supabase.from('movimientos_kardex').insert({
+    const { error: kardexErr } = await supabase.from('movimientos_kardex').insert({
       paquete_id: pkg.id,
       codigo_paquete: pkg.numeroReciboBodega,
       consignatario: pkg.nombreConsignatario || 'Cliente AMEX',
@@ -254,6 +275,9 @@ export const inventoryService = {
       motivo: 'Ajuste de ciclo interno AMEX desde Almacén Central Lince',
       usuario_operador: 'Operador Logístico AMEX'
     });
+    if (kardexErr) {
+      console.warn('Error registrando Kardex en quickStatusAmexChange:', kardexErr);
+    }
   },
 
   // Entrega con modalidad obligatoria (Presencial, Agencia, Domicilio, Motorizado)
@@ -286,7 +310,7 @@ export const inventoryService = {
       detalleKardex = 'Presencial (Mostrador Lince)';
     }
 
-    await supabase
+    const { error: deliverErr } = await supabase
       .from('paquetes')
       .update({
         estado_amex: 'entregado',
@@ -297,8 +321,9 @@ export const inventoryService = {
         actualizado_en: nowIso
       })
       .eq('id', pkg.id);
+    if (deliverErr) throw deliverErr;
 
-    await supabase.from('movimientos_kardex').insert({
+    const { error: kardexDeliverErr } = await supabase.from('movimientos_kardex').insert({
       paquete_id: pkg.id,
       codigo_paquete: pkg.numeroReciboBodega,
       consignatario: pkg.nombreConsignatario || 'Cliente AMEX',
@@ -308,6 +333,9 @@ export const inventoryService = {
       motivo: `Entrega completada [${detalleKardex}]`,
       usuario_operador: usuarioOperador || 'Operador Logístico AMEX'
     });
+    if (kardexDeliverErr) {
+      console.warn('Error registrando Kardex en quickDeliver:', kardexDeliverErr);
+    }
 
     return {
       ...pkg,
@@ -330,7 +358,7 @@ export const inventoryService = {
     const nowIso = new Date().toISOString();
     const normalizedTipoEntrega =
       tipoEntrega === 'Motorizado' ? 'Motorizado o Carro' : tipoEntrega;
-    await supabase
+    const { error } = await supabase
       .from('paquetes')
       .update({
         tipo_entrega: normalizedTipoEntrega,
@@ -338,9 +366,10 @@ export const inventoryService = {
         actualizado_en: nowIso
       })
       .eq('id', pkgId);
+    if (error) throw error;
   },
 
-  // Bloqueo optimista: verifica en BD fresca si algún paquete fue modificado/eliminado por otro usuario
+  // Bloqueo optimista fail-closed: si no se puede verificar frescura contra BD, se aborta la mutación
   async verifyPackagesFreshness(expectedPackages: Paquete[]): Promise<{
     ok: boolean;
     conflicts: PackageConflictDetails[];
@@ -350,39 +379,36 @@ export const inventoryService = {
       return { ok: true, conflicts: [] };
     }
 
-    try {
-      const ids = validTargets.map((p) => p.id);
-      const { data, error } = await supabase
-        .from('paquetes')
-        .select('*')
-        .in('id', ids);
+    const ids = validTargets.map((p) => p.id);
+    const { data, error } = await supabase
+      .from('paquetes')
+      .select('*')
+      .in('id', ids);
 
-      if (error || !data) {
-        return { ok: true, conflicts: [] };
-      }
-
-      const byId = new Map<string, Record<string, unknown>>();
-      for (const row of data as Record<string, unknown>[]) {
-        byId.set(String(row.id), row);
-      }
-
-      const conflicts: PackageConflictDetails[] = [];
-      for (const expected of validTargets) {
-        const freshRow = byId.get(expected.id) ?? null;
-        const conflict = detectPackageConflict(expected, freshRow, mapPaqueteDbRow);
-        if (conflict) {
-          conflicts.push(conflict);
-        }
-      }
-
-      return { ok: conflicts.length === 0, conflicts };
-    } catch (err) {
-      console.warn('Error verificando frescura optimista de paquetes:', err);
-      return { ok: true, conflicts: [] };
+    if (error || !data) {
+      throw new Error(
+        'No se pudo verificar el estado actual de los paquetes en el servidor. Reintenta en unos segundos.'
+      );
     }
+
+    const byId = new Map<string, Record<string, unknown>>();
+    for (const row of data as Record<string, unknown>[]) {
+      byId.set(String(row.id), row);
+    }
+
+    const conflicts: PackageConflictDetails[] = [];
+    for (const expected of validTargets) {
+      const freshRow = byId.get(expected.id) ?? null;
+      const conflict = detectPackageConflict(expected, freshRow, mapPaqueteDbRow);
+      if (conflict) {
+        conflicts.push(conflict);
+      }
+    }
+
+    return { ok: conflicts.length === 0, conflicts };
   },
 
-  // Verificación fresca contra la base de datos para detectar si otros usuarios ya entregaron paquetes
+  // Verificación fresca fail-closed contra BD para detectar paquetes ya entregados
   async checkDeliveredConflict(ids: string[]): Promise<{
     deliveredIds: string[];
     deliveredPackages: { id: string; numeroReciboBodega: string; nombreConsignatario: string; actualizadoEn?: string }[];
@@ -391,32 +417,39 @@ export const inventoryService = {
       return { deliveredIds: [], deliveredPackages: [] };
     }
 
-    try {
+    const deliveredRows: Array<{
+      id: string;
+      numero_recibo_bodega?: string;
+      nombre_consignatario?: string;
+      actualizado_en?: string;
+    }> = [];
+    for (let i = 0; i < ids.length; i += 150) {
+      const chunk = ids.slice(i, i + 150);
       const { data, error } = await supabase
         .from('paquetes')
         .select('id, numero_recibo_bodega, nombre_consignatario, estado_amex, actualizado_en')
-        .in('id', ids)
+        .in('id', chunk)
         .eq('estado_amex', 'entregado');
 
       if (error || !data) {
-        return { deliveredIds: [], deliveredPackages: [] };
+        throw new Error(
+          'No se pudo confirmar si hay paquetes ya entregados en el servidor. Intenta nuevamente.'
+        );
       }
-
-      const deliveredPackages = data.map((d: any) => ({
-        id: d.id,
-        numeroReciboBodega: d.numero_recibo_bodega || '',
-        nombreConsignatario: d.nombre_consignatario || '',
-        actualizadoEn: d.actualizado_en || undefined
-      }));
-
-      return {
-        deliveredIds: deliveredPackages.map(d => d.id),
-        deliveredPackages
-      };
-    } catch (err) {
-      console.warn('Error checking delivered conflict in Supabase:', err);
-      return { deliveredIds: [], deliveredPackages: [] };
+      deliveredRows.push(...data);
     }
+
+    const deliveredPackages = deliveredRows.map((d) => ({
+      id: d.id,
+      numeroReciboBodega: d.numero_recibo_bodega || '',
+      nombreConsignatario: d.nombre_consignatario || '',
+      actualizadoEn: d.actualizado_en || undefined
+    }));
+
+    return {
+      deliveredIds: deliveredPackages.map(d => d.id),
+      deliveredPackages
+    };
   },
 
   // Cambio de estado masivo en lote con protección anti-chancado de entregados
@@ -558,7 +591,11 @@ export const inventoryService = {
       updatePayload.estado_tib = targetStatusTib;
     }
 
-    await supabase.from('paquetes').update(updatePayload).in('id', idsToUpdate);
+    for (let i = 0; i < idsToUpdate.length; i += 150) {
+      const chunk = idsToUpdate.slice(i, i + 150);
+      const { error: batchErr } = await supabase.from('paquetes').update(updatePayload).in('id', chunk);
+      if (batchErr) throw batchErr;
+    }
 
     const updatedList: Paquete[] = [];
     const kardexInserts = [];
@@ -612,40 +649,54 @@ export const inventoryService = {
     }
 
     if (kardexInserts.length > 0) {
-      await supabase.from('movimientos_kardex').insert(kardexInserts);
+      const { error: kardexBatchErr } = await supabase.from('movimientos_kardex').insert(kardexInserts);
+      if (kardexBatchErr) {
+        console.warn('Error registrando Kardex en batchStatusChange:', kardexBatchErr);
+      }
     }
 
     return { updatedList, skippedList };
   },
 
-  // Eliminación masiva en lote con Soft Delete y Auditoría
+  // Eliminación masiva en lote con Soft Delete y Auditoría (en chunks + insert único)
   async batchDelete(selectedIds: string[], motivo: string = 'Eliminado desde vista Inventario'): Promise<void> {
+    if (!selectedIds.length) return;
     const { data: authData } = await supabase.auth.getUser();
     const userId = authData?.user?.id || null;
+    const userName = authData?.user?.user_metadata?.nombre_completo || 'Operador Logístico AMEX';
+    const userEmail = authData?.user?.email || 'sistemaamexcourier@gmail.com';
     const now = new Date().toISOString();
 
-    await supabase
-      .from('paquetes')
-      .update({
-        eliminado_en: now,
-        eliminado_por: userId,
-        motivo_eliminacion: motivo
-      })
-      .in('id', selectedIds);
+    for (let i = 0; i < selectedIds.length; i += 150) {
+      const chunk = selectedIds.slice(i, i + 150);
+      const { error: delBatchErr } = await supabase
+        .from('paquetes')
+        .update({
+          eliminado_en: now,
+          eliminado_por: userId,
+          motivo_eliminacion: motivo
+        })
+        .in('id', chunk);
+      if (delBatchErr) throw delBatchErr;
+    }
 
-    // Registro inmutable de auditoría
-    for (const id of selectedIds) {
-      await supabase.from('auditoria_sistema').insert({
-        usuario_id: userId,
-        usuario_nombre: authData?.user?.user_metadata?.nombre_completo || 'Operador Logístico AMEX',
-      usuario_email: authData?.user?.email || 'sistemaamexcourier@gmail.com',
-        modulo: 'INVENTARIO',
-        accion: 'ELIMINAR_SOFT',
-        registro_id: id,
-        detalles: `Eliminación lógica de paquete. Motivo: ${motivo}`,
-        valores_anteriores: { id, eliminado: false },
-        valores_nuevos: { id, eliminado_en: now, motivo_eliminacion: motivo }
-      });
+    // Registro inmutable de auditoría en lote (O(1) HTTP en lugar de N+1)
+    const auditRows = selectedIds.map((id) => ({
+      usuario_id: userId,
+      usuario_nombre: userName,
+      usuario_email: userEmail,
+      modulo: 'INVENTARIO',
+      accion: 'ELIMINAR_SOFT',
+      registro_id: id,
+      detalles: `Eliminación lógica de paquete. Motivo: ${motivo}`,
+      valores_anteriores: { id, eliminado: false },
+      valores_nuevos: { id, eliminado_en: now, motivo_eliminacion: motivo }
+    }));
+    for (let i = 0; i < auditRows.length; i += 200) {
+      const { error: audErr } = await supabase.from('auditoria_sistema').insert(auditRows.slice(i, i + 200));
+      if (audErr) {
+        console.warn('Error registrando auditoría en batchDelete:', audErr);
+      }
     }
   },
 
@@ -743,7 +794,7 @@ export const inventoryService = {
       descripcion?: string;
     }
   ): Promise<void> {
-    await supabase
+    const { error } = await supabase
       .from('estanterias_posiciones')
       .update({
         zona_tipo: updatedData.zonaTipo,
@@ -752,6 +803,7 @@ export const inventoryService = {
         descripcion: updatedData.descripcion
       })
       .eq('id', id);
+    if (error) throw error;
   },
 
   // Mover posición de estantería a la Papelera (Soft Delete)

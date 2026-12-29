@@ -14,9 +14,20 @@ import {
   splitPhotoUrls,
 } from '@/lib/tib/cargoSystemHelpers';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
+import { authorizeUser } from '@/lib/auth/guards';
 import * as XLSX from 'xlsx';
 
 export const dynamic = 'force-dynamic';
+
+const DEFAULT_MIAMI_RECIPIENTS = ['sistemaamexcourier@gmail.com', 'maldonado4250@gmail.com'];
+
+function getAllowedMiamiRecipients(): Set<string> {
+  const fromEnv = (process.env.MIAMI_REPORT_RECIPIENTS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set(fromEnv.length > 0 ? fromEnv : DEFAULT_MIAMI_RECIPIENTS);
+}
 
 const LEGACY_TIB_API_URL = 'https://www.tibcourier.com/global-courier/ajax/readListaWarehouse.php';
 const LEGACY_TIB_MEDIA_BASE = 'https://www.tibcourier.com/global-courier/ajax/';
@@ -45,11 +56,35 @@ function addDaysYmd(ymd: string, delta: number): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await authorizeUser();
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const body = await req.json().catch(() => ({}));
     const dateParam = typeof body.date === 'string' ? body.date.trim() : '';
-    const customRecipients = Array.isArray(body.recipients) && body.recipients.length > 0
-      ? body.recipients
-      : ['sistemaamexcourier@gmail.com', 'maldonado4250@gmail.com'];
+    if (dateParam && !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      return NextResponse.json(
+        { error: 'Formato de fecha inválido (esperado YYYY-MM-DD).' },
+        { status: 400 }
+      );
+    }
+
+    const allowedRecipients = getAllowedMiamiRecipients();
+    let customRecipients: string[] = Array.from(allowedRecipients);
+    if (Array.isArray(body.recipients) && body.recipients.length > 0) {
+      const normalized = body.recipients
+        .map((r: unknown) => String(r || '').trim().toLowerCase())
+        .filter(Boolean);
+      const unauthorized = normalized.filter((r: string) => !allowedRecipients.has(r));
+      if (unauthorized.length > 0) {
+        return NextResponse.json(
+          { error: 'Uno o más destinatarios no están autorizados para recibir reportes diarios.' },
+          { status: 403 }
+        );
+      }
+      customRecipients = Array.from(new Set(normalized));
+    }
 
     // 1. Determinar fecha a consultar (por defecto ayer en Lima)
     let targetDate = dateParam;
@@ -374,11 +409,12 @@ Generado el ${horaEnvioLima}
         fecha: targetDate,
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('❌ [Reporte Miami Email] Excepción:', err);
-    return NextResponse.json(
-      { error: err.message || 'Error interno al generar y enviar reporte de Miami.' },
-      { status: 500 }
-    );
+    const msg =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error interno al generar y enviar reporte de Miami.';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

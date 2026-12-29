@@ -3,6 +3,7 @@ import { InvoiceData, InvoiceItem, INITIAL_INVOICE_DATA, CloudSyncStatus } from 
 import { generateInvoiceDocx } from '../services/invoiceDocxExporter';
 import { generateInvoicePdf } from '../services/invoicePdfExporter';
 import { InvoiceCloudService } from '../services/invoiceCloud.service';
+import { parseMoneyOrZero, roundMoney } from '@/lib/utils/money';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { z } from 'zod';
 import {
@@ -155,13 +156,12 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     };
   }, [invoiceData, currentUser?.email, currentUser?.id]);
 
-  // Recalcular suma total a partir de los ítems
+  // Recalcular suma total a partir de los ítems (soporta separadores de miles "$1,250.00")
   const recalculateGrandTotal = (items: InvoiceItem[]): string => {
     const sum = items.reduce((acc, curr) => {
-      const val = parseFloat(String(curr.total || '0').replace('$', '').trim());
-      return acc + (isNaN(val) ? 0 : val);
+      return acc + parseMoneyOrZero(curr.total);
     }, 0);
-    return sum.toFixed(2);
+    return roundMoney(sum).toFixed(2);
   };
 
   // 1. Modificar Invoice Number
@@ -255,13 +255,11 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
 
         const updated = { ...item, [field]: value };
 
-        // Si se cambia la cantidad o el precio unitario, recalcular el total de la fila
+        // Si se cambia la cantidad o el precio unitario, recalcular siempre el total (incluye 0/vacío)
         if (field === 'quantity' || field === 'unitPrice') {
-          const qty = parseFloat(String(field === 'quantity' ? value : item.quantity)) || 0;
-          const price = parseFloat(String(field === 'unitPrice' ? value : item.unitPrice).replace('$', '')) || 0;
-          if (qty > 0 && price > 0) {
-            updated.total = (qty * price).toFixed(2);
-          }
+          const qty = parseMoneyOrZero(field === 'quantity' ? value : item.quantity);
+          const price = parseMoneyOrZero(field === 'unitPrice' ? value : item.unitPrice);
+          updated.total = qty > 0 && price > 0 ? roundMoney(qty * price).toFixed(2) : '0.00';
         }
 
         return updated;
@@ -304,16 +302,20 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
       const p2 = parts[2]?.trim() || '';
       const p3 = parts[3]?.trim() || '';
 
-      const qty = parseFloat(p1) || 1;
-      const unitPrice = parseFloat(p2.replace('$', '')) || (parts.length === 2 && !isNaN(parseFloat(p1)) ? '' : '');
-      const rowTotal = p3 ? parseFloat(p3.replace('$', '')) : (unitPrice ? (qty * Number(unitPrice)).toFixed(2) : '');
+      const qty = parseMoneyOrZero(p1, 1) || 1;
+      const unitPrice = parseMoneyOrZero(p2);
+      const rowTotal = p3
+        ? parseMoneyOrZero(p3)
+        : unitPrice > 0
+        ? roundMoney(qty * unitPrice)
+        : 0;
 
       newItems.push({
         id: `paste-${Date.now()}-${idx}`,
         name: p0.toUpperCase(),
         quantity: qty,
-        unitPrice: unitPrice ? Number(unitPrice).toFixed(2) : '',
-        total: rowTotal ? String(rowTotal) : ''
+        unitPrice: unitPrice > 0 ? unitPrice.toFixed(2) : '',
+        total: rowTotal > 0 ? rowTotal.toFixed(2) : ''
       });
     });
 
@@ -383,6 +385,10 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
       variant: 'warning'
     });
     if (confirmed) {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
       const resetState = {
         ...INITIAL_INVOICE_DATA,
         items: INITIAL_INVOICE_DATA.items.map(it => ({ ...it, id: `it-${Math.random()}` }))
@@ -431,8 +437,9 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     setHistorial(nextHist);
     writeVersionedStorage(INVOICE_HISTORY_STORAGE_CONFIG, nextHist);
 
-    if (itemToDelete?.id || itemToDelete?.invoiceNumber) {
-      InvoiceCloudService.deleteInvoiceFromCloud(itemToDelete.id || itemToDelete.invoiceNumber).catch(() => {});
+    // Borrar en nube únicamente por UUID real (evita eliminar facturas distintas con mismo invoiceNumber)
+    if (itemToDelete?.id && /^[0-9a-f-]{36}$/i.test(itemToDelete.id)) {
+      InvoiceCloudService.deleteInvoiceFromCloud(itemToDelete.id).catch(() => {});
     }
   };
 

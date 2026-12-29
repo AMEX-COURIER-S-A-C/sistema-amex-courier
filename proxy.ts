@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { apiError } from '@/lib/contracts/api';
@@ -74,8 +75,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === '/manifest.webmanifest' ||
     pathname.startsWith('/monitoring') ||
-    pathname === '/sentry-example-page' ||
-    pathname === '/api/sentry-test'
+    pathname === '/sentry-example-page'
   ) {
     return response;
   }
@@ -92,8 +92,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/auth/login') ||
     pathname.startsWith('/api/auth/logout') ||
     pathname.startsWith('/api/auth/recuperar-password') ||
-    pathname.startsWith('/api/auth/cambiar-password') ||
-    pathname.startsWith('/api/clientes/');
+    pathname.startsWith('/api/auth/cambiar-password');
 
   // /api/auth/me ejecuta su propia validación estricta (getClaims/getUser, expiración 8h,
   // estado activo y session_revoked_at). Pasarlo directo evita doble refresco de token
@@ -181,10 +180,14 @@ export async function proxy(request: NextRequest) {
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const providedServiceKey = request.headers.get('x-amex-service-role') || '';
   const isServiceRole = Boolean(
     serviceKey &&
-    (request.headers.get('x-amex-service-role') === serviceKey ||
-     request.headers.get('apikey') === serviceKey)
+      providedServiceKey &&
+      timingSafeEqual(
+        createHash('sha256').update(providedServiceKey).digest(),
+        createHash('sha256').update(serviceKey).digest()
+      )
   );
 
   // Verificación estricta de tiempo límite (12 horas) y de revocación por actualización de permisos
@@ -232,7 +235,7 @@ export async function proxy(request: NextRequest) {
       path: '/',
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
-      httpOnly: false,
+      httpOnly: true,
     });
   }
 

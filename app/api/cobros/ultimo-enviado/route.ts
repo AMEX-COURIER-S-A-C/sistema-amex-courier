@@ -49,7 +49,9 @@ export async function GET() {
           // (ej. reinicio reciente del VPS), disparamos precalentamiento inmediato en background.
           // Cuando el operador dé click en Cruzar, el cruce tomará ~2ms en lugar de 24 segundos.
           if (!vpsRamWarm) {
+            const workerToken = process.env.WORKER_API_TOKEN;
             void fetch(`${workerUrl.replace(/\/+$/, '')}/prewarm-cobros?fuente=sent`, {
+              headers: workerToken ? { Authorization: `Bearer ${workerToken}` } : undefined,
               signal: AbortSignal.timeout(60000),
             }).catch((err: unknown) => {
               const msg = err instanceof Error ? err.message : String(err);

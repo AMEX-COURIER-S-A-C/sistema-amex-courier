@@ -25,6 +25,7 @@ import {
 import * as XLSX from 'xlsx';
 import { alertDialog } from '@/lib/dialog';
 import { resolveDisplayTicketUrl, splitPhotoUrls } from '@/lib/tib/cargoSystemHelpers';
+import { getLimaDateString, getLimaYesterdayString } from '@/lib/utils/limaDate';
 
 interface TibPackage {
   index: number;
@@ -67,16 +68,10 @@ interface TibResponse {
 }
 
 export default function TibMiamiRadarView() {
-  // Helper para calcular fecha de "Ayer"
-  const getYesterdayIso = () => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d.toISOString().split('T')[0];
-  };
+  // Helpers de fecha en zona horaria America/Lima (UTC-5)
+  const getYesterdayIso = () => getLimaYesterdayString();
 
-  const getTodayIso = () => {
-    return new Date().toISOString().split('T')[0];
-  };
+  const getTodayIso = () => getLimaDateString();
 
   const [selectedDate, setSelectedDate] = useState<string>(getYesterdayIso());
   const [clientFilter, setClientFilter] = useState('AMEX');
@@ -156,7 +151,7 @@ export default function TibMiamiRadarView() {
       'Guía WR': p.wr,
       'Consignatario': p.cliente,
       'Tracking USA': p.tracking,
-      'Peso (KG/LB)': p.peso,
+      'Peso (lbs)': p.peso,
       'Tipo de Empaque': p.tipoEmpaque,
       'Rack / Ubicación Miami': p.rackMiami,
       'Postal / Carrier': p.postal,
@@ -547,7 +542,7 @@ export default function TibMiamiRadarView() {
               Peso Total Estimado
             </span>
             <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', letterSpacing: '-0.5px', marginTop: '2px' }}>
-              {isLoading ? '...' : `${data?.metricas.totalPeso ?? 0} kg/lb`}
+              {isLoading ? '...' : `${data?.metricas.totalPeso ?? 0} lbs`}
             </div>
             <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
               Promedio: {data && data.metricas.totalPaquetes > 0 ? (data.metricas.totalPeso / data.metricas.totalPaquetes).toFixed(2) : 0} por bulto
@@ -700,7 +695,7 @@ export default function TibMiamiRadarView() {
 
                     {/* Peso */}
                     <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 800 }}>
-                      {p.peso > 0 ? `${p.peso} kg` : '—'}
+                      {p.peso > 0 ? `${p.peso} lbs` : '—'}
                     </td>
 
                     {/* Empaque */}

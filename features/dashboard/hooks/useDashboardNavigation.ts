@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { migrateLegacyHash, pathToTab, tabToPath } from '@/lib/navigation/routes';
+import { pushAppUrl, replaceAppUrl } from '@/lib/navigation/history';
+import { formatDocumentTitle } from '@/lib/navigation/documentTitle';
 import { emitAppTabChanged } from '@/lib/sync/dataSyncBus';
 import { readVersionedStorage, writeVersionedStorage } from '@/lib/storage/versionedStorage';
 import { z } from 'zod';
@@ -57,6 +59,14 @@ function isDashboardTab(value: string | null | undefined): value is DashboardTab
 export function useDashboardNavigation() {
   const [activeTab, setActiveTabState] = useState<DashboardTabId>('dashboard');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const activeTabRef = useRef<DashboardTabId>('dashboard');
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    if (typeof document !== 'undefined') {
+      document.title = formatDocumentTitle({ tab: activeTab });
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -64,7 +74,7 @@ export function useDashboardNavigation() {
     try {
       const legacyPath = migrateLegacyHash(window.location.hash);
       if (legacyPath) {
-        window.history.replaceState(null, '', legacyPath);
+        replaceAppUrl(legacyPath, { amexNav: true });
       }
 
       const { tab: pathTab } = pathToTab(window.location.pathname);
@@ -83,12 +93,14 @@ export function useDashboardNavigation() {
             ? savedTab
             : 'dashboard';
 
+      activeTabRef.current = initialTab;
       setActiveTabState(initialTab);
 
       const targetPath = tabToPath(initialTab);
       if (window.location.pathname === '/' || window.location.pathname !== targetPath) {
         if (!window.location.pathname.startsWith('/amex-excel/d/')) {
-          window.history.replaceState(null, '', targetPath);
+          // Conservar query params válidos (ej. ?tab=movimientos, ?rutaId=...) al normalizar
+          replaceAppUrl(`${targetPath}${window.location.search}`, { amexNav: true });
         }
       }
 
@@ -96,6 +108,12 @@ export function useDashboardNavigation() {
         const { tab: currentTab } = pathToTab(window.location.pathname);
         if (!isDashboardTab(currentTab)) return;
 
+        // Si el popstate ocurrió dentro del mismo módulo (ej. /amex-excel/d/xxx → /amex-excel
+        // o ?tab=movimientos → ?tab=existencias), dejar que el hook del módulo actualice su sub-vista
+        // sin disparar un resync/remount innecesario del shell.
+        if (currentTab === activeTabRef.current) return;
+
+        activeTabRef.current = currentTab;
         setActiveTabState(currentTab);
         emitAppTabChanged(currentTab);
         writeVersionedStorage(ACTIVE_TAB_STORAGE_CONFIG, currentTab);
@@ -121,13 +139,14 @@ export function useDashboardNavigation() {
   const setActiveTab = useCallback((tab: string) => {
     if (!isDashboardTab(tab)) return;
 
+    activeTabRef.current = tab;
     setActiveTabState(tab);
     emitAppTabChanged(tab);
     try {
       writeVersionedStorage(ACTIVE_TAB_STORAGE_CONFIG, tab);
       const cleanPath = tabToPath(tab);
-      if (window.location.pathname !== cleanPath) {
-        window.history.pushState(null, '', cleanPath);
+      if (window.location.pathname !== cleanPath || window.location.search) {
+        pushAppUrl(cleanPath, { amexNav: true, amexFromParent: false });
       }
     } catch (error) {
       console.warn('Error guardando la pestaña activa:', error);

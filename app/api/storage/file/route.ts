@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getR2Client, R2_BUCKET_NAME, R2_ROOT_FOLDER } from '@/lib/r2/client';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { authorizeUser } from '@/lib/auth/guards';
+import { authorizeUser, hasAdminRole } from '@/lib/auth/guards';
+import { isSafeInlineContentType } from '@/lib/r2/uploadValidation';
 
 export const dynamic = 'force-dynamic';
+
+const ADMIN_ONLY_PREFIXES = ['auditoria-archivo/', `${R2_ROOT_FOLDER}/auditoria-archivo/`];
 
 const PRESIGNED_URL_TTL_SECONDS = 300; // 5 minutos
 const REDIRECT_CACHE_MAX_AGE_SECONDS = 240; // 4 minutos (< TTL de la URL firmada)
@@ -64,15 +67,34 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Falta el parámetro "key".' }, { status: 400 });
     }
 
-    // Limpiar y decodificar key
-    key = decodeURIComponent(key).trim().replace(/^\/+/, '');
-
-    if (!key || key.includes('\0') || key.split('/').some((segment) => segment === '..')) {
+    // Limpiar y decodificar key de forma segura
+    try {
+      key = decodeURIComponent(key).trim().replace(/^\/+/, '');
+    } catch {
       return NextResponse.json({ error: 'Clave de archivo inválida.' }, { status: 400 });
+    }
+
+    if (!key || key.includes('\0') || key.includes('\\') || key.split('/').some((segment) => segment === '..')) {
+      return NextResponse.json({ error: 'Clave de archivo inválida.' }, { status: 400 });
+    }
+
+    // Restringir archivo forense de auditoría únicamente a administradores
+    if (ADMIN_ONLY_PREFIXES.some((prefix) => key!.startsWith(prefix))) {
+      const isAdmin = await hasAdminRole(auth.user);
+      if (!isAdmin) {
+        return NextResponse.json({ error: 'Se requiere rol administrador para acceder a este archivo.' }, { status: 403 });
+      }
     }
 
     const client = getR2Client();
     const finalKey = await resolveExistingR2Key(client, key);
+    if (ADMIN_ONLY_PREFIXES.some((prefix) => finalKey.startsWith(prefix))) {
+      const isAdmin = await hasAdminRole(auth.user);
+      if (!isAdmin) {
+        return NextResponse.json({ error: 'Se requiere rol administrador para acceder a este archivo.' }, { status: 403 });
+      }
+    }
+
     const fileName = finalKey.split('/').pop() || 'archivo';
     const contentDisposition = download
       ? `attachment; filename="${encodeURIComponent(fileName)}"`
@@ -110,14 +132,20 @@ export async function GET(req: NextRequest) {
 
     const byteArray = await response.Body.transformToByteArray();
     const contentType = response.ContentType || 'application/octet-stream';
+    const canInline = !download && isSafeInlineContentType(contentType);
 
     const headers = new Headers();
-    headers.set('Content-Type', contentType);
+    headers.set('Content-Type', canInline ? contentType : 'application/octet-stream');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
     if (response.ContentLength) {
       headers.set('Content-Length', String(response.ContentLength));
     }
     headers.set('Cache-Control', 'private, max-age=300');
-    headers.set('Content-Disposition', contentDisposition);
+    headers.set(
+      'Content-Disposition',
+      `${canInline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(fileName)}"`
+    );
     headers.set('Accept-Ranges', 'bytes');
 
     return new NextResponse(Buffer.from(byteArray), {
@@ -125,14 +153,14 @@ export async function GET(req: NextRequest) {
       headers,
     });
   } catch (err: unknown) {
-    const errorObj = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } };
     console.error('[R2 File Serve Error]', err);
     if (isNotFoundError(err)) {
       return NextResponse.json({ error: 'Archivo no encontrado en Cloudflare R2.' }, { status: 404 });
     }
-    return NextResponse.json(
-      { error: errorObj?.message || 'Error al recuperar archivo desde Cloudflare R2.' },
-      { status: 500 }
-    );
+    const msg =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al recuperar archivo desde Cloudflare R2.';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

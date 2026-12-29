@@ -141,17 +141,35 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
     }
   }, [filtroEstado]);
 
+  const realtimeChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const handledJobIdRef = useRef<string | null>(null);
+
+  const cleanupJobWatchers = useCallback(() => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+    if (realtimeChannelRef.current) {
+      supabase.removeChannel(realtimeChannelRef.current);
+      realtimeChannelRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
+      handledJobIdRef.current = null;
       void loadTibState();
       setActiveJob(null);
       setSuccessResult(null);
       setErrorMessage(null);
       setIsProcessing(false);
     } else {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+      cleanupJobWatchers();
     }
-  }, [isOpen, loadTibState]);
+    return () => {
+      cleanupJobWatchers();
+    };
+  }, [isOpen, loadTibState, cleanupJobWatchers]);
 
   // =========================================================================
   // MÉTODO 1: SINCRONIZACIÓN DIRECTA DESDE API TIB (100% AUTOMÁTICO, CERO EXCELS)
@@ -300,6 +318,7 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
         segundos: null,
       });
 
+      cleanupJobWatchers();
       const channel = supabase
         .channel(`sync-tib-job-${jobId}`)
         .on(
@@ -314,14 +333,17 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
             const updated = payload.new as JobProgress;
             setActiveJob(updated);
             if (updated.estado === 'done') {
-              handleWorkerJobFinished(jobId, updated);
+              cleanupJobWatchers();
+              void handleWorkerJobFinished(jobId, updated);
             } else if (updated.estado === 'error') {
+              cleanupJobWatchers();
               setIsProcessing(false);
               setErrorMessage(updated.mensaje || 'Ocurrió un error en el procesador.');
             }
           }
         )
         .subscribe();
+      realtimeChannelRef.current = channel;
 
       pollIntervalRef.current = setInterval(async () => {
         try {
@@ -330,12 +352,10 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
           if (detailData.job) {
             setActiveJob(detailData.job);
             if (detailData.job.estado === 'done') {
-              if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-              supabase.removeChannel(channel);
-              handleWorkerJobFinished(jobId, detailData.job);
+              cleanupJobWatchers();
+              void handleWorkerJobFinished(jobId, detailData.job);
             } else if (detailData.job.estado === 'error') {
-              if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-              supabase.removeChannel(channel);
+              cleanupJobWatchers();
               setIsProcessing(false);
               setErrorMessage(detailData.job.mensaje || 'Error en worker.');
             }
@@ -345,14 +365,17 @@ export default function SyncTibModal({ isOpen, onClose, onRefreshData }: SyncTib
         }
       }, 1500);
     } catch (err: unknown) {
+      cleanupJobWatchers();
       setIsProcessing(false);
       setErrorMessage(err instanceof Error ? err.message : 'Error al iniciar cruce en worker.');
     }
   };
 
   const handleWorkerJobFinished = async (jobId: string, jobData: JobProgress) => {
+    if (handledJobIdRef.current === jobId) return;
+    handledJobIdRef.current = jobId;
+    cleanupJobWatchers();
     setIsProcessing(false);
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
     let finalActualizados = jobData.db_actualizados || 0;
     try {

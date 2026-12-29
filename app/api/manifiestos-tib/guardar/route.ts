@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser, getUserDisplayName } from '@/lib/auth/guards';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
+import { isSafeStorageFileApiUrl } from '@/lib/security/sanitize';
 
 interface GuardarManifestDetalleInsert {
   manifiesto_id: string;
@@ -28,6 +29,19 @@ export async function POST(req: NextRequest) {
     const admin = getSupabaseAdmin();
     const userNombre = getUserDisplayName(auth.user);
 
+    const safeArchivoUrl =
+      typeof archivoUrl === 'string' && archivoUrl.trim()
+        ? isSafeStorageFileApiUrl(archivoUrl)
+          ? archivoUrl.trim()
+          : null
+        : null;
+    if (archivoUrl && !safeArchivoUrl) {
+      return NextResponse.json(
+        { error: 'URL de archivo inválida. Debe apuntar al almacenamiento interno.' },
+        { status: 400 }
+      );
+    }
+
     // 1. Guardar cabecera del manifiesto
     const { data: manifiesto, error: manErr } = await admin
       .from('manifiestos_tib')
@@ -44,7 +58,7 @@ export async function POST(req: NextRequest) {
         paquetes_extraidos: Number(cuadre?.totales?.paquetes_extraidos || 0),
         es_cuadre_perfecto: Boolean(cuadre?.cuadre_perfecto),
         archivo_nombre: archivoNombre || 'manifiesto.pdf',
-        archivo_url: archivoUrl || null,
+        archivo_url: safeArchivoUrl,
         creado_por: userNombre,
       })
       .select()

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { withErrorHandler } from '@/lib/api/handler';
 import { SESSION_START_COOKIE, isSessionExpired, isSessionRevoked } from '@/lib/auth/constants';
+import { ADMIN_ROLES, MASTER_SUPERADMIN_EMAILS } from '@/lib/auth/guards';
 
 function clearAuthCookies(res: NextResponse, cookieNames: string[]) {
   res.cookies.delete(SESSION_START_COOKIE);
@@ -105,9 +106,9 @@ async function handleGet() {
       return res;
     }
 
+    // Nunca usar user_metadata.rol para autorización (es editable por el propio usuario)
     let rolNombre =
       (authUser.app_metadata?.rol as string) ||
-      (authUser.user_metadata?.rol as string) ||
       'Operador Logístico';
     let permisos: Record<string, unknown> = {};
 
@@ -127,11 +128,9 @@ async function handleGet() {
 
     const normRole = rolNombre.trim().toLowerCase();
     const isAdmin =
-      ['admin', 'administrador'].includes(normRole) ||
-      ['admin', 'administrador'].includes(
-        String(authUser.app_metadata?.rol || '').trim().toLowerCase()
-      ) ||
-      (authUser.email || '').trim().toLowerCase() === 'sistemaamexcourier@gmail.com';
+      ADMIN_ROLES.has(normRole) ||
+      ADMIN_ROLES.has(String(authUser.app_metadata?.rol || '').trim().toLowerCase()) ||
+      MASTER_SUPERADMIN_EMAILS.has((authUser.email || '').trim().toLowerCase());
 
     return NextResponse.json({
       user: {

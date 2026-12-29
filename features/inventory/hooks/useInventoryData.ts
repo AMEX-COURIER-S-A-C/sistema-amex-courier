@@ -33,6 +33,16 @@ import {
 } from '../types';
 import { initialDateFilter, isPackageInDateFilter, resolveDateFilterRange } from '../utils/dateFilter';
 import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { useUrlSubTab } from '@/lib/navigation/useUrlSubTab';
+
+const INVENTORY_SUB_TABS = ['existencias', 'movimientos', 'matriz', 'gestor'] as const;
+type InventorySubTab = (typeof INVENTORY_SUB_TABS)[number];
+const INVENTORY_SUB_TAB_LABELS: Record<InventorySubTab, string> = {
+  existencias: 'Existencias',
+  movimientos: 'Movimientos',
+  matriz: 'Matriz',
+  gestor: 'Gestor',
+};
 import { getPackageShelfKey, matchesShelfFilter } from '../utils/shelfFilter';
 
 export interface UseInventoryDataProps {
@@ -47,8 +57,13 @@ export function useInventoryData({
   onUpdatePackage,
   onDeletePackage
 }: UseInventoryDataProps) {
-  // Sub-pestañas: 'existencias' | 'movimientos' | 'matriz' | 'gestor'
-  const [activeSubTab, setActiveSubTab] = useState<'existencias' | 'movimientos' | 'matriz' | 'gestor'>('existencias');
+  // Sub-pestañas: 'existencias' | 'movimientos' | 'matriz' | 'gestor' (sincronizadas con ?tab=...)
+  const [activeSubTab, setActiveSubTab] = useUrlSubTab<InventorySubTab>({
+    moduleTab: 'mm-lince',
+    allowedValues: INVENTORY_SUB_TABS,
+    defaultValue: 'existencias',
+    labels: INVENTORY_SUB_TAB_LABELS,
+  });
 
   // Filtros de Existencias (Limpios por defecto)
   const [searchTerm, setSearchTerm] = useState('');
@@ -558,23 +573,33 @@ export function useInventoryData({
     return () => clearTimeout(timer);
   }, [fetchServerPaquetes, hasClientPaquetes]);
 
-  // Suscripción Realtime a cambios en la tabla 'paquetes'
+  const fetchServerPaquetesRef = useRef(fetchServerPaquetes);
   useEffect(() => {
+    fetchServerPaquetesRef.current = fetchServerPaquetes;
+  }, [fetchServerPaquetes]);
+
+  // Suscripción Realtime única a cambios en la tabla 'paquetes' con debounce
+  useEffect(() => {
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const paquetesChannel = supabase
       .channel('paquetes_realtime_inventory')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'paquetes' },
         () => {
-          fetchServerPaquetes(true);
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            void fetchServerPaquetesRef.current(true);
+          }, 600);
         }
       )
       .subscribe();
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(paquetesChannel);
     };
-  }, [fetchServerPaquetes]);
+  }, []);
 
   // Re-sincronización silenciosa de Inventario tras recuperación de foco/red/Realtime
   useEffect(() => {
@@ -868,19 +893,26 @@ export function useInventoryData({
       actualizadoEn: nowIso
     };
 
-    if (onUpdatePackage) {
-      onUpdatePackage(updated);
-    }
-    setServerPaquetes(prev => prev.map(p => (p.id === updated.id ? updated : p)));
-
+    const previousPkg = selectedPackageForAction;
     try {
       await inventoryService.updatePackage(updated);
+      if (onUpdatePackage) {
+        onUpdatePackage(updated);
+      }
+      setServerPaquetes(prev => prev.map(p => (p.id === updated.id ? updated : p)));
+      setIsEditModalOpen(false);
+      setSelectedPackageForAction(null);
+      toast.success(`Paquete ${updated.numeroReciboBodega} actualizado.`);
     } catch (err) {
-      console.warn('Error updating package in Supabase:', err);
+      console.error('Error updating package in Supabase:', err);
+      if (previousPkg && onUpdatePackage) {
+        onUpdatePackage(previousPkg);
+      }
+      if (previousPkg) {
+        setServerPaquetes(prev => prev.map(p => (p.id === previousPkg.id ? previousPkg : p)));
+      }
+      toast.error('No se pudo guardar los cambios en el servidor. Intenta nuevamente.');
     }
-
-    setIsEditModalOpen(false);
-    setSelectedPackageForAction(null);
   };
 
   // Eliminar paquete individual con advertencia explícita de papelera

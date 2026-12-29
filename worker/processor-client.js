@@ -130,13 +130,43 @@ function createProcessorClient({ processor, port, timeoutMs, sourcePaths, log = 
             log.log(`[worker] [DAEMON COMPLETADO ⚡] Inventario procesado en RAM en ${Date.now() - startedAt}ms! (coincidencias: ${result.matched}/${result.totalInventory})`);
             return result;
           }
+          log.warn(`[worker] [DAEMON FALLBACK ⚠️] Daemon C# respondió ok=false (${result?.error || 'sin detalle'}). Usando CLI con archivos temporales...`);
+        } else {
+          const errBody = await response.text().catch(() => '');
+          log.warn(`[worker] [DAEMON FALLBACK ⚠️] Daemon C# respondió HTTP ${response.status}: ${errBody.slice(0, 300)}. Usando CLI con archivos temporales...`);
         }
       }
     } catch (error) {
-      log.warn(`[worker] [DAEMON FALLBACK ⚠️] Falló llamada a daemon C# (${error.message}). Usando CLI tradicional...`);
+      log.warn(`[worker] [DAEMON FALLBACK ⚠️] Falló llamada a daemon C# (${error.message}). Usando CLI con archivos temporales...`);
     }
 
-    return runCli(args, onProgress);
+    // Escribir la salida del CLI a archivos temporales separados y hacer rename atómico
+    // para evitar corrupción si el daemon aún estuviera escribiendo en los destinos finales.
+    const outputPath = args[4];
+    const unmatchedPath = args[5];
+    const suffix = `.cli-${process.pid}-${Date.now()}`;
+    const tmpOutputPath = outputPath ? `${outputPath}${suffix}.tmp` : outputPath;
+    const tmpUnmatchedPath = unmatchedPath ? `${unmatchedPath}${suffix}.tmp` : unmatchedPath;
+    const cliArgs = [...args];
+    if (outputPath) cliArgs[4] = tmpOutputPath;
+    if (unmatchedPath) cliArgs[5] = tmpUnmatchedPath;
+    const fsPromises = require('node:fs/promises');
+    const fsSync = require('node:fs');
+
+    try {
+      const result = await runCli(cliArgs, onProgress);
+      if (outputPath && fsSync.existsSync(tmpOutputPath)) {
+        await fsPromises.rename(tmpOutputPath, outputPath);
+      }
+      if (unmatchedPath && fsSync.existsSync(tmpUnmatchedPath)) {
+        await fsPromises.rename(tmpUnmatchedPath, unmatchedPath);
+      }
+      return result;
+    } catch (err) {
+      await fsPromises.unlink(tmpOutputPath).catch(() => {});
+      await fsPromises.unlink(tmpUnmatchedPath).catch(() => {});
+      throw err;
+    }
   }
 
   function runCli(args, onProgress) {
@@ -181,6 +211,22 @@ function createProcessorClient({ processor, port, timeoutMs, sourcePaths, log = 
       });
       child.on('close', (code, signal) => {
         clearTimeout(timeout);
+        if (stderrPending.trim()) {
+          const tail = stderrPending.trim();
+          stderrPending = '';
+          if (tail.startsWith('PROGRESS:')) {
+            try {
+              const progress = JSON.parse(tail.slice('PROGRESS:'.length));
+              if (typeof progress.stage === 'string' && typeof progress.message === 'string') {
+                onProgress?.(progress);
+              }
+            } catch {
+              stderrTail = (stderrTail + `${tail}\n`).slice(-50_000);
+            }
+          } else {
+            stderrTail = (stderrTail + `${tail}\n`).slice(-50_000);
+          }
+        }
         if (timedOut) {
           reject(new Error('El procesamiento excedió el tiempo máximo y se detuvo.'));
           return;

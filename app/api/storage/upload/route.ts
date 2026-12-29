@@ -12,6 +12,7 @@ import {
 } from '@/lib/r2/datePartitionedUpload';
 import { UploadMetadataSchema } from '@/lib/validations/storage.schema';
 import { formatZodError } from '@/lib/api/validate';
+import { validateUploadBuffer } from '@/lib/r2/uploadValidation';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
@@ -68,30 +69,37 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    const validated = validateUploadBuffer({
+      filename: file.name,
+      declaredMime: file.type,
+      buffer,
+      profile: 'general',
+    });
+    if (!validated.ok) {
+      return NextResponse.json({ error: validated.error }, { status: 400 });
+    }
+
+    const safeFileName = `${sanitizeFileName(file.name.replace(/\.[^/.]+$/, '')) || 'archivo'}.${validated.ext}`;
     let subPath = '';
 
     // Generar ruta inteligente según el módulo
     if (folder === 'entregas' || folder === 'expedientes' || folder === 'fotos') {
       const clienteOReceptor = receptorNombre || clienteNombre || 'CLIENTE';
-      subPath = buildEntregaPath(codigoEntrega || '', clienteOReceptor, file.name);
+      subPath = buildEntregaPath(codigoEntrega || '', clienteOReceptor, safeFileName);
     } else if (folder === 'vouchers' || folder === 'vouchers-pagos') {
-      const ext = file.name.split('.').pop() || 'webp';
-      subPath = buildVoucherPath(codigoCobro || 'VOU', clienteNombre || 'CLIENTE', metodoPago, ext);
+      subPath = buildVoucherPath(codigoCobro || 'VOU', clienteNombre || 'CLIENTE', metodoPago, validated.ext);
     } else if (folder === 'facturas' || folder === 'facturas-invoices') {
-      subPath = buildInvoicePath(wrNumero || '', clienteNombre || '', tienda || '', file.name);
+      subPath = buildInvoicePath(wrNumero || '', clienteNombre || '', tienda || '', safeFileName);
     } else if (folder === 'dnis' || folder === 'documentos-dni') {
-      const ext = file.name.split('.').pop() || 'jpg';
-      subPath = buildDniPath(casillero || '', clienteNombre || '', tipoDni, ext);
+      subPath = buildDniPath(casillero || '', clienteNombre || '', tipoDni, validated.ext);
     } else if (folder === 'manifiestos' || folder === 'manifiestos-despacho') {
-      const ext = file.name.split('.').pop() || 'pdf';
-      subPath = buildManifiestoPath('CARRO_AMEX', codigoEntrega || 'RUTA', ext);
+      subPath = buildManifiestoPath('CARRO_AMEX', codigoEntrega || 'RUTA', validated.ext);
     } else {
       const { year, month, day } = getDateSegments();
-      const cleanName = sanitizeFileName(file.name.split('.')[0]) + '.' + (file.name.split('.').pop() || 'bin');
-      subPath = `documentos/${year}/${month}/${day}/${cleanName}`;
+      subPath = `documentos/${year}/${month}/${day}/${safeFileName}`;
     }
 
-    const { url, publicUrl, key } = await uploadFileToR2(buffer, subPath, file.type || 'application/octet-stream');
+    const { url, publicUrl, key } = await uploadFileToR2(buffer, subPath, validated.contentType);
 
     return NextResponse.json({
       success: true,
@@ -99,12 +107,15 @@ export async function POST(req: NextRequest) {
       publicUrl,
       key,
       path: subPath,
-      fileName: file.name,
+      fileName: safeFileName,
       sizeBytes: file.size
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error al subir archivo a Cloudflare R2';
     console.error('[R2 Upload Error]', err);
+    const message =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al subir archivo a Cloudflare R2';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

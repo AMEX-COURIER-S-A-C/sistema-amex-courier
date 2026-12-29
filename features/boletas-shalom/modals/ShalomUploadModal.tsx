@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   UploadCloud,
   X,
@@ -20,6 +20,7 @@ import { ModalidadPagoShalom } from '@/types';
 import { FormFields, UploadStage, DEFAULT_FORM } from '../types';
 import { shalomService } from '../services/shalom.service';
 import { soundEffects } from '@/lib/audio/soundEffects';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 
 interface ShalomUploadModalProps {
   isOpen: boolean;
@@ -42,6 +43,21 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
   const [aiSuccessMsg, setAiSuccessMsg] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const savingRef = useRef(false);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    blobUrlRef.current = filePreviewBlobUrl;
+  }, [filePreviewBlobUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -70,12 +86,13 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
     setAiSuccessMsg(null);
     setIsExtractingAi(false);
     setCurrentFile(file);
+    if (filePreviewBlobUrl) URL.revokeObjectURL(filePreviewBlobUrl);
     const blobUrl = URL.createObjectURL(file);
     setFilePreviewBlobUrl(blobUrl);
 
     setFormData({
       ...DEFAULT_FORM,
-      fecha_emision: new Date().toISOString().split('T')[0]
+      fecha_emision: getLimaDateString()
     });
     setUploadStage('REVIEW');
   };
@@ -121,11 +138,13 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
   };
 
   const handleSaveBoleta = async (andLoadNext: boolean = false) => {
+    if (savingRef.current) return;
     if (!currentFile) {
       setUploadError('Falta el archivo PDF o imagen de la boleta.');
       return;
     }
 
+    savingRef.current = true;
     setIsSaving(true);
     setUploadError(null);
 
@@ -137,7 +156,10 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
         if (filePreviewBlobUrl) URL.revokeObjectURL(filePreviewBlobUrl);
         setCurrentFile(null);
         setFilePreviewBlobUrl(null);
-        setFormData(DEFAULT_FORM);
+        setFormData({
+          ...DEFAULT_FORM,
+          fecha_emision: getLimaDateString()
+        });
         setUploadStage('DROPZONE');
         setUploadError(null);
         setAiSuccessMsg(null);
@@ -149,6 +171,7 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
       const msg = err instanceof Error ? err.message : 'Error al guardar la boleta.';
       setUploadError(msg);
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -475,6 +498,7 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
                       <label>Peso (kg)</label>
                       <input
                         type="number"
+                        min="0"
                         step="0.001"
                         className="shalom-input font-mono"
                         placeholder="0.120"
@@ -514,6 +538,7 @@ export const ShalomUploadModal: React.FC<ShalomUploadModalProps> = ({
                       <label>TOTAL (S/) *</label>
                       <input
                         type="number"
+                        min="0"
                         step="0.10"
                         className="shalom-input font-mono font-bold text-emerald-400"
                         placeholder="33.00"

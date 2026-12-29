@@ -51,6 +51,15 @@ import {
   computeFollowScrollTarget
 } from '../utils/univerAutoScroll';
 import {
+  DESKTOP_BURST_AUTO_COMMIT_DELAY_MS,
+  DESKTOP_BURST_KEY_INTERVAL_MS,
+  DESKTOP_BURST_MIN_STREAK_FOR_AUTO_COMMIT,
+  isDesktopScanColumn,
+  shouldAbsorbDesktopTrailingTerminator,
+  shouldArmDesktopPostBurstAbsorb,
+  shouldDesktopCommitOnSpace
+} from '../utils/desktopScanGuard';
+import {
   applySingleScanToCotejoFastIndex,
   buildCotejoFastIndex,
   matchCodeInCotejoFastIndex,
@@ -422,6 +431,7 @@ export default function UniverAmexSheet({
   } | null>(null);
   const lastKeyTimeRef = useRef<number>(0);
   const rapidKeyStreakRef = useRef<number>(0);
+  const peakBurstStreakRef = useRef<number>(0);
   const burstAutoCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewRafRef = useRef<number | null>(null);
 
@@ -668,7 +678,7 @@ export default function UniverAmexSheet({
     // Helper: Confirmar de inmediato el buffer capturado en memoria RAM hacia la celda objetivo y avanzar el cursor síncronamente
     const commitBufferedCell = (
       direction: 'DOWN' | 'RIGHT' | 'UP' | 'LEFT' | 'NONE' = 'DOWN',
-      source: 'MANUAL' | 'AUTO_BURST' = 'MANUAL'
+      source: 'MANUAL' | 'AUTO_BURST' | 'SPACE' = 'MANUAL'
     ) => {
       if (burstAutoCommitTimerRef.current) {
         clearTimeout(burstAutoCommitTimerRef.current);
@@ -679,19 +689,26 @@ export default function UniverAmexSheet({
         previewRafRef.current = null;
       }
 
-      const rawText = liveScanBufferRef.current.replace(/[\u0000-\u001F\u007F]+/g, '');
+      const rawTextClean = liveScanBufferRef.current.replace(/[\u0000-\u001F\u007F]+/g, '');
       const wasBufferEditing = isBufferEditingRef.current;
       const target = liveBufferStartCoordRef.current || { ...cursorCoordRef.current };
+      const peakBurstStreak = peakBurstStreakRef.current;
+      const rawText = isDesktopScanColumn(templateModeRef.current, target.col)
+        ? rawTextClean.trim()
+        : rawTextClean;
       liveScanBufferRef.current = '';
       isBufferEditingRef.current = false;
       liveBufferStartCoordRef.current = null;
       preBufferSnapshotRef.current = null;
       rapidKeyStreakRef.current = 0;
+      peakBurstStreakRef.current = 0;
 
       if (!rawText && !wasBufferEditing) return;
 
-      if (source === 'AUTO_BURST') {
+      if (shouldArmDesktopPostBurstAbsorb(source, peakBurstStreak)) {
         lastAutoCommitAtRef.current = performance.now();
+      } else {
+        lastAutoCommitAtRef.current = 0;
       }
 
       const minZeroRow = templateModeRef.current === 'BLANK' ? 0 : 1;
@@ -819,6 +836,7 @@ export default function UniverAmexSheet({
       liveBufferStartCoordRef.current = null;
       preBufferSnapshotRef.current = null;
       rapidKeyStreakRef.current = 0;
+      peakBurstStreakRef.current = 0;
 
       if (!snap) return;
       const worksheet = univerAPI.getActiveWorkbook()?.getActiveSheet();
@@ -928,8 +946,44 @@ export default function UniverAmexSheet({
         return;
       }
 
+      // Absorber terminadores duplicados/rezagados (CR+LF, Enter+ArrowDown, Space+Enter o Enter tardío tras AUTO_BURST)
+      // para evitar que Univer avance 1 fila extra dejando filas en blanco al pistolear en PC.
+      const keyNow = performance.now();
+      if (
+        shouldAbsorbDesktopTrailingTerminator({
+          key: e.key,
+          isBufferEditing: isBufferEditingRef.current,
+          lastBurstCommitAt: lastAutoCommitAtRef.current,
+          nowMs: keyNow
+        })
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        return;
+      }
+
       // A. Carácter imprimible (pistola lectora o teclado directo)
       if (e.key.length === 1) {
+        // Si la pistola en PC envía Espacio como sufijo en una columna de escaneo tras una ráfaga,
+        // confirmar una sola vez y bajar 1 fila (sin meter espacio ni esperar 180ms).
+        if (
+          e.key === ' ' &&
+          isBufferEditingRef.current &&
+          shouldDesktopCommitOnSpace({
+            templateMode: templateModeRef.current,
+            colIndex: (liveBufferStartCoordRef.current || cursorCoordRef.current).col,
+            bufferText: liveScanBufferRef.current,
+            peakBurstStreak: peakBurstStreakRef.current
+          })
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          commitBufferedCell('DOWN', 'SPACE');
+          return;
+        }
+
         // Precalentar motor de audio/voz ANTES de cortar la propagación de teclado
         if (!isBufferEditingRef.current) {
           soundEffects.primeAudio();
@@ -938,7 +992,7 @@ export default function UniverAmexSheet({
         e.stopPropagation();
         e.stopImmediatePropagation();
 
-        const now = performance.now();
+        const now = keyNow;
         const dt = now - lastKeyTimeRef.current;
         lastKeyTimeRef.current = now;
 
@@ -947,6 +1001,7 @@ export default function UniverAmexSheet({
           liveBufferStartCoordRef.current = startCoord;
           isBufferEditingRef.current = true;
           rapidKeyStreakRef.current = 1;
+          peakBurstStreakRef.current = 1;
 
           // Guardar snapshot de la celda para restaurarla si presiona Escape
           try {
@@ -966,8 +1021,11 @@ export default function UniverAmexSheet({
           } catch {
             preBufferSnapshotRef.current = null;
           }
-        } else if (dt < 70) {
+        } else if (dt < DESKTOP_BURST_KEY_INTERVAL_MS) {
           rapidKeyStreakRef.current += 1;
+          if (rapidKeyStreakRef.current > peakBurstStreakRef.current) {
+            peakBurstStreakRef.current = rapidKeyStreakRef.current;
+          }
         } else {
           rapidKeyStreakRef.current = 1;
         }
@@ -982,23 +1040,11 @@ export default function UniverAmexSheet({
           clearTimeout(burstAutoCommitTimerRef.current);
           burstAutoCommitTimerRef.current = null;
         }
-        if (rapidKeyStreakRef.current >= 5) {
+        if (rapidKeyStreakRef.current >= DESKTOP_BURST_MIN_STREAK_FOR_AUTO_COMMIT) {
           burstAutoCommitTimerRef.current = setTimeout(() => {
             commitBufferedCell('DOWN', 'AUTO_BURST');
-          }, 180);
+          }, DESKTOP_BURST_AUTO_COMMIT_DELAY_MS);
         }
-        return;
-      }
-
-      // Absorber un Enter rezagado de la pistola justo después de un auto-commit de ráfaga (evita abrir editor en fila siguiente)
-      if (
-        e.key === 'Enter' &&
-        !isBufferEditingRef.current &&
-        performance.now() - lastAutoCommitAtRef.current < 150
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
         return;
       }
 
@@ -1013,6 +1059,7 @@ export default function UniverAmexSheet({
             burstAutoCommitTimerRef.current = null;
           }
           rapidKeyStreakRef.current = 0;
+          peakBurstStreakRef.current = 0;
           liveScanBufferRef.current = liveScanBufferRef.current.slice(0, -1);
           schedulePreviewUpdate();
           return;
@@ -1080,8 +1127,15 @@ export default function UniverAmexSheet({
           if (isBufferEditingRef.current) {
             commitBufferedCell('NONE');
           }
+          const nextRowZero = startRowNum - 1;
+          if (
+            nextRowZero !== cursorCoordRef.current.row ||
+            startColIdx !== cursorCoordRef.current.col
+          ) {
+            lastAutoCommitAtRef.current = 0;
+          }
           cursorCoordRef.current = {
-            row: startRowNum - 1,
+            row: nextRowZero,
             col: startColIdx
           };
           isManualEditorOpenRef.current = false;

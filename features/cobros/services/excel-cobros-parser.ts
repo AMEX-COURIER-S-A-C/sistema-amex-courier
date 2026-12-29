@@ -1,4 +1,24 @@
 import readXlsxFile, { type SheetData } from 'read-excel-file/browser';
+import { parseMoneyOrZero } from '@/lib/utils/money';
+
+function isMarkedPaidNote(text: string): boolean {
+  const upper = text.toUpperCase();
+  if (
+    /\bIMPAG[OA]S?\b/.test(upper) ||
+    /\bSIN\s+PAG(?:O|AR)\b/.test(upper) ||
+    /\bNO\s+PAG(?:O|AD[OA])\b/.test(upper) ||
+    /\bPAGO\s+PENDIENTE\b/.test(upper) ||
+    /\bFALTA\b/.test(upper)
+  ) {
+    return false;
+  }
+  return (
+    /\bPAGO\b/.test(upper) ||
+    /\bPAGAD[OA]S?\b/.test(upper) ||
+    /\bCANCELAD[OA]S?\b/.test(upper) ||
+    /\bCANCELO\b/.test(upper)
+  );
+}
 import {
   ClienteCobroLote,
   ItemCobroWR,
@@ -204,26 +224,19 @@ export const ExcelCobrosParser = {
           currentClienteName = c1.toUpperCase();
         }
 
-        const pesoNum = parseFloat(c2.replace(',', '.')) || 0;
-        const precioNum = parseFloat(c3.replace(',', '.')) || 0;
+        const pesoNum = parseMoneyOrZero(c2);
+        const precioNum = parseMoneyOrZero(c3);
         const wrText = c4 || 'WR-PENDIENTE';
 
-        // Evaluar notas y estados
+        // Evaluar notas y estados (excluyendo IMPAGO, SIN PAGO, NO PAGO, PAGO PENDIENTE, FALTA)
         const combinedNotes = `${c5} ${c6}`.trim();
         const upperNotes = combinedNotes.toUpperCase();
 
         let estadoPago: EstadoPagoWR = 'FALTA';
-        if (
-          upperNotes.includes('PAGO') ||
-          upperNotes.includes('PAGAD') ||
-          upperNotes.includes('CANCELAD') ||
-          upperNotes.includes('CANCELO') ||
-          currentObservations.toUpperCase().includes('PAGO') ||
-          currentObservations.toUpperCase().includes('PAGAD')
-        ) {
+        if (isMarkedPaidNote(combinedNotes) || isMarkedPaidNote(currentObservations)) {
           estadoPago = 'PAGADO';
         }
-        if (upperNotes.includes('FALTA') || currentObservations.toUpperCase().includes('FALTA')) {
+        if (/\bFALTA\b/.test(upperNotes) || /\bFALTA\b/.test(currentObservations.toUpperCase())) {
           estadoPago = 'FALTA';
         }
 

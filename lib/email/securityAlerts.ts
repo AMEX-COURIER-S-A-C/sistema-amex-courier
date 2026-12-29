@@ -1,5 +1,6 @@
 import { sendEmail } from './resend';
 import { getAppBaseUrl } from '@/lib/auth/appUrl';
+import { escapeHtml } from '@/lib/security/sanitize';
 
 export type SecurityAlertType =
   | 'anti_chancado_entregado'
@@ -93,10 +94,10 @@ export async function sendSecurityAlert(payload: SecurityAlertPayload) {
           <tbody>
             ${detalles.paquetes.slice(0, 15).map(p => `
               <tr style="border-bottom: 1px solid #f1f5f9;">
-                <td style="padding: 7px 12px; font-weight: 800; color: #0f172a;">${p.wr || 'N/A'}</td>
-                <td style="padding: 7px 12px; color: #475569;">${p.consignatario || 'N/A'}</td>
-                <td style="padding: 7px 12px; font-weight: 700; color: #059669;">${p.estadoPrevio || 'ENTREGADO'}</td>
-                <td style="padding: 7px 12px; font-weight: 700; color: #dc2626;">${p.estadoIntentado || 'MODIFICADO'}</td>
+                <td style="padding: 7px 12px; font-weight: 800; color: #0f172a;">${escapeHtml(p.wr || 'N/A')}</td>
+                <td style="padding: 7px 12px; color: #475569;">${escapeHtml(p.consignatario || 'N/A')}</td>
+                <td style="padding: 7px 12px; font-weight: 700; color: #059669;">${escapeHtml(p.estadoPrevio || 'ENTREGADO')}</td>
+                <td style="padding: 7px 12px; font-weight: 700; color: #dc2626;">${escapeHtml(p.estadoIntentado || 'MODIFICADO')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -149,24 +150,24 @@ export async function sendSecurityAlert(payload: SecurityAlertPayload) {
                 </tr>
                 <tr>
                   <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; color: #64748b;">Operador Responsable:</td>
-                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 800; color: #1e40af;">${operador || 'Operador en Sesión'}</td>
+                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 800; color: #1e40af;">${escapeHtml(operador || 'Operador en Sesión')}</td>
                 </tr>
                 ${ip ? `
                 <tr>
                   <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; color: #64748b;">Dirección IP:</td>
-                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #475569;">${ip}</td>
+                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #475569;">${escapeHtml(ip)}</td>
                 </tr>
                 ` : ''}
                 ${detalles.accion ? `
                 <tr>
                   <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; color: #64748b;">Acción Intentada:</td>
-                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 800; color: #b91c1c;">${detalles.accion}</td>
+                  <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 800; color: #b91c1c;">${escapeHtml(detalles.accion)}</td>
                 </tr>
                 ` : ''}
                 ${detalles.mensajeError ? `
                 <tr>
                   <td style="padding: 12px 16px; font-size: 12.5px; color: #64748b;">Detalle Técnico / Error:</td>
-                  <td style="padding: 12px 16px; font-size: 12px; font-family: monospace; color: #991b1b; background-color: #fef2f2;">${detalles.mensajeError}</td>
+                  <td style="padding: 12px 16px; font-size: 12px; font-family: monospace; color: #991b1b; background-color: #fef2f2;">${escapeHtml(detalles.mensajeError)}</td>
                 </tr>
                 ` : ''}
               </table>
@@ -176,7 +177,7 @@ export async function sendSecurityAlert(payload: SecurityAlertPayload) {
               <!-- Recomendación de Seguridad -->
               <div style="background-color: #fff7ed; border-left: 4px solid #f97316; border-radius: 0 8px 8px 0; padding: 14px 18px; margin-bottom: 24px;">
                 <div style="font-size: 11.5px; font-weight: 800; color: #c2410c; text-transform: uppercase;">Acción Sugerida para Gerencia:</div>
-                <div style="font-size: 13px; color: #9a3412; margin-top: 4px; line-height: 1.5;">${actionRecommendation}</div>
+                <div style="font-size: 13px; color: #9a3412; margin-top: 4px; line-height: 1.5;">${escapeHtml(actionRecommendation)}</div>
               </div>
 
               <!-- Botón a la Consola de Auditoría -->

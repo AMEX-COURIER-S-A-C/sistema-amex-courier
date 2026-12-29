@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser } from '@/lib/auth/guards';
+import { sanitizePostgrestSearch } from '@/lib/security/sanitize';
 import {
   QueryPaquetesSchema,
   CreatePaqueteSchema,
@@ -75,10 +76,12 @@ export async function GET(req: NextRequest) {
     }
 
     if (search) {
-      const cleanSearch = search.trim();
-      query = query.or(
-        `numero_recibo_bodega.ilike.%${cleanSearch}%,tracking.ilike.%${cleanSearch}%,nombre_consignatario.ilike.%${cleanSearch}%`
-      );
+      const cleanSearch = sanitizePostgrestSearch(search);
+      if (cleanSearch) {
+        query = query.or(
+          `numero_recibo_bodega.ilike.%${cleanSearch}%,tracking.ilike.%${cleanSearch}%,nombre_consignatario.ilike.%${cleanSearch}%`
+        );
+      }
     }
 
     const from = (page - 1) * pageSize;

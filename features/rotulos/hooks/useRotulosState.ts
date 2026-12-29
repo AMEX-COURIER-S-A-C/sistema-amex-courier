@@ -173,15 +173,48 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   const masterActionsRef = useRef<HTMLDivElement>(null);
 
   const amexitoRef = useRef<HTMLDivElement>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const pendingDraftSlotsRef = useRef<RotuloSlotData[] | null>(null);
+  const isExportingPdfRef = useRef<boolean>(false);
 
-  // Web Audio Synth
+  // Flush de autosave y cierre de AudioContext al desmontar
+  useEffect(() => {
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      if (pendingDraftSlotsRef.current && currentUser?.email) {
+        const draftSlots = pendingDraftSlotsRef.current;
+        pendingDraftSlotsRef.current = null;
+        void RotulosService.saveDraftToCloud({
+          slots: draftSlots,
+          totalHojas: Math.max(1, Math.ceil(draftSlots.length / 5)),
+          userEmail: currentUser.email,
+          userId: currentUser?.id,
+        });
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, [currentUser?.email, currentUser?.id]);
+
+  // Web Audio Synth (singleton AudioContext)
   const playSound = useCallback((type: 'complete' | 'paste' | 'click' | 'error') => {
     if (typeof window === 'undefined') return;
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
@@ -382,10 +415,13 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     // Guardado en tiempo real en la nube (Cloud Sync debounced a 1.5s)
     if (currentUser?.email) {
       setCloudSyncStatus('saving');
+      pendingDraftSlotsRef.current = newSlots;
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current);
       }
       autosaveTimerRef.current = setTimeout(async () => {
+        autosaveTimerRef.current = null;
+        pendingDraftSlotsRef.current = null;
         const totalHojas = Math.max(1, Math.ceil(newSlots.length / 5));
         const ok = await RotulosService.saveDraftToCloud({
           slots: newSlots,
@@ -1193,8 +1229,10 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
   };
 
   const handleDownloadPdf = async () => {
+    if (isExportingPdfRef.current) return;
     if (!ensureValidSlotsBeforeOutput('descargar el PDF')) return;
 
+    isExportingPdfRef.current = true;
     try {
       setIsExportingPdf(true);
       const operadorNombre = extractPrimerNombre(currentUser?.nombre, currentUser?.email);
@@ -1218,6 +1256,7 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
       const msg = err instanceof Error ? err.message : 'Error al generar PDF';
       showToast(`❌ ${msg}`);
     } finally {
+      isExportingPdfRef.current = false;
       setIsExportingPdf(false);
     }
   };

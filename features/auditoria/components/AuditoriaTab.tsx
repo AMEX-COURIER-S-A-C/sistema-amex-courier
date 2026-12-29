@@ -15,7 +15,17 @@ import {
   LIVE_PRESENCE_CHANNEL,
   type OnlineOperatorPresence,
 } from '../hooks/useGlobalActivityAndPresence';
+import { useUrlSubTab } from '@/lib/navigation/useUrlSubTab';
 import '../styles/auditoria-mobile.css';
+
+const AUDITORIA_SUB_TABS = ['radar', 'forense', 'papelera', 'productividad', 'kardex'] as const;
+const AUDITORIA_SUB_TAB_LABELS: Record<GovernanceTab, string> = {
+  radar: 'Radar en Vivo',
+  forense: 'Forense',
+  papelera: 'Papelera',
+  productividad: 'Productividad',
+  kardex: 'Kardex',
+};
 
 interface AuditRecord {
   id: string;
@@ -98,7 +108,12 @@ function getSeverityStyle(severidad?: string) {
 }
 
 export default function AuditoriaTab() {
-  const [activeSubTab, setActiveSubTab] = useState<GovernanceTab>('forense');
+  const [activeSubTab, setActiveSubTab] = useUrlSubTab<GovernanceTab>({
+    moduleTab: 'auditoria',
+    allowedValues: AUDITORIA_SUB_TABS,
+    defaultValue: 'forense',
+    labels: AUDITORIA_SUB_TAB_LABELS,
+  });
 
   // 14.1 Radar en Vivo (Presencia Realtime sin impacto en disco)
   const [onlineUsers, setOnlineUsers] = useState<OnlineOperatorPresence[]>([]);

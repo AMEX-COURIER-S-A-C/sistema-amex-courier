@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser } from '@/lib/auth/guards';
+import { sanitizePostgrestSearch } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const search = (searchParams.get('search') || '').trim();
+    const search = sanitizePostgrestSearch(searchParams.get('search'));
     const modalidad = (searchParams.get('modalidad') || '').trim();
     const cuadre = (searchParams.get('cuadre') || '').trim();
 
@@ -67,7 +68,10 @@ export async function GET(req: NextRequest) {
 
     if (error) {
       console.error('Error al listar manifiestos_tib:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json(
+        { error: process.env.NODE_ENV === 'development' ? error.message : 'Error al listar manifiestos.' },
+        { status: 500 }
+      );
     }
 
     // 3. Obtener estadísticas globales para los KPIs (solo manifiestos activos)

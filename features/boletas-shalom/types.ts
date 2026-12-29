@@ -1,4 +1,5 @@
 import { BoletaShalom, ModalidadPagoShalom } from '@/types';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 
 export interface StatsState {
   totalHoy: number;
@@ -34,7 +35,7 @@ export interface FormFields {
 export const DEFAULT_FORM: FormFields = {
   nro_orden: '',
   codigo: '',
-  fecha_emision: new Date().toISOString().split('T')[0],
+  fecha_emision: getLimaDateString(),
   destinatario_nombre: '',
   destinatario_dni: '',
   destinatario_telefono: '',

@@ -41,8 +41,12 @@ export async function GET(req: NextRequest) {
         ? `${resolvedR2Url}${resolvedR2Url.includes('?') ? '&' : '?'}download=true`
         : resolvedR2Url;
 
-      // Redirigir al proxy de streaming del PDF original escaneado
-      return NextResponse.redirect(new URL(finalUrl, req.url));
+      // Validar que la redirección sea exclusivamente del mismo origen (evita Open Redirect)
+      const redirectTarget = new URL(finalUrl, req.url);
+      if (redirectTarget.origin !== req.nextUrl.origin) {
+        return NextResponse.json({ error: 'URL de archivo externa no permitida.' }, { status: 400 });
+      }
+      return NextResponse.redirect(redirectTarget);
     }
 
     // 3. Si no existe archivo físico en R2, informar que se debe adjuntar el escaneo original
@@ -56,8 +60,11 @@ export async function GET(req: NextRequest) {
       { status: 404 }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error al procesar el archivo PDF';
     console.error('[API Manifiestos TIB PDF]:', err);
+    const message =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al procesar el archivo PDF';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

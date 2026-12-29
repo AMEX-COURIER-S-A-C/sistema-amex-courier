@@ -4,7 +4,9 @@ import { callOpenAiResponsesUltrafast } from '@/lib/openai/analyzer';
 import { recordAiUsage } from '@/lib/ai/cost-tracker';
 import sharp from 'sharp';
 import { getFileFromR2, R2_ROOT_FOLDER, uploadFileToR2 } from '@/lib/r2/client';
+import { randomUUID } from 'node:crypto';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
+import { validateUploadBuffer } from '@/lib/r2/uploadValidation';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
 import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
 import {
@@ -277,19 +279,31 @@ export async function POST(req: NextRequest) {
       if (!file) {
         return NextResponse.json({ error: 'No se subió ningún archivo PDF o imagen.' }, { status: 400 });
       }
+      if (file.size > 50 * 1024 * 1024) {
+        return NextResponse.json({ error: 'El archivo supera el límite de 50 MB.' }, { status: 413 });
+      }
 
       const arrayBuffer = await file.arrayBuffer();
       fileBuffer = Buffer.from(arrayBuffer);
       fileName = file.name;
-      fileMimeType = file.type || 'application/pdf';
+      const validated = validateUploadBuffer({
+        filename: fileName,
+        declaredMime: file.type,
+        buffer: fileBuffer,
+        profile: 'pdf_or_image',
+      });
+      if (!validated.ok) {
+        return NextResponse.json({ error: validated.error }, { status: 400 });
+      }
+      fileMimeType = validated.contentType;
 
       // Subida a Cloudflare R2 en paralelo al procesamiento OCR/IA para no añadir latencia
       r2UploadPromise = (async () => {
         try {
           const { year, month, day } = getDateSegments();
           const cleanBase = sanitizeFileName(fileName.replace(/\.[^/.]+$/, '')) || 'MANIFIESTO';
-          const ext = (fileName.split('.').pop() || 'pdf').toLowerCase();
-          const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}.${ext}`;
+          const suffix = randomUUID().replace(/-/g, '').slice(0, 8);
+          const subPath = `manifiestos-tib/${year}/${month}/${day}/${cleanBase}_${suffix}.${validated.ext}`;
           const r2Res = await uploadFileToR2(fileBuffer, subPath, fileMimeType);
           return r2Res.url;
         } catch (r2Err) {

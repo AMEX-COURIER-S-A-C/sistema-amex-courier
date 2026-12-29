@@ -81,7 +81,7 @@ describe('withApi universal wrapper', () => {
     const json = await res.json();
     expect(json.ok).toBe(false);
     expect(json.code).toBe('INTERNAL_ERROR');
-    expect(json.error).toBe('Fallo crítico simulado');
+    expect(json.error).toBe('Error interno del servidor. Intenta nuevamente.');
   });
 });
 

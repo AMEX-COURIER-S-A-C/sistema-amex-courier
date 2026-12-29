@@ -247,7 +247,9 @@ export function useCobrosOperaciones() {
               const lSingle = (lote.fechaLote || '').match(/(\d{1,2})/);
               if (lSingle) {
                 const lDia = lSingle[1].padStart(2, '0');
-                if (lDia !== fDia || fMes !== '09') return false;
+                const activeMes =
+                  filtros.mes && filtros.mes !== 'TODOS' ? filtros.mes.padStart(2, '0') : fMes;
+                if (lDia !== fDia || fMes !== activeMes) return false;
               } else {
                 return false;
               }
@@ -480,9 +482,18 @@ export function useCobrosOperaciones() {
               : []
           );
 
+          const isReplacingFullPayment = estadoSolicitado === 'PAGADO' && params.wrIdsSeleccionados.length === lote.itemsWR.length;
+          const pagoRefId = `PAG-${Date.now()}`;
+          const selectedCount = Math.max(1, selectedSet.size);
+          const perWrPenShare = params.moneda === 'PEN' ? Math.round((montoClean / selectedCount) * 100) / 100 : undefined;
+
           const updatedWRs: ItemCobroWR[] = lote.itemsWR.map((item) => {
             const isSelected = selectedSet.has(item.id);
             if (!isSelected) {
+              // En pagos parciales conservar WRs que ya estaban pagados previamente
+              if (estadoSolicitado === 'PARCIAL' && item.estadoPago === 'PAGADO') {
+                return item;
+              }
               return {
                 ...item,
                 estadoPago: 'FALTA' as const,
@@ -493,9 +504,9 @@ export function useCobrosOperaciones() {
               ...item,
               estadoPago: 'PAGADO' as const,
               pagadoEn: fechaNow,
-              pagoId: `PAG-${Date.now()}`,
-              montoPagadoUsd: params.moneda === 'USD' ? item.precioUsd : undefined,
-              montoPagadoPen: params.moneda === 'PEN' ? montoClean : undefined,
+              pagoId: pagoRefId,
+              montoPagadoUsd: params.moneda === 'USD' ? item.precioUsd : item.montoPagadoUsd,
+              montoPagadoPen: params.moneda === 'PEN' ? perWrPenShare : item.montoPagadoPen,
             };
           });
 
@@ -504,19 +515,31 @@ export function useCobrosOperaciones() {
             0
           );
 
-          const totalPagadoUsd = params.moneda === 'USD' ? montoClean : 0;
-          const totalPagadoPen = params.moneda === 'PEN' ? montoClean : 0;
+          // Acumular pagos sin borrar abonos previos realizados en la otra moneda
+          const prevPaidUsd = isReplacingFullPayment ? 0 : lote.totalPagadoUsd || 0;
+          const prevPaidPen = isReplacingFullPayment ? 0 : lote.totalPagadoPen || 0;
+          const totalPagadoUsd =
+            params.moneda === 'USD'
+              ? Math.round((prevPaidUsd + montoClean) * 100) / 100
+              : prevPaidUsd;
+          const totalPagadoPen =
+            params.moneda === 'PEN'
+              ? Math.round((prevPaidPen + montoClean) * 100) / 100
+              : prevPaidPen;
 
           let totalPendienteUsd = 0;
           if (estadoSolicitado === 'PAGADO') {
             totalPendienteUsd = 0;
           } else if (params.moneda === 'USD') {
-            totalPendienteUsd = Math.max(0, Math.round((lote.totalPrecioUsd - montoClean) * 100) / 100);
+            totalPendienteUsd = Math.max(
+              0,
+              Math.round((lote.totalPrecioUsd - totalPagadoUsd) * 100) / 100
+            );
           } else {
             totalPendienteUsd =
-              sumaNoMarcadosUsd > 0
+              sumaNoMarcadosUsd > 0 && sumaNoMarcadosUsd < lote.totalPrecioUsd
                 ? Math.round(sumaNoMarcadosUsd * 100) / 100
-                : Math.round(lote.totalPrecioUsd * 100) / 100;
+                : Math.max(0, Math.round((lote.totalPrecioUsd - totalPagadoUsd) * 100) / 100);
           }
 
           return {
@@ -525,7 +548,7 @@ export function useCobrosOperaciones() {
             totalPagadoUsd,
             totalPagadoPen,
             monedaPago: params.moneda,
-            montoPagado: montoClean,
+            montoPagado: params.moneda === 'USD' ? totalPagadoUsd : totalPagadoPen,
             totalPendienteUsd,
             estadoGlobalPago: estadoSolicitado,
             observacionesLote: notaLimpia !== undefined ? notaLimpia : lote.observacionesLote,
@@ -535,9 +558,22 @@ export function useCobrosOperaciones() {
       });
 
       const targetLote = lotes.find((l) => l.id === params.loteId);
+      const resolvedEstadoPago =
+        params.estadoPago ||
+        (targetLote && params.wrIdsSeleccionados.length >= targetLote.itemsWR.length
+          ? 'PAGADO'
+          : params.wrIdsSeleccionados.length === 0
+          ? 'FALTA'
+          : 'PARCIAL');
+      const resolvedSelectedIds =
+        params.wrIdsSeleccionados.length > 0
+          ? params.wrIdsSeleccionados
+          : resolvedEstadoPago === 'PAGADO' && targetLote
+          ? targetLote.itemsWR.map((w) => w.id)
+          : [];
       const wrsCodes = targetLote
         ? targetLote.itemsWR
-            .filter((w) => params.wrIdsSeleccionados.includes(w.id))
+            .filter((w) => resolvedSelectedIds.includes(w.id))
             .map((w) => w.wr)
         : [];
 
@@ -1040,8 +1076,9 @@ export function useCobrosOperaciones() {
         });
       });
 
+      // Coincidencia exacta normalizada (evita que "JOSE" sume pagos de "JOSE PEREZ")
       const clientPagos = pagos.filter(
-        (p) => p.clienteNombre.toUpperCase().includes(norm) || norm.includes(p.clienteNombre.toUpperCase())
+        (p) => p.clienteNombre.trim().toUpperCase() === norm
       );
 
       const { tarifa: tarifaPorKgUsd, personalizada: tarifaPersonalizada } = getTarifaCliente(clienteNombre);

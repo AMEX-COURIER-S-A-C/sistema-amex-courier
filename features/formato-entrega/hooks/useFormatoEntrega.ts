@@ -532,6 +532,10 @@ export function useFormatoEntrega(
       };
     });
 
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
     setRawPasteText('');
   }, [rawPasteText, showToast]);
 
@@ -555,7 +559,11 @@ export function useFormatoEntrega(
         paquetes: combined.map((d) => d.wr),
         paquetesDetalle: combined,
       }));
-      setRawPasteText('');
+      if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    setRawPasteText('');
     }
 
     if (workingItems.length === 0) {
@@ -670,6 +678,10 @@ export function useFormatoEntrega(
       recibidoPorNombre: '',
       recibidoPorDni: '',
     });
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
     setRawPasteText('');
     setSinglePackageInput('');
     setLastCrossSummary(null);
@@ -713,7 +725,9 @@ export function useFormatoEntrega(
         writeVersionedStorage(ACTA_HISTORIAL_STORAGE_CONFIG, updated);
         return updated;
       });
-      ActaCloudService.deleteActaFromCloud(id).catch(() => {});
+      if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+        ActaCloudService.deleteActaFromCloud(id, currentUser?.nombre || undefined).catch(() => {});
+      }
       showToast('Acta eliminada del historial.');
     },
     [showToast]
@@ -725,12 +739,13 @@ export function useFormatoEntrega(
     window.print();
   }, [formData, saveActaToHistorial]);
 
-  // Acción: Exportar PDF
+  // Acción: Exportar PDF (solo guarda historial tras exportación exitosa)
   const handleExportPdf = useCallback(async () => {
+    if (isExporting) return;
     try {
       setIsExporting(true);
-      saveActaToHistorial(formData);
       await generateActaEntregaPdf(formData);
+      saveActaToHistorial(formData);
       showToast('¡PDF del Acta de Entrega generado y descargado!');
     } catch (err) {
       console.error(err);
@@ -738,14 +753,15 @@ export function useFormatoEntrega(
     } finally {
       setIsExporting(false);
     }
-  }, [formData, saveActaToHistorial, showToast]);
+  }, [formData, isExporting, saveActaToHistorial, showToast]);
 
-  // Acción: Exportar Word (.docx)
+  // Acción: Exportar Word (.docx) (solo guarda historial tras exportación exitosa)
   const handleExportDocx = useCallback(async () => {
+    if (isExporting) return;
     try {
       setIsExporting(true);
-      saveActaToHistorial(formData);
       await generateActaEntregaDocx(formData);
+      saveActaToHistorial(formData);
       showToast('¡Documento Word (.docx) generado y descargado!');
     } catch (err) {
       console.error(err);
@@ -753,7 +769,7 @@ export function useFormatoEntrega(
     } finally {
       setIsExporting(false);
     }
-  }, [formData, saveActaToHistorial, showToast]);
+  }, [formData, isExporting, saveActaToHistorial, showToast]);
 
   return {
     formData,

@@ -5,6 +5,7 @@ import { matchesFuzzySearch } from '@/lib/fuzzySearch';
 import { Paquete, VoucherFormValues, CobrosSubtab } from '../types';
 import { CobrosService } from '../services/cobros.service';
 import { alertDialog } from '@/lib/dialog';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 
 interface UseVoucherFormProps {
   paquetes: Paquete[];
@@ -29,7 +30,7 @@ export function useVoucherForm({
     moneda: 'PEN',
     metodoPago: 'YAPE',
     numeroOperacion: '',
-    fechaOperacion: new Date().toISOString().slice(0, 10),
+    fechaOperacion: getLimaDateString(),
     wrInput: '',
     notas: ''
   });
@@ -141,7 +142,7 @@ export function useVoucherForm({
     setIsSubmitting(true);
 
     try {
-      const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const todayStr = getLimaDateString().replace(/-/g, '');
       const randomSeq = Math.floor(100 + Math.random() * 900);
       const codigoCobro = `VOU-${todayStr}-${randomSeq}`;
 
@@ -244,7 +245,7 @@ export function useVoucherForm({
         moneda: 'PEN',
         metodoPago: 'YAPE',
         numeroOperacion: '',
-        fechaOperacion: new Date().toISOString().slice(0, 10),
+        fechaOperacion: getLimaDateString(),
         wrInput: '',
         notas: ''
       });

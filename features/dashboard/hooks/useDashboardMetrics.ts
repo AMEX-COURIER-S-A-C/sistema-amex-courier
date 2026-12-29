@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { Paquete, Cliente, OrdenEntrega, CobroVoucher } from '@/types';
+import { getLimaDateString, getLimaParts } from '@/lib/utils/limaDate';
 import {
   TimeFilter,
   PackageStatusFilter,
@@ -68,11 +69,7 @@ export function isDateWithinTimeFilter(
   if (Number.isNaN(itemDate.getTime())) return false;
 
   if (timeFilter === 'TODAY') {
-    return (
-      itemDate.getDate() === now.getDate() &&
-      itemDate.getMonth() === now.getMonth() &&
-      itemDate.getFullYear() === now.getFullYear()
-    );
+    return getLimaDateString(itemDate) === getLimaDateString(now);
   }
 
   if (timeFilter === 'WEEK') {
@@ -81,10 +78,9 @@ export function isDateWithinTimeFilter(
   }
 
   if (timeFilter === 'MONTH') {
-    return (
-      itemDate.getMonth() === now.getMonth() &&
-      itemDate.getFullYear() === now.getFullYear()
-    );
+    const itemParts = getLimaParts(itemDate);
+    const nowParts = getLimaParts(now);
+    return itemParts.month === nowParts.month && itemParts.year === nowParts.year;
   }
 
   return true;
@@ -428,23 +424,30 @@ export function computeDashboardMetrics(
   const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
   for (let i = daysToShow - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const dateKey = d.toISOString().split('T')[0];
-    const label = `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`;
-    const shortLabel = `${d.getDate()} ${monthNames[d.getMonth()]}`;
+    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const dateKey = getLimaDateString(d);
+    const dParts = getLimaParts(d);
+    const utcDayOfWeek = new Date(Date.UTC(dParts.year, dParts.month - 1, dParts.day)).getUTCDay();
+    const label = `${dayNames[utcDayOfWeek]} ${dParts.day} ${monthNames[dParts.month - 1]}`;
+    const shortLabel = `${dParts.day} ${monthNames[dParts.month - 1]}`;
 
     let ingresos = 0;
     let entregas = 0;
 
     for (const p of paquetes) {
-      if (p.creadoEn && p.creadoEn.startsWith(dateKey)) {
-        ingresos += 1;
+      if (p.creadoEn) {
+        const createdDate = new Date(p.creadoEn);
+        if (!Number.isNaN(createdDate.getTime()) && getLimaDateString(createdDate) === dateKey) {
+          ingresos += 1;
+        }
       }
       if (isPaqueteEntregado(p)) {
-        const deliveryDate = p.actualizadoEn || p.creadoEn;
-        if (deliveryDate && deliveryDate.startsWith(dateKey)) {
-          entregas += 1;
+        const deliveryDateRaw = p.actualizadoEn || p.creadoEn;
+        if (deliveryDateRaw) {
+          const deliveryDate = new Date(deliveryDateRaw);
+          if (!Number.isNaN(deliveryDate.getTime()) && getLimaDateString(deliveryDate) === dateKey) {
+            entregas += 1;
+          }
         }
       }
     }

@@ -1,4 +1,13 @@
 import { DateFilterState } from '../types';
+import {
+  getLimaDateString,
+  getLimaDaysAgoString,
+  getLimaDayRangeUtc,
+  getLimaMonthRangeUtc,
+  getLimaParts,
+  getLimaYearRangeUtc,
+  getLimaYesterdayString,
+} from '@/lib/utils/limaDate';
 
 export const MONTH_NAMES = [
   'Enero',
@@ -15,24 +24,24 @@ export const MONTH_NAMES = [
   'Diciembre'
 ];
 
-export const initialDateFilter: DateFilterState = {
-  type: 'ALL',
-  field: 'registrado',
-  exactDate: '',
-  month: new Date().getMonth() + 1,
-  year: new Date().getFullYear(),
-  startDate: '',
-  endDate: ''
-};
+export const initialDateFilter: DateFilterState = (() => {
+  const nowParts = getLimaParts();
+  return {
+    type: 'ALL',
+    field: 'registrado',
+    exactDate: '',
+    month: nowParts.month,
+    year: nowParts.year,
+    startDate: '',
+    endDate: ''
+  };
+})();
 
 /**
- * Convierte un objeto Date a string local 'YYYY-MM-DD'
+ * Convierte un objeto Date a string en zona America/Lima 'YYYY-MM-DD'
  */
 export function toLocalDateString(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return getLimaDateString(d);
 }
 
 /**
@@ -56,52 +65,50 @@ export function isPackageInDateFilter(
     return false;
   }
 
-  const pkgYear = itemDate.getFullYear();
-  const pkgMonth = itemDate.getMonth() + 1;
+  const itemParts = getLimaParts(itemDate);
+  const pkgYear = itemParts.year;
+  const pkgMonth = itemParts.month;
   const pkgDateStr = toLocalDateString(itemDate);
 
+  const nowParts = getLimaParts(referenceNow);
   const todayStr = toLocalDateString(referenceNow);
 
   switch (filter.type) {
     case 'TODAY':
       return pkgDateStr === todayStr;
 
-    case 'YESTERDAY': {
-      const yest = new Date(referenceNow);
-      yest.setDate(referenceNow.getDate() - 1);
-      return pkgDateStr === toLocalDateString(yest);
-    }
+    case 'YESTERDAY':
+      return pkgDateStr === getLimaYesterdayString(referenceNow);
 
     case 'LAST_7_DAYS': {
-      const sevenDaysAgo = new Date(referenceNow);
-      sevenDaysAgo.setDate(referenceNow.getDate() - 7);
-      const minStr = toLocalDateString(sevenDaysAgo);
+      const minStr = getLimaDaysAgoString(7, referenceNow);
       return pkgDateStr >= minStr && pkgDateStr <= todayStr;
     }
 
     case 'THIS_MONTH':
-      return pkgYear === referenceNow.getFullYear() && pkgMonth === referenceNow.getMonth() + 1;
+      return pkgYear === nowParts.year && pkgMonth === nowParts.month;
 
     case 'LAST_MONTH': {
-      const prevDate = new Date(referenceNow.getFullYear(), referenceNow.getMonth() - 1, 1);
-      return pkgYear === prevDate.getFullYear() && pkgMonth === prevDate.getMonth() + 1;
+      const prevYear = nowParts.month === 1 ? nowParts.year - 1 : nowParts.year;
+      const prevMonth = nowParts.month === 1 ? 12 : nowParts.month - 1;
+      return pkgYear === prevYear && pkgMonth === prevMonth;
     }
 
     case 'THIS_YEAR':
-      return pkgYear === referenceNow.getFullYear();
+      return pkgYear === nowParts.year;
 
     case 'EXACT_DAY':
       if (!filter.exactDate) return true;
       return pkgDateStr === filter.exactDate;
 
     case 'MONTH_YEAR': {
-      const targetMonth = filter.month || referenceNow.getMonth() + 1;
-      const targetYear = filter.year || referenceNow.getFullYear();
+      const targetMonth = filter.month || nowParts.month;
+      const targetYear = filter.year || nowParts.year;
       return pkgMonth === targetMonth && pkgYear === targetYear;
     }
 
     case 'YEAR': {
-      const targetYear = filter.year || referenceNow.getFullYear();
+      const targetYear = filter.year || nowParts.year;
       return pkgYear === targetYear;
     }
 
@@ -172,102 +179,71 @@ export function resolveDateFilterRange(
     return { fechaDesde: null, fechaHasta: null };
   }
 
+  const nowParts = getLimaParts(referenceNow);
   const todayStr = toLocalDateString(referenceNow);
 
   switch (filter.type) {
-    case 'TODAY':
-      return {
-        fechaDesde: `${todayStr}T00:00:00.000Z`,
-        fechaHasta: `${todayStr}T23:59:59.999Z`
-      };
+    case 'TODAY': {
+      const { startUtc, endUtc } = getLimaDayRangeUtc(todayStr);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
+    }
 
     case 'YESTERDAY': {
-      const yest = new Date(referenceNow);
-      yest.setDate(referenceNow.getDate() - 1);
-      const yestStr = toLocalDateString(yest);
-      return {
-        fechaDesde: `${yestStr}T00:00:00.000Z`,
-        fechaHasta: `${yestStr}T23:59:59.999Z`
-      };
+      const yestStr = getLimaYesterdayString(referenceNow);
+      const { startUtc, endUtc } = getLimaDayRangeUtc(yestStr);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'LAST_7_DAYS': {
-      const sevenDaysAgo = new Date(referenceNow);
-      sevenDaysAgo.setDate(referenceNow.getDate() - 7);
-      const minStr = toLocalDateString(sevenDaysAgo);
+      const minStr = getLimaDaysAgoString(7, referenceNow);
       return {
-        fechaDesde: `${minStr}T00:00:00.000Z`,
-        fechaHasta: `${todayStr}T23:59:59.999Z`
+        fechaDesde: getLimaDayRangeUtc(minStr).startUtc,
+        fechaHasta: getLimaDayRangeUtc(todayStr).endUtc
       };
     }
 
     case 'THIS_MONTH': {
-      const y = referenceNow.getFullYear();
-      const m = referenceNow.getMonth();
-      const firstDay = `${y}-${String(m + 1).padStart(2, '0')}-01`;
-      const lastDayDate = new Date(y, m + 1, 0);
-      const lastDay = toLocalDateString(lastDayDate);
-      return {
-        fechaDesde: `${firstDay}T00:00:00.000Z`,
-        fechaHasta: `${lastDay}T23:59:59.999Z`
-      };
+      const { startUtc, endUtc } = getLimaMonthRangeUtc(nowParts.year, nowParts.month);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'LAST_MONTH': {
-      const y = referenceNow.getFullYear();
-      const prevMonth = referenceNow.getMonth() - 1;
-      const targetDate = new Date(y, prevMonth, 1);
-      const ty = targetDate.getFullYear();
-      const tm = targetDate.getMonth();
-      const firstDay = `${ty}-${String(tm + 1).padStart(2, '0')}-01`;
-      const lastDay = toLocalDateString(new Date(ty, tm + 1, 0));
-      return {
-        fechaDesde: `${firstDay}T00:00:00.000Z`,
-        fechaHasta: `${lastDay}T23:59:59.999Z`
-      };
+      const prevYear = nowParts.month === 1 ? nowParts.year - 1 : nowParts.year;
+      const prevMonth = nowParts.month === 1 ? 12 : nowParts.month - 1;
+      const { startUtc, endUtc } = getLimaMonthRangeUtc(prevYear, prevMonth);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'THIS_YEAR': {
-      const y = referenceNow.getFullYear();
-      return {
-        fechaDesde: `${y}-01-01T00:00:00.000Z`,
-        fechaHasta: `${y}-12-31T23:59:59.999Z`
-      };
+      const { startUtc, endUtc } = getLimaYearRangeUtc(nowParts.year);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'EXACT_DAY': {
       if (!filter.exactDate) return { fechaDesde: null, fechaHasta: null };
-      return {
-        fechaDesde: `${filter.exactDate}T00:00:00.000Z`,
-        fechaHasta: `${filter.exactDate}T23:59:59.999Z`
-      };
+      const { startUtc, endUtc } = getLimaDayRangeUtc(filter.exactDate);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'MONTH_YEAR': {
-      const ty = filter.year || referenceNow.getFullYear();
-      const tm = (filter.month || (referenceNow.getMonth() + 1)) - 1;
-      const firstDay = `${ty}-${String(tm + 1).padStart(2, '0')}-01`;
-      const lastDay = toLocalDateString(new Date(ty, tm + 1, 0));
-      return {
-        fechaDesde: `${firstDay}T00:00:00.000Z`,
-        fechaHasta: `${lastDay}T23:59:59.999Z`
-      };
+      const ty = filter.year || nowParts.year;
+      const tm = filter.month || nowParts.month;
+      const { startUtc, endUtc } = getLimaMonthRangeUtc(ty, tm);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'YEAR': {
-      const ty = filter.year || referenceNow.getFullYear();
-      return {
-        fechaDesde: `${ty}-01-01T00:00:00.000Z`,
-        fechaHasta: `${ty}-12-31T23:59:59.999Z`
-      };
+      const ty = filter.year || nowParts.year;
+      const { startUtc, endUtc } = getLimaYearRangeUtc(ty);
+      return { fechaDesde: startUtc, fechaHasta: endUtc };
     }
 
     case 'CUSTOM_RANGE': {
       const start = filter.startDate?.trim() || '';
       const end = filter.endDate?.trim() || '';
       return {
-        fechaDesde: start ? `${start}T00:00:00.000Z` : null,
-        fechaHasta: end ? `${end}T23:59:59.999Z` : null
+        fechaDesde: start ? getLimaDayRangeUtc(start).startUtc : null,
+        fechaHasta: end ? getLimaDayRangeUtc(end).endUtc : null
       };
     }
 

@@ -431,9 +431,13 @@ export const POST = withApi(
 
     if (workerUrl && !body.forzar_local) {
       try {
+        const workerToken = process.env.WORKER_API_TOKEN;
         const vpsRes = await fetch(`${workerUrl.replace(/\/+$/, '')}/cruzar-cobros`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(workerToken ? { Authorization: `Bearer ${workerToken}` } : {}),
+          },
           body: JSON.stringify({
             filas: filasInput,
             fuente: body.fuente || 'sent',

@@ -89,7 +89,7 @@ export function withApi<TBody = unknown, TQuery = unknown, TResult = unknown>(
     let validatedBody = {} as TBody;
     if (options.bodySchema) {
       try {
-        const rawBody = await req.json().catch(() => ({}));
+        const rawBody = await req.json();
         const parsed = options.bodySchema.safeParse(rawBody);
         if (!parsed.success) {
           const details = formatZodError(parsed.error);
@@ -128,7 +128,11 @@ export function withApi<TBody = unknown, TQuery = unknown, TResult = unknown>(
       });
 
       console.error(`[API Error] [${req.nextUrl.pathname}] [${requestId}]:`, err);
-      return apiError('INTERNAL_ERROR', errorMsg, requestId, 500);
+      const publicMsg =
+        process.env.NODE_ENV === 'development'
+          ? errorMsg
+          : 'Error interno del servidor. Intenta nuevamente.';
+      return apiError('INTERNAL_ERROR', publicMsg, requestId, 500);
     }
   };
 }

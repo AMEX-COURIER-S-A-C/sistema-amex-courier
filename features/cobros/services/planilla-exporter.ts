@@ -1,4 +1,5 @@
 import writeXlsxFile, { type SheetData, type Row } from 'write-excel-file/browser';
+import { parseMoneyOrZero, roundMoney } from '@/lib/utils/money';
 import type { FilaResultadoCobro } from '@/app/api/cobros/cruzar-planilla/route';
 import type { PortalCuentaMatch } from './portal-matching';
 import {
@@ -341,12 +342,17 @@ export function obtenerInfoFecha(fechaRef?: string) {
       const y = fecha.getFullYear();
       fecha = new Date(y, m, d);
     } else {
-      const m2 = fechaRef.match(/(\d{1,2})[-.](\d{1,2})/);
+      const m2 = fechaRef.match(/\b(\d{1,2})[-.](\d{1,2})\b/);
       if (m2) {
         const d = parseInt(m2[1], 10);
-        const m = parseInt(m2[2], 10) - 1;
-        const y = fecha.getFullYear();
-        fecha = new Date(y, m, d);
+        const m = parseInt(m2[2], 10);
+        if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+          const y = fecha.getFullYear();
+          const candidate = new Date(y, m - 1, d);
+          if (candidate.getMonth() === m - 1 && candidate.getDate() === d) {
+            fecha = candidate;
+          }
+        }
       }
     }
   }
@@ -1249,10 +1255,10 @@ export function generarHojasPlanillaCobros(
       const it = items[i];
       const pesoNum = typeof it.pesoTotal === 'number' && it.pesoTotal > 0
         ? it.pesoTotal
-        : (parseFloat(it.pesoFormateado || '0') || 0);
+        : parseMoneyOrZero(it.pesoFormateado);
 
       const precioFila = tieneTarifa && pesoNum > 0
-        ? Math.round(pesoNum * tarifaPorKg! * 100) / 100
+        ? roundMoney(pesoNum * tarifaPorKg!)
         : null;
 
       if (precioFila !== null) {

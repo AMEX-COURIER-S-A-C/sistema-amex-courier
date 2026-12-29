@@ -16,20 +16,14 @@ interface IncomingEvent {
   ts?: string;
 }
 
+// Solo acciones de telemetría de cliente: LOGIN/LOGOUT/PERMISOS/RESTAURAR/ELIMINAR_SOFT
+// deben registrarse exclusivamente desde endpoints de servidor.
 const ALLOWED_ACTIONS = new Set([
-  'LOGIN',
-  'LOGOUT',
   'VER_MODULO',
   'BUSCAR',
-  'CREAR',
-  'EDITAR',
-  'ELIMINAR_SOFT',
-  'RESTAURAR',
   'EXPORTAR',
   'IMPRIMIR',
   'ESCANEAR',
-  'SINCRONIZAR',
-  'PERMISOS',
 ]);
 
 function getClientIp(req: NextRequest): string {
@@ -127,25 +121,19 @@ export async function POST(req: NextRequest) {
 
     const admin = getSupabaseAdmin();
 
-    // 1. Preparar filas compactas para auditoria_sistema
+    // 1. Preparar filas compactas para auditoria_sistema (timestamp y severidad controlados por servidor)
+    const serverNowIso = new Date().toISOString();
     const auditRows = rawEvents
       .map((ev) => {
         const accion = String(ev.accion || '').toUpperCase().trim();
         if (!ALLOWED_ACTIONS.has(accion)) return null;
         const modulo = String(ev.modulo || activeModule).toUpperCase().trim().slice(0, 48);
-
-        let severidad = ['INFO', 'MEDIA', 'ALTA', 'CRITICA'].includes(String(ev.severidad || '').toUpperCase())
-          ? String(ev.severidad).toUpperCase()
-          : 'INFO';
-
-        let detalles = String(ev.detalles || '').slice(0, 360) || `${accion} en ${modulo}`;
-
-        if (accion === 'LOGIN' && offHours) {
-          severidad = 'ALTA';
-          detalles = `${detalles} [⚠️ Fuera de horario laboral]`;
-        } else if (accion === 'PERMISOS') {
-          severidad = 'ALTA';
-        }
+        const detalles = String(ev.detalles || '').slice(0, 360) || `${accion} en ${modulo}`;
+        const rawMeta = ev.metadata && typeof ev.metadata === 'object' && !Array.isArray(ev.metadata)
+          ? ev.metadata
+          : null;
+        const serializedMeta = rawMeta ? JSON.stringify(rawMeta) : '';
+        const safeMeta = rawMeta && serializedMeta.length <= 2048 ? rawMeta : null;
 
         return {
           usuario_id: auth.user.id,
@@ -153,23 +141,29 @@ export async function POST(req: NextRequest) {
           usuario_email: email,
           modulo,
           accion,
-          categoria: String(ev.categoria || 'DATOS').toUpperCase().slice(0, 24),
-          severidad,
+          categoria: String(ev.categoria || 'NAVEGACION').toUpperCase().slice(0, 24),
+          severidad: offHours ? 'MEDIA' : 'INFO',
           registro_id: ev.registroId ? String(ev.registroId).slice(0, 120) : null,
           detalles,
           ip_origen: ip,
           user_agent: ua,
-          duracion_ms: typeof ev.duracionMs === 'number' ? Math.round(ev.duracionMs) : null,
-          metadata: ev.metadata && typeof ev.metadata === 'object' ? ev.metadata : null,
+          duracion_ms: typeof ev.duracionMs === 'number' && Number.isFinite(ev.duracionMs)
+            ? Math.max(0, Math.min(3_600_000, Math.round(ev.duracionMs)))
+            : null,
+          metadata: safeMeta,
           es_lote: false,
           cantidad_afectada: 1,
-          creado_en: ev.ts || new Date().toISOString(),
+          creado_en: serverNowIso,
         };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null);
 
     if (auditRows.length > 0) {
-      await admin.from('auditoria_sistema').insert(auditRows);
+      const { error: insertErr } = await admin.from('auditoria_sistema').insert(auditRows);
+      if (insertErr) {
+        console.error('[POST /api/auditoria/ingest] Error insertando auditoria_sistema:', insertErr);
+        return NextResponse.json({ ok: false, error: 'Error registrando telemetría.' }, { status: 500 });
+      }
     }
 
     // 2. Actualizar contadores diarios compactos en productividad_usuarios_diaria
@@ -209,7 +203,7 @@ export async function POST(req: NextRequest) {
         if (add > 0) mergedModSec[cleanKey] = (Number(mergedModSec[cleanKey]) || 0) + add;
       }
 
-      await admin.from('productividad_usuarios_diaria').upsert(
+      const { error: prodErr } = await admin.from('productividad_usuarios_diaria').upsert(
         {
           fecha,
           usuario_id: auth.user.id,
@@ -230,11 +224,14 @@ export async function POST(req: NextRequest) {
         },
         { onConflict: 'fecha,usuario_id' }
       );
+      if (prodErr) {
+        console.warn('[POST /api/auditoria/ingest] Error productividad diaria:', prodErr.message);
+      }
     }
 
     return NextResponse.json({ ok: true, ingested: auditRows.length });
   } catch (err) {
     console.warn('[POST /api/auditoria/ingest]:', err);
-    return NextResponse.json({ ok: false }, { status: 200 });
+    return NextResponse.json({ ok: false, error: 'Error procesando telemetría.' }, { status: 500 });
   }
 }

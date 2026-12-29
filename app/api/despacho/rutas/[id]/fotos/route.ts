@@ -3,6 +3,7 @@ import { uploadFileToR2, getR2ViewUrl } from '@/lib/r2/client';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser } from '@/lib/auth/guards';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
+import { validateUploadBuffer } from '@/lib/r2/uploadValidation';
 
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024; // 15 MB
 
@@ -31,10 +32,6 @@ export async function POST(
       return NextResponse.json({ error: 'No se envió ningún archivo de imagen.' }, { status: 400 });
     }
 
-    if (!file.type.startsWith('image/')) {
-      return NextResponse.json({ error: 'Solo se permiten archivos de imagen (JPEG, PNG, WEBP, etc.).' }, { status: 400 });
-    }
-
     if (file.size > MAX_IMAGE_SIZE) {
       return NextResponse.json({ error: 'La imagen no puede exceder los 15 MB.' }, { status: 400 });
     }
@@ -42,20 +39,19 @@ export async function POST(
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { year, month, day } = getDateSegments();
-    const ext = file.name.split('.').pop() || 'jpg';
-    const timestamp = Date.now();
-    const cleanNombre = sanitizeFileName(nombreRuta || 'ruta');
-    const fileName = `${timestamp}_${cleanNombre}.${ext}`;
-    const subPath = `despacho-rutas/${year}/${month}/${day}/rutas/${rutaId}/${fileName}`;
-
-    // Subida a Cloudflare R2 FOLDER AMEX
-    const { key, url: rawUrl, publicUrl } = await uploadFileToR2(buffer, subPath, file.type);
-    const finalPhotoUrl = getR2ViewUrl(key) || publicUrl || rawUrl;
+    const validated = validateUploadBuffer({
+      filename: file.name,
+      declaredMime: file.type,
+      buffer,
+      profile: 'image',
+    });
+    if (!validated.ok) {
+      return NextResponse.json({ error: validated.error }, { status: 400 });
+    }
 
     const admin = getSupabaseAdmin();
 
-    // 1. Obtener fotos actuales de la ruta
+    // 1. Verificar existencia de la ruta ANTES de subir a R2 (evita archivos huérfanos)
     const { data: ruta, error: fetchErr } = await admin
       .from('despachos_rutas')
       .select('fotos')
@@ -66,6 +62,16 @@ export async function POST(
       console.error('Error buscando ruta:', fetchErr);
       return NextResponse.json({ error: 'Ruta no encontrada en la base de datos.' }, { status: 404 });
     }
+
+    const { year, month, day } = getDateSegments();
+    const timestamp = Date.now();
+    const cleanNombre = sanitizeFileName(nombreRuta || 'ruta');
+    const fileName = `${timestamp}_${cleanNombre}.${validated.ext}`;
+    const subPath = `despacho-rutas/${year}/${month}/${day}/rutas/${rutaId}/${fileName}`;
+
+    // Subida a Cloudflare R2 FOLDER AMEX
+    const { key, url: rawUrl, publicUrl } = await uploadFileToR2(buffer, subPath, validated.contentType);
+    const finalPhotoUrl = getR2ViewUrl(key) || publicUrl || rawUrl;
 
     const currentFotos: string[] = Array.isArray(ruta?.fotos) ? ruta.fotos : [];
     const updatedFotos = [...currentFotos, finalPhotoUrl];
@@ -87,8 +93,11 @@ export async function POST(
       fotos: updatedFotos
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error al procesar la subida de foto de ruta';
     console.error('[API Despacho Ruta Foto Upload Error]', err);
+    const msg =
+      process.env.NODE_ENV === 'development' && err instanceof Error
+        ? err.message
+        : 'Error al procesar la subida de foto de ruta';
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

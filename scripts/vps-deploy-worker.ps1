@@ -49,8 +49,12 @@ if (@($tibApiUrl, $tibEmail, $tibPassword, $tibV2ApiUrl, $tibV2Email, $tibV2Pass
 
 $workerFile = Join-Path $baseDir $WorkerPath
 $tibSyncFile = Join-Path $baseDir "worker\tib-daily-sync.js"
+$processorClientFile = Join-Path $baseDir "worker\processor-client.js"
+$realtimeWakeFile = Join-Path $baseDir "worker\realtime-wake.js"
 if (-not (Test-Path -LiteralPath $workerFile)) { throw "No se encontró $workerFile" }
 if (-not (Test-Path -LiteralPath $tibSyncFile)) { throw "No se encontró $tibSyncFile" }
+if (-not (Test-Path -LiteralPath $processorClientFile)) { throw "No se encontró $processorClientFile" }
+if (-not (Test-Path -LiteralPath $realtimeWakeFile)) { throw "No se encontró $realtimeWakeFile" }
 
 $sshPath = (Get-Command ssh.exe -ErrorAction Stop).Source
 $scpPath = (Get-Command scp.exe -ErrorAction Stop).Source
@@ -66,11 +70,21 @@ $savedSecret = $env:AMEC_SSH_ASKPASS_SECRET
 
 $remoteWorker = "/root/amex-worker-{0}.js" -f $deployId
 $remoteTibSync = "/root/amex-worker-tib-sync-{0}.js" -f $deployId
+$remoteProcessorClient = "/root/amex-worker-processor-client-{0}.js" -f $deployId
+$remoteRealtimeWake = "/root/amex-worker-realtime-wake-{0}.js" -f $deployId
 $remoteTibEnv = "/root/amex-worker-tib-{0}.env" -f $deployId
+$workerApiToken = if ($envValues.WORKER_API_TOKEN) { $envValues.WORKER_API_TOKEN } else { $env:WORKER_API_TOKEN }
+$workerRequireAuth = if ($envValues.WORKER_REQUIRE_AUTH) { $envValues.WORKER_REQUIRE_AUTH } else { $env:WORKER_REQUIRE_AUTH }
 $tibEnvLines = @(
     "TIB_V2_API_URL=$tibV2ApiUrl",
     "TIB_DAILY_SYNC_ENABLED=true"
 )
+if ($workerApiToken) {
+    $tibEnvLines += "WORKER_API_TOKEN=$workerApiToken"
+}
+if ($workerRequireAuth) {
+    $tibEnvLines += "WORKER_REQUIRE_AUTH=$workerRequireAuth"
+}
 if ($hasV2) {
     $tibEnvLines += @(
         "TIB_V2_EMAIL=$tibV2Email",
@@ -113,6 +127,8 @@ powershell.exe -NoProfile -NonInteractive -Command "[Console]::Write($env:AMEC_S
 
     $remoteWorkerTarget = "{0}@{1}:{2}" -f $vpsUser, $vpsHost, $remoteWorker
     $remoteTibSyncTarget = "{0}@{1}:{2}" -f $vpsUser, $vpsHost, $remoteTibSync
+    $remoteProcessorClientTarget = "{0}@{1}:{2}" -f $vpsUser, $vpsHost, $remoteProcessorClient
+    $remoteRealtimeWakeTarget = "{0}@{1}:{2}" -f $vpsUser, $vpsHost, $remoteRealtimeWake
     $remoteTibEnvTarget = "{0}@{1}:{2}" -f $vpsUser, $vpsHost, $remoteTibEnv
 
     Write-Host "Copiando el Worker y la configuración TIB al contenedor existente en Hostinger..."
@@ -120,19 +136,27 @@ powershell.exe -NoProfile -NonInteractive -Command "[Console]::Write($env:AMEC_S
     if ($LASTEXITCODE -ne 0) { throw "Falló la copia de worker.js al VPS." }
     & $scpPath @scpArgs $tibSyncFile $remoteTibSyncTarget
     if ($LASTEXITCODE -ne 0) { throw "Falló la copia de tib-daily-sync.js al VPS." }
+    & $scpPath @scpArgs $processorClientFile $remoteProcessorClientTarget
+    if ($LASTEXITCODE -ne 0) { throw "Falló la copia de processor-client.js al VPS." }
+    & $scpPath @scpArgs $realtimeWakeFile $remoteRealtimeWakeTarget
+    if ($LASTEXITCODE -ne 0) { throw "Falló la copia de realtime-wake.js al VPS." }
     & $scpPath @scpArgs $localTibEnv $remoteTibEnvTarget
     if ($LASTEXITCODE -ne 0) { throw "Falló la copia segura de las credenciales TIB al VPS." }
 
     $remoteLines = @(
         "set -euo pipefail",
-        "trap 'rm -f $remoteWorker $remoteTibSync $remoteTibEnv' EXIT",
+        "trap 'rm -f $remoteWorker $remoteTibSync $remoteProcessorClient $remoteRealtimeWake $remoteTibEnv' EXIT",
         "chmod 600 $remoteTibEnv",
         "docker cp $remoteWorker amex-worker:/app/worker/worker.js",
         "docker cp $remoteTibSync amex-worker:/app/worker/tib-daily-sync.js",
+        "docker cp $remoteProcessorClient amex-worker:/app/worker/processor-client.js",
+        "docker cp $remoteRealtimeWake amex-worker:/app/worker/realtime-wake.js",
         "docker cp $remoteTibEnv amex-worker:/app/.env.tib",
         "docker exec amex-worker chmod 600 /app/.env.tib",
         "docker exec amex-worker node --check /app/worker/worker.js",
         "docker exec amex-worker node --check /app/worker/tib-daily-sync.js",
+        "docker exec amex-worker node --check /app/worker/processor-client.js",
+        "docker exec amex-worker node --check /app/worker/realtime-wake.js",
         "docker restart amex-worker",
         "sleep 2",
         "docker exec amex-worker node -e 'fetch(""http://127.0.0.1:10000/"").then(r=>{if(!r.ok)process.exit(1);return r.json()}).then(x=>console.log(JSON.stringify({status:x.status,tibApiMode:x.tibApiMode,tibDailySync:x.tibDailySync}))).catch(e=>{console.error(e.message);process.exit(1)})'"

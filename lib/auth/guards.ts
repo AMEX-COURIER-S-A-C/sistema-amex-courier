@@ -1,11 +1,19 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { User } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
-import { SESSION_START_COOKIE, isSessionExpired } from '@/lib/auth/constants';
+import { SESSION_START_COOKIE, isSessionExpired, isSessionRevoked } from '@/lib/auth/constants';
 
-const ADMIN_ROLES = new Set(['admin', 'administrador', 'gerente general', 'gerente_general']);
+export const ADMIN_ROLES = new Set(['admin', 'administrador', 'gerente general', 'gerente_general']);
 export const MASTER_SUPERADMIN_EMAILS = new Set(['sistemaamexcourier@gmail.com']);
+
+export function safeSecretEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const hashA = createHash('sha256').update(a).digest();
+  const hashB = createHash('sha256').update(b).digest();
+  return timingSafeEqual(hashA, hashB);
+}
 
 function normalizeRole(value: unknown): string {
   return String(value || '').trim().toLowerCase();
@@ -14,9 +22,10 @@ function normalizeRole(value: unknown): string {
 /** Obtiene el usuario de la sesión SSR sin confiar en datos enviados por el cliente. */
 export async function getAuthenticatedUser(): Promise<User | null> {
   try {
+    let sessionStart: string | undefined;
     try {
       const cookieStore = await cookies();
-      const sessionStart = cookieStore.get(SESSION_START_COOKIE)?.value;
+      sessionStart = cookieStore.get(SESSION_START_COOKIE)?.value;
       if (isSessionExpired(sessionStart)) {
         return null;
       }
@@ -27,6 +36,13 @@ export async function getAuthenticatedUser(): Promise<User | null> {
     const supabase = await createServerClient();
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
+
+    const revokedAt =
+      (data.user.app_metadata?.session_revoked_at as string | undefined) || undefined;
+    if (revokedAt && isSessionRevoked(sessionStart, revokedAt)) {
+      return null;
+    }
+
     return data.user;
   } catch {
     return null;
@@ -82,7 +98,7 @@ export async function authorizeAdmin(): Promise<
     const { headers } = await import('next/headers');
     const h = await headers();
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (serviceKey && h.get('x-amex-service-role') === serviceKey) {
+    if (safeSecretEqual(h.get('x-amex-service-role'), serviceKey)) {
       return {
         ok: true,
         user: {

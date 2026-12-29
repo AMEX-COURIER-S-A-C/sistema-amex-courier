@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { exportToExcel } from '@/lib/excelExport';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 import {
   DEFAULT_DELIMITERS,
   type DelimiterOptions,
@@ -282,7 +283,7 @@ export default function WrSeparatorTool() {
   }, []);
 
   const handleExportExcel = useCallback(() => {
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = getLimaDateString();
     if (inputMode === 'table' && tableResult) {
       if (tableResult.rows.length === 0) {
         toast.warning('No hay filas para exportar.');
@@ -312,7 +313,7 @@ export default function WrSeparatorTool() {
   }, [inputMode, tableResult, activeItems, detectionMode]);
 
   const handleExportCsv = useCallback(() => {
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = getLimaDateString();
     if (inputMode === 'table' && tableResult) {
       if (tableResult.rows.length === 0) {
         toast.warning('No hay filas para exportar.');

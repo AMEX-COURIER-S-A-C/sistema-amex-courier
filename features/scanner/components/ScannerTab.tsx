@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Barcode,
@@ -103,6 +103,11 @@ export default function ScannerTab({
       setInternalSubmodule(activeSubmodule);
     }
   }, [activeSubmodule]);
+
+  const scannedLogsRef = useRef<ScannedLog[]>(scannedLogs);
+  useEffect(() => {
+    scannedLogsRef.current = scannedLogs;
+  }, [scannedLogs]);
 
   const currentSub = activeSubmodule || internalSubmodule;
 
@@ -365,7 +370,6 @@ export default function ScannerTab({
     let totalUpdated = 0;
     let totalInserted = 0;
     let totalSynced = 0;
-    let currentLogsState = [...scannedLogs];
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -428,13 +432,13 @@ export default function ScannerTab({
         }
 
         const syncedIdsSet = new Set(chunkResponse.syncedIds || chunk.map(c => c.id));
-        currentLogsState = currentLogsState.map(l =>
-          syncedIdsSet.has(l.id)
-            ? { ...l, synced: true, syncedAt: new Date().toISOString() }
-            : l
+        const syncedAtIso = new Date().toISOString();
+        // Mezclar contra el último estado real de scannedLogs para no borrar escaneos realizados durante el upload
+        const nextLogs = scannedLogsRef.current.map(l =>
+          syncedIdsSet.has(l.id) ? { ...l, synced: true, syncedAt: syncedAtIso } : l
         );
-
-        saveLogsToStorage(currentLogsState);
+        scannedLogsRef.current = nextLogs;
+        saveLogsToStorage(nextLogs);
 
         totalSynced += syncedIdsSet.size;
         totalUpdated += chunkResponse.updatedCount || 0;
@@ -1317,15 +1321,17 @@ export default function ScannerTab({
 
                   {/* Estado de Pago y Especificaciones */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
-                    <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1px solid var(--amex-ok-border, #bbf7d0)', borderRadius: '10px', padding: '10px' }}>
-                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ok, #166534)', display: 'block', textTransform: 'uppercase' }}>
+                    <div style={{ background: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? 'var(--amex-danger-bg, #fef2f2)' : 'var(--amex-canvas, #f8fafc)', border: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? '1px solid var(--amex-danger-border, #fecaca)' : '1px solid var(--amex-border-strong, #cbd5e1)', borderRadius: '10px', padding: '10px' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? 'var(--amex-danger, #991b1b)' : 'var(--amex-ink-secondary, #475569)', display: 'block', textTransform: 'uppercase' }}>
                         Estado de Pago
                       </span>
-                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? 'var(--amex-danger, #dc2626)' : 'var(--amex-ok, #15803d)' }}>
+                      <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 900, color: typeof activePkgDebt === 'number' && activePkgDebt > 0 ? 'var(--amex-danger, #dc2626)' : typeof activePkgDebt === 'number' ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-secondary, #475569)' }}>
                         {typeof activePkgDebt === 'number' && activePkgDebt > 0 ? (
                           `⚠️ Pendiente de Pago: S/ ${activePkgDebt}`
-                        ) : (
+                        ) : typeof activePkgDebt === 'number' ? (
                           '✓ Pagado / Sin Deuda'
+                        ) : (
+                          'Deuda no verificada'
                         )}
                       </div>
                     </div>

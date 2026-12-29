@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { Paquete, ScannedLog } from '@/types';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 import {
   SYSTEM_MODULES,
   hasModuleAccess,
@@ -54,8 +55,12 @@ export default function OperatorHubTab({
   );
 
   const paquetesRecibidosHoy = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    return paquetes.filter((p) => p.creadoEn?.startsWith(today)).length;
+    const today = getLimaDateString();
+    return paquetes.filter((p) => {
+      if (!p.creadoEn) return false;
+      const d = new Date(p.creadoEn);
+      return !Number.isNaN(d.getTime()) && getLimaDateString(d) === today;
+    }).length;
   }, [paquetes]);
 
   const firstName = (currentUser?.nombre || 'Operador').split(' ')[0];

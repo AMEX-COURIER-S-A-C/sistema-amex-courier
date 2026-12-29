@@ -53,8 +53,18 @@ export function useBoletasShalomData() {
     return () => clearTimeout(timer);
   }, [destinoFilter]);
 
-  // Cargar boletas con soporte de cancelación
+  // Cargar boletas con soporte de cancelación (AbortController fresco por llamada)
   const fetchBoletas = useCallback(async (signal?: AbortSignal) => {
+    let localController: AbortController | null = null;
+    if (!(signal instanceof AbortSignal)) {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      localController = new AbortController();
+      abortControllerRef.current = localController;
+    }
+    const activeSignal = signal instanceof AbortSignal ? signal : localController?.signal;
+
     setIsLoading(true);
     setFetchError(null);
     try {
@@ -67,8 +77,6 @@ export function useBoletasShalomData() {
       if (modalidadFilter) params.set('modalidad', modalidadFilter);
       params.set('page', String(page));
       params.set('limit', '50');
-
-      const activeSignal = signal instanceof AbortSignal ? signal : abortControllerRef.current?.signal;
 
       const data = await shalomService.fetchBoletas(params, activeSignal);
 

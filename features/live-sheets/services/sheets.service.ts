@@ -195,36 +195,64 @@ export const sheetsService = {
       return [];
     }
 
-    const { data, error } = await supabase
-      .from('hojas_cotejo_items')
-      .select('*')
-      .eq('hoja_id', hojaId.trim())
-      .order('orden', { ascending: true });
+    const allRows: Record<string, unknown>[] = [];
+    const pageSize = 1000;
+    let from = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from('hojas_cotejo_items')
+        .select('*')
+        .eq('hoja_id', hojaId.trim())
+        .order('orden', { ascending: true })
+        .range(from, from + pageSize - 1);
 
-    if (error) {
-      console.error('[sheetsService] Error fetching items:', error.message || error, error.details || '', error.code || '', 'hojaId:', hojaId);
-      return [];
+      if (error) {
+        console.error('[sheetsService] Error fetching items:', error.message || error, error.details || '', error.code || '', 'hojaId:', hojaId);
+        return allRows.length > 0 ? allRows.map(i => ({
+          id: String(i.id),
+          hojaId: String(i.hoja_id),
+          codigoWr: String(i.codigo_wr || ''),
+          tracking: String(i.tracking || ''),
+          casillero: String(i.casillero || ''),
+          consignatario: String(i.consignatario || ''),
+          pesoKg: Number(i.peso_kg || 0),
+          posicionEstante: String(i.posicion_estante || 'REC'),
+          notas: String(i.notas || ''),
+          estado: (i.estado as TipoEstadoItemCotejo) || 'PENDIENTE',
+          escaneadoEn: (i.escaneado_en as string) || undefined,
+          escaneadoPor: (i.escaneado_por as string) || undefined,
+          vecesEscaneado: Number(i.veces_escaneado || 0),
+          orden: Number(i.orden || 0),
+          creadoEn: String(i.creado_en || ''),
+          actualizadoEn: String(i.actualizado_en || ''),
+        })) : [];
+      }
+
+      if (!data || data.length === 0) break;
+      allRows.push(...(data as Record<string, unknown>[]));
+      if (data.length < pageSize) break;
+      from += pageSize;
     }
 
-    if (!data) return [];
+    const data = allRows as Array<Record<string, unknown>>;
 
     return data.map(i => ({
-      id: i.id,
-      hojaId: i.hoja_id,
-      codigoWr: i.codigo_wr || '',
-      tracking: (i as any).tracking || '',
-      casillero: i.casillero || '',
-      consignatario: i.consignatario || '',
+      id: String(i.id),
+      hojaId: String(i.hoja_id),
+      codigoWr: String(i.codigo_wr || ''),
+      tracking: String(i.tracking || ''),
+      casillero: String(i.casillero || ''),
+      consignatario: String(i.consignatario || ''),
       pesoKg: Number(i.peso_kg || 0),
-      posicionEstante: i.posicion_estante || 'REC',
-      notas: i.notas || '',
+      posicionEstante: String(i.posicion_estante || 'REC'),
+      notas: String(i.notas || ''),
       estado: (i.estado as TipoEstadoItemCotejo) || 'PENDIENTE',
-      escaneadoEn: i.escaneado_en,
-      escaneadoPor: i.escaneado_por,
-      vecesEscaneado: i.veces_escaneado || 0,
-      orden: i.orden,
-      creadoEn: i.creado_en,
-      actualizadoEn: i.actualizado_en
+      escaneadoEn: (i.escaneado_en as string) || undefined,
+      escaneadoPor: (i.escaneado_por as string) || undefined,
+      vecesEscaneado: Number(i.veces_escaneado || 0),
+      orden: Number(i.orden || 0),
+      creadoEn: String(i.creado_en || ''),
+      actualizadoEn: String(i.actualizado_en || '')
     }));
   },
 
@@ -524,18 +552,29 @@ export const sheetsService = {
       newSheet.extraCells = { ...originalMeta.extraCells };
     }
 
-    const { data: originalItems } = await supabase
-      .from('hojas_cotejo_items')
-      .select('*')
-      .eq('hoja_id', hojaId);
+    const originalItems: Array<Record<string, unknown>> = [];
+    let dupFrom = 0;
+    while (true) {
+      const { data: batch, error: dupErr } = await supabase
+        .from('hojas_cotejo_items')
+        .select('*')
+        .eq('hoja_id', hojaId)
+        .order('orden', { ascending: true })
+        .range(dupFrom, dupFrom + 999);
+      if (dupErr) throw dupErr;
+      if (!batch || batch.length === 0) break;
+      originalItems.push(...(batch as Array<Record<string, unknown>>));
+      if (batch.length < 1000) break;
+      dupFrom += 1000;
+    }
 
-    if (originalItems && originalItems.length > 0) {
+    if (originalItems.length > 0) {
       const cloned = originalItems.map(it => ({
         hoja_id: newSheet.id,
         codigo_wr: it.codigo_wr,
         casillero: it.casillero,
         consignatario: it.consignatario,
-        tracking: (it as any).tracking,
+        tracking: it.tracking,
         peso_kg: it.peso_kg,
         posicion_estante: it.posicion_estante,
         notas: it.notas,
@@ -545,7 +584,10 @@ export const sheetsService = {
         veces_escaneado: it.veces_escaneado,
         orden: it.orden
       }));
-      await supabase.from('hojas_cotejo_items').insert(cloned);
+      for (let i = 0; i < cloned.length; i += 500) {
+        const { error: insErr } = await supabase.from('hojas_cotejo_items').insert(cloned.slice(i, i + 500));
+        if (insErr) throw insErr;
+      }
     }
 
     return newSheet;
@@ -638,12 +680,23 @@ export const sheetsService = {
     if (!hojaId) return null;
     let snapshotId: string | null = null;
     try {
-      const { data: rowsToBackup } = await supabase
-        .from('hojas_cotejo_items')
-        .select('*')
-        .eq('hoja_id', hojaId);
+      const rowsToBackup: Array<Record<string, unknown>> = [];
+      let snapFrom = 0;
+      while (true) {
+        const { data: snapBatch, error: snapReadErr } = await supabase
+          .from('hojas_cotejo_items')
+          .select('*')
+          .eq('hoja_id', hojaId)
+          .order('orden', { ascending: true })
+          .range(snapFrom, snapFrom + 999);
+        if (snapReadErr) throw snapReadErr;
+        if (!snapBatch || snapBatch.length === 0) break;
+        rowsToBackup.push(...(snapBatch as Array<Record<string, unknown>>));
+        if (snapBatch.length < 1000) break;
+        snapFrom += 1000;
+      }
 
-      if (rowsToBackup && rowsToBackup.length > 0) {
+      if (rowsToBackup.length > 0) {
         let userId: string | null = null;
         let userEmail: string | null = null;
         try {
@@ -757,16 +810,23 @@ export const sheetsService = {
     for (const item of scannedItems) {
       const codeToSync = (item.codigoWr || item.tracking || '').trim();
       if (!codeToSync) continue;
-      const { error } = await supabase
+      // Escudo anti-chancado: nunca revertir paquetes ya entregados ni eliminados
+      const { data, error } = await supabase
         .from('paquetes')
         .update({
           ubicacion_actual: 'AmexLince',
           posicion_estante: item.posicionEstante || 'OFI',
-          estado_amex: 'en_almacen'
+          estado_amex: 'en_almacen',
+          actualizado_en: new Date().toISOString()
         })
-        .eq('numero_recibo_bodega', codeToSync);
+        .eq('numero_recibo_bodega', codeToSync)
+        .is('eliminado_en', null)
+        .neq('estado_amex', 'entregado')
+        .select('id');
 
-      if (!error) updatedCount++;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        updatedCount += data.length;
+      }
     }
     return updatedCount;
   }

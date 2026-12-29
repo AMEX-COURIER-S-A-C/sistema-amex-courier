@@ -49,13 +49,8 @@ export class DespachoService {
     const rows = data || [];
     if (rows.length === 0) return [];
 
-    // Cargar resumen ligero de paradas para métricas de incidencias y cobros
+    // Cargar resumen ligero de paradas en bloques de 80 rutas con paginación .range() (evita tope de 1,000 filas)
     const rutaIds = rows.map(r => r.id);
-    const { data: paradasSummary, error: summaryErr } = await supabase
-      .from('despacho_paradas')
-      .select('id, ruta_id, estado, monto_cobro, moneda_cobro, metodo_cobro')
-      .in('ruta_id', rutaIds);
-
     const byRuta = new Map<string, Array<{
       estado: string;
       montoCobro: number;
@@ -63,16 +58,37 @@ export class DespachoService {
       metodoCobro: MetodoCobroParada | null;
     }>>();
 
-    if (!summaryErr && paradasSummary) {
-      for (const p of paradasSummary) {
-        const list = byRuta.get(p.ruta_id) || [];
-        list.push({
-          estado: p.estado,
-          montoCobro: Number(p.monto_cobro) || 0,
-          monedaCobro: (p.moneda_cobro === 'USD' ? 'USD' : 'PEN'),
-          metodoCobro: (p.metodo_cobro as MetodoCobroParada | null) || null
-        });
-        byRuta.set(p.ruta_id, list);
+    const ID_CHUNK_SIZE = 80;
+    const PAGE_SIZE = 1000;
+    for (let i = 0; i < rutaIds.length; i += ID_CHUNK_SIZE) {
+      const idChunk = rutaIds.slice(i, i + ID_CHUNK_SIZE);
+      let from = 0;
+      while (true) {
+        const { data: paradasSummary, error: summaryErr } = await supabase
+          .from('despacho_paradas')
+          .select('id, ruta_id, estado, monto_cobro, moneda_cobro, metodo_cobro')
+          .in('ruta_id', idChunk)
+          .range(from, from + PAGE_SIZE - 1);
+
+        if (summaryErr) {
+          console.error('Error al obtener resumen de paradas:', summaryErr);
+          throw summaryErr;
+        }
+        if (!paradasSummary || paradasSummary.length === 0) break;
+
+        for (const p of paradasSummary) {
+          const list = byRuta.get(p.ruta_id) || [];
+          list.push({
+            estado: p.estado,
+            montoCobro: Number(p.monto_cobro) || 0,
+            monedaCobro: (p.moneda_cobro === 'USD' ? 'USD' : 'PEN'),
+            metodoCobro: (p.metodo_cobro as MetodoCobroParada | null) || null
+          });
+          byRuta.set(p.ruta_id, list);
+        }
+
+        if (paradasSummary.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
       }
     }
 
@@ -147,7 +163,10 @@ export class DespachoService {
   ): Promise<DespachoRutaConParadas> {
     const limaDate = getLimaDateString();
     const datePrefix = limaDate.replace(/-/g, '');
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const randomSuffix =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().slice(0, 6).toUpperCase()
+        : Math.random().toString(36).slice(2, 8).toUpperCase();
     const codigoRuta = `RUT-${datePrefix}-${randomSuffix}`;
 
     const fechaDespacho = rutaInput.fechaDespacho || limaDate;
@@ -261,18 +280,7 @@ export class DespachoService {
       paradasInput.map(p => p.id).filter((id): id is string => Boolean(id && existingIds.has(id)))
     );
 
-    const idsToDelete = Array.from(existingIds).filter(id => !incomingIds.has(id));
-    if (idsToDelete.length > 0) {
-      const { error: delErr } = await supabase
-        .from('despacho_paradas')
-        .delete()
-        .in('id', idsToDelete);
-      if (delErr) {
-        console.error('Error eliminando paradas removidas:', delErr);
-        throw delErr;
-      }
-    }
-
+    // 1. Actualizar paradas existentes PRIMERO (evita borrar datos si falla un update o insert)
     const toUpdate = paradasInput
       .map((p, idx) => ({ p, orden: idx + 1 }))
       .filter(item => item.p.id && existingIds.has(item.p.id));
@@ -301,6 +309,7 @@ export class DespachoService {
       }
     }
 
+    // 2. Insertar nuevas paradas
     const toInsert = paradasInput
       .map((p, idx) => ({ p, orden: idx + 1 }))
       .filter(item => !item.p.id || !existingIds.has(item.p.id));
@@ -330,6 +339,19 @@ export class DespachoService {
       if (insErr) {
         console.error('Error insertando nuevas paradas:', insErr);
         throw insErr;
+      }
+    }
+
+    // 3. Eliminar paradas removidas AL FINAL, solo cuando updates e inserts ya tuvieron éxito
+    const idsToDelete = Array.from(existingIds).filter(id => !incomingIds.has(id));
+    if (idsToDelete.length > 0) {
+      const { error: delErr } = await supabase
+        .from('despacho_paradas')
+        .delete()
+        .in('id', idsToDelete);
+      if (delErr) {
+        console.error('Error eliminando paradas removidas:', delErr);
+        throw delErr;
       }
     }
 

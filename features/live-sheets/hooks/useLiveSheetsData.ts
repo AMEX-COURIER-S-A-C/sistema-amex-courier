@@ -17,6 +17,10 @@ import {
   loadOfflineQueue,
   mergeOfflineQueueIntoItems
 } from '../utils/sheetOfflineQueue';
+import { pathToTab } from '@/lib/navigation/routes';
+import { navigateBackOrFallback, pushAppUrl, replaceAppUrl } from '@/lib/navigation/history';
+import { formatDocumentTitle, useDocumentTitle } from '@/lib/navigation/documentTitle';
+import { getLimaDateString } from '@/lib/utils/limaDate';
 
 export function formatEstadoAmexLabel(estadoAmex?: string, ubicacionActual?: string): string {
   if (estadoAmex === 'entregado' || ubicacionActual === 'Entregado') return 'ENTREGADO';
@@ -46,6 +50,20 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
 
   // Search filter
   const [searchInSheet, setSearchInSheet] = useState('');
+  const hojasRef = useRef<HojaCotejo[]>(hojas);
+  useEffect(() => {
+    hojasRef.current = hojas;
+  }, [hojas]);
+  const initialUrlResolvedRef = useRef(false);
+
+  // Título dinámico en la pestaña del navegador (libro abierto o galería)
+  const liveSheetsTitle = useMemo(() => {
+    return formatDocumentTitle({
+      tab: 'live-sheets',
+      detail: activeLibroId ? docTitle : null
+    });
+  }, [activeLibroId, docTitle]);
+  useDocumentTitle(liveSheetsTitle);
 
   // Libros principales (Workbooks independientes para la galería / SheetsHub)
   const libros = useMemo(() => {
@@ -112,12 +130,15 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     }
   }, []);
 
-  // 2. Fetch Items
+  // 2. Fetch Items (con guard anti-carrera al cambiar rápido entre hojas)
+  const fetchItemsRequestIdRef = useRef(0);
   const fetchItems = useCallback(async (hojaId: string) => {
     if (!hojaId) return;
+    const reqId = ++fetchItemsRequestIdRef.current;
     try {
       setIsLoadingItems(true);
       const mappedItems = await sheetsService.fetchItems(hojaId);
+      if (reqId !== fetchItemsRequestIdRef.current) return;
       const seen = new Set<string>();
       const deduped: ItemCotejo[] = [];
       for (const item of mappedItems) {
@@ -128,10 +149,14 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       }
       const merged = mergeOfflineQueueIntoItems(deduped, loadOfflineQueue(hojaId));
       setItems(merged);
-    } catch (err: any) {
-      console.error('Error in fetchItems:', err?.message || err);
+    } catch (err: unknown) {
+      if (reqId === fetchItemsRequestIdRef.current) {
+        console.error('Error in fetchItems:', err instanceof Error ? err.message : err);
+      }
     } finally {
-      setIsLoadingItems(false);
+      if (reqId === fetchItemsRequestIdRef.current) {
+        setIsLoadingItems(false);
+      }
     }
   }, []);
 
@@ -157,9 +182,9 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     }
   }, [activeLibroId, hojas]);
 
-  // Sincronización con URL limpia (/amex-excel/d/...) o Hash legado (#d/...)
+  // Sincronización inicial con URL limpia (/amex-excel/d/...) o Hash legado (#d/...)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || initialUrlResolvedRef.current) return;
 
     let targetCode: string | null = null;
 
@@ -173,7 +198,13 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       targetCode = targetCode.split('/')[0].split('?')[0].split('#')[0].trim();
     }
 
-    if (targetCode && hojas.length > 0) {
+    if (!targetCode) {
+      initialUrlResolvedRef.current = true;
+      return;
+    }
+
+    if (hojas.length > 0) {
+      initialUrlResolvedRef.current = true;
       const found = hojas.find(h => getSheetLongCode(h.id) === targetCode || h.id === targetCode);
       if (found) {
         const rootId = found.libroId || found.id;
@@ -185,18 +216,36 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     }
   }, [hojas]);
 
+  // Navegación Atrás / Adelante del navegador dentro de AMEX Excel (/amex-excel ↔ /amex-excel/d/:code)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (activeLibroId) {
-        const code = getSheetLongCode(activeLibroId);
-        window.history.replaceState(null, '', `/amex-excel/d/${code}`);
-      } else {
-        if (window.location.pathname.startsWith('/amex-excel/d/')) {
-          window.history.replaceState(null, '', '/amex-excel');
-        }
+    if (typeof window === 'undefined') return;
+
+    const handlePopState = () => {
+      const { tab, sheetCode } = pathToTab(window.location.pathname);
+      if (tab !== 'live-sheets') return;
+
+      if (!sheetCode) {
+        setActiveLibroId(null);
+        setActiveHojaId(null);
+        return;
       }
-    }
-  }, [activeLibroId]);
+
+      const cleanCode = sheetCode.split('/')[0].split('?')[0].split('#')[0].trim();
+      const found = hojasRef.current.find(
+        h => getSheetLongCode(h.id) === cleanCode || h.id === cleanCode
+      );
+      if (found) {
+        const rootId = found.libroId || found.id;
+        setActiveLibroId(rootId);
+        setActiveHojaId(found.id);
+        const rootBook = hojasRef.current.find(h => h.id === rootId);
+        if (rootBook) setDocTitle(rootBook.titulo || 'AMEX WR');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Mapa de nombre de consignatario heredado hacia abajo para grupos de paquetes de un mismo cliente
   const inheritedConsignees = useMemo(() => {
@@ -544,7 +593,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
   };
 
   const handleExportExcel = () => {
-    const fileName = `${docTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const fileName = `${docTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}_${getLimaDateString()}.xlsx`;
 
     if (activeTemplateMode === 'BLANK') {
       const currentHoja = hojas.find(h => h.id === activeHojaId) as
@@ -652,16 +701,22 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       });
       if (!confirmed) return;
 
-      clearOfflineQueue(activeHojaId);
-      setItems([]);
+      // Confirmar borrado en BD ANTES de limpiar la cola offline y estado local (evita pérdida ante error de red)
       try {
         await sheetsService.snapshotAndClearAllItems(activeHojaId, {
           titulo: docTitle || 'Hoja WR Lookup',
           operatorName,
           motivo: 'Limpieza de códigos WR en hoja WR_LOOKUP'
         });
+        clearOfflineQueue(activeHojaId);
+        setItems([]);
       } catch (err) {
         console.error('Error clearing WR lookup items:', err);
+        await alertDialog({
+          title: 'Error al limpiar hoja',
+          message: 'No se pudo limpiar la hoja en el servidor. Tus datos locales se conservaron intactos.',
+          variant: 'danger'
+        });
       }
       return;
     }
@@ -676,23 +731,27 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       return;
     }
 
-    clearOfflineQueue(activeHojaId);
-    setItems(prev =>
-      prev.map(i => ({
-        ...i,
-        estado: 'PENDIENTE',
-        tracking: '',
-        notas: '',
-        escaneadoEn: undefined,
-        escaneadoPor: undefined,
-        vecesEscaneado: 0
-      }))
-    );
-
     try {
       await sheetsService.resetScans(activeHojaId);
+      clearOfflineQueue(activeHojaId);
+      setItems(prev =>
+        prev.map(i => ({
+          ...i,
+          estado: 'PENDIENTE',
+          tracking: '',
+          notas: '',
+          escaneadoEn: undefined,
+          escaneadoPor: undefined,
+          vecesEscaneado: 0
+        }))
+      );
     } catch (err) {
       console.error('Error resetting scans:', err);
+      await alertDialog({
+        title: 'Error al reiniciar cotejo',
+        message: 'No se pudo reiniciar en el servidor. Tus escaneos locales se conservaron intactos.',
+        variant: 'danger'
+      });
     }
   };
 
@@ -795,6 +854,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
 
   // Abrir y cerrar libros
   const openWorkbook = useCallback((libroId: string) => {
+    initialUrlResolvedRef.current = true;
     setActiveLibroId(libroId);
     const root = hojas.find(h => h.id === libroId);
     if (root) setDocTitle(root.titulo || 'AMEX WR');
@@ -808,13 +868,19 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     } else {
       setActiveHojaId(libroId);
     }
+
+    const code = getSheetLongCode(libroId);
+    pushAppUrl(`/amex-excel/d/${code}`, {
+      amexFromParent: true,
+      amexSheetCode: code
+    });
   }, [hojas]);
 
   const closeWorkbook = useCallback(() => {
-    setActiveLibroId(null);
-    setActiveHojaId(null);
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/amex-excel/d/')) {
-      window.history.replaceState(null, '', '/amex-excel');
+    const mode = navigateBackOrFallback('/amex-excel');
+    if (mode === 'replace') {
+      setActiveLibroId(null);
+      setActiveHojaId(null);
     }
   }, []);
 
@@ -967,10 +1033,16 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       );
       if (newBook) {
         mutationVersionRef.current += 1;
+        initialUrlResolvedRef.current = true;
         setHojas(prev => [newBook, ...prev]);
         setActiveLibroId(newBook.id);
         setActiveHojaId(newBook.id);
         setDocTitle(newBook.titulo);
+        const code = getSheetLongCode(newBook.id);
+        pushAppUrl(`/amex-excel/d/${code}`, {
+          amexFromParent: true,
+          amexSheetCode: code
+        });
       }
     } catch (err) {
       console.error('Error creating sheet from hub:', err);
@@ -1012,6 +1084,7 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
     if (activeLibroId === sheetId) {
       setActiveLibroId(null);
       setActiveHojaId(null);
+      replaceAppUrl('/amex-excel', { amexNav: true, amexFromParent: false });
     }
 
     try {
@@ -1136,10 +1209,16 @@ export function useLiveSheetsData({ paquetes, operatorName }: UseLiveSheetsDataP
       const newBook = await sheetsService.duplicateSheet(sheetId, operatorName, original);
       if (newBook) {
         mutationVersionRef.current += 1;
+        initialUrlResolvedRef.current = true;
         setHojas(prev => [newBook, ...prev]);
         setActiveLibroId(newBook.id);
         setActiveHojaId(newBook.id);
         setDocTitle(newBook.titulo);
+        const code = getSheetLongCode(newBook.id);
+        pushAppUrl(`/amex-excel/d/${code}`, {
+          amexFromParent: true,
+          amexSheetCode: code
+        });
       }
     } catch (err) {
       console.error('Error duplicating sheet:', err);
