@@ -1,90 +1,137 @@
-param(
+﻿param(
     [string]$VpsHost = "2.25.89.222"
 )
 
 $ErrorActionPreference = "Stop"
 $baseDir = Split-Path -Parent $PSScriptRoot
 $envLocalPath = Join-Path $baseDir ".env.local"
-$askPassPath = Join-Path $baseDir "askpass.bat"
 $workerFile = Join-Path $baseDir "worker\tib-mirror-daemon.mjs"
 
-$vpsPassword = $env:VPS_ROOT_PASSWORD
+if (-not (Test-Path -LiteralPath $workerFile)) {
+    throw "No se encontró $workerFile"
+}
 
-if (Test-Path $envLocalPath) {
-    $passMatch = Select-String -Path $envLocalPath -Pattern "^VPS_ROOT_PASSWORD=(.*)$"
-    if ($passMatch) {
-        $vpsPassword = $passMatch.Matches[0].Groups[1].Value.Trim()
+$config = @{}
+if (Test-Path -LiteralPath $envLocalPath) {
+    foreach ($line in Get-Content -LiteralPath $envLocalPath) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+            $value = $matches[2].Trim()
+            if (($value.StartsWith('"') -and $value.EndsWith('"')) -or
+                ($value.StartsWith("'") -and $value.EndsWith("'"))) {
+                $value = $value.Substring(1, $value.Length - 2)
+            }
+            $config[$matches[1]] = $value
+        }
     }
-    $hostMatch = Select-String -Path $envLocalPath -Pattern "^VPS_HOST=(.*)$"
-    if ($hostMatch) {
-        $VpsHost = $hostMatch.Matches[0].Groups[1].Value.Trim()
+}
+
+$vpsHostFinal = if ($config.VPS_HOST) { $config.VPS_HOST } else { $VpsHost }
+$vpsUser = if ($config.VPS_USER) { $config.VPS_USER } else { "root" }
+$vpsPort = if ($config.VPS_SSH_PORT) { [int]$config.VPS_SSH_PORT } else { 22 }
+$vpsPassword = if ($config.VPS_ROOT_PASSWORD) { $config.VPS_ROOT_PASSWORD } else { $env:VPS_ROOT_PASSWORD }
+$sshKeyPath = $config.VPS_SSH_KEY_PATH
+
+$sshPath = (Get-Command ssh.exe -ErrorAction Stop).Source
+$scpPath = (Get-Command scp.exe -ErrorAction Stop).Source
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false
+$deployId = [guid]::NewGuid().ToString("N")
+$tempRoot = [System.IO.Path]::GetTempPath()
+$askPassPath = $null
+$savedAskPass = $env:SSH_ASKPASS
+$savedAskPassRequire = $env:SSH_ASKPASS_REQUIRE
+$savedDisplay = $env:DISPLAY
+$savedSecret = $env:AMEC_SSH_ASKPASS_SECRET
+$remoteStage = "/opt/amex-tib-mirror/tib-mirror-daemon.mjs.next.$deployId"
+$localSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $workerFile).Hash.ToLower()
+
+try {
+    $sshArgs = @("-p", [string]$vpsPort, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15")
+    $scpArgs = @("-P", [string]$vpsPort, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15")
+
+    if ($sshKeyPath -and (Test-Path -LiteralPath $sshKeyPath)) {
+        $sshArgs += @("-i", $sshKeyPath, "-o", "IdentitiesOnly=yes")
+        $scpArgs += @("-i", $sshKeyPath, "-o", "IdentitiesOnly=yes")
+    } elseif ($vpsPassword) {
+        $askPassPath = Join-Path $tempRoot ("amex-mirror-askpass-$deployId.cmd")
+        @(
+            "@echo off",
+            'powershell.exe -NoProfile -NonInteractive -Command "[Console]::Write($env:AMEC_SSH_ASKPASS_SECRET)"'
+        ) | Set-Content -LiteralPath $askPassPath -Encoding ASCII
+        $env:AMEC_SSH_ASKPASS_SECRET = $vpsPassword
+        $env:SSH_ASKPASS = $askPassPath
+        $env:SSH_ASKPASS_REQUIRE = "force"
+        $env:DISPLAY = "1"
+        $sshArgs += @("-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no")
+        $scpArgs += @("-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no")
+    } else {
+        throw "No existe una clave SSH válida ni una contraseña VPS configurada."
+    }
+
+    Write-Host "1. Subiendo tib-mirror-daemon.mjs en staging (SIN tocar /opt/amex-tib-mirror/.env ni recrear el contenedor)..."
+    & $scpPath @scpArgs $workerFile "${vpsUser}@${vpsHostFinal}:${remoteStage}"
+    if ($LASTEXITCODE -ne 0) { throw "Falló la subida de tib-mirror-daemon.mjs." }
+
+    $remoteScript = @"
+set -euo pipefail
+TARGET="/opt/amex-tib-mirror/tib-mirror-daemon.mjs"
+STAGE="$remoteStage"
+BACKUP="/opt/amex-tib-mirror/tib-mirror-daemon.mjs.bak_`$(date -u +%Y%m%d_%H%M%S)"
+trap 'rm -f "`$STAGE"' EXIT
+
+if [ ! -f "/opt/amex-tib-mirror/.env" ]; then
+  echo "ERROR: No existe /opt/amex-tib-mirror/.env en el VPS" >&2
+  exit 1
+fi
+
+REMOTE_SHA=`$(sha256sum "`$STAGE" | awk '{print `$1}')
+if [ "`$REMOTE_SHA" != "$localSha" ]; then
+  echo "ERROR: SHA-256 no coincide (`$REMOTE_SHA != $localSha)" >&2
+  exit 1
+fi
+
+echo "2. Validando sintaxis en el contenedor existente..."
+cp -f "`$TARGET" "`$BACKUP"
+mv -f "`$STAGE" "`$TARGET"
+if ! docker exec amex-tib-mirror node --check /app/tib-mirror-daemon.mjs; then
+  echo "ERROR: node --check falló; restaurando respaldo `$BACKUP" >&2
+  mv -f "`$BACKUP" "`$TARGET"
+  exit 1
+fi
+
+echo "3. Reiniciando contenedor amex-tib-mirror (preservando .env y node_modules)..."
+docker restart amex-tib-mirror >/dev/null
+sleep 6
+
+echo "4. Verificando estado y logs..."
+STATE=`$(docker inspect amex-tib-mirror --format '{{.State.Running}}')
+if [ "`$STATE" != "true" ]; then
+  echo "ERROR: amex-tib-mirror no quedó en ejecución; restaurando respaldo `$BACKUP" >&2
+  mv -f "`$BACKUP" "`$TARGET"
+  docker restart amex-tib-mirror >/dev/null
+  exit 1
+fi
+echo "BACKUP=`$BACKUP"
+echo "LIVE_SHA256=`$(sha256sum "`$TARGET" | awk '{print `$1}')"
+docker ps --filter name=amex-tib-mirror --format '{{.Names}}|{{.Status}}'
+echo "--- LOGS ---"
+docker logs --tail 25 amex-tib-mirror
+"@
+    $b64 = [Convert]::ToBase64String($utf8NoBom.GetBytes($remoteScript.Replace("`r`n", "`n")))
+    & $sshPath @sshArgs "${vpsUser}@${vpsHostFinal}" "echo '$b64' | base64 -d | bash"
+    if ($LASTEXITCODE -ne 0) { throw "Falló el despliegue seguro de amex-tib-mirror." }
+    Write-Host "Despliegue completado de forma segura; .env y contenedor preservados."
+} finally {
+    if ($askPassPath) { Remove-Item -LiteralPath $askPassPath -Force -ErrorAction SilentlyContinue }
+    foreach ($item in @(
+        @{ Name = "SSH_ASKPASS"; Value = $savedAskPass },
+        @{ Name = "SSH_ASKPASS_REQUIRE"; Value = $savedAskPassRequire },
+        @{ Name = "DISPLAY"; Value = $savedDisplay },
+        @{ Name = "AMEC_SSH_ASKPASS_SECRET"; Value = $savedSecret }
+    )) {
+        if ($null -eq $item.Value) {
+            Remove-Item -Path ("Env:{0}" -f $item.Name) -ErrorAction SilentlyContinue
+        } else {
+            Set-Item -Path ("Env:{0}" -f $item.Name) -Value $item.Value
+        }
     }
 }
-
-if ($vpsPassword) {
-    "@echo $vpsPassword" | Set-Content -Path $askPassPath -Encoding ASCII
-    $env:SSH_ASKPASS = (Resolve-Path $askPassPath).Path
-    $env:SSH_ASKPASS_REQUIRE = "force"
-}
-
-Write-Host "1. Creando directorio /opt/amex-tib-mirror en VPS ($VpsHost)..."
-ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=15 "root@$VpsHost" "mkdir -p /opt/amex-tib-mirror"
-
-Write-Host "2. Copiando tib-mirror-daemon.mjs al VPS..."
-scp -o StrictHostKeyChecking=no -o ConnectTimeout=15 "$workerFile" "root@${VpsHost}:/opt/amex-tib-mirror/tib-mirror-daemon.mjs"
-
-Write-Host "3. Creando package.json en /opt/amex-tib-mirror..."
-$pkgJson = @'
-{
-  "name": "amex-tib-mirror",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "resend": "^4.1.2",
-    "ws": "^8.18.0"
-  }
-}
-'@
-$pkgJsonEncoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pkgJson))
-ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=15 "root@$VpsHost" "echo $pkgJsonEncoded | base64 -d > /opt/amex-tib-mirror/package.json"
-
-Write-Host "4. Configurando variables de entorno en /opt/amex-tib-mirror/.env..."
-$tibEmailMatch = Select-String -Path $envLocalPath -Pattern "^TIB_API_EMAIL=(.*)$"
-$tibEmail = if ($tibEmailMatch) { $tibEmailMatch.Matches[0].Groups[1].Value.Trim() } else { "" }
-$tibUrl = "https://www.tibcourier.com/api/list-warehouse"
-$tibPassMatch = Select-String -Path $envLocalPath -Pattern "^TIB_API_PASSWORD=(.*)$"
-if ($tibPassMatch) { $tibPass = $tibPassMatch.Matches[0].Groups[1].Value.Trim() }
-
-$portalKeyMatch = Select-String -Path $envLocalPath -Pattern "^PORTAL_SUPABASE_SERVICE_ROLE_KEY=(.*)$"
-if ($portalKeyMatch) { $portalKey = $portalKeyMatch.Matches[0].Groups[1].Value.Trim() }
-
-$resendKeyMatch = Select-String -Path $envLocalPath -Pattern "^RESEND_API_KEY=(.*)$"
-if ($resendKeyMatch) { $resendKey = $resendKeyMatch.Matches[0].Groups[1].Value.Trim() }
-
-$resendFromMatch = Select-String -Path $envLocalPath -Pattern "^RESEND_FROM_EMAIL=(.*)$"
-$resendFrom = if ($resendFromMatch) { $resendFromMatch.Matches[0].Groups[1].Value.Trim() } else { "notificaciones@sistemaamexcourier.online" }
-
-$envLines = @(
-    "PORTAL_SUPABASE_URL=https://zftkbolgcnnkkdfzmtix.supabase.co",
-    "PORTAL_SUPABASE_SERVICE_ROLE_KEY=$portalKey",
-    "TIB_API_URL=$tibUrl",
-    "TIB_API_EMAIL=$tibEmail",
-    "TIB_API_PASSWORD=$tibPass",
-    "RESEND_API_KEY=$resendKey",
-    "RESEND_FROM_EMAIL=$resendFrom",
-    "SYNC_INTERVAL_MINUTES=5"
-)
-$envContent = $envLines -join "`n"
-$envEncoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envContent))
-ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=15 "root@$VpsHost" "echo $envEncoded | base64 -d > /opt/amex-tib-mirror/.env && chmod 600 /opt/amex-tib-mirror/.env"
-
-Write-Host "5. Desplegando contenedor Docker amex-tib-mirror (Node 22)..."
-$deployCmd = "docker stop amex-tib-mirror 2>/dev/null || true && docker rm amex-tib-mirror 2>/dev/null || true && docker run -d --name amex-tib-mirror --restart always -v /opt/amex-tib-mirror:/app -w /app node:22-alpine sh -c 'npm install && node tib-mirror-daemon.mjs'"
-ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=30 "root@$VpsHost" $deployCmd
-
-Write-Host "6. Esperando inicio del contenedor..."
-Start-Sleep -Seconds 5
-
-Write-Host "7. Verificando logs del contenedor amex-tib-mirror..."
-ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=15 "root@$VpsHost" "docker ps --filter name=amex-tib-mirror; echo '--- LOGS: ---'; docker logs --tail 30 amex-tib-mirror"
