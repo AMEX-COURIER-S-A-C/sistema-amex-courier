@@ -224,7 +224,13 @@ function DashboardTabContent({
       {activeTab === 'completar-inventario' && <InventarioJobsTab onNavigateTab={onNavigateTab} />}
       {activeTab === 'auditoria' && <AuditoriaTab />}
       {activeTab === 'admin-usuarios' && <AdminUsersTab currentUser={currentUser} />}
-      {activeTab === 'despacho-rutas' && <DespachoRutasTab />}
+      {activeTab === 'despacho-rutas' && (
+        <DespachoRutasTab
+          currentUser={currentUser}
+          clientes={clientes}
+          paquetes={paquetes}
+        />
+      )}
       {activeTab === 'manifiestos-tib' && <ManifiestosTibTab onRefreshData={onRefreshData} />}
       {activeTab === 'configuracion' && (
         <ConfiguracionTab

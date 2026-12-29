@@ -133,6 +133,37 @@ export function getGoogleMapsUrl(direccion: string, distrito?: string): string {
   const query = [dir, dist, 'Lima', 'Perú'].filter(Boolean).join(', ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+/**
+ * Genera el enlace de navegación directa para Waze
+ */
+export function getWazeUrl(direccion: string, distrito?: string): string {
+  const dir = String(direccion || '').trim();
+  const dist = String(distrito || '').trim();
+  const query = [dir, dist, 'Lima', 'Perú'].filter(Boolean).join(', ');
+  return `https://waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes`;
+}
+
+/**
+ * Genera el enlace de WhatsApp con aviso rápido "Voy en camino" para el chofer
+ */
+export function getWhatsAppEnCaminoUrl(
+  phone: string | null | undefined,
+  destinatario?: string,
+  wrBultos?: string,
+  direccion?: string
+): string {
+  const { normalized, isValid } = normalizePhoneNumber(phone);
+  if (!isValid || !normalized) return '';
+
+  const nombre = String(destinatario || '').trim();
+  const saludo = nombre ? `Hola ${nombre}, ` : 'Hola, ';
+  const refEnvio = wrBultos ? ` (${String(wrBultos).trim()})` : '';
+  const dirTxt = direccion ? ` a ${String(direccion).trim()}` : '';
+  const msg = `${saludo}soy el repartidor de AMEX Courier. Voy en camino para entregar tu envío${refEnvio}${dirTxt}.`;
+
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(msg)}`;
+}
+
 export interface DistritoOption {
   value: string;
   label: string;
@@ -506,7 +537,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
         distrito: 'MIRAFLORES',
         telefono: '',
         montoCobro: 0,
-        monedaCobro: 'USD'
+        monedaCobro: 'PEN'
       }];
     }
   }
@@ -579,7 +610,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
             distrito: 'MIRAFLORES',
             telefono: '',
             montoCobro: 0,
-            monedaCobro: 'USD'
+            monedaCobro: 'PEN'
           });
           continue;
         }
@@ -614,7 +645,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
         distrito: 'MIRAFLORES',
         telefono: '',
         montoCobro: 0,
-        monedaCobro: 'USD'
+        monedaCobro: 'PEN'
       });
       continue;
     }
@@ -647,6 +678,19 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
     let distrito = 'MIRAFLORES';
     let telefono = '';
     let montoCobro = 0;
+    let monedaCobro: 'PEN' | 'USD' = 'PEN';
+
+    const parseCobroCell = (rawVal: string) => {
+      const upper = rawVal.toUpperCase();
+      if (upper.includes('$') || upper.includes('USD') || upper.includes('DOLAR')) {
+        monedaCobro = 'USD';
+      } else {
+        monedaCobro = 'PEN';
+      }
+      const rawNum = String(rawVal).replace(/[^0-9.]/g, '');
+      const num = parseFloat(rawNum);
+      if (!isNaN(num) && num > 0) montoCobro = num;
+    };
 
     if ((isCol4Dist && !isCol3Dist) || (col2LooksLikeBultos && cols.length >= 6)) {
       // 6 columnas: Destinatario | WRs | Bultos | Dirección | Distrito | Teléfono | Cobro
@@ -660,9 +704,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
 
       const col6 = String(cols[colRestStart + 4] || '').trim();
       if (col6) {
-        const rawNum = String(col6).replace(/[^0-9.]/g, '');
-        const num = parseFloat(rawNum);
-        if (!isNaN(num) && num > 0) montoCobro = num;
+        parseCobroCell(col6);
       }
     } else {
       // 5 columnas estándar: Destinatario | WRs | Dirección | Distrito | Teléfono | Cobro
@@ -676,9 +718,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
       telefono = col4;
 
       if (col5) {
-        const rawNum = String(col5).replace(/[^0-9.]/g, '');
-        const num = parseFloat(rawNum);
-        if (!isNaN(num) && num > 0) montoCobro = num;
+        parseCobroCell(col5);
       }
     }
 
@@ -691,7 +731,7 @@ export function parseQuickPasteRows(clipboardText: string): CrearParadaInput[] {
       distrito,
       telefono,
       montoCobro,
-      monedaCobro: 'USD'
+      monedaCobro
     });
   }
 

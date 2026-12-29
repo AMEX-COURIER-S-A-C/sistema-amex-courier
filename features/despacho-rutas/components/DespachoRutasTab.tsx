@@ -1,36 +1,54 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Truck,
+  AlertTriangle,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  ExternalLink,
+  MessageCircle,
+  Phone,
   Plus,
   RefreshCw,
   Search,
-  CheckCircle2,
   Share2,
-  ExternalLink,
   Trash2,
-  ArrowLeft,
-  Calendar,
+  Truck,
   User,
-  Clock,
-  MessageCircle,
-  Camera,
-  Image as ImageIcon,
-  Loader2,
-  X,
-  Maximize2
+  Wallet
 } from 'lucide-react';
+import type { Cliente, Paquete } from '@/types';
+import type { DespachoRuta, DespachoRutaConParadas } from '@/types/despacho';
 import { useDespachoRutas } from '../hooks/useDespachoRutas';
+import { despachoService } from '../services/despacho.service';
+import {
+  calcularResumenCobros,
+  formatDualCurrencySummary,
+  getLimaDateString,
+  normalizeNameKey
+} from '../utils/despachoHelpers';
 import RutaBuilderModal from './RutaBuilderModal';
-import ChoferCardParada from './ChoferCardParada';
-import EvidenciaPhotoModal from '@/components/modals/EvidenciaPhotoModal';
-import { DespachoRuta } from '@/types/despacho';
-import { confirmDialog, alertDialog } from '@/lib/dialog';
-import { compressImageFile } from '@/lib/utils/imageCompressor';
+import RutaDesktopControlView from './RutaDesktopControlView';
+import ChoferMobileView from './ChoferMobileView';
+import { alertDialog, confirmDialog } from '@/lib/dialog';
 import { DeliveriesSkeleton } from '@/components/ui/Skeleton';
 import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
 import '../styles/despacho-mobile.css';
+
+interface DespachoRutasTabProps {
+  currentUser?: {
+    nombre: string;
+    email: string;
+    rol: string;
+    id?: string;
+    isAdmin?: boolean;
+  } | null;
+  clientes?: Cliente[];
+  paquetes?: Paquete[];
+}
 
 function formatFechaCreacion(isoString?: string): string {
   if (!isoString) return '';
@@ -38,10 +56,12 @@ function formatFechaCreacion(isoString?: string): string {
     const d = new Date(isoString);
     const now = new Date();
     const isToday = d.toDateString() === now.toDateString();
-    const timeStr = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
-    if (isToday) {
-      return `Hoy ${timeStr}`;
-    }
+    const timeStr = d.toLocaleTimeString('es-PE', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+    if (isToday) return `Hoy ${timeStr}`;
     const dateStr = d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit' });
     return `${dateStr} ${timeStr}`;
   } catch {
@@ -49,21 +69,31 @@ function formatFechaCreacion(isoString?: string): string {
   }
 }
 
-export default function DespachoRutasTab() {
+export default function DespachoRutasTab({
+  currentUser = null,
+  clientes = [],
+  paquetes = []
+}: DespachoRutasTabProps) {
   const {
     rutas,
+    allRutas,
     selectedRuta,
     isLoading,
     viewMode,
     setViewMode,
+    openedFromUrl,
     filtroFecha,
     setFiltroFecha,
     busqueda,
     setBusqueda,
     loadRutas,
     selectRuta,
+    goBackToTablero,
     handleCrearRuta,
+    handleActualizarRuta,
+    handleReordenarParadas,
     handleActualizarEstadoParada,
+    handleActualizarMetodoCobro,
     handleSubirFotoParada,
     handleEliminarFotoParada,
     handleSubirFotoRuta,
@@ -71,68 +101,94 @@ export default function DespachoRutasTab() {
     handleEliminarRuta
   } = useDespachoRutas();
 
-  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   useModuleBackgroundSync(isLoading && rutas.length > 0);
+
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+  const [editingRuta, setEditingRuta] = useState<DespachoRutaConParadas | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [copiedRutaId, setCopiedRutaId] = useState<string | null>(null);
-  const [filtroEstadoParada, setFiltroEstadoParada] = useState<'TODAS' | 'PENDIENTES' | 'ENTREGADAS'>('TODAS');
 
-  // Estados para fotos generales de la ruta
-  const [isUploadingFotoRuta, setIsUploadingFotoRuta] = useState(false);
-  const [uploadRutaStatus, setUploadRutaStatus] = useState('');
-  const [deletingRutaFotoUrl, setDeletingRutaFotoUrl] = useState<string | null>(null);
-  const [selectedRutaFotoModal, setSelectedRutaFotoModal] = useState<string | null>(null);
-  const rutaCameraInputRef = useRef<HTMLInputElement>(null);
-  const rutaFileInputRef = useRef<HTMLInputElement>(null);
+  const hasAutoOpenedMobileRef = useRef(false);
+  const hasManuallyExitedMobileRef = useRef(false);
 
-  const handleRutaFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawFile = e.target.files?.[0];
-    if (!rawFile || !selectedRuta) return;
+  // Detectar viewport móvil vs PC de forma reactiva
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const sync = () => setIsMobileDevice(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
-    setIsUploadingFotoRuta(true);
-    setUploadRutaStatus('Optimizando foto...');
+  // Auto-abrir la ruta activa del chofer cuando abre el módulo en celular
+  useEffect(() => {
+    if (
+      !isMobileDevice ||
+      openedFromUrl ||
+      hasAutoOpenedMobileRef.current ||
+      hasManuallyExitedMobileRef.current ||
+      viewMode !== 'tablero' ||
+      isLoading ||
+      allRutas.length === 0 ||
+      !currentUser?.nombre
+    ) {
+      return;
+    }
+
+    const userKey = normalizeNameKey(currentUser.nombre);
+    if (!userKey) return;
+
+    const todayLima = getLimaDateString();
+    const myActiveRoutes = allRutas.filter(
+      r => r.estado === 'EN_RUTA' && normalizeNameKey(r.choferNombre) === userKey
+    );
+
+    const preferredRoute =
+      myActiveRoutes.find(r => r.fechaDespacho === todayLima) || myActiveRoutes[0];
+
+    if (preferredRoute) {
+      hasAutoOpenedMobileRef.current = true;
+      void selectRuta(preferredRoute.id, 'chofer');
+    }
+  }, [isMobileDevice, openedFromUrl, viewMode, isLoading, allRutas, currentUser, selectRuta]);
+
+  const handleBackToTablero = () => {
+    hasManuallyExitedMobileRef.current = true;
+    goBackToTablero();
+  };
+
+  const handleOpenCreateModal = () => {
+    setEditingRuta(null);
+    setIsBuilderOpen(true);
+  };
+
+  const handleOpenEditModal = async (rutaId: string) => {
+    if (selectedRuta && selectedRuta.id === rutaId) {
+      setEditingRuta(selectedRuta);
+      setIsBuilderOpen(true);
+      return;
+    }
+
+    setLoadingEditId(rutaId);
     try {
-      const compressedFile = await compressImageFile(rawFile, 1600, 0.82);
-      setUploadRutaStatus('Subiendo foto...');
-      await handleSubirFotoRuta(selectedRuta.id, compressedFile, selectedRuta.nombreRuta);
-    } catch (err: any) {
+      const fullRuta = await despachoService.getRutaById(rutaId);
+      if (fullRuta) {
+        setEditingRuta(fullRuta);
+        setIsBuilderOpen(true);
+      }
+    } catch (err: unknown) {
       await alertDialog({
-        title: 'Error al subir foto',
-        message: err.message || 'No se pudo subir la foto de la ruta.',
+        title: 'Error al abrir edición',
+        message: err instanceof Error ? err.message : 'No se pudo cargar la ruta para editar.',
         variant: 'danger'
       });
     } finally {
-      setIsUploadingFotoRuta(false);
-      setUploadRutaStatus('');
-      if (rutaCameraInputRef.current) rutaCameraInputRef.current.value = '';
-      if (rutaFileInputRef.current) rutaFileInputRef.current.value = '';
+      setLoadingEditId(null);
     }
   };
 
-  const handleEliminarFotoRutaClick = async (fotoUrl: string) => {
-    if (!selectedRuta) return;
-    const confirmed = await confirmDialog({
-      title: 'Eliminar foto de ruta',
-      message: '¿Estás seguro de eliminar esta foto general de la ruta?',
-      confirmText: 'Sí, eliminar',
-      variant: 'danger'
-    });
-    if (!confirmed) return;
-
-    setDeletingRutaFotoUrl(fotoUrl);
-    try {
-      await handleEliminarFotoRuta(selectedRuta.id, fotoUrl);
-    } catch (err: any) {
-      await alertDialog({
-        title: 'Error',
-        message: err.message || 'No se pudo eliminar la foto de la ruta.',
-        variant: 'danger'
-      });
-    } finally {
-      setDeletingRutaFotoUrl(null);
-    }
-  };
-
-  // Copiar o compartir enlace al chofer
   const handleCopiarEnlaceChofer = (ruta: DespachoRuta) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const url = `${origin}/despacho-rutas?rutaId=${ruta.id}&modo=chofer`;
@@ -141,31 +197,61 @@ export default function DespachoRutasTab() {
     setTimeout(() => setCopiedRutaId(null), 2500);
   };
 
-  // Abrir WhatsApp con el enlace de la ruta para enviárselo al chofer
   const handleEnviarRutaWhatsApp = (ruta: DespachoRuta) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const url = `${origin}/despacho-rutas?rutaId=${ruta.id}&modo=chofer`;
-    const msg = `Hola ${ruta.choferNombre}, aquí tienes tu hoja de ruta del día: ${ruta.nombreRuta} con ${ruta.totalParadas} paradas. Ábrela aquí: ${url}`;
-    const cleanPhone = (ruta.choferTelefono || '').replace(/\D/g, '');
-    const waUrl = cleanPhone
-      ? `https://wa.me/51${cleanPhone}?text=${encodeURIComponent(msg)}`
+    const msg = `Hola ${ruta.choferNombre}, aquí tienes tu hoja de ruta del día: ${ruta.nombreRuta} (${ruta.totalParadas} paradas). Ábrela aquí: ${url}`;
+    const digits = (ruta.choferTelefono || '').replace(/\D/g, '');
+    const waPhone = digits.length === 9 && digits.startsWith('9') ? `51${digits}` : digits;
+    const waUrl = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
     window.open(waUrl, '_blank');
   };
 
-  // Cálculos estadísticos
-  const totalRutas = rutas.length;
-  const totalParadasGlobal = rutas.reduce((acc, r) => acc + r.totalParadas, 0);
-  const totalEntregadasGlobal = rutas.reduce((acc, r) => acc + r.paradasEntregadas, 0);
-  const porcentajeGlobal =
-    totalParadasGlobal > 0 ? Math.round((totalEntregadasGlobal / totalParadasGlobal) * 100) : 0;
+  // Estadísticas globales del tablero
+  const stats = useMemo(() => {
+    const totalRutas = rutas.length;
+    const rutasActivas = rutas.filter(r => r.estado === 'EN_RUTA').length;
+    const totalParadasGlobal = rutas.reduce((acc, r) => acc + r.totalParadas, 0);
+    const totalEntregadasGlobal = rutas.reduce((acc, r) => acc + r.paradasEntregadas, 0);
+    const totalProblemaGlobal = rutas.reduce((acc, r) => acc + (r.paradasProblema || 0), 0);
+    const porcentajeGlobal =
+      totalParadasGlobal > 0 ? Math.round((totalEntregadasGlobal / totalParadasGlobal) * 100) : 0;
 
-  // Filtrado de paradas en la vista móvil del chofer
-  const paradasFiltradas = selectedRuta?.paradas.filter(p => {
-    if (filtroEstadoParada === 'PENDIENTES') return p.estado === 'PENDIENTE' || p.estado === 'NO_ENTREGADO';
-    if (filtroEstadoParada === 'ENTREGADAS') return p.estado === 'ENTREGADO';
-    return true;
-  }) || [];
+    let cobradoPen = 0;
+    let cobradoUsd = 0;
+    let pendientePen = 0;
+    let pendienteUsd = 0;
+
+    for (const r of rutas) {
+      const rc = r.resumenCobros;
+      if (!rc) continue;
+      cobradoPen += rc.cobradoEfectivoPen + rc.cobradoDigitalPen + rc.yaPagadoOficinaPen;
+      cobradoUsd += rc.cobradoEfectivoUsd + rc.cobradoDigitalUsd + rc.yaPagadoOficinaUsd;
+      pendientePen += rc.pendienteCobroPen;
+      pendienteUsd += rc.pendienteCobroUsd;
+    }
+
+    return {
+      totalRutas,
+      rutasActivas,
+      totalParadasGlobal,
+      totalEntregadasGlobal,
+      totalProblemaGlobal,
+      porcentajeGlobal,
+      cobradoPen: Math.round(cobradoPen * 100) / 100,
+      cobradoUsd: Math.round(cobradoUsd * 100) / 100,
+      pendientePen: Math.round(pendientePen * 100) / 100,
+      pendienteUsd: Math.round(pendienteUsd * 100) / 100
+    };
+  }, [rutas]);
+
+  const showChoferMobileView =
+    Boolean(selectedRuta) && (viewMode === 'chofer' || (viewMode === 'detalle' && isMobileDevice));
+
+  const showDesktopControlView =
+    Boolean(selectedRuta) && viewMode === 'detalle' && !isMobileDevice;
 
   return (
     <div className="despacho-root-container despacho-shell">
@@ -215,13 +301,13 @@ export default function DespachoRutasTab() {
           background: var(--amex-surface, #ffffff);
           border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
-          padding: 16px;
+          padding: 14px 16px;
         }
         .despacho-filters-bar {
           background: var(--amex-surface, #ffffff);
           border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
-          padding: 12px 18px;
+          padding: 12px 16px;
           display: flex;
           gap: 12px;
           align-items: center;
@@ -231,27 +317,27 @@ export default function DespachoRutasTab() {
           background: var(--amex-surface, #ffffff);
           border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
-          padding: 16px 20px;
+          padding: 16px 18px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 16px;
+          gap: 14px;
           box-shadow: 0 1px 3px rgba(15,23,42,0.04);
           transition: all 0.15s ease;
           position: relative;
           box-sizing: border-box;
         }
         .despacho-ruta-col-info {
-          flex: 1 1 280px;
+          flex: 1.2 1 280px;
           min-width: 240px;
           display: flex;
           flex-direction: column;
           gap: 4px;
         }
         .despacho-ruta-col-chofer {
-          flex: 1 1 200px;
-          min-width: 180px;
+          flex: 0.9 1 190px;
+          min-width: 175px;
           display: flex;
           flex-direction: column;
           gap: 3px;
@@ -259,7 +345,7 @@ export default function DespachoRutasTab() {
           border-left: 1px solid var(--amex-border-subtle, #f1f5f9);
         }
         .despacho-ruta-col-progreso {
-          flex: 1 1 230px;
+          flex: 1 1 220px;
           min-width: 200px;
           display: flex;
           flex-direction: column;
@@ -270,26 +356,24 @@ export default function DespachoRutasTab() {
         .despacho-ruta-col-actions {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
           justify-content: flex-end;
           flex: 0 0 auto;
+          flex-wrap: wrap;
         }
         .despacho-btn-chofer-primary {
           background: #2563eb;
           color: #ffffff;
           border: none;
           border-radius: 8px;
-          padding: 10px 16px;
-          font-size: 13px;
+          padding: 9px 14px;
+          font-size: 12.5px;
           font-weight: 800;
           display: inline-flex;
           align-items: center;
           gap: 6px;
           cursor: pointer;
-          box-shadow: 0 2px 4px rgba(37,99,235,0.25);
-          transition: all 0.15s ease;
-          min-height: 42px;
-          box-sizing: border-box;
+          min-height: 40px;
         }
         .despacho-btn-chofer-primary:hover {
           background: #1d4ed8;
@@ -297,48 +381,51 @@ export default function DespachoRutasTab() {
         .despacho-actions-row-secondary {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
+        }
+        .despacho-btn-edit {
+          background: var(--amex-surface-subtle, #f8fafc);
+          border: 1px solid var(--amex-border-strong, #cbd5e1);
+          color: var(--amex-ink-secondary, #334155);
+          border-radius: 8px;
+          padding: 8px 11px;
+          font-size: 12px;
+          font-weight: 700;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          cursor: pointer;
+          min-height: 40px;
         }
         .despacho-btn-wa {
           background: #16a34a;
           color: #ffffff;
           border: none;
           border-radius: 8px;
-          padding: 9px 13px;
-          font-size: 12.5px;
+          padding: 8px 11px;
+          font-size: 12px;
           font-weight: 800;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 5px;
           cursor: pointer;
-          box-shadow: 0 2px 4px rgba(22,163,74,0.25);
-          transition: all 0.15s ease;
           min-height: 40px;
-          box-sizing: border-box;
-        }
-        .despacho-btn-wa:hover {
-          background: #15803d;
         }
         .despacho-btn-share {
           background: var(--amex-surface-subtle, #f8fafc);
           border: 1px solid var(--amex-border-strong, #cbd5e1);
           color: var(--amex-ink-secondary, #334155);
           border-radius: 8px;
-          padding: 9px 13px;
-          font-size: 12.5px;
-          font-weight: 800;
+          padding: 8px 11px;
+          font-size: 12px;
+          font-weight: 700;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 5px;
           cursor: pointer;
-          transition: all 0.15s ease;
           min-height: 40px;
-          box-sizing: border-box;
-        }
-        .despacho-btn-share:hover {
-          background: var(--amex-surface-hover, #f1f5f9);
         }
         .despacho-btn-share.is-copied {
           background: var(--amex-ok-bg, #dcfce7);
@@ -350,32 +437,19 @@ export default function DespachoRutasTab() {
           border: 1px solid var(--amex-danger-border, #fecaca);
           color: var(--amex-danger, #ef4444);
           border-radius: 8px;
-          padding: 9px 11px;
+          padding: 8px 10px;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          transition: all 0.15s ease;
           min-height: 40px;
-          min-width: 42px;
-          box-sizing: border-box;
-        }
-        .despacho-btn-delete:hover {
-          background: var(--amex-danger-border, #fecaca);
+          min-width: 40px;
         }
 
         @media (max-width: 768px) {
           .despacho-root-container {
             padding: 0 4px 110px 4px !important;
             gap: 12px;
-          }
-          .despacho-header-card {
-            padding: 14px 14px;
-            gap: 10px;
-          }
-          .despacho-header-title {
-            font-size: 16.5px !important;
-            line-height: 1.25;
           }
           .despacho-header-actions {
             width: 100%;
@@ -386,8 +460,6 @@ export default function DespachoRutasTab() {
           .despacho-header-actions button {
             width: 100%;
             justify-content: center;
-            padding: 10px 8px !important;
-            font-size: 12.5px !important;
           }
           .despacho-metrics-grid {
             grid-template-columns: 1fr 1fr;
@@ -396,469 +468,98 @@ export default function DespachoRutasTab() {
           .despacho-metric-card {
             padding: 10px 12px;
           }
-          .despacho-metric-card .metric-val {
-            font-size: 19px !important;
-          }
-          .despacho-filters-bar {
-            padding: 10px 12px;
-            gap: 8px;
-          }
           .despacho-ruta-card {
-            padding: 14px 14px 16px 14px !important;
+            padding: 14px !important;
             gap: 10px !important;
             flex-direction: column !important;
             align-items: stretch !important;
-            height: auto !important;
-            min-height: 0 !important;
           }
-          .despacho-ruta-col-info {
-            flex: 0 0 auto !important;
-            width: 100% !important;
-            min-width: 0 !important;
-            min-height: 0 !important;
-          }
-          .despacho-ruta-col-chofer {
-            flex: 0 0 auto !important;
-            width: 100% !important;
-            min-width: 0 !important;
-            min-height: 0 !important;
-            padding: 8px 0 0 0 !important;
-            border-left: none !important;
-            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
-          }
-          .despacho-ruta-col-progreso {
-            flex: 0 0 auto !important;
-            width: 100% !important;
-            min-width: 0 !important;
-            min-height: 0 !important;
-            padding: 8px 0 0 0 !important;
-            border-left: none !important;
-            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
-          }
+          .despacho-ruta-col-info,
+          .despacho-ruta-col-chofer,
+          .despacho-ruta-col-progreso,
           .despacho-ruta-col-actions {
             flex: 0 0 auto !important;
             width: 100% !important;
             min-width: 0 !important;
-            min-height: 0 !important;
+            border-left: none !important;
+            padding: 8px 0 0 0 !important;
+          }
+          .despacho-ruta-col-info {
+            padding-top: 0 !important;
+          }
+          .despacho-ruta-col-chofer,
+          .despacho-ruta-col-progreso,
+          .despacho-ruta-col-actions {
+            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
+          }
+          .despacho-ruta-col-actions {
             flex-direction: column !important;
             gap: 8px !important;
-            padding-top: 10px !important;
-            border-top: 1px solid var(--amex-border-subtle, #f1f5f9) !important;
           }
           .despacho-btn-chofer-primary {
             width: 100% !important;
             justify-content: center !important;
-            padding: 12px 14px !important;
-            font-size: 13.5px !important;
             min-height: 44px !important;
           }
           .despacho-actions-row-secondary {
             width: 100% !important;
             display: grid !important;
-            grid-template-columns: 1.15fr 1.15fr 46px !important;
-            gap: 8px !important;
-          }
-          .despacho-btn-wa,
-          .despacho-btn-share {
-            width: 100% !important;
-            justify-content: center !important;
-            padding: 10px 8px !important;
-            font-size: 13px !important;
-            font-weight: 800 !important;
-            min-height: 44px !important;
-          }
-          .despacho-btn-delete {
-            width: 46px !important;
-            min-height: 44px !important;
-            padding: 0 !important;
-            justify-content: center !important;
+            grid-template-columns: repeat(3, 1fr) 44px !important;
+            gap: 6px !important;
           }
         }
       `}</style>
-      {/* 1. MODO CHOFER MÓVIL (Cuando hay una ruta activa seleccionada) */}
-      {viewMode === 'chofer' && selectedRuta ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '650px', margin: '0 auto', width: '100%', paddingBottom: '96px' }}>
-          {/* Botón Volver */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <button
-              onClick={() => setViewMode('tablero')}
-              style={{
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                borderRadius: '8px',
-                padding: '8px 12px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                color: 'var(--amex-ink-secondary, #334155)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Volver a rutas</span>
-            </button>
 
-            <button
-              onClick={() => handleEnviarRutaWhatsApp(selectedRuta)}
-              style={{
-                background: '#22c55e',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '8px 12px',
-                fontSize: '12px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <Share2 className="w-3.5 h-3.5" /> Compartir Ruta
-            </button>
-          </div>
-
-          {/* Tarjeta de Resumen de la Ruta del Chofer */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-              color: '#ffffff',
-              borderRadius: '16px',
-              padding: '20px',
-              boxShadow: '0 4px 12px rgba(37,99,235,0.25)'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-              <span style={{ fontSize: '11.5px', background: 'rgba(255,255,255,0.2)', padding: '3px 8px', borderRadius: '4px', fontWeight: 800 }}>
-                {selectedRuta.codigoRuta}
-              </span>
-              <span style={{ fontSize: '12px', fontWeight: 700 }}>
-                📅 {selectedRuta.fechaDespacho}
-              </span>
-            </div>
-
-            <h2 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 900 }}>
-              {selectedRuta.nombreRuta}
-            </h2>
-
-            <div style={{ fontSize: '13px', opacity: 0.9, marginBottom: '14px' }}>
-              Chofer: <strong>{selectedRuta.choferNombre}</strong>
-              {selectedRuta.vehiculoPlaca && ` • Vehículo: ${selectedRuta.vehiculoPlaca}`}
-            </div>
-
-            {/* Barra de Progreso */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 800, marginBottom: '6px' }}>
-                <span>Progreso de Entregas</span>
-                <span>
-                  {selectedRuta.paradasEntregadas} de {selectedRuta.totalParadas} paradas (
-                  {selectedRuta.totalParadas > 0
-                    ? Math.round((selectedRuta.paradasEntregadas / selectedRuta.totalParadas) * 100)
-                    : 0}
-                  %)
-                </span>
-              </div>
-              <div style={{ height: '8px', background: 'rgba(255,255,255,0.3)', borderRadius: '999px', overflow: 'hidden' }}>
-                <div
-                  style={{
-                    height: '100%',
-                    background: '#22c55e',
-                    borderRadius: '999px',
-                    width: `${
-                      selectedRuta.totalParadas > 0
-                        ? (selectedRuta.paradasEntregadas / selectedRuta.totalParadas) * 100
-                        : 0
-                    }%`,
-                    transition: 'width 0.3s ease'
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Fotos Generales de la Ruta (Carga del Camión / Planilla Física) */}
-          <div
-            style={{
-              background: 'var(--amex-surface, #ffffff)',
-              border: '1px solid var(--amex-border, #e2e8f0)',
-              borderRadius: '14px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  🚚 Fotos de Carga / Hoja de Ruta
-                  {selectedRuta.fotos && selectedRuta.fotos.length > 0 && (
-                    <span style={{ background: 'var(--amex-brand-subtle, #dbeafe)', color: 'var(--amex-brand, #1e40af)', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>
-                      {selectedRuta.fotos.length}
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
-                  Camión cargado, precinto o planilla física (disponible en cualquier momento)
-                </div>
-              </div>
-              {isUploadingFotoRuta && (
-                <span style={{ fontSize: '11px', color: 'var(--amex-brand, #2563eb)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {uploadRutaStatus || 'Subiendo...'}
-                </span>
-              )}
-            </div>
-
-            {/* Inputs ocultos para Cámara y Galería de Ruta */}
-            <input
-              ref={rutaCameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              style={{ display: 'none' }}
-              onChange={handleRutaFotoChange}
-            />
-            <input
-              ref={rutaFileInputRef}
-              type="file"
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={handleRutaFotoChange}
-            />
-
-            {/* Galería de fotos de la ruta */}
-            {selectedRuta.fotos && selectedRuta.fotos.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {selectedRuta.fotos.map((fotoUrl, idx) => (
-                  <div
-                    key={fotoUrl + idx}
-                    style={{
-                      position: 'relative',
-                      width: '72px',
-                      height: '72px',
-                      borderRadius: '8px',
-                      overflow: 'hidden',
-                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-                      background: '#0f172a'
-                    }}
-                  >
-                    <img
-                      src={fotoUrl}
-                      alt={`Foto Ruta ${idx + 1}`}
-                      onClick={() => setSelectedRutaFotoModal(fotoUrl)}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        cursor: 'pointer'
-                      }}
-                      title="Ver foto completa"
-                    />
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEliminarFotoRutaClick(fotoUrl);
-                      }}
-                      disabled={deletingRutaFotoUrl === fotoUrl}
-                      title="Eliminar foto"
-                      style={{
-                        position: 'absolute',
-                        top: '2px',
-                        right: '2px',
-                        background: 'rgba(239, 68, 68, 0.9)',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '50%',
-                        width: '20px',
-                        height: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        padding: 0
-                      }}
-                    >
-                      {deletingRutaFotoUrl === fotoUrl ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3 h-3" />
-                      )}
-                    </button>
-                    <div
-                      onClick={() => setSelectedRutaFotoModal(fotoUrl)}
-                      style={{
-                        position: 'absolute',
-                        bottom: '2px',
-                        left: '2px',
-                        background: 'rgba(0,0,0,0.6)',
-                        borderRadius: '4px',
-                        padding: '2px',
-                        cursor: 'pointer',
-                        display: 'flex'
-                      }}
-                    >
-                      <Maximize2 className="w-2.5 h-2.5 text-white" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Botones para tomar o subir foto de la ruta */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => rutaCameraInputRef.current?.click()}
-                disabled={isUploadingFotoRuta}
-                style={{
-                  background: 'var(--amex-canvas, #f8fafc)',
-                  border: '1px solid #3b82f6',
-                  color: 'var(--amex-brand, #2563eb)',
-                  borderRadius: '8px',
-                  padding: '7px 10px',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  cursor: isUploadingFotoRuta ? 'not-allowed' : 'pointer',
-                  opacity: isUploadingFotoRuta ? 0.6 : 1
-                }}
-              >
-                <Camera className="w-3.5 h-3.5" /> Tomar Foto Carga
-              </button>
-
-              <button
-                type="button"
-                onClick={() => rutaFileInputRef.current?.click()}
-                disabled={isUploadingFotoRuta}
-                style={{
-                  background: 'var(--amex-canvas, #f8fafc)',
-                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                  color: 'var(--amex-ink-secondary, #475569)',
-                  borderRadius: '8px',
-                  padding: '7px 10px',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  cursor: isUploadingFotoRuta ? 'not-allowed' : 'pointer',
-                  opacity: isUploadingFotoRuta ? 0.6 : 1
-                }}
-              >
-                <ImageIcon className="w-3.5 h-3.5" /> Galería
-              </button>
-            </div>
-          </div>
-
-          {/* Modal Fullscreen para Fotos de la Ruta (Portal a document.body) */}
-          <EvidenciaPhotoModal
-            isOpen={Boolean(selectedRutaFotoModal)}
-            onClose={() => setSelectedRutaFotoModal(null)}
-            title={`Foto de Ruta: ${selectedRuta.nombreRuta}`}
-            subtitle="Carga del camión / planilla física"
-            photos={selectedRuta.fotos && selectedRuta.fotos.length > 0 ? selectedRuta.fotos : (selectedRutaFotoModal ? [selectedRutaFotoModal] : [])}
-            initialIndex={selectedRutaFotoModal && selectedRuta.fotos ? Math.max(0, selectedRuta.fotos.indexOf(selectedRutaFotoModal)) : 0}
-            onDeletePhoto={handleEliminarFotoRutaClick}
-          />
-
-          {/* Filtros rápidos de Paradas para el Chofer */}
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={() => setFiltroEstadoParada('TODAS')}
-              style={{
-                flex: 1,
-                padding: '8px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 800,
-                border: filtroEstadoParada === 'TODAS' ? '1px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                background: filtroEstadoParada === 'TODAS' ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
-                color: filtroEstadoParada === 'TODAS' ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
-                cursor: 'pointer'
-              }}
-            >
-              Todas ({selectedRuta.paradas.length})
-            </button>
-
-            <button
-              onClick={() => setFiltroEstadoParada('PENDIENTES')}
-              style={{
-                flex: 1,
-                padding: '8px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 800,
-                border: filtroEstadoParada === 'PENDIENTES' ? '1px solid #f59e0b' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                background: filtroEstadoParada === 'PENDIENTES' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
-                color: filtroEstadoParada === 'PENDIENTES' ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-muted, #64748b)',
-                cursor: 'pointer'
-              }}
-            >
-              Pendientes ({selectedRuta.paradas.filter(p => p.estado !== 'ENTREGADO').length})
-            </button>
-
-            <button
-              onClick={() => setFiltroEstadoParada('ENTREGADAS')}
-              style={{
-                flex: 1,
-                padding: '8px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 800,
-                border: filtroEstadoParada === 'ENTREGADAS' ? '1px solid #16a34a' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                background: filtroEstadoParada === 'ENTREGADAS' ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-surface, #ffffff)',
-                color: filtroEstadoParada === 'ENTREGADAS' ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-muted, #64748b)',
-                cursor: 'pointer'
-              }}
-            >
-              Entregadas ({selectedRuta.paradas.filter(p => p.estado === 'ENTREGADO').length})
-            </button>
-          </div>
-
-          {/* Lista de Tarjetas de Parada */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {paradasFiltradas.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '36px', background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-muted, #64748b)' }}>
-                <CheckCircle2 className="w-10 h-10 text-green-500" style={{ margin: '0 auto 8px auto' }} />
-                <div style={{ fontWeight: 800 }}>¡No hay paradas en este filtro!</div>
-              </div>
-            ) : (
-              paradasFiltradas.map(parada => (
-                <ChoferCardParada
-                  key={parada.id}
-                  parada={parada}
-                  onActualizarEstado={handleActualizarEstadoParada}
-                  onSubirFoto={handleSubirFotoParada}
-                  onEliminarFoto={handleEliminarFotoParada}
-                />
-              ))
-            )}
-          </div>
-        </div>
+      {showChoferMobileView && selectedRuta ? (
+        <ChoferMobileView
+          ruta={selectedRuta}
+          isDesktopDevice={!isMobileDevice}
+          onBackToRutas={handleBackToTablero}
+          onSwitchToDesktopControl={() => setViewMode('detalle')}
+          onShareWhatsApp={() => handleEnviarRutaWhatsApp(selectedRuta)}
+          onActualizarEstadoParada={handleActualizarEstadoParada}
+          onActualizarMetodoCobro={handleActualizarMetodoCobro}
+          onSubirFotoParada={handleSubirFotoParada}
+          onEliminarFotoParada={handleEliminarFotoParada}
+          onSubirFotoRuta={handleSubirFotoRuta}
+          onEliminarFotoRuta={handleEliminarFotoRuta}
+        />
+      ) : showDesktopControlView && selectedRuta ? (
+        <RutaDesktopControlView
+          ruta={selectedRuta}
+          onBack={handleBackToTablero}
+          onOpenEditModal={() => handleOpenEditModal(selectedRuta.id)}
+          onSwitchToChoferPreview={() => setViewMode('chofer')}
+          onSendWhatsAppChofer={() => handleEnviarRutaWhatsApp(selectedRuta)}
+          onCopyLinkChofer={() => handleCopiarEnlaceChofer(selectedRuta)}
+          isLinkCopied={copiedRutaId === selectedRuta.id}
+          onEliminarRuta={() => void handleEliminarRuta(selectedRuta.id, currentUser?.nombre)}
+          onReordenarParadas={handleReordenarParadas}
+          onActualizarEstadoParada={handleActualizarEstadoParada}
+          onActualizarMetodoCobro={handleActualizarMetodoCobro}
+          onSubirFotoParada={handleSubirFotoParada}
+          onEliminarFotoParada={handleEliminarFotoParada}
+          onSubirFotoRuta={handleSubirFotoRuta}
+          onEliminarFotoRuta={handleEliminarFotoRuta}
+        />
       ) : (
-        /* 2. MODO TABLERO DEL OPERADOR (Lista de todas las rutas) */
+        /* TABLERO PRINCIPAL (Se adapta a PC y Celular) */
         <>
-          {/* Cabecera Principal */}
           <div className="despacho-header-card">
             <div>
               <h1 className="despacho-header-title">
-                <span>Rutas &amp; Despacho Chofer</span><span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>16</span>
+                <span>Rutas &amp; Despacho Chofer</span>
+                <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>16</span>
               </h1>
               <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                Arma los envíos del día sin depender del inventario previo, genera la hoja móvil con WhatsApp y llamadas para el chofer
+                Arma y supervisa rutas en PC; en celular el chofer opera entregas, cobros y evidencias con una mano
               </p>
             </div>
 
             <div className="despacho-header-actions">
               <button
-                onClick={() => loadRutas(filtroFecha)}
+                type="button"
+                onClick={() => void loadRutas(filtroFecha)}
                 className="btn"
                 style={{
                   background: 'var(--amex-canvas, #f8fafc)',
@@ -878,7 +579,8 @@ export default function DespachoRutasTab() {
               </button>
 
               <button
-                onClick={() => setIsBuilderOpen(true)}
+                type="button"
+                onClick={handleOpenCreateModal}
                 style={{
                   background: '#1e40af',
                   color: '#ffffff',
@@ -890,8 +592,7 @@ export default function DespachoRutasTab() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  cursor: 'pointer',
-                  boxShadow: 'none'
+                  cursor: 'pointer'
                 }}
               >
                 <Plus className="w-4 h-4" /> Armar Nueva Ruta
@@ -899,28 +600,63 @@ export default function DespachoRutasTab() {
             </div>
           </div>
 
-          {/* Tarjetas Métricas */}
+          {/* Tarjetas KPI Operativas */}
           <div className="despacho-metrics-grid">
             <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Rutas Registradas</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>{totalRutas}</div>
-            </div>
-
-            <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Total Paradas / Envíos</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>{totalParadasGlobal}</div>
-            </div>
-
-            <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Paradas Entregadas</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: '#16a34a' }}>{totalEntregadasGlobal}</div>
-            </div>
-
-            <div className="despacho-metric-card">
-              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>Cumplimiento Global</div>
-              <div className="metric-val" style={{ fontSize: '24px', fontWeight: 900, color: porcentajeGlobal === 100 ? '#16a34a' : 'var(--amex-amber, #d97706)' }}>
-                {porcentajeGlobal}%
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>
+                Rutas Registradas
               </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                <span style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
+                  {stats.totalRutas}
+                </span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#2563eb' }}>
+                  {stats.rutasActivas} en ruta
+                </span>
+              </div>
+            </div>
+
+            <div className="despacho-metric-card">
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>
+                Entregas / Cumplimiento
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                <span style={{ fontSize: '24px', fontWeight: 900, color: '#16a34a' }}>
+                  {stats.totalEntregadasGlobal}/{stats.totalParadasGlobal}
+                </span>
+                <span style={{ fontSize: '12.5px', fontWeight: 800, color: stats.porcentajeGlobal === 100 ? '#16a34a' : 'var(--amex-amber, #d97706)' }}>
+                  ({stats.porcentajeGlobal}%)
+                </span>
+              </div>
+            </div>
+
+            <div
+              className="despacho-metric-card"
+              style={{
+                borderColor: stats.totalProblemaGlobal > 0 ? 'var(--amex-danger-border, #fecaca)' : undefined,
+                background: stats.totalProblemaGlobal > 0 ? 'var(--amex-danger-bg, #fff5f5)' : undefined
+              }}
+            >
+              <div style={{ fontSize: '12px', color: stats.totalProblemaGlobal > 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px' }}>
+                Paradas con Problema
+              </div>
+              <div style={{ fontSize: '24px', fontWeight: 900, color: stats.totalProblemaGlobal > 0 ? '#dc2626' : 'var(--amex-ink, #0f172a)' }}>
+                {stats.totalProblemaGlobal}
+              </div>
+            </div>
+
+            <div className="despacho-metric-card">
+              <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700, marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <Wallet className="w-3.5 h-3.5 text-emerald-600" /> Cobrado en Ruta
+              </div>
+              <div style={{ fontSize: '17px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
+                {formatDualCurrencySummary(stats.cobradoPen, stats.cobradoUsd)}
+              </div>
+              {(stats.pendientePen > 0 || stats.pendienteUsd > 0) && (
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--amex-amber, #b45309)', marginTop: '2px' }}>
+                  Por cobrar: {formatDualCurrencySummary(stats.pendientePen, stats.pendienteUsd)}
+                </div>
+              )}
             </div>
           </div>
 
@@ -967,6 +703,7 @@ export default function DespachoRutasTab() {
               />
               {filtroFecha && (
                 <button
+                  type="button"
                   onClick={() => setFiltroFecha('')}
                   style={{
                     background: 'transparent',
@@ -982,7 +719,7 @@ export default function DespachoRutasTab() {
             </div>
           </div>
 
-          {/* Cuadrícula de Rutas */}
+          {/* Lista de Rutas */}
           {isLoading && rutas.length === 0 ? (
             <DeliveriesSkeleton />
           ) : rutas.length === 0 ? (
@@ -1004,7 +741,8 @@ export default function DespachoRutasTab() {
                 Crea tu primera hoja de ruta haciendo clic en &quot;Armar Nueva Ruta&quot; o pega paradas desde Excel.
               </p>
               <button
-                onClick={() => setIsBuilderOpen(true)}
+                type="button"
+                onClick={handleOpenCreateModal}
                 style={{
                   background: '#1e40af',
                   color: '#ffffff',
@@ -1016,33 +754,38 @@ export default function DespachoRutasTab() {
                   cursor: 'pointer'
                 }}
               >
-                + Armar Nueva Ruta
+                Armar Nueva Ruta
               </button>
             </div>
           ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-                width: '100%'
-              }}
-            >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
               {rutas.map((ruta, idx) => {
                 const isCompletada = ruta.estado === 'COMPLETADO';
-                const pct = ruta.totalParadas > 0 ? Math.round((ruta.paradasEntregadas / ruta.totalParadas) * 100) : 0;
+                const pct =
+                  ruta.totalParadas > 0
+                    ? Math.round((ruta.paradasEntregadas / ruta.totalParadas) * 100)
+                    : 0;
+                const problemaCount = ruta.paradasProblema || 0;
+                const enCaminoCount = ruta.paradasEnCamino || 0;
+                const pctVerde = ruta.totalParadas > 0 ? (ruta.paradasEntregadas / ruta.totalParadas) * 100 : 0;
+                const pctAzul = ruta.totalParadas > 0 ? (enCaminoCount / ruta.totalParadas) * 100 : 0;
+                const pctRojo = ruta.totalParadas > 0 ? (problemaCount / ruta.totalParadas) * 100 : 0;
                 const paradasPendientes = Math.max(0, ruta.totalParadas - ruta.paradasEntregadas);
                 const fechaCreacionTexto = formatFechaCreacion(ruta.creadoEn);
+                const rc = ruta.resumenCobros || calcularResumenCobros([]);
 
                 return (
                   <div
                     key={ruta.id}
                     className="despacho-ruta-card"
                     style={{
-                      borderLeft: isCompletada ? '5px solid #16a34a' : '5px solid #2563eb',
+                      borderLeft: isCompletada
+                        ? '5px solid #16a34a'
+                        : problemaCount > 0
+                          ? '5px solid #ef4444'
+                          : '5px solid #2563eb'
                     }}
                   >
-                    {/* Badge destacado para la ruta más actual / reciente */}
                     {idx === 0 && !busqueda.trim() && (
                       <div
                         style={{
@@ -1056,17 +799,16 @@ export default function DespachoRutasTab() {
                           padding: '2px 8px',
                           borderRadius: '999px',
                           textTransform: 'uppercase',
-                          letterSpacing: '0.5px',
-                          boxShadow: '0 2px 4px rgba(37,99,235,0.25)'
+                          letterSpacing: '0.5px'
                         }}
                       >
                         Más Reciente
                       </div>
                     )}
 
-                    {/* Columna 1: Identificador, Estado, Nombre y Fecha */}
+                    {/* Columna 1: Info Ruta */}
                     <div className="despacho-ruta-col-info">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
                         <span
                           style={{
                             fontSize: '11px',
@@ -1089,156 +831,161 @@ export default function DespachoRutasTab() {
                             fontSize: '11px',
                             fontWeight: 800,
                             padding: '2px 8px',
-                            borderRadius: '6px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px'
+                            borderRadius: '6px'
                           }}
                         >
-                          <span
-                            style={{
-                              width: '6px',
-                              height: '6px',
-                              borderRadius: '50%',
-                              background: isCompletada ? '#16a34a' : '#f59e0b'
-                            }}
-                          />
                           {isCompletada ? 'Completado' : 'En Ruta'}
                         </span>
 
-                        {fechaCreacionTexto && (
+                        {problemaCount > 0 && (
                           <span
                             style={{
+                              background: 'var(--amex-danger-bg, #fee2e2)',
+                              color: 'var(--amex-danger, #b91c1c)',
                               fontSize: '11px',
-                              color: 'var(--amex-ink-muted, #64748b)',
+                              fontWeight: 800,
+                              padding: '2px 7px',
+                              borderRadius: '6px',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '3px'
                             }}
-                            title={`Fecha de registro: ${ruta.creadoEn || ''}`}
                           >
-                            <Clock className="w-3 h-3 text-slate-400" /> {fechaCreacionTexto}
+                            <AlertTriangle className="w-3 h-3" /> {problemaCount} problema{problemaCount > 1 ? 's' : ''}
+                          </span>
+                        )}
+
+                        {fechaCreacionTexto && (
+                          <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <Clock className="w-3 h-3" /> {fechaCreacionTexto}
                           </span>
                         )}
                       </div>
 
-                      <h3
-                        style={{
-                          margin: '3px 0 1px 0',
-                          fontSize: '16.5px',
-                          fontWeight: 800,
-                          color: 'var(--amex-ink, #0f172a)',
-                          textTransform: 'capitalize'
-                        }}
-                      >
+                      <h3 style={{ margin: '3px 0 1px 0', fontSize: '16px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
                         {ruta.nombreRuta}
                       </h3>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', flexWrap: 'wrap' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <Calendar className="w-3.5 h-3.5" />
                           Despacho: <strong style={{ color: 'var(--amex-ink-secondary, #334155)' }}>{ruta.fechaDespacho}</strong>
                         </span>
-                        <span>•</span>
+                        <span>·</span>
                         <span>
-                          <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{ruta.totalParadas}</strong> paradas / envíos
+                          <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{ruta.totalParadas}</strong> paradas
                         </span>
                         {ruta.fotos && ruta.fotos.length > 0 && (
                           <>
-                            <span>•</span>
+                            <span>·</span>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--amex-brand, #2563eb)', fontWeight: 700 }}>
-                              <Camera className="w-3.5 h-3.5" /> {ruta.fotos.length} foto{ruta.fotos.length > 1 ? 's' : ''} carga
+                              <Camera className="w-3.5 h-3.5" /> {ruta.fotos.length} foto{ruta.fotos.length > 1 ? 's' : ''}
                             </span>
                           </>
                         )}
                       </div>
                     </div>
 
-                    {/* Columna 2: Conductor & Vehículo */}
+                    {/* Columna 2: Chofer */}
                     <div className="despacho-ruta-col-chofer">
-                      <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--amex-ink-faint, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                      <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--amex-ink-faint, #94a3b8)', textTransform: 'uppercase' }}>
                         Chofer / Repartidor
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--amex-ink-secondary, #334155)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
                         <User className="w-4 h-4 text-blue-500 shrink-0" />
                         <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>{ruta.choferNombre}</strong>
                       </div>
+                      {ruta.choferTelefono && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)', fontFamily: 'monospace' }}>
+                          <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                          <span>{ruta.choferTelefono}</span>
+                        </div>
+                      )}
                       {ruta.vehiculoPlaca && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                          <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <Truck className="w-3.5 h-3.5 shrink-0" />
                           Placa: <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>{ruta.vehiculoPlaca}</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Columna 3: Barra de Progreso y Métricas de Entrega */}
+                    {/* Columna 3: Progreso Segmentado + Cobros */}
                     <div className="despacho-ruta-col-progreso">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
-                        <span style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Entregas Realizadas</span>
-                        <strong style={{ color: isCompletada ? '#16a34a' : 'var(--amex-brand, #2563eb)', fontSize: '12.5px' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--amex-ink-secondary, #475569)' }}>Entregas</span>
+                        <strong style={{ color: isCompletada ? '#16a34a' : 'var(--amex-brand, #2563eb)' }}>
                           {ruta.paradasEntregadas} / {ruta.totalParadas} ({pct}%)
                         </strong>
                       </div>
 
-                      <div style={{ height: '7px', background: 'var(--amex-surface-subtle, #f1f5f9)', borderRadius: '999px', overflow: 'hidden' }}>
-                        <div
-                          style={{
-                            height: '100%',
-                            background: isCompletada ? 'linear-gradient(90deg, #16a34a, #22c55e)' : 'linear-gradient(90deg, #2563eb, #3b82f6)',
-                            width: `${pct}%`,
-                            borderRadius: '999px',
-                            transition: 'width 0.4s ease'
-                          }}
-                        />
+                      <div style={{ height: '7px', background: 'var(--amex-surface-subtle, #f1f5f9)', borderRadius: '999px', overflow: 'hidden', display: 'flex' }}>
+                        <div style={{ width: `${pctVerde}%`, background: '#16a34a', transition: 'width 0.3s ease' }} />
+                        <div style={{ width: `${pctAzul}%`, background: '#3b82f6', transition: 'width 0.3s ease' }} />
+                        <div style={{ width: `${pctRojo}%`, background: '#ef4444', transition: 'width 0.3s ease' }} />
                       </div>
 
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', justifyContent: 'space-between' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', display: 'flex', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
                         <span>
-                          {paradasPendientes === 0 ? '¡Todas entregadas!' : `${paradasPendientes} pendiente${paradasPendientes > 1 ? 's' : ''}`}
+                          {paradasPendientes === 0 ? '¡Todas entregadas!' : `${paradasPendientes} por entregar`}
                         </span>
+                        {rc.paradasConCobro > 0 && (
+                          <span style={{ fontWeight: 800, color: 'var(--amex-amber, #b45309)' }}>
+                            Cobro: {formatDualCurrencySummary(rc.totalPorCobrarPen, rc.totalPorCobrarUsd)}
+                          </span>
+                        )}
                         {isCompletada && (
                           <span style={{ color: '#16a34a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                            <CheckCircle2 className="w-3 h-3" /> Completada
+                            <CheckCircle2 className="w-3 h-3" /> Lista
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Columna 4: Botones de Acción (Adaptados a Móviles y Desktop) */}
+                    {/* Columna 4: Acciones Adaptadas */}
                     <div className="despacho-ruta-col-actions">
-                      {/* Botón Primario: Abrir Vista Chofer */}
                       <button
-                        onClick={() => selectRuta(ruta.id, 'chofer')}
+                        type="button"
+                        onClick={() => void selectRuta(ruta.id, isMobileDevice ? 'chofer' : 'detalle')}
                         className="despacho-btn-chofer-primary"
-                        title="Abrir hoja móvil interactiva con llamadas, WhatsApp y mapas"
                       >
-                        <ExternalLink className="w-4 h-4 shrink-0" /> Abrir Vista Chofer
+                        <ExternalLink className="w-4 h-4 shrink-0" />
+                        <span>{isMobileDevice ? 'Abrir Hoja Chofer' : 'Supervisar Ruta'}</span>
                       </button>
 
-                      {/* Fila Secundaria de Botones */}
                       <div className="despacho-actions-row-secondary">
-                        {/* Botón WhatsApp */}
                         <button
+                          type="button"
+                          onClick={() => void handleOpenEditModal(ruta.id)}
+                          disabled={loadingEditId === ruta.id}
+                          className="despacho-btn-edit"
+                          title="Editar ruta o agregar/reordenar paradas"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{loadingEditId === ruta.id ? '...' : 'Editar'}</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => handleEnviarRutaWhatsApp(ruta)}
                           className="despacho-btn-wa"
-                          title="Enviar enlace al WhatsApp del chofer"
+                          title="Enviar enlace por WhatsApp al chofer"
                         >
-                          <MessageCircle className="w-4 h-4 fill-current shrink-0" />
+                          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>WhatsApp</span>
                         </button>
 
-                        {/* Botón Compartir Enlace */}
                         <button
+                          type="button"
                           onClick={() => handleCopiarEnlaceChofer(ruta)}
                           className={`despacho-btn-share ${copiedRutaId === ruta.id ? 'is-copied' : ''}`}
-                          title="Copiar y compartir enlace público de la ruta"
+                          title="Copiar enlace de la ruta"
                         >
                           <Share2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>{copiedRutaId === ruta.id ? '¡Copiado!' : 'Compartir'}</span>
+                          <span>{copiedRutaId === ruta.id ? 'Copiado' : 'Link'}</span>
                         </button>
 
-                        {/* Botón Eliminar */}
                         <button
+                          type="button"
                           onClick={async () => {
                             const confirmed = await confirmDialog({
                               title: 'Eliminar ruta de despacho',
@@ -1247,7 +994,7 @@ export default function DespachoRutasTab() {
                               variant: 'danger'
                             });
                             if (confirmed) {
-                              handleEliminarRuta(ruta.id);
+                              void handleEliminarRuta(ruta.id, currentUser?.nombre);
                             }
                           }}
                           className="despacho-btn-delete"
@@ -1265,11 +1012,19 @@ export default function DespachoRutasTab() {
         </>
       )}
 
-      {/* Modal Constructor de Rutas */}
+      {/* Modal Constructor / Editor de Rutas */}
       <RutaBuilderModal
         isOpen={isBuilderOpen}
-        onClose={() => setIsBuilderOpen(false)}
+        onClose={() => {
+          setIsBuilderOpen(false);
+          setEditingRuta(null);
+        }}
         onSaveRuta={handleCrearRuta}
+        onUpdateRuta={handleActualizarRuta}
+        editingRuta={editingRuta}
+        rutasExistentes={allRutas}
+        clientes={clientes}
+        paquetes={paquetes}
       />
     </div>
   );

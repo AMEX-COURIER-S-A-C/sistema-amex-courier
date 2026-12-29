@@ -1,42 +1,82 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { 
-  Phone, 
-  MessageCircle, 
-  MapPin, 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle, 
-  RotateCcw,
+/* eslint-disable @next/next/no-img-element */
+import React, { useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Banknote,
   Camera,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Image as ImageIcon,
-  Trash2,
-  Maximize2,
   Loader2,
-  X,
-  ExternalLink
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Navigation,
+  Phone,
+  RotateCcw,
+  Send,
+  Trash2,
+  XCircle
 } from 'lucide-react';
-import { DespachoParada, EstadoParada } from '@/types/despacho';
-import { getWhatsAppUrl, getGoogleMapsUrl, normalizePhoneNumber, parseWrAndBultos } from '@/lib/utils/phoneUtils';
-import { confirmDialog, alertDialog } from '@/lib/dialog';
+import type {
+  DespachoParada,
+  EstadoParada,
+  MetodoCobroParada
+} from '@/types/despacho';
+import type { ActualizarEstadoParadaOptions } from '../services/despacho.service';
+import {
+  getGoogleMapsUrl,
+  getWazeUrl,
+  getWhatsAppEnCaminoUrl,
+  getWhatsAppUrl,
+  normalizePhoneNumber,
+  parseWrAndBultos
+} from '@/lib/utils/phoneUtils';
+import { getMetodoCobroLabel } from '../utils/despachoHelpers';
+import { alertDialog, confirmDialog } from '@/lib/dialog';
 import { compressImageFile } from '@/lib/utils/imageCompressor';
 import EvidenciaPhotoModal from '@/components/modals/EvidenciaPhotoModal';
 
 interface ChoferCardParadaProps {
   parada: DespachoParada;
-  onActualizarEstado: (paradaId: string, nuevoEstado: EstadoParada, motivo?: string) => Promise<void> | void;
+  isNextStop?: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  onActualizarEstado: (
+    paradaId: string,
+    nuevoEstado: EstadoParada,
+    options?: string | ActualizarEstadoParadaOptions
+  ) => Promise<void> | void;
+  onActualizarMetodoCobro?: (paradaId: string, metodoCobro: MetodoCobroParada | null) => Promise<void> | void;
   onSubirFoto?: (paradaId: string, file: File, destinatario?: string) => Promise<string>;
   onEliminarFoto?: (paradaId: string, fotoUrl: string) => Promise<void>;
 }
 
-export default function ChoferCardParada({ 
-  parada, 
+const METODO_OPTIONS: Array<{ value: MetodoCobroParada; label: string }> = [
+  { value: 'EFECTIVO', label: 'Efectivo' },
+  { value: 'YAPE_PLIN', label: 'Yape / Plin' },
+  { value: 'TRANSFERENCIA', label: 'Transferencia' },
+  { value: 'YA_PAGADO_OFICINA', label: 'Pagó oficina' }
+];
+
+export default function ChoferCardParada({
+  parada,
+  isNextStop = false,
+  isExpanded = true,
+  onToggleExpand,
   onActualizarEstado,
+  onActualizarMetodoCobro,
   onSubirFoto,
   onEliminarFoto
 }: ChoferCardParadaProps) {
   const [isPromptingNoEntrega, setIsPromptingNoEntrega] = useState(false);
+  const [customMotivo, setCustomMotivo] = useState('');
+  const [isPromptingSinFoto, setIsPromptingSinFoto] = useState(false);
+  const [isPromptingCobro, setIsPromptingCobro] = useState(false);
+  const [showAllWrs, setShowAllWrs] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatusText, setUploadStatusText] = useState('');
@@ -48,32 +88,95 @@ export default function ChoferCardParada({
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const phoneInfo = normalizePhoneNumber(parada.telefonoRaw || parada.telefonoNormalizado);
-  const waUrl = getWhatsAppUrl(parada.telefonoNormalizado || parada.telefonoRaw, parada.destinatario, parada.wrBultos, parada.direccion);
+  const waUrl = getWhatsAppUrl(parada.telefonoNormalizado || parada.telefonoRaw);
+  const waEnCaminoUrl = getWhatsAppEnCaminoUrl(
+    parada.telefonoNormalizado || parada.telefonoRaw,
+    parada.destinatario,
+    parada.wrBultos,
+    parada.direccion
+  );
   const mapsUrl = getGoogleMapsUrl(parada.direccion, parada.distrito);
+  const wazeUrl = getWazeUrl(parada.direccion, parada.distrito);
 
-  const handleMarcarEntregado = async () => {
+  const parsedWr = parseWrAndBultos(
+    parada.wrCodes ? `${parada.wrCodes} ${parada.bultos || ''}` : (parada.wrBultos || '')
+  );
+  const bultosLabel = parada.bultos || parsedWr.bultos || parada.wrBultos || '1 CJ';
+
+  const isEntregado = parada.estado === 'ENTREGADO';
+  const isEnCamino = parada.estado === 'EN_CAMINO';
+  const isReprogramado = parada.estado === 'REPROGRAMADO';
+  const isNoEntregado = parada.estado === 'NO_ENTREGADO';
+  const isProblema = isNoEntregado || isReprogramado;
+  const fotos = parada.fotos || [];
+  const hasCobro = parada.montoCobro > 0;
+  const monedaSymbol = parada.monedaCobro === 'USD' ? '$' : 'S/';
+
+  const sealEntrega = async (metodoCobro?: MetodoCobroParada | null) => {
     setIsUpdating(true);
     try {
-      await onActualizarEstado(parada.id, 'ENTREGADO');
+      await onActualizarEstado(parada.id, 'ENTREGADO', {
+        metodoCobro: metodoCobro ?? parada.metodoCobro ?? null
+      });
+      setIsPromptingCobro(false);
     } finally {
       setIsUpdating(false);
     }
   };
 
-  const handleConfirmarNoEntrega = async (motivo: string) => {
-    setIsUpdating(true);
-    try {
-      await onActualizarEstado(parada.id, 'NO_ENTREGADO', motivo);
-      setIsPromptingNoEntrega(false);
-    } finally {
-      setIsUpdating(false);
+  const proceedToEntrega = async () => {
+    setIsPromptingSinFoto(false);
+    setIsPromptingNoEntrega(false);
+    if (hasCobro && !parada.metodoCobro) {
+      setIsPromptingCobro(true);
+      return;
     }
+    await sealEntrega();
+  };
+
+  const handleEntregarClick = async () => {
+    if (fotos.length === 0 && onSubirFoto) {
+      setIsPromptingSinFoto(true);
+      setIsPromptingNoEntrega(false);
+      return;
+    }
+    await proceedToEntrega();
   };
 
   const handleTomarFotoYEntregar = () => {
     setIsPendingEntregaAfterPhoto(true);
-    if (cameraInputRef.current) {
-      cameraInputRef.current.click();
+    setIsPromptingSinFoto(false);
+    setIsPromptingNoEntrega(false);
+    cameraInputRef.current?.click();
+  };
+
+  const handleConfirmarIncidencia = async (estado: EstadoParada, motivo: string) => {
+    setIsUpdating(true);
+    try {
+      await onActualizarEstado(parada.id, estado, { motivo });
+      setIsPromptingNoEntrega(false);
+      setCustomMotivo('');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleMarcarEnCamino = async () => {
+    setIsUpdating(true);
+    try {
+      await onActualizarEstado(parada.id, 'EN_CAMINO');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCambiarMetodoCobro = async (metodo: MetodoCobroParada) => {
+    if (!onActualizarMetodoCobro) return;
+    setIsUpdating(true);
+    try {
+      await onActualizarMetodoCobro(parada.id, metodo);
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -86,23 +189,25 @@ export default function ChoferCardParada({
     if (!onSubirFoto) return;
 
     setIsUploading(true);
-    setUploadStatusText('Optimizando foto...');
+    setUploadStatusText('Optimizando...');
     try {
-      // Compresión en el cliente para subida instantánea (< 1s en 4G/3G)
       const compressedFile = await compressImageFile(rawFile, 1600, 0.82);
-      setUploadStatusText('Subiendo evidencia...');
+      setUploadStatusText('Subiendo...');
       await onSubirFoto(parada.id, compressedFile, parada.destinatario);
 
-      // Si el chofer pulsó "Foto y Entregar", marcar como entregado en el mismo flujo
       if (isPendingEntregaAfterPhoto) {
         setIsPendingEntregaAfterPhoto(false);
-        await onActualizarEstado(parada.id, 'ENTREGADO');
+        if (hasCobro && !parada.metodoCobro) {
+          setIsPromptingCobro(true);
+        } else {
+          await onActualizarEstado(parada.id, 'ENTREGADO');
+        }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsPendingEntregaAfterPhoto(false);
       await alertDialog({
         title: 'Error al subir foto',
-        message: err.message || 'Error al subir la imagen. Revisa tu conexión e inténtalo de nuevo.',
+        message: err instanceof Error ? err.message : 'No se pudo subir la imagen.',
         variant: 'danger'
       });
     } finally {
@@ -128,10 +233,10 @@ export default function ChoferCardParada({
       if (selectedFotoModal === fotoUrl) {
         setSelectedFotoModal(null);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       await alertDialog({
         title: 'Error de eliminación',
-        message: err.message || 'Error al eliminar la foto',
+        message: err instanceof Error ? err.message : 'Error al eliminar la foto',
         variant: 'danger'
       });
     } finally {
@@ -139,495 +244,1077 @@ export default function ChoferCardParada({
     }
   };
 
-  const isEntregado = parada.estado === 'ENTREGADO';
-  const isNoEntregado = parada.estado === 'NO_ENTREGADO';
-  const fotos = parada.fotos || [];
+  const badgeBg = isEntregado
+    ? 'var(--amex-ok-bg, #dcfce7)'
+    : isProblema
+      ? 'var(--amex-danger-bg, #fee2e2)'
+      : isEnCamino
+        ? 'var(--amex-brand-subtle, #dbeafe)'
+        : 'var(--amex-surface-subtle, #f1f5f9)';
+
+  const badgeColor = isEntregado
+    ? 'var(--amex-ok, #15803d)'
+    : isProblema
+      ? 'var(--amex-danger, #b91c1c)'
+      : isEnCamino
+        ? 'var(--amex-brand, #1d4ed8)'
+        : 'var(--amex-ink-secondary, #475569)';
+
+  const badgeText = isEntregado
+    ? 'Entregado'
+    : isReprogramado
+      ? 'Reprogramado'
+      : isNoEntregado
+        ? (parada.motivoNoEntrega || 'No entregado')
+        : isEnCamino
+          ? 'En camino'
+          : 'Pendiente';
+
+  const visibleWrs = showAllWrs ? parsedWr.wrs : parsedWr.wrs.slice(0, 3);
+  const hiddenWrCount = Math.max(0, parsedWr.wrs.length - visibleWrs.length);
 
   return (
     <div
       style={{
         background: isEntregado ? 'var(--amex-canvas, #f8fafc)' : 'var(--amex-surface, #ffffff)',
-        border: isEntregado ? '1px solid var(--amex-border-strong, #cbd5e1)' : isNoEntregado ? '1px solid var(--amex-danger-border, #fecaca)' : '1px solid var(--amex-border, #e2e8f0)',
+        border: isNextStop && !isEntregado
+          ? '2px solid #2563eb'
+          : isProblema
+            ? '1px solid var(--amex-danger-border, #fecaca)'
+            : '1px solid var(--amex-border, #e2e8f0)',
         borderRadius: '14px',
-        padding: '16px',
+        padding: isExpanded ? '14px' : '11px 13px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '12px',
-        boxShadow: isEntregado ? 'none' : '0 2px 8px rgba(15,23,42,0.06)',
-                transition: 'all 0.2s ease'
+        gap: isExpanded ? '11px' : '0',
+        boxShadow: isNextStop && !isEntregado
+          ? '0 6px 18px rgba(37, 99, 235, 0.14)'
+          : isEntregado
+            ? 'none'
+            : '0 2px 6px rgba(15, 23, 42, 0.05)',
+        transition: 'all 0.18s ease'
       }}
     >
-      {/* Cabecera de la Parada */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      {/* Inputs ocultos para Cámara y Galería (una sola instancia) */}
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+
+      {/* Cabecera / Fila Compacta (siempre visible, clickeable para colapsar/expandir) */}
+      <div
+        onClick={onToggleExpand}
+        role={onToggleExpand ? 'button' : undefined}
+        tabIndex={onToggleExpand ? 0 : undefined}
+        onKeyDown={e => {
+          if (onToggleExpand && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onToggleExpand();
+          }
+        }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '8px',
+          cursor: onToggleExpand ? 'pointer' : 'default'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
           <span
             style={{
-              background: isEntregado ? '#10b981' : '#2563eb',
+              background: isEntregado ? '#10b981' : isProblema ? '#ef4444' : '#2563eb',
               color: '#ffffff',
               fontSize: '12px',
-              fontWeight: 800,
-              padding: '3px 8px',
-              borderRadius: '6px'
+              fontWeight: 900,
+              padding: '4px 8px',
+              borderRadius: '7px',
+              flexShrink: 0
             }}
           >
             #{parada.orden}
           </span>
 
-          <h3
-            style={{
-              margin: 0,
-              fontSize: '16px',
-              fontWeight: 800,
-              color: isEntregado ? 'var(--amex-ink-muted, #64748b)' : 'var(--amex-ink, #0f172a)',
-              lineHeight: 1.2
-            }}
-          >
-            {parada.destinatario}
-          </h3>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              {isNextStop && !isEntregado && (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    fontWeight: 900,
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '999px',
+                    letterSpacing: '0.03em'
+                  }}
+                >
+                  SIGUIENTE
+                </span>
+              )}
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: '15px',
+                  fontWeight: 800,
+                  color: isEntregado ? 'var(--amex-ink-muted, #64748b)' : 'var(--amex-ink, #0f172a)',
+                  lineHeight: 1.2,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: isExpanded ? 'normal' : 'nowrap'
+                }}
+              >
+                {parada.destinatario}
+              </h3>
+            </div>
+
+            {!isExpanded && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  marginTop: '3px',
+                  fontSize: '11.5px',
+                  color: 'var(--amex-ink-muted, #64748b)',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <span style={{ fontWeight: 700, color: 'var(--amex-brand, #2563eb)' }}>{parada.distrito}</span>
+                <span>·</span>
+                <span style={{ fontWeight: 700 }}>{bultosLabel}</span>
+                {hasCobro && (
+                  <>
+                    <span>·</span>
+                    <span style={{ fontWeight: 800, color: 'var(--amex-amber, #b45309)' }}>
+                      {monedaSymbol} {parada.montoCobro.toFixed(2)}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Estado badge */}
-        <div>
-          {isEntregado && (
-            <span
-              style={{
-                background: 'var(--amex-ok-bg, #dcfce7)',
-                color: 'var(--amex-ok, #15803d)',
-                fontSize: '11px',
-                fontWeight: 800,
-                padding: '4px 8px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" /> Entregado
-            </span>
-          )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          <span
+            style={{
+              background: badgeBg,
+              color: badgeColor,
+              fontSize: '10.5px',
+              fontWeight: 800,
+              padding: '3px 7px',
+              borderRadius: '6px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              maxWidth: '120px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {isEntregado && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+            {isProblema && <XCircle className="w-3 h-3 shrink-0" />}
+            {badgeText}
+          </span>
 
-          {isNoEntregado && (
-            <span
-              style={{
-                background: 'var(--amex-danger-bg, #fee2e2)',
-                color: 'var(--amex-danger, #b91c1c)',
-                fontSize: '11px',
-                fontWeight: 800,
-                padding: '4px 8px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <XCircle className="w-3.5 h-3.5" /> {parada.motivoNoEntrega || 'No Entregado'}
+          {onToggleExpand && (
+            <span style={{ color: 'var(--amex-ink-muted, #64748b)', display: 'inline-flex' }}>
+              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </span>
           )}
         </div>
       </div>
 
-      {/* Bultos y WRs */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-        {(() => {
-          const rawText = parada.wrCodes ? `${parada.wrCodes} ${parada.bultos || ''}` : (parada.wrBultos || '');
-          const parsed = parseWrAndBultos(rawText);
-
-          if (parsed.count > 1) {
-            return (
-              <>
-                <span
-                  style={{
-                    background: 'var(--amex-brand-subtle, #eff6ff)',
-                    color: 'var(--amex-brand, #1d4ed8)',
-                    border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                    fontSize: '12px',
-                    fontWeight: 800,
-                    padding: '3px 10px',
-                    borderRadius: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px'
-                  }}
-                >
-                  📦 {parada.bultos || parsed.bultos || `${parsed.count} CJS`}
-                </span>
-                {parsed.wrs.map((wr, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      background: 'var(--amex-canvas, #f8fafc)',
-                      color: 'var(--amex-ink, #0f172a)',
-                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                      fontSize: '11px',
-                      fontFamily: 'monospace',
-                      fontWeight: 800,
-                      padding: '2px 7px',
-                      borderRadius: '5px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '3px'
-                    }}
-                  >
-                    🏷️ {wr}
-                  </span>
-                ))}
-              </>
-            );
-          }
-
-          return (
+      {/* Cuerpo Expandido */}
+      {isExpanded && (
+        <>
+          {/* Bultos, WRs (colapsables) y chip rápido "En camino" */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
             <span
               style={{
                 background: 'var(--amex-brand-subtle, #eff6ff)',
                 color: 'var(--amex-brand, #1d4ed8)',
                 border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                fontSize: '12px',
+                fontSize: '11.5px',
                 fontWeight: 800,
-                padding: '3px 10px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px'
+                padding: '3px 9px',
+                borderRadius: '6px'
               }}
             >
-              📦 {parada.wrBultos}
+              {bultosLabel}
             </span>
-          );
-        })()}
 
-        {parada.montoCobro > 0 && (
-          <span
-            style={{
-              background: 'var(--amex-amber-bg, #fef3c7)',
-              color: 'var(--amex-amber, #b45309)',
-              border: '1px solid var(--amex-amber-border, #fde68a)',
-              fontSize: '12px',
-              fontWeight: 800,
-              padding: '3px 10px',
-              borderRadius: '6px'
-            }}
-          >
-            💵 Cobrar: {parada.monedaCobro === 'USD' ? '$' : 'S/'} {parada.montoCobro.toFixed(2)}
-          </span>
-        )}
-      </div>
-
-      {/* Dirección y Distrito */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-        <div style={{ fontSize: '13px', color: 'var(--amex-ink-secondary, #334155)', minWidth: 0, flex: 1, wordBreak: 'break-word' }}>
-          <div style={{ fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>{parada.direccion}</div>
-          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-            Distrito: <span style={{ color: 'var(--amex-brand, #2563eb)', fontWeight: 800 }}>{parada.distrito}</span>
-          </div>
-        </div>
-
-        <a
-          href={mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            background: 'var(--amex-surface-subtle, #f1f5f9)',
-            color: 'var(--amex-ink-secondary, #334155)',
-            border: '1px solid var(--amex-border-strong, #cbd5e1)',
-            borderRadius: '8px',
-            padding: '8px 10px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '11.5px',
-            fontWeight: 700,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-            flexShrink: 0
-          }}
-          title="Abrir en Google Maps / Waze"
-        >
-          <MapPin className="w-3.5 h-3.5 text-red-500" /> Maps
-        </a>
-      </div>
-
-      {/* Botones de Comunicación con el Cliente (WhatsApp y Llamada) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-        {/* Botón Verde de WhatsApp */}
-        {waUrl ? (
-          <a
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              background: '#22c55e',
-              color: '#ffffff',
-              borderRadius: '10px',
-              padding: '10px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              fontSize: '13px',
-              fontWeight: 800,
-              textDecoration: 'none',
-              boxShadow: '0 2px 4px rgba(34,197,94,0.3)',
-              cursor: 'pointer'
-            }}
-          >
-            <MessageCircle className="w-4 h-4 fill-current" /> WhatsApp
-          </a>
-        ) : (
-          <button
-            disabled
-            style={{
-              background: 'var(--amex-surface-hover, #e2e8f0)',
-              color: 'var(--amex-ink-faint, #94a3b8)',
-              borderRadius: '10px',
-              padding: '10px',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-          >
-            <MessageCircle className="w-4 h-4" /> Sin WhatsApp
-          </button>
-        )}
-
-        {/* Botón Azul de Llamada */}
-        {phoneInfo.isValid ? (
-          <a
-            href={phoneInfo.telUri}
-            style={{
-              background: '#2563eb',
-              color: '#ffffff',
-              borderRadius: '10px',
-              padding: '10px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              fontSize: '13px',
-              fontWeight: 800,
-              textDecoration: 'none',
-              boxShadow: '0 2px 4px rgba(37,99,235,0.3)',
-              cursor: 'pointer'
-            }}
-          >
-            <Phone className="w-4 h-4 fill-current" /> Llamar
-          </a>
-        ) : (
-          <button
-            disabled
-            style={{
-              background: 'var(--amex-surface-hover, #e2e8f0)',
-              color: 'var(--amex-ink-faint, #94a3b8)',
-              borderRadius: '10px',
-              padding: '10px',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-          >
-            <Phone className="w-4 h-4" /> Sin Teléfono
-          </button>
-        )}
-      </div>
-
-      {/* Subsección: Número de teléfono visible */}
-      {phoneInfo.isValid && (
-        <div style={{ textAlign: 'center', fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-          Teléfono: <span style={{ fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>{phoneInfo.display}</span>
-        </div>
-      )}
-
-      {/* Sección: Fotos / Evidencias de Entrega vinculadas a la parada */}
-      <div
-        style={{
-          background: 'var(--amex-canvas, #f8fafc)',
-          border: '1px dashed var(--amex-border-strong, #cbd5e1)',
-          borderRadius: '10px',
-          padding: '10px 12px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-          <div>
-            <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              📸 Fotos / Evidencias de la Parada {fotos.length > 0 && <span style={{ background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #15803d)', padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: 800 }}>{fotos.length}</span>}
-            </span>
-            <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
-              Disponible en cualquier momento (antes, durante o después de la entrega)
-            </div>
-          </div>
-          {isUploading && (
-            <span style={{ fontSize: '11px', color: 'var(--amex-brand, #2563eb)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> {uploadStatusText || 'Subiendo...'}
-            </span>
-          )}
-        </div>
-
-        {/* Inputs ocultos para Cámara y Galería */}
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
-
-        {/* Galería de fotos existentes */}
-        {fotos.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
-            {fotos.map((fotoUrl, idx) => (
-              <div
-                key={fotoUrl + idx}
+            {visibleWrs.map((wr, i) => (
+              <span
+                key={wr + i}
                 style={{
-                  position: 'relative',
-                  width: '68px',
-                  height: '68px',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
+                  background: 'var(--amex-canvas, #f8fafc)',
+                  color: 'var(--amex-ink, #0f172a)',
                   border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-                  background: '#0f172a'
+                  fontSize: '11px',
+                  fontFamily: 'monospace',
+                  fontWeight: 800,
+                  padding: '2px 7px',
+                  borderRadius: '5px'
                 }}
               >
-                <img
-                  src={fotoUrl}
-                  alt={`Evidencia ${idx + 1}`}
-                  onClick={() => setSelectedFotoModal(fotoUrl)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    cursor: 'pointer'
-                  }}
-                  title="Tocar para ver en pantalla completa"
-                />
-                
-                {/* Botón Eliminar sobre la imagen */}
-                {onEliminarFoto && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEliminar(fotoUrl);
-                    }}
-                    disabled={deletingFotoUrl === fotoUrl}
-                    title="Eliminar foto"
-                    style={{
-                      position: 'absolute',
-                      top: '2px',
-                      right: '2px',
-                      background: 'rgba(239, 68, 68, 0.9)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: '20px',
-                      height: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
-                      padding: 0
-                    }}
-                  >
-                    {deletingFotoUrl === fotoUrl ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-3 h-3" />
-                    )}
-                  </button>
-                )}
+                {wr}
+              </span>
+            ))}
 
-                {/* Ícono zoom esquina inferior */}
-                <div
-                  onClick={() => setSelectedFotoModal(fotoUrl)}
+            {hiddenWrCount > 0 && (
+              <button
+                type="button"
+                data-compact="true"
+                onClick={() => setShowAllWrs(true)}
+                style={{
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  color: 'var(--amex-ink-secondary, #334155)',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  padding: '2px 7px',
+                  borderRadius: '5px',
+                  cursor: 'pointer'
+                }}
+              >
+                +{hiddenWrCount} más
+              </button>
+            )}
+
+            {parada.estado === 'PENDIENTE' && (
+              <button
+                type="button"
+                data-compact="true"
+                onClick={handleMarcarEnCamino}
+                disabled={isUpdating}
+                style={{
+                  marginLeft: 'auto',
+                  background: 'var(--amex-brand-subtle, #eff6ff)',
+                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                  color: 'var(--amex-brand, #1d4ed8)',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Send className="w-3 h-3" /> En camino
+              </button>
+            )}
+          </div>
+
+          {/* Banner destacado de Cobro contra entrega */}
+          {hasCobro && (
+            <div
+              style={{
+                background: parada.metodoCobro ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-amber-bg, #fef3c7)',
+                border: parada.metodoCobro
+                  ? '1px solid var(--amex-ok-border, #bbf7d0)'
+                  : '1px solid var(--amex-amber-border, #fde68a)',
+                borderRadius: '10px',
+                padding: '9px 11px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '7px'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span
                   style={{
-                    position: 'absolute',
-                    bottom: '2px',
-                    left: '2px',
-                    background: 'rgba(0,0,0,0.6)',
-                    borderRadius: '4px',
-                    padding: '2px',
-                    cursor: 'pointer',
-                    display: 'flex'
+                    fontSize: '12.5px',
+                    fontWeight: 900,
+                    color: parada.metodoCobro ? 'var(--amex-ok, #15803d)' : 'var(--amex-amber, #b45309)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px'
                   }}
                 >
-                  <Maximize2 className="w-2.5 h-2.5 text-white" />
+                  <Banknote className="w-4 h-4" />
+                  {parada.metodoCobro ? 'Cobrado:' : 'Cobrar:'} {monedaSymbol} {parada.montoCobro.toFixed(2)}
+                </span>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    padding: '2px 7px',
+                    borderRadius: '999px',
+                    background: 'var(--amex-surface, #ffffff)',
+                    color: parada.metodoCobro ? 'var(--amex-ok, #15803d)' : 'var(--amex-amber, #92400e)'
+                  }}
+                >
+                  {getMetodoCobroLabel(parada.metodoCobro)}
+                </span>
+              </div>
+
+              {/* Si ya fue entregado, permite corregir o seleccionar método en 1 toque */}
+              {isEntregado && onActualizarMetodoCobro && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '5px' }}>
+                  {METODO_OPTIONS.map(opt => {
+                    const selected = parada.metodoCobro === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => handleCambiarMetodoCobro(opt.value)}
+                        style={{
+                          padding: '6px 4px',
+                          borderRadius: '6px',
+                          fontSize: '10.5px',
+                          fontWeight: 800,
+                          border: selected
+                            ? '1.5px solid #16a34a'
+                            : '1px solid var(--amex-border-strong, #cbd5e1)',
+                          background: selected ? '#16a34a' : 'var(--amex-surface, #ffffff)',
+                          color: selected ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Dirección + Botones Maps & Waze */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+            <div style={{ fontSize: '13px', color: 'var(--amex-ink-secondary, #334155)', minWidth: 0, flex: 1, wordBreak: 'break-word' }}>
+              <div style={{ fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>{parada.direccion}</div>
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--amex-ink-muted, #64748b)',
+                  fontWeight: 600,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '2px 6px',
+                  marginTop: '2px'
+                }}
+              >
+                <span>
+                  Distrito: <span style={{ color: 'var(--amex-brand, #2563eb)', fontWeight: 800 }}>{parada.distrito}</span>
+                </span>
+                {phoneInfo.isValid && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Tel:{' '}
+                      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--amex-ink, #0f172a)' }}>
+                        {phoneInfo.display}
+                      </span>
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '5px', flexShrink: 0 }}>
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  color: 'var(--amex-ink-secondary, #334155)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  borderRadius: '8px',
+                  padding: '8px 9px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  textDecoration: 'none'
+                }}
+              >
+                <MapPin className="w-3.5 h-3.5 text-red-500" /> Maps
+              </a>
+              <a
+                href={wazeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: 'var(--amex-surface-subtle, #f1f5f9)',
+                  color: 'var(--amex-ink-secondary, #334155)',
+                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                  borderRadius: '8px',
+                  padding: '8px 9px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  textDecoration: 'none'
+                }}
+              >
+                <Navigation className="w-3.5 h-3.5 text-sky-500" /> Waze
+              </a>
+            </div>
+          </div>
+
+          {/* Botones de Comunicación a 1 mano (WhatsApp, Voy en camino, Llamar) */}
+          {phoneInfo.isValid ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr 1fr', gap: '7px' }}>
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: '#16a34a',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  padding: '10px 6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  textDecoration: 'none'
+                }}
+              >
+                <MessageCircle className="w-4 h-4" /> WhatsApp
+              </a>
+
+              <a
+                href={waEnCaminoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: '#059669',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  padding: '10px 6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  textDecoration: 'none'
+                }}
+                title="Enviar aviso rápido: Voy en camino"
+              >
+                <Send className="w-3.5 h-3.5" /> Voy en camino
+              </a>
+
+              <a
+                href={phoneInfo.telUri}
+                style={{
+                  background: '#2563eb',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  padding: '10px 6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  textDecoration: 'none'
+                }}
+              >
+                <Phone className="w-4 h-4" /> Llamar
+              </a>
+            </div>
+          ) : (
+            <div style={{ fontSize: '11.5px', color: 'var(--amex-ink-faint, #94a3b8)', textAlign: 'center' }}>
+              Sin número de teléfono registrado
+            </div>
+          )}
+
+          {/* Evidencias integradas (sin caja duplicada gigante) */}
+          {(fotos.length > 0 || isUploading || isEntregado || isProblema) && onSubirFoto && (
+            <div
+              style={{
+                background: 'var(--amex-canvas, #f8fafc)',
+                border: '1px solid var(--amex-border, #e2e8f0)',
+                borderRadius: '10px',
+                padding: '9px 10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
+                  Evidencias ({fotos.length})
+                </span>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  {isUploading && (
+                    <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> {uploadStatusText}
+                    </span>
+                  )}
+                  {(isEntregado || isProblema) && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => {
+                          setIsPendingEntregaAfterPhoto(false);
+                          cameraInputRef.current?.click();
+                        }}
+                        style={{
+                          background: 'var(--amex-surface, #ffffff)',
+                          border: '1px solid #3b82f6',
+                          color: 'var(--amex-brand, #2563eb)',
+                          borderRadius: '7px',
+                          padding: '5px 9px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Camera className="w-3.5 h-3.5" /> + Foto
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => {
+                          setIsPendingEntregaAfterPhoto(false);
+                          fileInputRef.current?.click();
+                        }}
+                        style={{
+                          background: 'var(--amex-surface, #ffffff)',
+                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                          color: 'var(--amex-ink-secondary, #475569)',
+                          borderRadius: '7px',
+                          padding: '5px 9px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" /> Galería
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
 
-        {/* Botones de acción para tomar o subir foto */}
-        {onSubirFoto && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '2px' }}>
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              disabled={isUploading}
+              {fotos.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+                  {fotos.map((fotoUrl, idx) => (
+                    <div
+                      key={fotoUrl + idx}
+                      style={{
+                        position: 'relative',
+                        width: '62px',
+                        height: '62px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                        background: '#0f172a'
+                      }}
+                    >
+                      <img
+                        src={fotoUrl}
+                        alt={`Evidencia ${idx + 1}`}
+                        onClick={() => setSelectedFotoModal(fotoUrl)}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                      />
+                      {onEliminarFoto && (
+                        <button
+                          type="button"
+                          data-compact="true"
+                          onClick={e => {
+                            e.stopPropagation();
+                            handleEliminar(fotoUrl);
+                          }}
+                          disabled={deletingFotoUrl === fotoUrl}
+                          style={{
+                            position: 'absolute',
+                            top: '2px',
+                            right: '2px',
+                            background: 'rgba(239, 68, 68, 0.9)',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '50%',
+                            width: '19px',
+                            height: '19px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            padding: 0
+                          }}
+                        >
+                          {deletingFotoUrl === fotoUrl ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3 h-3" />
+                          )}
+                        </button>
+                      )}
+                      <div
+                        onClick={() => setSelectedFotoModal(fotoUrl)}
+                        style={{
+                          position: 'absolute',
+                          bottom: '2px',
+                          left: '2px',
+                          background: 'rgba(0,0,0,0.6)',
+                          borderRadius: '4px',
+                          padding: '2px',
+                          cursor: 'pointer',
+                          display: 'flex'
+                        }}
+                      >
+                        <Maximize2 className="w-2.5 h-2.5 text-white" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Confirmación de Cobro en 1 toque (cuando la parada tiene montoCobro > 0) */}
+          {!isEntregado && isPromptingCobro && (
+            <div
               style={{
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px solid #3b82f6',
-                color: 'var(--amex-brand, #2563eb)',
-                borderRadius: '8px',
-                padding: '7px 10px',
-                fontSize: '11.5px',
-                fontWeight: 700,
+                background: 'var(--amex-ok-bg, #f0fdf4)',
+                border: '1.5px solid #16a34a',
+                borderRadius: '12px',
+                padding: '12px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '5px',
-                cursor: isUploading ? 'not-allowed' : 'pointer',
-                opacity: isUploading ? 0.6 : 1
+                flexDirection: 'column',
+                gap: '8px'
               }}
             >
-              <Camera className="w-3.5 h-3.5" /> Tomar Foto
-            </button>
+              <div style={{ fontSize: '12.5px', fontWeight: 900, color: 'var(--amex-ok, #15803d)' }}>
+                Confirmar cobro ({monedaSymbol} {parada.montoCobro.toFixed(2)}) y entregar:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px' }}>
+                {METODO_OPTIONS.map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => sealEntrega(opt.value)}
+                    style={{
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid #16a34a',
+                      color: 'var(--amex-ok, #15803d)',
+                      borderRadius: '8px',
+                      padding: '10px 8px',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() => sealEntrega(null)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--amex-ink-secondary, #475569)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textDecoration: 'underline'
+                  }}
+                >
+                  Entregar sin registrar método
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPromptingCobro(false)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--amex-ink-muted, #64748b)',
+                    fontSize: '11.5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
+          {/* Aviso suave si intenta entregar sin foto adjunta */}
+          {!isEntregado && isPromptingSinFoto && !isPromptingCobro && !isPromptingNoEntrega && (
+            <div
               style={{
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                color: 'var(--amex-ink-secondary, #475569)',
-                borderRadius: '8px',
-                padding: '7px 10px',
-                fontSize: '11.5px',
-                fontWeight: 700,
+                background: 'var(--amex-brand-subtle, #eff6ff)',
+                border: '1.5px solid #3b82f6',
+                borderRadius: '12px',
+                padding: '12px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '5px',
-                cursor: isUploading ? 'not-allowed' : 'pointer',
-                opacity: isUploading ? 0.6 : 1
+                flexDirection: 'column',
+                gap: '8px'
               }}
             >
-              <ImageIcon className="w-3.5 h-3.5" /> Galería
-            </button>
-          </div>
-        )}
-      </div>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
+                Aún no hay foto de evidencia. ¿Qué deseas hacer?
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px' }}>
+                <button
+                  type="button"
+                  disabled={isUpdating || isUploading}
+                  onClick={handleTomarFotoYEntregar}
+                  style={{
+                    background: 'linear-gradient(135deg, #16a34a, #15803d)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '9px',
+                    padding: '10px 8px',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Camera className="w-4 h-4 shrink-0" /> Tomar Foto
+                </button>
+                <button
+                  type="button"
+                  disabled={isUpdating || isUploading}
+                  onClick={() => void proceedToEntrega()}
+                  style={{
+                    background: 'var(--amex-surface, #ffffff)',
+                    border: '1px solid #16a34a',
+                    color: 'var(--amex-ok, #15803d)',
+                    borderRadius: '9px',
+                    padding: '10px 8px',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" /> Entregar sin foto
+                </button>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsPromptingSinFoto(false)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--amex-ink-muted, #64748b)',
+                    fontSize: '11.5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
 
-      {/* Modal Fullscreen de Visualización de Foto (Portal a document.body) */}
+          {/* Grilla 2x2 de 4 botones: Tomar Foto, Galería, Entregar y Problema */}
+          {!isEntregado && !isPromptingNoEntrega && !isPromptingCobro && !isPromptingSinFoto && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '2px' }}>
+              {onSubirFoto && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPendingEntregaAfterPhoto(false);
+                      cameraInputRef.current?.click();
+                    }}
+                    disabled={isUpdating || isUploading}
+                    style={{
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid #3b82f6',
+                      color: 'var(--amex-brand, #2563eb)',
+                      borderRadius: '10px',
+                      padding: '10px 10px',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      cursor: isUpdating || isUploading ? 'not-allowed' : 'pointer',
+                      opacity: isUpdating || isUploading ? 0.65 : 1
+                    }}
+                  >
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" /> {uploadStatusText || 'Subiendo...'}
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-4 h-4 shrink-0" /> Tomar Foto
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPendingEntregaAfterPhoto(false);
+                      fileInputRef.current?.click();
+                    }}
+                    disabled={isUpdating || isUploading}
+                    style={{
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      color: 'var(--amex-ink-secondary, #475569)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      borderRadius: '10px',
+                      padding: '10px 10px',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      cursor: isUpdating || isUploading ? 'not-allowed' : 'pointer',
+                      opacity: isUpdating || isUploading ? 0.65 : 1
+                    }}
+                  >
+                    <ImageIcon className="w-4 h-4 shrink-0" /> Galería
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => void handleEntregarClick()}
+                  disabled={isUpdating || isUploading}
+                  style={{
+                    background: 'linear-gradient(135deg, #16a34a, #15803d)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '11px 12px',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '7px',
+                    cursor: isUpdating || isUploading ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 2px 8px rgba(22, 163, 74, 0.3)',
+                    opacity: isUpdating || isUploading ? 0.7 : 1
+                  }}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" /> Entregar
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPromptingSinFoto(false);
+                    setIsPromptingNoEntrega(true);
+                  }}
+                  disabled={isUpdating || isUploading}
+                  style={{
+                    background: 'var(--amex-danger-bg, #fff1f2)',
+                    color: '#e11d48',
+                    border: '1px solid var(--amex-danger-border, #fecdd3)',
+                    borderRadius: '10px',
+                    padding: '11px 12px',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0" /> Problema
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Prompt de Incidencia (NO_ENTREGADO o REPROGRAMADO real) */}
+          {isPromptingNoEntrega && (
+            <div
+              style={{
+                background: 'var(--amex-danger-bg, #fff1f2)',
+                border: '1px solid var(--amex-danger-border, #fecdd3)',
+                borderRadius: '10px',
+                padding: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}
+            >
+              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-danger, #9f1239)' }}>
+                ¿Por qué no se pudo entregar?
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                {[
+                  { label: 'Cliente Ausente', estado: 'NO_ENTREGADO' as EstadoParada },
+                  { label: 'No Contesta', estado: 'NO_ENTREGADO' as EstadoParada },
+                  { label: 'Dirección Incorrecta', estado: 'NO_ENTREGADO' as EstadoParada },
+                  { label: 'Reprogramado', estado: 'REPROGRAMADO' as EstadoParada }
+                ].map(item => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => handleConfirmarIncidencia(item.estado, item.label)}
+                    disabled={isUpdating}
+                    style={{
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px solid var(--amex-danger-border, #fda4af)',
+                      color: 'var(--amex-danger, #be123c)',
+                      borderRadius: '7px',
+                      padding: '9px 6px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="text"
+                  placeholder="Otro motivo (opcional)..."
+                  value={customMotivo}
+                  onChange={e => setCustomMotivo(e.target.value)}
+                  style={{
+                    flex: 1,
+                    padding: '6px 9px',
+                    borderRadius: '7px',
+                    border: '1px solid var(--amex-danger-border, #fda4af)',
+                    background: 'var(--amex-surface, #ffffff)',
+                    fontSize: '12px'
+                  }}
+                />
+                {customMotivo.trim() && (
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => handleConfirmarIncidencia('NO_ENTREGADO', customMotivo.trim())}
+                    style={{
+                      background: '#dc2626',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '7px',
+                      padding: '6px 10px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Guardar
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '2px' }}>
+                {onSubirFoto ? (
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={isUploading}
+                    style={{
+                      background: 'var(--amex-surface, #ffffff)',
+                      border: '1px dashed var(--amex-danger-border, #fda4af)',
+                      color: '#e11d48',
+                      borderRadius: '6px',
+                      padding: '6px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Camera className="w-3.5 h-3.5" /> Foto de evidencia
+                  </button>
+                ) : <span />}
+                <button
+                  type="button"
+                  onClick={() => setIsPromptingNoEntrega(false)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--amex-ink-muted, #64748b)',
+                    fontSize: '11.5px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Revertir a Pendiente si ya fue entregada o marcada con problema */}
+          {(isEntregado || isProblema) && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => onActualizarEstado(parada.id, 'PENDIENTE')}
+                disabled={isUpdating}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--amex-ink-muted, #64748b)',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  cursor: 'pointer'
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Revertir a Pendiente
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Modal Fullscreen de Foto */}
       <EvidenciaPhotoModal
         isOpen={Boolean(selectedFotoModal)}
         onClose={() => setSelectedFotoModal(null)}
@@ -637,185 +1324,6 @@ export default function ChoferCardParada({
         initialIndex={selectedFotoModal ? Math.max(0, fotos.indexOf(selectedFotoModal)) : 0}
         onDeletePhoto={onEliminarFoto ? handleEliminar : undefined}
       />
-
-      {/* Acciones de Entrega para el Chofer */}
-      {!isEntregado && !isPromptingNoEntrega && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
-          {/* Botón principal: Foto y Entregar (flujo rápido de 1 solo toque con cámara) */}
-          <button
-            onClick={handleTomarFotoYEntregar}
-            disabled={isUpdating || isUploading}
-            style={{
-              width: '100%',
-              background: 'linear-gradient(135deg, #16a34a, #15803d)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              fontSize: '13.5px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              cursor: (isUpdating || isUploading) ? 'not-allowed' : 'pointer',
-              boxShadow: '0 2px 8px rgba(22,163,74,0.35)',
-              opacity: (isUpdating || isUploading) ? 0.7 : 1
-            }}
-          >
-            <Camera className="w-4 h-4" /> 📸 Tomar Foto y Entregar
-          </button>
-
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {/* Solo Entregar (sin foto obligatoria) */}
-            <button
-              onClick={handleMarcarEntregado}
-              disabled={isUpdating || isUploading}
-              style={{
-                flex: 1,
-                background: 'var(--amex-ok-bg, #f0fdf4)',
-                color: 'var(--amex-ok, #15803d)',
-                border: '1px solid var(--amex-ok-border, #bbf7d0)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                cursor: (isUpdating || isUploading) ? 'not-allowed' : 'pointer',
-                opacity: (isUpdating || isUploading) ? 0.7 : 1
-              }}
-            >
-              <CheckCircle2 className="w-4 h-4" /> Solo Entregar
-            </button>
-
-            {/* Problema / No entregado */}
-            <button
-              onClick={() => setIsPromptingNoEntrega(true)}
-              disabled={isUpdating || isUploading}
-              style={{
-                background: 'var(--amex-danger-bg, #fff1f2)',
-                color: '#e11d48',
-                border: '1px solid var(--amex-danger-border, #fecdd3)',
-                borderRadius: '10px',
-                padding: '10px 14px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: (isUpdating || isUploading) ? 'not-allowed' : 'pointer'
-              }}
-              title="Registrar que no se pudo entregar"
-            >
-              <AlertCircle className="w-4 h-4" /> Problema
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Prompt de No Entrega (Rápido con 1 toque) */}
-      {isPromptingNoEntrega && (
-        <div
-          style={{
-            background: 'var(--amex-danger-bg, #fff1f2)',
-            border: '1px solid var(--amex-danger-border, #fecdd3)',
-            borderRadius: '10px',
-            padding: '12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px'
-          }}
-        >
-          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-danger, #9f1239)' }}>
-            ¿Por qué no se pudo entregar?
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-            {['Cliente Ausente', 'No Contesta', 'Dirección Incorrecta', 'Reprogramado'].map(motivo => (
-              <button
-                key={motivo}
-                onClick={() => handleConfirmarNoEntrega(motivo)}
-                disabled={isUpdating}
-                style={{
-                  background: 'var(--amex-surface, #ffffff)',
-                  border: '1px solid var(--amex-danger-border, #fda4af)',
-                  color: 'var(--amex-danger, #be123c)',
-                  borderRadius: '6px',
-                  padding: '8px 6px',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                {motivo}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px' }}>
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              disabled={isUploading}
-              style={{
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px dashed var(--amex-danger-border, #fda4af)',
-                color: '#e11d48',
-                borderRadius: '6px',
-                padding: '6px 10px',
-                fontSize: '11px',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer'
-              }}
-            >
-              <Camera className="w-3.5 h-3.5" /> Foto de evidencia
-            </button>
-            <button
-              onClick={() => setIsPromptingNoEntrega(false)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--amex-ink-muted, #64748b)',
-                fontSize: '11.5px',
-                cursor: 'pointer'
-              }}
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Si ya fue entregado o no entregado, permitir revertir si hubo error */}
-      {(isEntregado || isNoEntregado) && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            onClick={() => onActualizarEstado(parada.id, 'PENDIENTE')}
-            disabled={isUpdating}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--amex-ink-faint, #94a3b8)',
-              fontSize: '11px',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              cursor: 'pointer',
-              padding: '4px'
-            }}
-            title="Revertir a estado pendiente"
-          >
-            <RotateCcw className="w-3 h-3" /> Revertir estado
-          </button>
-        </div>
-      )}
     </div>
   );
 }

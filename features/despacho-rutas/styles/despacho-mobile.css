@@ -50,8 +50,12 @@
     min-height: 44px !important;
   }
 
-  .despacho-shell button {
+  .despacho-shell button:not([data-compact="true"]) {
     min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .despacho-shell button[data-compact="true"] {
     touch-action: manipulation;
   }
 

@@ -1,18 +1,40 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import {
+  ActualizarRutaInput,
+  CrearParadaInput,
+  CrearRutaInput,
   DespachoRuta,
   DespachoRutaConParadas,
-  CrearRutaInput,
-  CrearParadaInput,
-  EstadoParada
+  EstadoParada,
+  MetodoCobroParada
 } from '@/types/despacho';
-import { despachoService } from '../services/despacho.service';
+import {
+  ActualizarEstadoParadaOptions,
+  despachoService
+} from '../services/despacho.service';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
+import { calcularResumenCobros } from '../utils/despachoHelpers';
 
-export type ViewModeDespacho = 'tablero' | 'constructor' | 'chofer';
+export type ViewModeDespacho = 'tablero' | 'detalle' | 'chofer';
+
+function clearRutaQueryParamsFromUrl() {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('rutaId') || url.searchParams.has('modo')) {
+      url.searchParams.delete('rutaId');
+      url.searchParams.delete('modo');
+      const qs = url.searchParams.toString();
+      const nextUrl = `${url.pathname}${qs ? `?${qs}` : ''}${url.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  } catch {
+    // Ignorar en entornos sin history API
+  }
+}
 
 export function useDespachoRutas() {
   const [rutas, setRutas] = useState<DespachoRuta[]>([]);
@@ -22,39 +44,67 @@ export function useDespachoRutas() {
   const [viewMode, setViewMode] = useState<ViewModeDespacho>('tablero');
   const [filtroFecha, setFiltroFecha] = useState<string>('');
   const [busqueda, setBusqueda] = useState<string>('');
+  const [openedFromUrl, setOpenedFromUrl] = useState<boolean>(false);
 
-  // 1. Cargar lista de rutas
-  const loadRutas = useCallback(async (fecha?: string) => {
-    setIsLoading(true);
+  const selectedRutaIdRef = useRef<string | null>(null);
+  const filtroFechaRef = useRef<string>(filtroFecha);
+  const hasHandledUrlQueryRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    selectedRutaIdRef.current = selectedRuta?.id ?? null;
+  }, [selectedRuta?.id]);
+
+  useEffect(() => {
+    filtroFechaRef.current = filtroFecha;
+  }, [filtroFecha]);
+
+  // 1. Cargar lista de rutas (con soporte de refresh silencioso sin parpadeo)
+  const loadRutas = useCallback(async (fecha?: string, silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const data = await despachoService.getRutas(fecha || undefined);
       setRutas(data);
     } catch (err) {
       console.error('Error cargando rutas:', err);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
-  // Re-sincronización silenciosa de rutas tras recuperación de foco/red/Realtime
+  // Re-sincronización silenciosa tras recuperación de foco/red/Realtime
   useEffect(() => {
     return subscribeModuleResync(() => {
-      void loadRutas(filtroFecha || undefined);
+      void loadRutas(filtroFechaRef.current || undefined, true);
+      if (selectedRutaIdRef.current) {
+        void despachoService.getRutaById(selectedRutaIdRef.current).then(fresh => {
+          if (fresh) setSelectedRuta(fresh);
+        });
+      }
     });
-  }, [loadRutas, filtroFecha]);
+  }, [loadRutas]);
 
   // 2. Seleccionar y cargar ruta activa con paradas
-  const selectRuta = useCallback(async (rutaId: string, targetMode: ViewModeDespacho = 'chofer') => {
+  const selectRuta = useCallback(async (rutaId: string, targetMode: ViewModeDespacho = 'detalle') => {
     setIsLoading(true);
     try {
       const fullRuta = await despachoService.getRutaById(rutaId);
-      setSelectedRuta(fullRuta);
-      setViewMode(targetMode);
+      if (fullRuta) {
+        setSelectedRuta(fullRuta);
+        setViewMode(targetMode);
+      }
     } catch (err) {
       console.error('Error seleccionando ruta:', err);
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  // Volver al tablero principal limpiando parámetros de URL para evitar re-apertura
+  const goBackToTablero = useCallback(() => {
+    clearRutaQueryParamsFromUrl();
+    setOpenedFromUrl(false);
+    setSelectedRuta(null);
+    setViewMode('tablero');
   }, []);
 
   // 3. Crear y publicar nueva ruta
@@ -80,68 +130,212 @@ export function useDespachoRutas() {
     []
   );
 
-  // 4. Cambiar estado de una parada (Chofer o Operador)
+  // 3b. Actualizar una ruta existente (edición desde PC)
+  const handleActualizarRuta = useCallback(
+    async (rutaId: string, rutaInput: ActualizarRutaInput, paradasInput: CrearParadaInput[]) => {
+      if (paradasInput.length === 0) {
+        throw new Error('La ruta debe tener al menos una parada.');
+      }
+      setIsSubmitting(true);
+      try {
+        const updated = await despachoService.actualizarRutaConParadas(rutaId, rutaInput, paradasInput);
+        setSelectedRuta(prev => (prev?.id === rutaId ? updated : prev));
+        setRutas(prev => prev.map(r => (r.id === rutaId ? updated : r)));
+        return updated;
+      } catch (err) {
+        console.error('Error actualizando ruta:', err);
+        throw err;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    []
+  );
+
+  // 3c. Reordenar paradas de una ruta (PC)
+  const handleReordenarParadas = useCallback(
+    async (rutaId: string, orderedParadaIds: string[]) => {
+      setSelectedRuta(prev => {
+        if (!prev || prev.id !== rutaId) return prev;
+        const map = new Map(prev.paradas.map(p => [p.id, p]));
+        const nextParadas = orderedParadaIds
+          .map((id, idx) => {
+            const p = map.get(id);
+            return p ? { ...p, orden: idx + 1 } : null;
+          })
+          .filter((p): p is NonNullable<typeof p> => Boolean(p));
+        return { ...prev, paradas: nextParadas };
+      });
+
+      try {
+        await despachoService.reordenarParadas(rutaId, orderedParadaIds);
+      } catch (err) {
+        console.error('Error reordenando paradas:', err);
+        const fresh = await despachoService.getRutaById(rutaId);
+        if (fresh) setSelectedRuta(fresh);
+        throw err;
+      }
+    },
+    []
+  );
+
+  // 4. Cambiar estado de una parada (Chofer o Operador), con reversión COMPLETADO -> EN_RUTA
   const handleActualizarEstadoParada = useCallback(
-    async (paradaId: string, nuevoEstado: EstadoParada, motivo?: string) => {
-      // Optimistic update
+    async (
+      paradaId: string,
+      nuevoEstado: EstadoParada,
+      motivoOrOptions?: string | ActualizarEstadoParadaOptions
+    ) => {
+      const opts: ActualizarEstadoParadaOptions =
+        typeof motivoOrOptions === 'string'
+          ? { motivo: motivoOrOptions }
+          : (motivoOrOptions || {});
+
+      const nowIso = new Date().toISOString();
+      const rutaActualId = selectedRutaIdRef.current;
+
+      setSelectedRuta(prev => {
+        if (!prev) return prev;
+        const updatedParadas = prev.paradas.map(p => {
+          if (p.id !== paradaId) return p;
+          const nextMotivo =
+            nuevoEstado === 'NO_ENTREGADO' || nuevoEstado === 'REPROGRAMADO'
+              ? (opts.motivo || null)
+              : null;
+          const nextMetodo =
+            nuevoEstado === 'ENTREGADO' && opts.metodoCobro !== undefined
+              ? opts.metodoCobro
+              : nuevoEstado === 'PENDIENTE'
+                ? null
+                : p.metodoCobro ?? null;
+          const nextCobradoEn =
+            nuevoEstado === 'ENTREGADO' && opts.metodoCobro !== undefined
+              ? (opts.metodoCobro ? nowIso : null)
+              : nuevoEstado === 'PENDIENTE'
+                ? null
+                : p.cobradoEn ?? null;
+
+          return {
+            ...p,
+            estado: nuevoEstado,
+            motivoNoEntrega: nextMotivo,
+            entregadoEn: nuevoEstado === 'ENTREGADO' ? nowIso : null,
+            metodoCobro: nextMetodo,
+            cobradoEn: nextCobradoEn
+          };
+        });
+
+        const entregadas = updatedParadas.filter(p => p.estado === 'ENTREGADO').length;
+        const problema = updatedParadas.filter(
+          p => p.estado === 'NO_ENTREGADO' || p.estado === 'REPROGRAMADO'
+        ).length;
+        const enCamino = updatedParadas.filter(p => p.estado === 'EN_CAMINO').length;
+        const resumenCobros = calcularResumenCobros(updatedParadas);
+        const total = updatedParadas.length;
+
+        const nextEstadoRuta =
+          prev.estado === 'CANCELADO'
+            ? 'CANCELADO'
+            : total > 0 && entregadas === total
+              ? 'COMPLETADO'
+              : prev.estado === 'COMPLETADO' && entregadas < total
+                ? 'EN_RUTA'
+                : prev.estado;
+
+        // Sincronizar también en la lista general
+        setRutas(prevRutas =>
+          prevRutas.map(r =>
+            r.id === prev.id
+              ? {
+                  ...r,
+                  totalParadas: total,
+                  paradasEntregadas: entregadas,
+                  paradasProblema: problema,
+                  paradasEnCamino: enCamino,
+                  resumenCobros,
+                  estado: nextEstadoRuta
+                }
+              : r
+          )
+        );
+
+        return {
+          ...prev,
+          paradas: updatedParadas,
+          totalParadas: total,
+          paradasEntregadas: entregadas,
+          paradasProblema: problema,
+          paradasEnCamino: enCamino,
+          resumenCobros,
+          estado: nextEstadoRuta
+        };
+      });
+
+      try {
+        await despachoService.actualizarEstadoParada(paradaId, nuevoEstado, opts);
+      } catch (err) {
+        console.error('Error actualizando parada:', err);
+        if (rutaActualId) {
+          const fresh = await despachoService.getRutaById(rutaActualId);
+          if (fresh) setSelectedRuta(fresh);
+        }
+        throw err;
+      }
+    },
+    []
+  );
+
+  // 4b. Registrar o corregir el método de cobro de una parada
+  const handleActualizarMetodoCobro = useCallback(
+    async (paradaId: string, metodoCobro: MetodoCobroParada | null) => {
+      const nowIso = new Date().toISOString();
+      const rutaActualId = selectedRutaIdRef.current;
+
       setSelectedRuta(prev => {
         if (!prev) return prev;
         const updatedParadas = prev.paradas.map(p =>
           p.id === paradaId
             ? {
                 ...p,
-                estado: nuevoEstado,
-                motivoNoEntrega: motivo || null,
-                entregadoEn: nuevoEstado === 'ENTREGADO' ? new Date().toISOString() : null
+                metodoCobro,
+                cobradoEn: metodoCobro ? nowIso : null
               }
             : p
         );
-        const entregadas = updatedParadas.filter(p => p.estado === 'ENTREGADO').length;
+        const resumenCobros = calcularResumenCobros(updatedParadas);
+
+        setRutas(prevRutas =>
+          prevRutas.map(r => (r.id === prev.id ? { ...r, resumenCobros } : r))
+        );
+
         return {
           ...prev,
           paradas: updatedParadas,
-          paradasEntregadas: entregadas,
-          estado: entregadas === prev.totalParadas && prev.totalParadas > 0 ? 'COMPLETADO' : prev.estado
+          resumenCobros
         };
       });
 
       try {
-        await despachoService.actualizarEstadoParada(paradaId, nuevoEstado, motivo);
-        // Refrescar conteos en la lista general
-        setRutas(prev =>
-          prev.map(r => {
-            if (selectedRuta && r.id === selectedRuta.id) {
-              const currentEntregadas = selectedRuta.paradas.filter(p =>
-                p.id === paradaId ? nuevoEstado === 'ENTREGADO' : p.estado === 'ENTREGADO'
-              ).length;
-              return {
-                ...r,
-                paradasEntregadas: currentEntregadas,
-                estado: currentEntregadas === r.totalParadas && r.totalParadas > 0 ? 'COMPLETADO' : r.estado
-              };
-            }
-            return r;
-          })
-        );
+        await despachoService.actualizarMetodoCobroParada(paradaId, metodoCobro);
       } catch (err) {
-        console.error('Error actualizando parada:', err);
-        // Si falla, recargar datos originales
-        if (selectedRuta) {
-          const fresh = await despachoService.getRutaById(selectedRuta.id);
-          setSelectedRuta(fresh);
+        console.error('Error actualizando método de cobro:', err);
+        if (rutaActualId) {
+          const fresh = await despachoService.getRutaById(rutaActualId);
+          if (fresh) setSelectedRuta(fresh);
         }
+        throw err;
       }
     },
-    [selectedRuta]
+    []
   );
 
   // 5. Eliminar ruta
   const handleEliminarRuta = useCallback(
-    async (rutaId: string) => {
+    async (rutaId: string, operatorName?: string) => {
       try {
-        await despachoService.eliminarRuta(rutaId);
+        await despachoService.eliminarRuta(rutaId, operatorName);
         setRutas(prev => prev.filter(r => r.id !== rutaId));
-        if (selectedRuta?.id === rutaId) {
+        if (selectedRutaIdRef.current === rutaId) {
           setSelectedRuta(null);
           setViewMode('tablero');
         }
@@ -150,7 +344,7 @@ export function useDespachoRutas() {
         throw err;
       }
     },
-    [selectedRuta]
+    []
   );
 
   // 5b. Subir fotografía para una parada
@@ -249,34 +443,51 @@ export function useDespachoRutas() {
     []
   );
 
-  // 6. Efecto inicial y suscripción Realtime
+  // 6a. Carga inicial y cuando cambia el filtro de fecha
   useEffect(() => {
-    loadRutas(filtroFecha);
+    void loadRutas(filtroFecha);
+  }, [loadRutas, filtroFecha]);
 
-    // Detección automática de parámetro de URL para chofer (?rutaId=...)
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const urlRutaId = params.get('rutaId');
-      if (urlRutaId) {
-        selectRuta(urlRutaId, 'chofer');
-      }
+  // 6b. Detección única de parámetro URL (?rutaId=...) al montar
+  useEffect(() => {
+    if (hasHandledUrlQueryRef.current || typeof window === 'undefined') return;
+    hasHandledUrlQueryRef.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRutaId = params.get('rutaId');
+    const urlModo = params.get('modo');
+    if (urlRutaId) {
+      setOpenedFromUrl(true);
+      const isSmallScreen = window.innerWidth <= 768;
+      const targetMode: ViewModeDespacho =
+        urlModo === 'chofer' || isSmallScreen ? 'chofer' : 'detalle';
+      void selectRuta(urlRutaId, targetMode);
     }
+  }, [selectRuta]);
 
+  // 6c. Suscripción Realtime estable (una sola vez, sin re-suscribir al cambiar selectedRuta)
+  useEffect(() => {
     const channel = supabase
       .channel('despachos_rutas_realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'despachos_rutas' },
         () => {
-          loadRutas(filtroFecha);
+          void loadRutas(filtroFechaRef.current || undefined, true);
         }
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'despacho_paradas' },
         payload => {
-          if (selectedRuta && (payload.new as any)?.ruta_id === selectedRuta.id) {
-            despachoService.getRutaById(selectedRuta.id).then(fresh => {
+          const changedRutaId =
+            (payload.new as { ruta_id?: string } | null)?.ruta_id ||
+            (payload.old as { ruta_id?: string } | null)?.ruta_id;
+          const activeId = selectedRutaIdRef.current;
+
+          void loadRutas(filtroFechaRef.current || undefined, true);
+          if (activeId && (!changedRutaId || changedRutaId === activeId)) {
+            void despachoService.getRutaById(activeId).then(fresh => {
               if (fresh) setSelectedRuta(fresh);
             });
           }
@@ -285,9 +496,9 @@ export function useDespachoRutas() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
-  }, [loadRutas, filtroFecha, selectedRuta, selectRuta]);
+  }, [loadRutas]);
 
   // 7. Filtro de búsqueda y ordenamiento (la más actual siempre arriba)
   const rutasFiltradas = useMemo(() => {
@@ -302,7 +513,6 @@ export function useDespachoRutas() {
           (r.vehiculoPlaca && r.vehiculoPlaca.toLowerCase().includes(q))
       );
     }
-    // Ordenar: la más actual / recientemente creada arriba
     return list.sort((a, b) => {
       const dateA = a.creadoEn ? new Date(a.creadoEn).getTime() : 0;
       const dateB = b.creadoEn ? new Date(b.creadoEn).getTime() : 0;
@@ -312,20 +522,26 @@ export function useDespachoRutas() {
 
   return {
     rutas: rutasFiltradas,
+    allRutas: rutas,
     selectedRuta,
     setSelectedRuta,
     isLoading,
     isSubmitting,
     viewMode,
     setViewMode,
+    openedFromUrl,
     filtroFecha,
     setFiltroFecha,
     busqueda,
     setBusqueda,
     loadRutas,
     selectRuta,
+    goBackToTablero,
     handleCrearRuta,
+    handleActualizarRuta,
+    handleReordenarParadas,
     handleActualizarEstadoParada,
+    handleActualizarMetodoCobro,
     handleSubirFotoParada,
     handleEliminarFotoParada,
     handleSubirFotoRuta,

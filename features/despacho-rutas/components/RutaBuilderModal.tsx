@@ -1,35 +1,57 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Plus,
-  Trash2,
-  Clipboard,
-  CheckCircle2,
-  X,
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Clipboard,
   ClipboardPaste,
-  Phone,
-  MessageCircle,
-  Smartphone,
   Eye,
+  GripVertical,
+  Loader2,
   MapPin,
+  MessageCircle,
+  Phone,
+  Plus,
+  RotateCcw,
+  Smartphone,
+  Sparkles,
+  Trash2,
   Undo2,
-  UserCheck
+  X
 } from 'lucide-react';
-import { CrearRutaInput, CrearParadaInput, MonedaCobro } from '@/types/despacho';
+import type { Cliente, Paquete } from '@/types';
+import type {
+  ActualizarRutaInput,
+  CrearParadaInput,
+  CrearRutaInput,
+  DespachoRuta,
+  DespachoRutaConParadas,
+  MonedaCobro,
+  ParadaReprogramableItem,
+  SugerenciaParadaAutocompletado
+} from '@/types/despacho';
 import {
-  ZONAS_LIMA_DISTRITOS,
   parseQuickPasteRows,
-  parseWrAndBultos,
-  isWrOrWrList
+  parseWrAndBultos
 } from '@/lib/utils/phoneUtils';
 import {
   calculateCobroTotalsByCurrency,
   consolidateRutaParadas,
   formatCobroSummary
 } from '@/lib/utils/rutaAiMerge';
-import { confirmDialog } from '@/lib/dialog';
+import {
+  agruparParadasPorDistrito,
+  buscarSugerenciasParadas,
+  getChoferMemoryMap,
+  getLimaDateString,
+  HistorialParadaMinima,
+  normalizeNameKey,
+  paradaToBuilderInput,
+  saveChoferMemory
+} from '../utils/despachoHelpers';
 import { despachoService } from '../services/despacho.service';
 import DistrictSearchSelect from './DistrictSearchSelect';
 import AmexitoAiRutaPanel, {
@@ -49,43 +71,68 @@ interface RutaBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaveRuta: (ruta: CrearRutaInput, paradas: CrearParadaInput[]) => Promise<unknown>;
+  onUpdateRuta?: (
+    rutaId: string,
+    ruta: ActualizarRutaInput,
+    paradas: CrearParadaInput[]
+  ) => Promise<unknown>;
+  editingRuta?: DespachoRutaConParadas | null;
+  rutasExistentes?: DespachoRuta[];
+  clientes?: Cliente[];
+  paquetes?: Paquete[];
 }
 
-export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBuilderModalProps) {
+function createEmptyParada(): CrearParadaInput {
+  return {
+    destinatario: '',
+    wrCodes: '',
+    bultos: '1 CJ',
+    wrBultos: '1 CJ',
+    direccion: '',
+    distrito: 'MIRAFLORES',
+    telefono: '',
+    montoCobro: 0,
+    monedaCobro: 'PEN'
+  };
+}
+
+export default function RutaBuilderModal({
+  isOpen,
+  onClose,
+  onSaveRuta,
+  onUpdateRuta,
+  editingRuta = null,
+  rutasExistentes = [],
+  clientes = [],
+  paquetes = []
+}: RutaBuilderModalProps) {
   useMobileOverlayLock(isOpen, { onEscape: onClose });
-  // Datos de cabecera de la ruta
+
+  const isEditMode = Boolean(editingRuta?.id);
+
+  // Cabecera de ruta
   const [choferNombre, setChoferNombre] = useState('');
-  const [vehiculoPlaca] = useState('CFM-085');
-  const [fechaDespacho, setFechaDespacho] = useState(new Date().toISOString().slice(0, 10));
+  const [choferTelefono, setChoferTelefono] = useState('');
+  const [vehiculoPlaca, setVehiculoPlaca] = useState('CFM-085');
+  const [fechaDespacho, setFechaDespacho] = useState(() => getLimaDateString());
   const [notas, setNotas] = useState('');
 
-  // Usuarios registrados del sistema para selección de chofer
+  // Usuarios del sistema
   const [usuariosSistema, setUsuariosSistema] = useState<UsuarioChofer[]>([]);
   const [isLoadingUsuarios, setIsLoadingUsuarios] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [isCustomChofer, setIsCustomChofer] = useState(false);
 
-  // Paradas de la ruta
-  const [paradas, setParadas] = useState<CrearParadaInput[]>([
-    {
-      destinatario: '',
-      wrCodes: '',
-      bultos: '1 CJ',
-      wrBultos: '1 CJ',
-      direccion: '',
-      distrito: 'MIRAFLORES',
-      telefono: '',
-      montoCobro: 0,
-      monedaCobro: 'USD'
-    }
-  ]);
+  // Paradas
+  const [paradas, setParadas] = useState<CrearParadaInput[]>([createEmptyParada()]);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
 
-  // Modo pegar desde Excel
+  // Quick paste Excel
   const [showPasteArea, setShowPasteArea] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteError, setPasteError] = useState('');
 
-  // AMEXito IA (multi-imagen + texto)
+  // AMEXito IA
   const [showAmexitoAi, setShowAmexitoAi] = useState(false);
   const [aiText, setAiText] = useState('');
   const [aiImages, setAiImages] = useState<AmexitoRutaImageItem[]>([]);
@@ -93,26 +140,87 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
   const [aiErrorMsg, setAiErrorMsg] = useState('');
   const [lastAiSnapshot, setLastAiSnapshot] = useState<CrearParadaInput[] | null>(null);
 
+  // Jalar reprogramados
+  const [showReprogramados, setShowReprogramados] = useState(false);
+  const [reprogramables, setReprogramables] = useState<ParadaReprogramableItem[]>([]);
+  const [isLoadingReprogramables, setIsLoadingReprogramables] = useState(false);
+  const [selectedReprogramableIds, setSelectedReprogramableIds] = useState<Record<string, boolean>>({});
+
+  // Autocompletado inteligente
+  const [historialParadas, setHistorialParadas] = useState<HistorialParadaMinima[]>([]);
+  const [activeAutocompleteRow, setActiveAutocompleteRow] = useState<number | null>(null);
+
+  // Preview plegable en PC + tabs en móvil
+  const [showPreviewPane, setShowPreviewPane] = useState(false);
+  const [activeTabBuilder, setActiveTabBuilder] = useState<'editor' | 'preview'>('editor');
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
-  const [activeTabBuilder, setActiveTabBuilder] = useState<'editor' | 'preview'>('editor');
 
-  // Cargar usuarios registrados del sistema al abrir el modal
+  const choferMemoryMap = useMemo(
+    () => getChoferMemoryMap(rutasExistentes),
+    [rutasExistentes]
+  );
+
+  // Inicializar o limpiar estado al abrir / cambiar ruta en edición
   useEffect(() => {
     if (!isOpen) return;
 
+    setErrorMsg('');
+    setFeedbackMsg(null);
+    setShowPasteArea(false);
+    setShowAmexitoAi(false);
+    setShowReprogramados(false);
+    setLastAiSnapshot(null);
+    setActiveTabBuilder('editor');
+    setActiveAutocompleteRow(null);
+
+    if (editingRuta) {
+      setChoferNombre(editingRuta.choferNombre || '');
+      const mem = choferMemoryMap[normalizeNameKey(editingRuta.choferNombre)];
+      setChoferTelefono(editingRuta.choferTelefono || mem?.telefono || '');
+      setVehiculoPlaca(editingRuta.vehiculoPlaca || mem?.placa || 'CFM-085');
+      setFechaDespacho(editingRuta.fechaDespacho || getLimaDateString());
+      setNotas(editingRuta.notas || '');
+      setParadas(
+        editingRuta.paradas.length > 0
+          ? editingRuta.paradas.map(paradaToBuilderInput)
+          : [createEmptyParada()]
+      );
+    } else {
+      setChoferNombre('');
+      setChoferTelefono('');
+      setVehiculoPlaca('CFM-085');
+      setFechaDespacho(getLimaDateString());
+      setNotas('');
+      setSelectedUserId('');
+      setIsCustomChofer(false);
+      setParadas([createEmptyParada()]);
+    }
+  }, [isOpen, editingRuta, choferMemoryMap]);
+
+  // Cargar usuarios + historial reciente para autocompletado al abrir
+  useEffect(() => {
+    if (!isOpen) return;
     let isMounted = true;
     setIsLoadingUsuarios(true);
 
-    despachoService.getUsuariosChoferes()
-      .then(users => {
+    Promise.all([
+      despachoService.getUsuariosChoferes(),
+      despachoService.getHistorialParadasRecientes(120)
+    ])
+      .then(([users, hist]) => {
         if (!isMounted) return;
         setUsuariosSistema(users);
+        setHistorialParadas(hist);
         setIsLoadingUsuarios(false);
 
-        if (choferNombre.trim()) {
-          const match = users.find(u => u.nombre_completo.toLowerCase() === choferNombre.trim().toLowerCase());
+        const currentName = editingRuta?.choferNombre?.trim() || '';
+        if (currentName) {
+          const match = users.find(
+            u => u.nombre_completo.toLowerCase() === currentName.toLowerCase()
+          );
           if (match) {
             setSelectedUserId(match.id);
             setIsCustomChofer(false);
@@ -121,29 +229,38 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
             setIsCustomChofer(true);
           }
         } else if (users.length > 0) {
-          // Pre-seleccionar usuario sugerido si existe (ej. Angel u operador de almacén)
-          const suggested = users.find(u =>
-            u.nombre_completo.toLowerCase().includes('angel') ||
-            (u.rol_nombre && u.rol_nombre.toLowerCase().includes('almacen'))
-          ) || users[0];
-
+          const suggested =
+            users.find(
+              u =>
+                u.nombre_completo.toLowerCase().includes('angel') ||
+                (u.rol_nombre && u.rol_nombre.toLowerCase().includes('almacen'))
+            ) || users[0];
           if (suggested) {
             setSelectedUserId(suggested.id);
             setChoferNombre(suggested.nombre_completo);
+            const mem = choferMemoryMap[normalizeNameKey(suggested.nombre_completo)];
+            if (mem?.telefono) setChoferTelefono(mem.telefono);
+            if (mem?.placa) setVehiculoPlaca(mem.placa);
           }
         }
       })
       .catch(err => {
-        console.warn('Error al cargar usuarios choferes:', err);
+        console.warn('Error cargando datos del constructor:', err);
         if (isMounted) setIsLoadingUsuarios(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isOpen]);
+  }, [isOpen, editingRuta, choferMemoryMap]);
 
-  // Selección de usuario chofer
+  const applyChoferMemoryIfAvailable = (nombre: string) => {
+    const mem = choferMemoryMap[normalizeNameKey(nombre)];
+    if (!mem) return;
+    if (mem.telefono) setChoferTelefono(mem.telefono);
+    if (mem.placa) setVehiculoPlaca(mem.placa);
+  };
+
   const handleChoferSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     setSelectedUserId(val);
@@ -155,32 +272,22 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
       const found = usuariosSistema.find(u => u.id === val);
       if (found) {
         setChoferNombre(found.nombre_completo);
+        applyChoferMemoryIfAvailable(found.nombre_completo);
       }
     }
   };
 
   if (!isOpen) return null;
 
-  // Agregar una fila vacía manual
   const handleAddFila = () => {
-    setParadas(prev => [
-      ...prev,
-      {
-        destinatario: '',
-        wrCodes: '',
-        bultos: '1 CJ',
-        wrBultos: '1 CJ',
-        direccion: '',
-        distrito: 'MIRAFLORES',
-        telefono: '',
-        montoCobro: 0,
-        monedaCobro: 'USD'
-      }
-    ]);
+    setParadas(prev => [...prev, createEmptyParada()]);
   };
 
-  // Modificar campo de una fila
-  const handleUpdateFila = (index: number, field: keyof CrearParadaInput, value: string | number | undefined) => {
+  const handleUpdateFila = (
+    index: number,
+    field: keyof CrearParadaInput,
+    value: string | number | undefined
+  ) => {
     setParadas(prev =>
       prev.map((p, idx) => {
         if (idx !== index) return p;
@@ -197,15 +304,16 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     );
   };
 
-  // Cambio dinámico en la celda de WRs (detecta separación por guion o slash)
   const handleWrChange = (index: number, val: string) => {
     const parsed = parseWrAndBultos(val);
     setParadas(prev =>
       prev.map((p, idx) => {
         if (idx !== index) return p;
         const currentBultos = (p.bultos || '').trim();
-        const shouldAutoUpdateBultos = !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
-        const newBultos = shouldAutoUpdateBultos && parsed.bultos ? parsed.bultos : (p.bultos || '1 CJ');
+        const shouldAutoUpdateBultos =
+          !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
+        const newBultos =
+          shouldAutoUpdateBultos && parsed.bultos ? parsed.bultos : (p.bultos || '1 CJ');
         return {
           ...p,
           wrCodes: val,
@@ -216,7 +324,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     );
   };
 
-  // Al salir del campo WR, normaliza visualmente los separadores a ' / ' si fueron escritos con guion o slash
   const handleWrBlur = (index: number) => {
     setParadas(prev =>
       prev.map((p, idx) => {
@@ -227,11 +334,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         if (parsed.wrs.length > 0) {
           const normalized = parsed.normalizedWrs;
           const currentBultos = (p.bultos || '').trim();
-          const shouldAutoUpdateBultos = !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
+          const shouldAutoUpdateBultos =
+            !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
           const finalBultos = shouldAutoUpdateBultos ? parsed.bultos : (p.bultos || '1 CJ');
-          const finalWrBultos = (finalBultos && finalBultos !== '1 CJ')
-            ? `${normalized} · ${finalBultos}`
-            : normalized;
+          const finalWrBultos =
+            finalBultos && finalBultos !== '1 CJ'
+              ? `${normalized} · ${finalBultos}`
+              : normalized;
           return {
             ...p,
             wrCodes: normalized,
@@ -244,12 +353,113 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     );
   };
 
-  // Eliminar una fila
   const handleRemoveFila = (index: number) => {
     setParadas(prev => prev.filter((_, idx) => idx !== index));
   };
 
-  // Procesar pegado de Excel (Quick Paste)
+  const handleMoveFila = (index: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= paradas.length) return;
+    setParadas(prev => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const handleDropRow = (targetIdx: number) => {
+    if (draggedIdx === null || draggedIdx === targetIdx) {
+      setDraggedIdx(null);
+      return;
+    }
+    setParadas(prev => {
+      const next = [...prev];
+      const [moved] = next.splice(draggedIdx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+    setDraggedIdx(null);
+  };
+
+  const handleAgruparPorDistrito = () => {
+    setLastAiSnapshot(paradas.map(p => ({ ...p })));
+    setParadas(prev => agruparParadasPorDistrito(prev));
+    setFeedbackMsg('Paradas ordenadas por zona y distrito de Lima/Callao.');
+  };
+
+  const handleApplySuggestion = (rowIdx: number, sug: SugerenciaParadaAutocompletado) => {
+    setParadas(prev =>
+      prev.map((p, idx) => {
+        if (idx !== rowIdx) return p;
+        const wrCodes = p.wrCodes?.trim() ? p.wrCodes : (sug.wrCodes || '');
+        const bultos = p.bultos && p.bultos !== '1 CJ' ? p.bultos : (sug.bultos || '1 CJ');
+        return {
+          ...p,
+          destinatario: sug.destinatario,
+          direccion: sug.direccion || p.direccion,
+          distrito: sug.distrito || p.distrito,
+          telefono: sug.telefono || p.telefono,
+          wrCodes,
+          bultos,
+          wrBultos: wrCodes
+            ? (bultos && bultos !== '1 CJ' ? `${wrCodes} · ${bultos}` : wrCodes)
+            : bultos
+        };
+      })
+    );
+    setActiveAutocompleteRow(null);
+  };
+
+  // Jalar No Entregados / Reprogramados
+  const handleToggleReprogramados = async () => {
+    const nextOpen = !showReprogramados;
+    setShowReprogramados(nextOpen);
+    if (nextOpen) {
+      setShowPasteArea(false);
+      setShowAmexitoAi(false);
+      setIsLoadingReprogramables(true);
+      try {
+        const items = await despachoService.getParadasReprogramables(40);
+        setReprogramables(items);
+        setSelectedReprogramableIds({});
+      } catch (err) {
+        console.warn('Error cargando reprogramables:', err);
+      } finally {
+        setIsLoadingReprogramables(false);
+      }
+    }
+  };
+
+  const handleImportReprogramables = (itemsToImport: ParadaReprogramableItem[]) => {
+    if (itemsToImport.length === 0) return;
+    setLastAiSnapshot(paradas.map(p => ({ ...p })));
+
+    const mapped: CrearParadaInput[] = itemsToImport.map(item => ({
+      destinatario: item.destinatario,
+      wrCodes: item.wrCodes,
+      bultos: item.bultos || '1 CJ',
+      wrBultos: item.wrBultos,
+      direccion: item.direccion,
+      distrito: item.distrito,
+      telefono: item.telefono,
+      montoCobro: item.montoCobro,
+      monedaCobro: item.monedaCobro
+    }));
+
+    setParadas(prev => {
+      const cleanPrev = prev.filter(
+        p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== '')
+      );
+      return [...cleanPrev, ...mapped];
+    });
+
+    setShowReprogramados(false);
+    setSelectedReprogramableIds({});
+    setFeedbackMsg(`${mapped.length} parada(s) reprogramada(s) agregada(s) a la ruta.`);
+  };
+
+  // Quick Paste
   const handleProcessQuickPaste = () => {
     if (!pasteText.trim()) {
       setPasteError('Pega texto de filas copiado de Excel antes de procesar.');
@@ -258,26 +468,28 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
 
     const parsed = parseQuickPasteRows(pasteText);
     if (parsed.length === 0) {
-      setPasteError('No se reconocieron paradas válidas. Puedes pegar una columna de códigos WR, o filas con Destinatario, WRs, Dirección y Celular.');
+      setPasteError(
+        'No se reconocieron paradas válidas. Puedes pegar una columna de códigos WR, o filas con Destinatario, WRs, Dirección y Celular.'
+      );
       return;
     }
 
-    // Si la primera fila estaba vacía (sin destinatario y sin WRs), reemplazarla
     setParadas(prev => {
-      const cleanPrev = prev.filter(p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== ''));
+      const cleanPrev = prev.filter(
+        p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== '')
+      );
       return [...cleanPrev, ...parsed];
     });
 
     setPasteText('');
     setShowPasteArea(false);
     setPasteError('');
-
-    setFeedbackMsg(`${parsed.length} paradas agregadas desde el contenido pegado.`);
     setLastAiSnapshot(null);
+    setFeedbackMsg(`${parsed.length} paradas agregadas desde el contenido pegado.`);
     setTimeout(() => setFeedbackMsg(null), 5000);
   };
 
-  // Extraer y cargar paradas con AMEXito IA (consolidando destinatarios repetidos)
+  // AMEXito IA
   const handleProcessAmexitoAi = async () => {
     if (aiImages.length === 0 && !aiText.trim()) {
       setAiErrorMsg('Agrega al menos una imagen o texto con las rutas y WRs.');
@@ -298,7 +510,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         return;
       }
 
-      // Guardar snapshot para "Deshacer última carga IA"
       setLastAiSnapshot(paradas.map(p => ({ ...p })));
 
       let totalMergedWithExisting = result.stats.mergedCount;
@@ -317,7 +528,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           return result.paradas;
         }
 
-        // Consolidar también contra las paradas ya existentes en la tabla sin perderlas
         const combined = consolidateRutaParadas([
           ...filledPrev.map(p => ({
             destinatario: p.destinatario,
@@ -364,11 +574,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     }
   };
 
-  const handleUndoLastAiImport = () => {
+  const handleUndoLastSnapshot = () => {
     if (!lastAiSnapshot) return;
     setParadas(lastAiSnapshot);
     setLastAiSnapshot(null);
-    setFeedbackMsg('Se deshizo la última carga de AMEXito IA.');
+    setFeedbackMsg('Se restauró el orden/contenido anterior de la tabla.');
     setTimeout(() => setFeedbackMsg(null), 4000);
   };
 
@@ -391,7 +601,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     if (warning) setAiErrorMsg(warning);
   };
 
-  // Pegar directo desde portapapeles en el textarea
   const handlePasteFromClipboard = async () => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.readText) {
@@ -406,24 +615,21 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     }
   };
 
-  // Interceptar pegado de columna o WRs separados por guion/slash en la celda WR de la tabla
   const handleWrCellPaste = async (index: number, e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
     if (!text || !text.trim()) return;
 
-    // Al pegar una columna de Excel (incluso con varias filas), todas las filas pertenecen a
-    // ESTA MISMA PARADA (una fila de la ruta, no varias paradas independientes).
     e.preventDefault();
-
     const parsed = parseWrAndBultos(text);
     if (parsed.count > 0 || parsed.bultos) {
       const normWrs = parsed.normalizedWrs;
       const currentBultos = (paradas[index]?.bultos || '').trim();
-      const shouldAutoUpdate = !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
-      const finalBultos = (shouldAutoUpdate && parsed.bultos) ? parsed.bultos : (currentBultos || '1 CJ');
-      const finalWrBultos = (finalBultos && finalBultos !== '1 CJ')
-        ? `${normWrs} · ${finalBultos}`
-        : normWrs;
+      const shouldAutoUpdate =
+        !currentBultos || currentBultos === '1 CJ' || /^\d+\s*CJS?$/i.test(currentBultos);
+      const finalBultos =
+        shouldAutoUpdate && parsed.bultos ? parsed.bultos : (currentBultos || '1 CJ');
+      const finalWrBultos =
+        finalBultos && finalBultos !== '1 CJ' ? `${normWrs} · ${finalBultos}` : normWrs;
 
       handleUpdateFila(index, 'wrCodes', normWrs);
       handleUpdateFila(index, 'bultos', finalBultos);
@@ -438,7 +644,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
     }
   };
 
-  // Guardar y publicar ruta
   const handleGuardarRuta = async () => {
     setErrorMsg('');
 
@@ -447,44 +652,65 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
       return;
     }
 
-    const paradasValidas = paradas.filter(p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== ''));
-    if (paradasValidas.length === 0) {
+    const paradasValidasPayload = paradas.filter(
+      p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== '')
+    );
+    if (paradasValidasPayload.length === 0) {
       setErrorMsg('Debes ingresar al menos una parada con destinatario o código WR.');
       return;
     }
 
-    // Nombre de ruta generado automáticamente por el sistema
-    const nombreRutaGenerado = `Ruta ${fechaDespacho} - ${choferNombre.trim() || 'Chofer'}`;
+    const nombreRutaFinal = `Ruta ${fechaDespacho} - ${choferNombre.trim() || 'Chofer'}`;
+    const normalizedParadas = paradasValidasPayload.map((p, idx) => {
+      const wrCodes = (p.wrCodes || '').trim();
+      const bultos = (p.bultos || '1 CJ').trim();
+      const wrBultos = wrCodes
+        ? (bultos && bultos !== '1 CJ' ? `${wrCodes} · ${bultos}` : wrCodes)
+        : (bultos || p.wrBultos || '1 CJ');
+
+      return {
+        ...p,
+        wrCodes,
+        bultos,
+        wrBultos,
+        monedaCobro: p.monedaCobro || 'PEN',
+        orden: idx + 1
+      };
+    });
 
     setIsSubmitting(true);
     try {
-      await onSaveRuta(
-        {
-          nombreRuta: nombreRutaGenerado,
-          choferNombre: choferNombre.trim(),
-          vehiculoPlaca: (vehiculoPlaca.trim() || 'CFM-085').toUpperCase(),
-          fechaDespacho,
-          notas: notas.trim()
-        },
-        paradasValidas.map((p, idx) => {
-          const wrCodes = (p.wrCodes || '').trim();
-          const bultos = (p.bultos || '1 CJ').trim();
-          const wrBultos = wrCodes
-            ? (bultos && bultos !== '1 CJ' ? `${wrCodes} · ${bultos}` : wrCodes)
-            : (bultos || p.wrBultos || '1 CJ');
+      saveChoferMemory(choferNombre, choferTelefono, vehiculoPlaca);
 
-          return {
-            ...p,
-            wrCodes,
-            bultos,
-            wrBultos,
-            orden: idx + 1
-          };
-        })
-      );
+      if (isEditMode && editingRuta && onUpdateRuta) {
+        await onUpdateRuta(
+          editingRuta.id,
+          {
+            nombreRuta: nombreRutaFinal,
+            choferNombre: choferNombre.trim(),
+            choferTelefono: choferTelefono.trim() || undefined,
+            vehiculoPlaca: (vehiculoPlaca.trim() || 'CFM-085').toUpperCase(),
+            fechaDespacho,
+            notas: notas.trim()
+          },
+          normalizedParadas
+        );
+      } else {
+        await onSaveRuta(
+          {
+            nombreRuta: nombreRutaFinal,
+            choferNombre: choferNombre.trim(),
+            choferTelefono: choferTelefono.trim() || undefined,
+            vehiculoPlaca: (vehiculoPlaca.trim() || 'CFM-085').toUpperCase(),
+            fechaDespacho,
+            notas: notas.trim()
+          },
+          normalizedParadas
+        );
+      }
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar y publicar la ruta.';
+      const msg = err instanceof Error ? err.message : 'Error al guardar la ruta.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -494,8 +720,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
   const cobroTotals = calculateCobroTotalsByCurrency(paradas);
   const cobroSummaryText = formatCobroSummary(paradas);
   const paradasValidas = paradas.filter(
-    p => p.destinatario.trim() !== '' || (p.wrCodes && p.wrCodes.trim() !== '') || (p.direccion && p.direccion.trim() !== '')
+    p =>
+      p.destinatario.trim() !== '' ||
+      (p.wrCodes && p.wrCodes.trim() !== '') ||
+      (p.direccion && p.direccion.trim() !== '')
   );
+
+  const selectedReproCount = Object.values(selectedReprogramableIds).filter(Boolean).length;
 
   return (
     <div className="ruta-builder-overlay">
@@ -508,7 +739,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 16px;
+          padding: 14px;
           box-sizing: border-box;
         }
         .ruta-builder-dialog {
@@ -517,27 +748,28 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           border: 1px solid var(--amex-border, transparent);
           border-radius: 16px;
           width: 100%;
-          max-width: 1540px;
+          max-width: 1560px;
           max-height: 94vh;
           display: flex;
           flex-direction: column;
-          box-shadow: var(--amex-shadow-overlay, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
+          box-shadow: var(--amex-shadow-overlay, 0 20px 25px -5px rgba(0, 0, 0, 0.15));
           overflow: hidden;
         }
         .ruta-builder-header {
-          padding: 16px 24px;
+          padding: 14px 22px;
           border-bottom: 1px solid var(--amex-border, #e2e8f0);
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 12px;
           background: var(--amex-surface-header, #f8fafc);
         }
         .ruta-builder-body {
-          padding: 18px 22px;
+          padding: 16px 22px;
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 16px;
+          gap: 14px;
           -webkit-overflow-scrolling: touch;
         }
         .ruta-builder-tabs-nav {
@@ -557,7 +789,6 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           align-items: center;
           justify-content: center;
           gap: 6px;
-          transition: all 0.15s ease;
         }
         .ruta-builder-tab-btn.active {
           background: var(--amex-surface, #ffffff);
@@ -566,15 +797,18 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         }
         .ruta-builder-layout {
           display: grid;
-          grid-template-columns: minmax(0, 1.45fr) minmax(360px, 420px);
-          gap: 22px;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 20px;
           align-items: start;
           width: 100%;
+        }
+        .ruta-builder-layout.with-preview {
+          grid-template-columns: minmax(0, 1.55fr) minmax(340px, 390px);
         }
         .ruta-builder-editor-col {
           display: flex;
           flex-direction: column;
-          gap: 16px;
+          gap: 14px;
           min-width: 0;
         }
         .ruta-builder-preview-col {
@@ -584,95 +818,49 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           flex-direction: column;
           gap: 12px;
         }
+        .ruta-builder-preview-col.desktop-collapsed {
+          display: none;
+        }
         .ruta-preview-card-sticky {
           background: var(--amex-surface-subtle, #f8fafc);
           border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 16px;
-          padding: 14px;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
-        }
-        .ruta-preview-live-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          background: var(--amex-ok-bg, #dcfce7);
-          border: 1px solid var(--amex-ok-border, #bbf7d0);
-          color: var(--amex-ok, #15803d);
-          font-size: 10.5px;
-          font-weight: 800;
-          padding: 2px 7px;
-          border-radius: 12px;
-        }
-        .ruta-preview-live-dot {
-          width: 6px;
-          height: 6px;
-          background: #16a34a;
-          border-radius: 50%;
-          animation: rutaPulseDot 1.6s infinite ease-in-out;
-        }
-        @keyframes rutaPulseDot {
-          0%, 100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.35;
-            transform: scale(0.75);
-          }
-        }
-        .ruta-phone-shell {
-          background: #0f172a;
-          border-radius: 32px;
-          padding: 8px 8px 12px 8px;
-          box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.1);
-        }
-        .ruta-phone-notch {
-          width: 80px;
-          height: 12px;
-          background: #020617;
-          border-radius: 10px;
-          margin: 2px auto 8px auto;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          padding-right: 8px;
-        }
-        .ruta-phone-camera {
-          width: 5px;
-          height: 5px;
-          background: #1e293b;
-          border-radius: 50%;
-        }
-        .ruta-phone-screen {
-          background: var(--amex-canvas, #f1f5f9);
-          border-radius: 22px;
-          overflow-y: auto;
-          max-height: calc(92vh - 240px);
-          min-height: 480px;
-          padding: 12px 10px;
+          padding: 12px;
           display: flex;
           flex-direction: column;
           gap: 10px;
-          -webkit-overflow-scrolling: touch;
         }
-        .ruta-phone-screen::-webkit-scrollbar {
-          width: 4px;
+        .ruta-phone-shell {
+          background: #0f172a;
+          border-radius: 28px;
+          padding: 8px 8px 10px 8px;
         }
-        .ruta-phone-screen::-webkit-scrollbar-thumb {
-          background: var(--amex-scrollbar-thumb, #cbd5e1);
-          border-radius: 4px;
+        .ruta-phone-notch {
+          width: 72px;
+          height: 10px;
+          background: #020617;
+          border-radius: 10px;
+          margin: 2px auto 8px auto;
+        }
+        .ruta-phone-screen {
+          background: var(--amex-canvas, #f1f5f9);
+          border-radius: 20px;
+          overflow-y: auto;
+          max-height: calc(92vh - 240px);
+          min-height: 440px;
+          padding: 10px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
         .ruta-builder-meta-grid {
           background: var(--amex-surface-subtle, #f8fafc);
           border: 1px solid var(--amex-border, #e2e8f0);
           border-radius: 12px;
-          padding: 16px;
+          padding: 14px 16px;
           display: grid;
-          grid-template-columns: 1fr minmax(180px, 220px);
-          gap: 14px;
+          grid-template-columns: 1.4fr 1fr 0.8fr 0.9fr;
+          gap: 12px;
         }
         .ruta-builder-toolbar {
           display: flex;
@@ -683,11 +871,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
         }
         .ruta-builder-toolbar-actions {
           display: flex;
-          gap: 8px;
+          gap: 7px;
           flex-wrap: wrap;
         }
         .ruta-builder-footer {
-          padding: 16px 24px;
+          padding: 14px 22px;
           border-top: 1px solid var(--amex-border, #e2e8f0);
           display: flex;
           justify-content: space-between;
@@ -705,20 +893,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           display: flex;
           gap: 10px;
         }
-        .table-scroll-hint {
-          display: none;
-          font-size: 11px;
-          font-weight: 700;
-          color: var(--amex-brand, #2563eb);
-          background: var(--amex-brand-subtle, #eff6ff);
-          border: 1px solid var(--amex-brand-border, #bfdbfe);
-          padding: 6px 10px;
-          border-radius: 6px;
-          align-items: center;
-          gap: 6px;
+        .ruta-preview-toggle-desktop {
+          display: inline-flex;
         }
 
         @media (max-width: 1180px) {
+          .ruta-preview-toggle-desktop {
+            display: none !important;
+          }
           .ruta-builder-tabs-nav {
             display: flex;
             gap: 8px;
@@ -727,140 +909,123 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
             border-radius: 10px;
             border: 1px solid var(--amex-border, #e2e8f0);
           }
-          .ruta-builder-layout {
+          .ruta-builder-layout,
+          .ruta-builder-layout.with-preview {
             display: block;
+          }
+          .ruta-builder-preview-col.desktop-collapsed {
+            display: flex;
           }
           .ruta-builder-editor-col.mobile-hidden,
           .ruta-builder-preview-col.mobile-hidden {
             display: none !important;
           }
+          .ruta-builder-meta-grid {
+            grid-template-columns: 1fr 1fr;
+          }
           .ruta-phone-screen {
             max-height: 55vh !important;
-            min-height: 380px !important;
+            min-height: 360px !important;
           }
         }
 
         @media (max-width: 768px) {
-          .ruta-builder-overlay {
-            padding: 6px !important;
-          }
-          .ruta-builder-dialog {
-            max-height: 96dvh !important;
-            border-radius: 12px !important;
-          }
-          .ruta-builder-header {
-            padding: 12px 14px !important;
-          }
-          .ruta-builder-header h2 {
-            font-size: 15px !important;
-          }
-          .ruta-builder-header p {
-            font-size: 11px !important;
-          }
-          .ruta-builder-body {
-            padding: 12px 10px !important;
-            gap: 12px !important;
-          }
           .ruta-builder-meta-grid {
-            padding: 12px 10px !important;
             grid-template-columns: 1fr !important;
-            gap: 10px !important;
-          }
-          .ruta-builder-toolbar {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 8px !important;
           }
           .ruta-builder-toolbar-actions {
             display: grid !important;
             grid-template-columns: 1fr 1fr !important;
-            gap: 6px !important;
             width: 100% !important;
-          }
-          .ruta-builder-toolbar-actions button {
-            justify-content: center !important;
-            padding: 8px 6px !important;
-            font-size: 11.5px !important;
-          }
-          .table-scroll-hint {
-            display: flex !important;
           }
           .ruta-builder-footer {
-            padding: 12px 14px !important;
             flex-direction: column !important;
             align-items: stretch !important;
-            gap: 10px !important;
-          }
-          .ruta-builder-footer-summary {
-            display: flex !important;
-            justify-content: space-between !important;
-            width: 100% !important;
-            font-size: 12px !important;
           }
           .ruta-builder-footer-btns {
             display: grid !important;
             grid-template-columns: 1fr 2fr !important;
-            gap: 8px !important;
             width: 100% !important;
-          }
-          .ruta-builder-footer-btns button {
-            justify-content: center !important;
-            padding: 10px 10px !important;
-            font-size: 12.5px !important;
           }
         }
       `}</style>
+
       <div className="ruta-builder-dialog">
-        {/* Cabecera del Modal */}
+        {/* Cabecera */}
         <div className="ruta-builder-header">
           <div>
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
-              🚚 Armar Hoja de Ruta y Despacho Diario
+            <h2 style={{ margin: 0, fontSize: '17.5px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)' }}>
+              {isEditMode ? `Editar Ruta (${editingRuta?.codigoRuta})` : 'Armar Hoja de Ruta y Despacho Diario'}
             </h2>
-            <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
-              Reemplazo del Excel manual: ingresa o pega paradas, detecta WRs múltiples automáticamente y previsualiza en vivo para el chofer
+            <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
+              {isEditMode
+                ? 'Agrega, quita o reordena paradas sin perder fotos, estados ni cobros ya registrados.'
+                : 'Ingresa o pega paradas, sugiere clientes conocidos y agrupa por distrito sin depender del inventario.'}
             </p>
           </div>
 
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--amex-ink-muted, #64748b)',
-              cursor: 'pointer',
-              padding: '6px'
-            }}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="ruta-preview-toggle-desktop"
+              onClick={() => setShowPreviewPane(prev => !prev)}
+              style={{
+                background: showPreviewPane ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                border: showPreviewPane
+                  ? '1px solid #2563eb'
+                  : '1px solid var(--amex-border-strong, #cbd5e1)',
+                color: showPreviewPane ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-secondary, #334155)',
+                borderRadius: '8px',
+                padding: '7px 12px',
+                fontSize: '12px',
+                fontWeight: 700,
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer'
+              }}
+            >
+              <Smartphone className="w-4 h-4" />
+              {showPreviewPane ? 'Ocultar Vista Móvil' : 'Vista Previa Chofer'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--amex-ink-muted, #64748b)',
+                cursor: 'pointer',
+                padding: '6px'
+              }}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        {/* Cuerpo Scrollable */}
+        {/* Cuerpo */}
         <div className="ruta-builder-body">
-          {/* Navegación por pestañas para pantallas pequeñas / móviles */}
+          {/* Tabs móviles */}
           <div className="ruta-builder-tabs-nav">
             <button
               type="button"
               className={`ruta-builder-tab-btn ${activeTabBuilder === 'editor' ? 'active' : ''}`}
               onClick={() => setActiveTabBuilder('editor')}
             >
-              <Clipboard className="w-4 h-4" />
-              Editor de Ruta ({paradas.length})
+              <Clipboard className="w-4 h-4" /> Editor ({paradas.length})
             </button>
             <button
               type="button"
               className={`ruta-builder-tab-btn ${activeTabBuilder === 'preview' ? 'active' : ''}`}
               onClick={() => setActiveTabBuilder('preview')}
             >
-              <Smartphone className="w-4 h-4" />
-              Vista Previa Chofer ({paradasValidas.length})
+              <Smartphone className="w-4 h-4" /> Vista Chofer ({paradasValidas.length})
             </button>
           </div>
 
-          {/* Layout Principal: Dos Columnas en PC (Editor a la izquierda, Preview Móvil a la derecha) */}
-          <div className="ruta-builder-layout">
-            {/* Columna Izquierda: Formulario y Editor de Paradas */}
+          <div className={`ruta-builder-layout ${showPreviewPane ? 'with-preview' : ''}`}>
+            {/* Columna Editor */}
             <div className={`ruta-builder-editor-col ${activeTabBuilder !== 'editor' ? 'mobile-hidden' : ''}`}>
               {errorMsg && (
                 <div
@@ -881,16 +1046,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 </div>
               )}
 
-              {/* Formulario de Datos de la Ruta */}
+              {/* Datos de Cabecera: Chofer, Celular, Placa, Fecha, Notas */}
               <div className="ruta-builder-meta-grid">
-                <div className="ruta-builder-chofer-field">
+                <div>
                   <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
-                    <span>Chofer / Usuario Responsable *</span>
-                    {isLoadingUsuarios && (
-                      <span style={{ fontSize: '10.5px', color: 'var(--amex-brand, #2563eb)', fontWeight: 600 }}>Cargando usuarios...</span>
-                    )}
+                    <span>Chofer / Responsable *</span>
+                    {isLoadingUsuarios && <span style={{ fontSize: '10.5px', color: '#2563eb' }}>Cargando...</span>}
                   </label>
-
                   <select
                     value={selectedUserId || (isCustomChofer ? '__custom__' : (choferNombre ? '__custom__' : ''))}
                     onChange={handleChoferSelectChange}
@@ -903,44 +1065,84 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       fontSize: '13px',
                       fontWeight: 700,
                       background: 'var(--amex-surface, #ffffff)',
-                      color: 'var(--amex-ink, #0f172a)',
-                      cursor: 'pointer'
+                      color: 'var(--amex-ink, #0f172a)'
                     }}
                   >
                     <option value="" disabled>
-                      {isLoadingUsuarios ? 'Cargando usuarios del sistema...' : '-- Seleccionar Usuario Registrado --'}
+                      {isLoadingUsuarios ? 'Cargando usuarios...' : '-- Seleccionar Chofer --'}
                     </option>
                     {usuariosSistema.map(u => (
                       <option key={u.id} value={u.id}>
-                        👤 {u.nombre_completo} {u.rol_nombre ? `(${u.rol_nombre})` : ''}
+                        {u.nombre_completo} {u.rol_nombre ? `(${u.rol_nombre})` : ''}
                       </option>
                     ))}
-                    <option value="__custom__">✏️ Otro / Escribir chofer manual...</option>
+                    <option value="__custom__">Otro / Escribir manual...</option>
                   </select>
 
                   {isCustomChofer && (
-                    <div style={{ marginTop: '6px' }}>
-                      <input
-                        type="text"
-                        placeholder="Escribe el nombre del chofer..."
-                        value={choferNombre}
-                        onChange={e => setChoferNombre(e.target.value)}
-                        autoFocus
-                        style={{
-                          width: '100%',
-                          padding: '7px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--amex-brand-border, #93c5fd)',
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          background: 'var(--amex-brand-subtle, #eff6ff)'
-                        }}
-                      />
-                      <div style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)', marginTop: '2px' }}>
-                        Chofer no registrado en el sistema
-                      </div>
-                    </div>
+                    <input
+                      type="text"
+                      placeholder="Nombre del chofer..."
+                      value={choferNombre}
+                      onChange={e => setChoferNombre(e.target.value)}
+                      onBlur={() => applyChoferMemoryIfAvailable(choferNombre)}
+                      style={{
+                        width: '100%',
+                        marginTop: '6px',
+                        padding: '7px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--amex-brand-border, #93c5fd)',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        background: 'var(--amex-brand-subtle, #eff6ff)'
+                      }}
+                    />
                   )}
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
+                    Celular Chofer (WhatsApp)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="999 888 777"
+                    value={choferTelefono}
+                    onChange={e => setChoferTelefono(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
+                      fontFamily: 'monospace',
+                      fontSize: '13px'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginBottom: '4px' }}>
+                    Placa Vehículo
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="CFM-085"
+                    value={vehiculoPlaca}
+                    onChange={e => setVehiculoPlaca(e.target.value.toUpperCase())}
+                    style={{
+                      width: '100%',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
+                      fontFamily: 'monospace',
+                      fontWeight: 700,
+                      fontSize: '13px'
+                    }}
+                  />
                 </div>
 
                 <div>
@@ -956,6 +1158,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       padding: '8px 10px',
                       borderRadius: '6px',
                       border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontSize: '13px'
                     }}
                   />
@@ -975,6 +1179,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       padding: '8px 10px',
                       borderRadius: '6px',
                       border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      background: 'var(--amex-surface, #ffffff)',
+                      color: 'var(--amex-ink, #0f172a)',
                       fontSize: '13px'
                     }}
                   />
@@ -983,8 +1189,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
 
               {/* Barra de Herramientas de Paradas */}
               <div className="ruta-builder-toolbar">
-                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
-                  Paradas de Entrega ({paradas.filter(p => p.destinatario.trim()).length} clientes ingresados)
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
+                  Paradas de Entrega ({paradas.filter(p => p.destinatario.trim()).length} clientes)
                 </div>
 
                 <div className="ruta-builder-toolbar-actions">
@@ -992,39 +1198,30 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     type="button"
                     onClick={() => {
                       setShowAmexitoAi(prev => !prev);
-                      if (!showAmexitoAi) setShowPasteArea(false);
+                      if (!showAmexitoAi) {
+                        setShowPasteArea(false);
+                        setShowReprogramados(false);
+                      }
                     }}
                     onPaste={handleQuickPasteOnAiButton}
-                    title="Abrir AMEXito IA para cargar paradas desde varias imágenes o texto"
                     style={{
-                      background: showAmexitoAi
-                        ? 'linear-gradient(135deg, #6d28d9, #1d4ed8)'
-                        : 'linear-gradient(135deg, #7c3aed, #2563eb)',
+                      background: 'linear-gradient(135deg, #7c3aed, #2563eb)',
                       border: '1px solid rgba(124, 58, 237, 0.5)',
                       color: '#ffffff',
                       borderRadius: '8px',
                       padding: '7px 12px',
                       fontSize: '12px',
                       fontWeight: 800,
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(124, 58, 237, 0.25)'
+                      cursor: 'pointer'
                     }}
                   >
-                    <span style={{ fontSize: '13.5px', lineHeight: 1 }}>🤖</span>
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>AMEXito IA</span>
                     {aiImages.length > 0 && (
-                      <span
-                        style={{
-                          background: 'rgba(255,255,255,0.22)',
-                          padding: '0 6px',
-                          borderRadius: '999px',
-                          fontSize: '10px',
-                          fontWeight: 800
-                        }}
-                      >
+                      <span style={{ background: 'rgba(255,255,255,0.22)', padding: '0 6px', borderRadius: '999px', fontSize: '10px' }}>
                         {aiImages.length}
                       </span>
                     )}
@@ -1034,23 +1231,69 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                     type="button"
                     onClick={() => {
                       setShowPasteArea(!showPasteArea);
-                      if (!showPasteArea) setShowAmexitoAi(false);
+                      if (!showPasteArea) {
+                        setShowAmexitoAi(false);
+                        setShowReprogramados(false);
+                      }
                     }}
                     style={{
                       background: showPasteArea ? 'var(--amex-surface-hover, #e2e8f0)' : 'var(--amex-brand-subtle, #eff6ff)',
                       border: '1px solid var(--amex-brand-border, #bfdbfe)',
                       color: 'var(--amex-brand, #1d4ed8)',
                       borderRadius: '8px',
-                      padding: '7px 12px',
+                      padding: '7px 11px',
                       fontSize: '12px',
                       fontWeight: 700,
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      gap: '5px',
                       cursor: 'pointer'
                     }}
                   >
-                    <Clipboard className="w-3.5 h-3.5" /> Pegar Filas o Columna de WRs
+                    <Clipboard className="w-3.5 h-3.5" /> Pegar Excel / WRs
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleReprogramados}
+                    style={{
+                      background: showReprogramados ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-amber-border, #fde68a)',
+                      color: 'var(--amex-amber, #b45309)',
+                      borderRadius: '8px',
+                      padding: '7px 11px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Jalar Reprogramados
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleAgruparPorDistrito}
+                    disabled={paradas.length < 2}
+                    style={{
+                      background: 'var(--amex-canvas, #f8fafc)',
+                      border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                      color: 'var(--amex-ink-secondary, #334155)',
+                      borderRadius: '8px',
+                      padding: '7px 11px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      cursor: paradas.length < 2 ? 'not-allowed' : 'pointer',
+                      opacity: paradas.length < 2 ? 0.5 : 1
+                    }}
+                    title="Ordena las paradas agrupándolas por zona y distrito"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-blue-600" /> Agrupar por Distrito
                   </button>
 
                   <button
@@ -1061,12 +1304,12 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       border: '1px solid var(--amex-border-strong, #cbd5e1)',
                       color: 'var(--amex-ink-secondary, #334155)',
                       borderRadius: '8px',
-                      padding: '7px 12px',
+                      padding: '7px 11px',
                       fontSize: '12px',
                       fontWeight: 700,
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      gap: '5px',
                       cursor: 'pointer'
                     }}
                   >
@@ -1093,13 +1336,13 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>{feedbackMsg}</span>
                   </div>
                   {lastAiSnapshot && (
                     <button
                       type="button"
-                      onClick={handleUndoLastAiImport}
+                      onClick={handleUndoLastSnapshot}
                       style={{
                         background: 'var(--amex-surface, #ffffff)',
                         border: '1px solid var(--amex-ok-border, #6ee7b7)',
@@ -1114,13 +1357,135 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                         cursor: 'pointer'
                       }}
                     >
-                      <Undo2 className="w-3.5 h-3.5" /> Deshacer última carga IA
+                      <Undo2 className="w-3.5 h-3.5" /> Deshacer
                     </button>
                   )}
                 </div>
               )}
 
-              {/* Panel AMEXito IA (Multi-imagen + texto) */}
+              {/* Panel Reprogramados */}
+              {showReprogramados && (
+                <div
+                  style={{
+                    background: 'var(--amex-amber-bg, #fffbeb)',
+                    border: '1px solid var(--amex-amber-border, #fde68a)',
+                    borderRadius: '12px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-amber, #92400e)' }}>
+                      Paradas No Entregadas / Reprogramadas recientes
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      {selectedReproCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleImportReprogramables(
+                              reprogramables.filter(item => selectedReprogramableIds[item.id])
+                            )
+                          }
+                          style={{
+                            background: '#d97706',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '7px',
+                            padding: '5px 12px',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Jalar seleccionadas ({selectedReproCount})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowReprogramados(false)}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--amex-ink-muted, #64748b)', fontSize: '12px', cursor: 'pointer' }}
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                  </div>
+
+                  {isLoadingReprogramables ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Buscando incidencias recientes...
+                    </div>
+                  ) : reprogramables.length === 0 ? (
+                    <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                      No hay paradas marcadas como No Entregadas o Reprogramadas.
+                    </div>
+                  ) : (
+                    <div style={{ maxHeight: '210px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {reprogramables.map(item => (
+                        <div
+                          key={item.id}
+                          style={{
+                            background: 'var(--amex-surface, #ffffff)',
+                            border: '1px solid var(--amex-border, #e2e8f0)',
+                            borderRadius: '8px',
+                            padding: '8px 10px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, cursor: 'pointer', minWidth: 0 }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedReprogramableIds[item.id])}
+                              onChange={e =>
+                                setSelectedReprogramableIds(prev => ({
+                                  ...prev,
+                                  [item.id]: e.target.checked
+                                }))
+                              }
+                            />
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
+                                {item.destinatario}{' '}
+                                <span style={{ fontWeight: 600, fontSize: '11px', color: '#dc2626' }}>
+                                  ({item.motivoNoEntrega || item.estado})
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                                {item.wrBultos} · {item.direccion} ({item.distrito}) · {item.codigoRuta}
+                              </div>
+                            </div>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => handleImportReprogramables([item])}
+                            style={{
+                              background: 'var(--amex-brand-subtle, #eff6ff)',
+                              border: '1px solid var(--amex-brand-border, #bfdbfe)',
+                              color: 'var(--amex-brand, #1d4ed8)',
+                              borderRadius: '6px',
+                              padding: '4px 9px',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              flexShrink: 0
+                            }}
+                          >
+                            + Jalar
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Panel AMEXito IA */}
               <AmexitoAiRutaPanel
                 isOpen={showAmexitoAi}
                 onClose={() => setShowAmexitoAi(false)}
@@ -1140,14 +1505,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 onError={setAiErrorMsg}
               />
 
-              {/* Área de Pegado Rápido desde Excel (Quick Paste) */}
+              {/* Panel Pegado Rápido */}
               {showPasteArea && (
                 <div
                   style={{
                     background: 'var(--amex-ok-bg, #f0fdf4)',
                     border: '1px dashed var(--amex-ok-border, #86efac)',
                     borderRadius: '12px',
-                    padding: '14px',
+                    padding: '12px 14px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px'
@@ -1155,7 +1520,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ok, #166534)' }}>
-                      📋 Pegar Filas o Columna de Códigos WR desde Excel:
+                      Pegar Filas o Columna de Códigos WR desde Excel:
                     </div>
                     <button
                       type="button"
@@ -1174,18 +1539,14 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                         cursor: 'pointer'
                       }}
                     >
-                      <ClipboardPaste className="w-3.5 h-3.5" /> Pegar Portapapeles (Ctrl+V)
+                      <ClipboardPaste className="w-3.5 h-3.5" /> Pegar Portapapeles
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '11px', color: 'var(--amex-ink-secondary, #4b5563)' }}>
-                    ✨ Al pegar una columna de WRs (varias filas de Excel), se asignan juntas a <strong>1 sola parada de la ruta</strong>. Si pegas una tabla de varias columnas (Destinatario, WR, Dirección, etc.), cada cliente es una parada independiente.
-                  </p>
-
                   <textarea
                     rows={4}
                     value={pasteText}
                     onChange={e => setPasteText(e.target.value)}
-                    placeholder={'Columna de WRs:\nWR000485000\n405148 - 405149\n405150 / 405151\n\nO formato completo de Excel:\nDANIEL VALDIVIA\t405148\tCALLE FRANCIA 510\tMIRAFLORES\t997 370 290'}
+                    placeholder={'Columna de WRs:\nWR000485000\n405148 - 405149\n\nO filas de Excel:\nDANIEL VALDIVIA\t405148\tCALLE FRANCIA 510\tMIRAFLORES\t997 370 290'}
                     style={{
                       width: '100%',
                       padding: '8px',
@@ -1195,39 +1556,23 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                       fontSize: '11.5px'
                     }}
                   />
-
                   {pasteError && (
-                    <div style={{ fontSize: '11.5px', color: 'var(--amex-danger, #dc2626)', fontWeight: 600 }}>{pasteError}</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--amex-danger, #dc2626)', fontWeight: 600 }}>
+                      {pasteError}
+                    </div>
                   )}
-
                   <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                     <button
                       type="button"
                       onClick={() => setShowPasteArea(false)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--amex-ink-muted, #64748b)',
-                        fontSize: '12px',
-                        cursor: 'pointer'
-                      }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--amex-ink-muted, #64748b)', fontSize: '12px', cursor: 'pointer' }}
                     >
                       Cancelar
                     </button>
-
                     <button
                       type="button"
                       onClick={handleProcessQuickPaste}
-                      style={{
-                        background: '#16a34a',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '6px',
-                        padding: '6px 14px',
-                        fontSize: '12px',
-                        fontWeight: 800,
-                        cursor: 'pointer'
-                      }}
+                      style={{ background: '#16a34a', color: '#ffffff', border: 'none', borderRadius: '6px', padding: '6px 14px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
                     >
                       Procesar y Cargar a la Tabla
                     </button>
@@ -1235,45 +1580,94 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 </div>
               )}
 
-              {/* Indicador visual de desplazamiento para dispositivos móviles */}
-              <div className="table-scroll-hint">
-                <span>↔</span>
-                <span>Desliza la tabla hacia los lados para ver y editar todas las columnas (Destinatario, WRs, Dirección, Celular)</span>
-              </div>
-
-              {/* Tabla Editable de Paradas */}
+              {/* Tabla Editable a Ancho Completo */}
               <div style={{ border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '950px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '980px' }}>
                   <thead>
                     <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
-                      <th style={{ padding: '8px 10px', width: '38px', textAlign: 'center' }}>#</th>
-                      <th style={{ padding: '8px 10px', minWidth: '150px' }}>Destinatario *</th>
-                      <th style={{ padding: '8px 10px', minWidth: '170px' }}>Códigos WR *</th>
-                      <th style={{ padding: '8px 10px', width: '105px' }}>Bultos / Cant.</th>
-                      <th style={{ padding: '8px 10px', minWidth: '180px' }}>Dirección Completa *</th>
-                      <th style={{ padding: '8px 10px', width: '170px' }}>Distrito (Zona)</th>
-                      <th style={{ padding: '8px 10px', width: '120px' }}>Teléfono Celular</th>
-                      <th style={{ padding: '8px 10px', width: '138px' }}>Cobrar (S/ | $)</th>
-                      <th style={{ padding: '8px 10px', width: '38px' }}></th>
+                      <th style={{ padding: '8px 6px', width: '66px', textAlign: 'center' }}>Orden</th>
+                      <th style={{ padding: '8px 8px', minWidth: '170px' }}>Destinatario *</th>
+                      <th style={{ padding: '8px 8px', minWidth: '175px' }}>Códigos WR *</th>
+                      <th style={{ padding: '8px 8px', width: '92px' }}>Bultos</th>
+                      <th style={{ padding: '8px 8px', minWidth: '190px' }}>Dirección Completa *</th>
+                      <th style={{ padding: '8px 8px', width: '165px' }}>Distrito (Zona)</th>
+                      <th style={{ padding: '8px 8px', width: '120px' }}>Teléfono</th>
+                      <th style={{ padding: '8px 8px', width: '138px' }}>Cobrar (S/ | $)</th>
+                      <th style={{ padding: '8px 6px', width: '36px' }}></th>
                     </tr>
                   </thead>
                   <tbody>
                     {paradas.map((parada, idx) => {
                       const wrValue = parada.wrCodes !== undefined ? parada.wrCodes : (parada.wrBultos || '');
                       const parsedInfo = parseWrAndBultos(wrValue);
+                      const suggestions =
+                        activeAutocompleteRow === idx
+                          ? buscarSugerenciasParadas(parada.destinatario, {
+                              clientes,
+                              paquetes,
+                              paradasRecientes: historialParadas
+                            })
+                          : [];
 
                       return (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)' }}>
-                          <td style={{ padding: '6px 10px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textAlign: 'center' }}>
-                            {idx + 1}
+                        <tr
+                          key={parada.id || `row-${idx}`}
+                          draggable
+                          onDragStart={() => setDraggedIdx(idx)}
+                          onDragOver={e => e.preventDefault()}
+                          onDrop={() => handleDropRow(idx)}
+                          style={{
+                            borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                            background: draggedIdx === idx ? 'var(--amex-brand-subtle, #eff6ff)' : 'transparent'
+                          }}
+                        >
+                          {/* Orden + Drag + Up/Down */}
+                          <td style={{ padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}>
+                              <span
+                                style={{ cursor: 'grab', color: 'var(--amex-ink-faint, #94a3b8)', display: 'inline-flex' }}
+                                title="Arrastrar para reordenar"
+                              >
+                                <GripVertical className="w-3.5 h-3.5" />
+                              </span>
+                              <span style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', minWidth: '16px' }}>
+                                {idx + 1}
+                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveFila(idx, 'up')}
+                                  style={{ background: 'transparent', border: 'none', padding: 0, cursor: idx === 0 ? 'not-allowed' : 'pointer', opacity: idx === 0 ? 0.25 : 0.7 }}
+                                  title="Subir"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === paradas.length - 1}
+                                  onClick={() => handleMoveFila(idx, 'down')}
+                                  style={{ background: 'transparent', border: 'none', padding: 0, cursor: idx === paradas.length - 1 ? 'not-allowed' : 'pointer', opacity: idx === paradas.length - 1 ? 0.25 : 0.7 }}
+                                  title="Bajar"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
                           </td>
 
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Destinatario con Autocompletado */}
+                          <td style={{ padding: '6px 6px', position: 'relative', verticalAlign: 'top' }}>
                             <input
                               type="text"
                               placeholder="Ej: Daniel Valdivia"
                               value={parada.destinatario}
-                              onChange={e => handleUpdateFila(idx, 'destinatario', e.target.value)}
+                              onFocus={() => setActiveAutocompleteRow(idx)}
+                              onBlur={() => setTimeout(() => setActiveAutocompleteRow(cur => (cur === idx ? null : cur)), 180)}
+                              onChange={e => {
+                                handleUpdateFila(idx, 'destinatario', e.target.value);
+                                setActiveAutocompleteRow(idx);
+                              }}
                               style={{
                                 width: '100%',
                                 padding: '6px 8px',
@@ -1282,14 +1676,66 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 fontWeight: 700
                               }}
                             />
+                            {activeAutocompleteRow === idx && suggestions.length > 0 && (
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  top: '38px',
+                                  left: '6px',
+                                  right: '-80px',
+                                  zIndex: 50,
+                                  background: 'var(--amex-surface, #ffffff)',
+                                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
+                                  borderRadius: '8px',
+                                  boxShadow: '0 10px 24px rgba(15, 23, 42, 0.16)',
+                                  maxHeight: '210px',
+                                  overflowY: 'auto'
+                                }}
+                              >
+                                {suggestions.map(sug => (
+                                  <button
+                                    key={sug.id}
+                                    type="button"
+                                    onMouseDown={e => {
+                                      e.preventDefault();
+                                      handleApplySuggestion(idx, sug);
+                                    }}
+                                    style={{
+                                      width: '100%',
+                                      textAlign: 'left',
+                                      padding: '7px 10px',
+                                      background: 'transparent',
+                                      border: 'none',
+                                      borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '2px'
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                                      <span style={{ fontWeight: 800, fontSize: '12px', color: 'var(--amex-ink, #0f172a)' }}>
+                                        {sug.destinatario}
+                                      </span>
+                                      <span style={{ fontSize: '9.5px', fontWeight: 700, color: '#2563eb' }}>
+                                        {sug.fuente === 'cliente' ? 'Cliente' : sug.fuente === 'ruta_previa' ? 'Ruta previa' : 'Paquete'}
+                                      </span>
+                                    </div>
+                                    <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                                      {sug.direccion || 'Sin dirección'} · {sug.distrito} {sug.telefono ? `· ${sug.telefono}` : ''}
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </td>
 
-                          {/* Columna Códigos WR con Detección de Guiones / Slash y Badge */}
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* WRs */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                               <input
                                 type="text"
-                                placeholder="Ej: 405148-405149 ó 405148 / 405149"
+                                placeholder="405148-405149 ó /"
                                 value={wrValue}
                                 onChange={e => handleWrChange(idx, e.target.value)}
                                 onBlur={() => handleWrBlur(idx)}
@@ -1304,34 +1750,22 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   fontSize: '12px'
                                 }}
                               />
-                              {parsedInfo.count > 1 ? (
+                              {parsedInfo.count > 0 && (
                                 <span
                                   style={{
                                     fontSize: '10px',
-                                    color: 'var(--amex-ok, #15803d)',
-                                    background: 'var(--amex-ok-bg, #dcfce7)',
-                                    border: '1px solid var(--amex-ok-border, #bbf7d0)',
-                                    padding: '1px 6px',
-                                    borderRadius: '4px',
-                                    fontWeight: 800,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '3px',
-                                    width: 'fit-content'
+                                    color: parsedInfo.count > 1 ? 'var(--amex-ok, #15803d)' : 'var(--amex-brand, #2563eb)',
+                                    fontWeight: 800
                                   }}
                                 >
-                                  ✨ {parsedInfo.count} WRs detectados
+                                  {parsedInfo.count} {parsedInfo.count === 1 ? 'WR detectado' : 'WRs detectados'}
                                 </span>
-                              ) : parsedInfo.count === 1 ? (
-                                <span style={{ fontSize: '10px', color: 'var(--amex-brand, #2563eb)', fontWeight: 700, paddingLeft: '2px' }}>
-                                  🏷️ 1 WR detectado
-                                </span>
-                              ) : null}
+                              )}
                             </div>
                           </td>
 
-                          {/* Columna Bultos / Cantidad (Autocalculada y Editable) */}
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Bultos */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <input
                               type="text"
                               placeholder="1 CJ"
@@ -1339,7 +1773,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                               onChange={e => handleUpdateFila(idx, 'bultos', e.target.value)}
                               style={{
                                 width: '100%',
-                                padding: '6px 8px',
+                                padding: '6px 6px',
                                 borderRadius: '4px',
                                 border: '1px solid var(--amex-border-strong, #cbd5e1)',
                                 fontSize: '12px',
@@ -1349,7 +1783,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                             />
                           </td>
 
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Dirección */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <input
                               type="text"
                               placeholder="Calle, número, dpto, ref..."
@@ -1364,14 +1799,16 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                             />
                           </td>
 
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Distrito */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <DistrictSearchSelect
                               value={parada.distrito}
                               onChange={val => handleUpdateFila(idx, 'distrito', val)}
                             />
                           </td>
 
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Teléfono */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <input
                               type="text"
                               placeholder="997 370 290"
@@ -1387,10 +1824,11 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                             />
                           </td>
 
-                          <td style={{ padding: '6px 8px' }}>
+                          {/* Cobrar (S/ por defecto) */}
+                          <td style={{ padding: '6px 6px', verticalAlign: 'top' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <select
-                                value={parada.monedaCobro || 'USD'}
+                                value={parada.monedaCobro || 'PEN'}
                                 onChange={e => handleUpdateFila(idx, 'monedaCobro', e.target.value as MonedaCobro)}
                                 aria-label={`Moneda parada ${idx + 1}`}
                                 style={{
@@ -1400,8 +1838,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                   background: 'var(--amex-surface, #ffffff)',
                                   color: 'var(--amex-ink, #0f172a)',
                                   fontSize: '11.5px',
-                                  fontWeight: 800,
-                                  cursor: 'pointer'
+                                  fontWeight: 800
                                 }}
                               >
                                 <option value="PEN">S/</option>
@@ -1416,7 +1853,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                                 onChange={e => handleUpdateFila(idx, 'montoCobro', parseFloat(e.target.value) || 0)}
                                 style={{
                                   width: '100%',
-                                  minWidth: '64px',
+                                  minWidth: '62px',
                                   padding: '6px 6px',
                                   borderRadius: '4px',
                                   border: '1px solid var(--amex-border-strong, #cbd5e1)',
@@ -1426,7 +1863,8 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                             </div>
                           </td>
 
-                          <td style={{ padding: '6px 8px', textAlign: 'center' }}>
+                          {/* Eliminar fila */}
+                          <td style={{ padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
                             {paradas.length > 1 && (
                               <button
                                 type="button"
@@ -1469,398 +1907,104 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                   cursor: 'pointer'
                 }}
               >
-                <Plus className="w-4 h-4" /> + Agregar otra parada
+                <Plus className="w-4 h-4" /> Agregar otra parada
               </button>
             </div>
 
-            {/* Columna Derecha: Vista Previa Móvil Chofer en Vivo (PC & Pestaña Móvil) */}
-            <div className={`ruta-builder-preview-col ${activeTabBuilder !== 'preview' ? 'mobile-hidden' : ''}`}>
+            {/* Columna Preview Móvil (Plegable en PC, Tab en Móvil) */}
+            <div
+              className={`ruta-builder-preview-col ${!showPreviewPane ? 'desktop-collapsed' : ''} ${activeTabBuilder !== 'preview' ? 'mobile-hidden' : ''}`}
+            >
               <div className="ruta-preview-card-sticky">
-                {/* Header de la Vista Previa */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{
-                      background: 'var(--amex-brand-subtle, #eff6ff)',
-                      color: 'var(--amex-brand, #2563eb)',
-                      padding: '6px',
-                      borderRadius: '8px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
-                      <Smartphone className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', lineHeight: 1.2 }}>
-                        Vista Previa Chofer
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                        Reflejo interactivo en tiempo real
-                      </div>
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <Smartphone className="w-4 h-4 text-blue-600" />
+                    <span style={{ fontSize: '13px', fontWeight: 800 }}>Vista Previa Chofer</span>
                   </div>
-
-                  <span className="ruta-preview-live-badge">
-                    <span className="ruta-preview-live-dot" />
+                  <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#15803d', background: '#dcfce7', padding: '2px 7px', borderRadius: '999px' }}>
                     En Vivo
                   </span>
                 </div>
 
-                {/* Carcasa del Smartphone Mockup */}
                 <div className="ruta-phone-shell">
-                  {/* Notch / Dynamic Island */}
-                  <div className="ruta-phone-notch">
-                    <div className="ruta-phone-camera" />
-                  </div>
-
-                  {/* Pantalla del Celular */}
+                  <div className="ruta-phone-notch" />
                   <div className="ruta-phone-screen">
-                    {/* Barra Superior Móvil */}
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '5px 8px',
-                      background: 'var(--amex-surface, #ffffff)',
-                      borderRadius: '10px',
-                      border: '1px solid var(--amex-border, #e2e8f0)'
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '13px' }}>🚚</span>
-                        <span style={{ fontSize: '11px', fontWeight: 900, color: 'var(--amex-brand, #1e3a8a)', letterSpacing: '0.03em' }}>
-                          AMEX COURIER
-                        </span>
+                    <div
+                      style={{
+                        background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
+                        borderRadius: '12px',
+                        padding: '12px',
+                        color: '#ffffff'
+                      }}
+                    >
+                      <div style={{ fontSize: '10px', opacity: 0.85, fontWeight: 700 }}>HOJA DE REPARTO</div>
+                      <div style={{ fontSize: '14px', fontWeight: 900, marginTop: '2px' }}>
+                        {choferNombre.trim() || 'Chofer por Asignar'}
                       </div>
-                      <span style={{
-                        fontSize: '9.5px',
-                        fontWeight: 800,
-                        color: '#16a34a',
-                        background: 'var(--amex-ok-bg, #dcfce7)',
-                        padding: '2px 6px',
-                        borderRadius: '4px'
-                      }}>
-                        Ruta Activa
-                      </span>
-                    </div>
-
-                    {/* Tarjeta Resumen del Chofer */}
-                    <div style={{
-                      background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-                      borderRadius: '12px',
-                      padding: '12px 14px',
-                      color: '#ffffff',
-                      boxShadow: '0 4px 10px -2px rgba(37, 99, 235, 0.3)'
-                    }}>
-                      <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.85, fontWeight: 700 }}>
-                        Hoja de Reparto Chofer
-                      </div>
-                      <div style={{ fontSize: '14px', fontWeight: 900, marginTop: '2px', lineHeight: 1.2 }}>
-                        {choferNombre.trim() ? choferNombre.trim() : 'Chofer por Asignar'}
-                      </div>
-
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
-                        gap: '6px',
-                        marginTop: '10px',
-                        paddingTop: '8px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.2)',
-                        fontSize: '11px'
-                      }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.2)', fontSize: '11px' }}>
                         <div>
-                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>PLACA:</span>
+                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>PLACA</span>
                           <strong>{vehiculoPlaca.trim() || 'CFM-085'}</strong>
                         </div>
                         <div>
-                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>FECHA:</span>
-                          <strong>{fechaDespacho}</strong>
-                        </div>
-                        <div>
-                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>PARADAS:</span>
-                          <strong>{paradasValidas.length} entregas</strong>
-                        </div>
-                        <div>
-                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>COBRO TOTAL:</span>
-                          <strong style={{ color: cobroTotals.hasAny ? '#fde047' : '#ffffff', fontSize: cobroTotals.pen > 0 && cobroTotals.usd > 0 ? '9.5px' : '11px' }}>
+                          <span style={{ opacity: 0.75, fontSize: '9.5px', display: 'block' }}>COBRO TOTAL</span>
+                          <strong style={{ color: cobroTotals.hasAny ? '#fde047' : '#ffffff' }}>
                             {cobroTotals.hasAny ? cobroSummaryText : 'S/ 0.00'}
                           </strong>
                         </div>
                       </div>
                     </div>
 
-                    {/* Notas / Indicaciones si existen */}
-                    {notas.trim() && (
-                      <div style={{
-                        background: 'var(--amex-amber-bg, #fef3c7)',
-                        border: '1px solid var(--amex-amber-border, #fde68a)',
-                        borderRadius: '8px',
-                        padding: '8px 10px',
-                        fontSize: '11px',
-                        color: 'var(--amex-amber, #92400e)',
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '6px'
-                      }}>
-                        <span style={{ fontSize: '13px' }}>📝</span>
-                        <div>
-                          <strong>Instrucciones:</strong> {notas.trim()}
-                        </div>
+                    {paradasValidas.length === 0 ? (
+                      <div style={{ background: '#ffffff', border: '2px dashed #cbd5e1', borderRadius: '10px', padding: '24px 12px', textAlign: 'center', color: '#64748b' }}>
+                        <Eye className="w-7 h-7 mx-auto mb-1 text-slate-300" />
+                        <div style={{ fontSize: '12px', fontWeight: 700 }}>Sin paradas agregadas</div>
                       </div>
-                    )}
-
-                    {/* Lista de Paradas para el Chofer */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '2px' }}>
-                      <div style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        color: 'var(--amex-ink-secondary, #475569)',
-                        padding: '0 2px'
-                      }}>
-                        <span>Paradas ({paradasValidas.length})</span>
-                        <span style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)' }}>Orden de entrega</span>
-                      </div>
-
-                      {paradasValidas.length === 0 ? (
-                        <div style={{
-                          background: 'var(--amex-surface, #ffffff)',
-                          border: '2px dashed var(--amex-border-strong, #cbd5e1)',
-                          borderRadius: '12px',
-                          padding: '24px 14px',
-                          textAlign: 'center',
-                          color: 'var(--amex-ink-muted, #64748b)'
-                        }}>
-                          <Eye className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)', marginBottom: '4px' }}>
-                            Sin paradas agregadas
+                    ) : (
+                      paradasValidas.map((parada, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            background: '#ffffff',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '10px',
+                            padding: '9px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '5px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ background: '#2563eb', color: '#fff', fontSize: '10px', fontWeight: 900, padding: '2px 5px', borderRadius: '4px' }}>
+                              #{idx + 1}
+                            </span>
+                            <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', flex: 1 }}>
+                              {parada.destinatario.trim() || 'Cliente Pendiente'}
+                            </span>
                           </div>
-                          <div style={{ fontSize: '11px', lineHeight: 1.4 }}>
-                            Escribe o pega paradas en la tabla de la izquierda para ver cómo se verá la hoja interactiva del chofer.
+                          <div style={{ fontSize: '10.5px', color: '#475569' }}>
+                            <MapPin className="w-3 h-3 inline mr-1" />
+                            {parada.direccion.trim() || 'Dirección por definir'} ({parada.distrito})
                           </div>
-                        </div>
-                      ) : (
-                        paradasValidas.map((parada, idx) => {
-                          const wrValue = parada.wrCodes !== undefined ? parada.wrCodes : (parada.wrBultos || '');
-                          const parsedInfo = parseWrAndBultos(wrValue);
-
-                          return (
-                            <div
-                              key={idx}
-                              style={{
-                                background: 'var(--amex-surface, #ffffff)',
-                                border: '1px solid var(--amex-border, #e2e8f0)',
-                                borderRadius: '10px',
-                                padding: '10px 10px',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '6px',
-                                boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
-                              }}
-                            >
-                              {/* Fila superior: Número + Destinatario */}
-                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                                <span style={{
-                                  background: '#2563eb',
-                                  color: '#ffffff',
-                                  fontSize: '10.5px',
-                                  fontWeight: 900,
-                                  padding: '2px 6px',
-                                  borderRadius: '5px',
-                                  flexShrink: 0
-                                }}>
-                                  #{idx + 1}
-                                </span>
-
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div style={{
-                                    fontSize: '12.5px',
-                                    fontWeight: 800,
-                                    color: 'var(--amex-ink, #0f172a)',
-                                    lineHeight: 1.25,
-                                    wordBreak: 'break-word'
-                                  }}>
-                                    {parada.destinatario.trim() || 'Cliente Pendiente'}
-                                  </div>
-                                </div>
-
-                                <span style={{
-                                  fontSize: '9px',
-                                  background: 'var(--amex-surface-subtle, #f1f5f9)',
-                                  color: 'var(--amex-ink-secondary, #475569)',
-                                  padding: '2px 5px',
-                                  borderRadius: '4px',
-                                  fontWeight: 700,
-                                  flexShrink: 0
-                                }}>
-                                  Pendiente
-                                </span>
-                              </div>
-
-                              {/* Badges de Bultos y WRs */}
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
-                                <span style={{
-                                  background: 'var(--amex-brand-subtle, #eff6ff)',
-                                  color: 'var(--amex-brand, #1d4ed8)',
-                                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                                  fontSize: '10.5px',
-                                  fontWeight: 800,
-                                  padding: '2px 6px',
-                                  borderRadius: '4px'
-                                }}>
-                                  📦 {parada.bultos || '1 CJ'}
-                                </span>
-
-                                {parsedInfo.wrs.length > 0 ? (
-                                  parsedInfo.wrs.map((w, wIdx) => (
-                                    <span
-                                      key={wIdx}
-                                      style={{
-                                        background: 'var(--amex-canvas, #f8fafc)',
-                                        color: 'var(--amex-ink, #0f172a)',
-                                        border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                                        fontSize: '10px',
-                                        fontFamily: 'monospace',
-                                        fontWeight: 800,
-                                        padding: '1px 5px',
-                                        borderRadius: '4px'
-                                      }}
-                                    >
-                                      🏷️ {w}
-                                    </span>
-                                  ))
-                                ) : parada.wrCodes ? (
-                                  <span style={{
-                                    background: 'var(--amex-canvas, #f8fafc)',
-                                    color: 'var(--amex-ink, #0f172a)',
-                                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                                    fontSize: '10px',
-                                    fontFamily: 'monospace',
-                                    fontWeight: 800,
-                                    padding: '1px 5px',
-                                    borderRadius: '4px'
-                                  }}>
-                                    🏷️ {parada.wrCodes}
-                                  </span>
-                                ) : null}
-                              </div>
-
-                              {/* Dirección y Distrito */}
-                              <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #334155)', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.3 }}>
-                                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                                <div>
-                                  <span>{parada.direccion.trim() || 'Dirección por definir'}</span>
-                                  {parada.distrito && (
-                                    <span style={{
-                                      display: 'inline-block',
-                                      marginLeft: '4px',
-                                      fontSize: '9.5px',
-                                      fontWeight: 800,
-                                      color: 'var(--amex-info, #0369a1)',
-                                      background: 'var(--amex-info-bg, #e0f2fe)',
-                                      padding: '1px 4px',
-                                      borderRadius: '3px'
-                                    }}>
-                                      {parada.distrito}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Teléfono */}
-                              {parada.telefono && (
-                                <div style={{ fontSize: '11px', color: 'var(--amex-ink-secondary, #475569)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <Phone className="w-3 h-3 text-slate-400" />
-                                  <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{parada.telefono}</span>
-                                </div>
-                              )}
-
-                              {/* Cobro si aplica */}
-                              {Number(parada.montoCobro) > 0 && (
-                                <div style={{
-                                  background: 'var(--amex-amber-bg, #fef3c7)',
-                                  border: '1px solid var(--amex-amber-border, #fde68a)',
-                                  color: 'var(--amex-amber, #b45309)',
-                                  fontSize: '11px',
-                                  fontWeight: 800,
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between'
-                                }}>
-                                  <span>💵 Cobrar al entregar:</span>
-                                  <span>
-                                    {(parada.monedaCobro || 'USD') === 'PEN'
-                                      ? `S/ ${Number(parada.montoCobro).toFixed(2)}`
-                                      : `$${Number(parada.montoCobro).toFixed(2)} USD`}
-                                  </span>
-                                </div>
-                              )}
-
-                              {/* Botones de Acción Simulados (Mockup) */}
-                              <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr 1fr',
-                                gap: '4px',
-                                marginTop: '2px',
-                                paddingTop: '6px',
-                                borderTop: '1px dashed var(--amex-border, #e2e8f0)'
-                              }}>
-                                <div style={{
-                                  background: '#22c55e',
-                                  color: '#ffffff',
-                                  fontSize: '9.5px',
-                                  fontWeight: 700,
-                                  borderRadius: '5px',
-                                  padding: '4px 2px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '3px',
-                                  opacity: 0.9
-                                }}>
-                                  <MessageCircle className="w-3 h-3" /> WhatsApp
-                                </div>
-
-                                <div style={{
-                                  background: '#3b82f6',
-                                  color: '#ffffff',
-                                  fontSize: '9.5px',
-                                  fontWeight: 700,
-                                  borderRadius: '5px',
-                                  padding: '4px 2px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '3px',
-                                  opacity: 0.9
-                                }}>
-                                  <Phone className="w-3 h-3" /> Llamar
-                                </div>
-
-                                <div style={{
-                                  background: '#64748b',
-                                  color: '#ffffff',
-                                  fontSize: '9.5px',
-                                  fontWeight: 700,
-                                  borderRadius: '5px',
-                                  padding: '4px 2px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '3px',
-                                  opacity: 0.9
-                                }}>
-                                  <MapPin className="w-3 h-3" /> Mapa
-                                </div>
-                              </div>
+                          {Number(parada.montoCobro) > 0 && (
+                            <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#b45309' }}>
+                              Cobrar: {(parada.monedaCobro || 'PEN') === 'PEN' ? 'S/' : '$'} {Number(parada.montoCobro).toFixed(2)}
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
+                          )}
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '4px', marginTop: '2px' }}>
+                            <span style={{ background: '#22c55e', color: '#fff', fontSize: '9.5px', fontWeight: 700, borderRadius: '4px', padding: '3px', textAlign: 'center' }}>
+                              <MessageCircle className="w-2.5 h-2.5 inline mr-0.5" /> WA
+                            </span>
+                            <span style={{ background: '#3b82f6', color: '#fff', fontSize: '9.5px', fontWeight: 700, borderRadius: '4px', padding: '3px', textAlign: 'center' }}>
+                              <Phone className="w-2.5 h-2.5 inline mr-0.5" /> Llamar
+                            </span>
+                            <span style={{ background: '#64748b', color: '#fff', fontSize: '9.5px', fontWeight: 700, borderRadius: '4px', padding: '3px', textAlign: 'center' }}>
+                              <MapPin className="w-2.5 h-2.5 inline mr-0.5" /> Mapa
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -1868,21 +2012,16 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
           </div>
         </div>
 
-        {/* Pie del Modal con Resumen y Botón de Publicación */}
+        {/* Footer */}
         <div className="ruta-builder-footer">
           <div className="ruta-builder-footer-summary">
             <span>
-              Total Paradas:{' '}
-              <strong style={{ color: 'var(--amex-ink, #0f172a)' }}>
-                {paradasValidas.length}
-              </strong>
+              Total Paradas: <strong>{paradasValidas.length}</strong>
             </span>
             {cobroTotals.hasAny && (
               <span>
                 Total a Cobrar:{' '}
-                <strong style={{ color: 'var(--amex-amber, #b45309)' }}>
-                  {cobroSummaryText}
-                </strong>
+                <strong style={{ color: 'var(--amex-amber, #b45309)' }}>{cobroSummaryText}</strong>
               </span>
             )}
           </div>
@@ -1897,7 +2036,7 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 border: '1px solid var(--amex-border-strong, #cbd5e1)',
                 color: 'var(--amex-ink-secondary, #475569)',
                 borderRadius: '8px',
-                padding: '10px 18px',
+                padding: '9px 16px',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer'
@@ -1915,19 +2054,22 @@ export default function RutaBuilderModal({ isOpen, onClose, onSaveRuta }: RutaBu
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
-                padding: '10px 24px',
-                fontSize: '13.5px',
+                padding: '9px 22px',
+                fontSize: '13px',
                 fontWeight: 800,
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '7px',
                 cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                boxShadow: '0 2px 6px rgba(37,99,235,0.3)',
                 opacity: isSubmitting ? 0.7 : 1
               }}
             >
               <CheckCircle2 className="w-4 h-4" />
-              {isSubmitting ? 'Guardando...' : '✅ Guardar y Publicar Ruta'}
+              {isSubmitting
+                ? 'Guardando...'
+                : isEditMode
+                  ? 'Guardar Cambios en Ruta'
+                  : 'Guardar y Publicar Ruta'}
             </button>
           </div>
         </div>

@@ -1,17 +1,33 @@
 import { supabase } from '@/lib/supabase/client';
 import {
-  DespachoRuta,
-  DespachoParada,
-  DespachoRutaConParadas,
-  CrearRutaInput,
+  ActualizarRutaInput,
   CrearParadaInput,
-  EstadoParada
+  CrearRutaInput,
+  DespachoParada,
+  DespachoRuta,
+  DespachoRutaConParadas,
+  EstadoParada,
+  MetodoCobroParada,
+  MonedaCobro,
+  ParadaReprogramableItem
 } from '@/types/despacho';
 import { normalizePhoneNumber } from '@/lib/utils/phoneUtils';
+import {
+  calcularResumenCobros,
+  getLimaDateString,
+  HistorialParadaMinima,
+  splitWrBultosSnapshot
+} from '../utils/despachoHelpers';
+
+export interface ActualizarEstadoParadaOptions {
+  motivo?: string;
+  metodoCobro?: MetodoCobroParada | null;
+}
 
 export class DespachoService {
   /**
-   * Obtiene todas las rutas ordenadas por fecha reciente
+   * Obtiene todas las rutas ordenadas por fecha reciente,
+   * incluyendo resumen de incidencias y cuadre de cobros por ruta.
    */
   async getRutas(fecha?: string): Promise<DespachoRuta[]> {
     let query = supabase
@@ -30,7 +46,52 @@ export class DespachoService {
       throw error;
     }
 
-    return (data || []).map(r => this.mapRutaDbToDomain(r));
+    const rows = data || [];
+    if (rows.length === 0) return [];
+
+    // Cargar resumen ligero de paradas para métricas de incidencias y cobros
+    const rutaIds = rows.map(r => r.id);
+    const { data: paradasSummary, error: summaryErr } = await supabase
+      .from('despacho_paradas')
+      .select('id, ruta_id, estado, monto_cobro, moneda_cobro, metodo_cobro')
+      .in('ruta_id', rutaIds);
+
+    const byRuta = new Map<string, Array<{
+      estado: string;
+      montoCobro: number;
+      monedaCobro: MonedaCobro;
+      metodoCobro: MetodoCobroParada | null;
+    }>>();
+
+    if (!summaryErr && paradasSummary) {
+      for (const p of paradasSummary) {
+        const list = byRuta.get(p.ruta_id) || [];
+        list.push({
+          estado: p.estado,
+          montoCobro: Number(p.monto_cobro) || 0,
+          monedaCobro: (p.moneda_cobro === 'USD' ? 'USD' : 'PEN'),
+          metodoCobro: (p.metodo_cobro as MetodoCobroParada | null) || null
+        });
+        byRuta.set(p.ruta_id, list);
+      }
+    }
+
+    return rows.map(r => {
+      const ruta = this.mapRutaDbToDomain(r);
+      const stops = byRuta.get(ruta.id) || [];
+      const paradasProblema = stops.filter(
+        s => s.estado === 'NO_ENTREGADO' || s.estado === 'REPROGRAMADO'
+      ).length;
+      const paradasEnCamino = stops.filter(s => s.estado === 'EN_CAMINO').length;
+      const resumenCobros = calcularResumenCobros(stops);
+
+      return {
+        ...ruta,
+        paradasProblema,
+        paradasEnCamino,
+        resumenCobros
+      };
+    });
   }
 
   /**
@@ -62,9 +123,17 @@ export class DespachoService {
 
     const ruta = this.mapRutaDbToDomain(rutaData);
     const paradas = (paradasData || []).map(p => this.mapParadaDbToDomain(p));
+    const paradasProblema = paradas.filter(
+      p => p.estado === 'NO_ENTREGADO' || p.estado === 'REPROGRAMADO'
+    ).length;
+    const paradasEnCamino = paradas.filter(p => p.estado === 'EN_CAMINO').length;
+    const resumenCobros = calcularResumenCobros(paradas);
 
     return {
       ...ruta,
+      paradasProblema,
+      paradasEnCamino,
+      resumenCobros,
       paradas
     };
   }
@@ -76,14 +145,13 @@ export class DespachoService {
     rutaInput: CrearRutaInput,
     paradasInput: CrearParadaInput[]
   ): Promise<DespachoRutaConParadas> {
-    const now = new Date();
-    const datePrefix = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const limaDate = getLimaDateString();
+    const datePrefix = limaDate.replace(/-/g, '');
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
     const codigoRuta = `RUT-${datePrefix}-${randomSuffix}`;
 
-    const fechaDespacho = rutaInput.fechaDespacho || now.toISOString().slice(0, 10);
+    const fechaDespacho = rutaInput.fechaDespacho || limaDate;
 
-    // 1. Insertar Ruta en despachos_rutas
     const { data: rutaCreada, error: rutaErr } = await supabase
       .from('despachos_rutas')
       .insert({
@@ -106,7 +174,6 @@ export class DespachoService {
       throw rutaErr;
     }
 
-    // 2. Insertar Paradas en despacho_paradas
     const paradasPayload = paradasInput.map((p, idx) => {
       const phoneNorm = normalizePhoneNumber(p.telefono);
       return {
@@ -118,8 +185,8 @@ export class DespachoService {
         distrito: p.distrito.trim(),
         telefono_raw: p.telefono.trim(),
         telefono_normalizado: phoneNorm.normalized || p.telefono.trim(),
-        monto_cobro: p.montoCobro || 0,
-        moneda_cobro: p.monedaCobro || 'USD',
+        monto_cobro: Number(p.montoCobro) || 0,
+        moneda_cobro: p.monedaCobro || 'PEN',
         estado: 'PENDIENTE'
       };
     });
@@ -131,7 +198,6 @@ export class DespachoService {
 
     if (paradasErr) {
       console.error('Error insertando paradas:', paradasErr);
-      // Rollback intentando eliminar la ruta
       await supabase.from('despachos_rutas').delete().eq('id', rutaCreada.id);
       throw paradasErr;
     }
@@ -141,27 +207,197 @@ export class DespachoService {
 
     return {
       ...ruta,
+      paradasProblema: 0,
+      paradasEnCamino: 0,
+      resumenCobros: calcularResumenCobros(paradas),
       paradas
     };
   }
 
   /**
-   * Actualiza el estado de una parada individual (Entregado, Ausente, etc.)
+   * Edita una ruta publicada y sincroniza sus paradas (actualiza existentes sin perder
+   * estado/fotos/cobros, elimina removidas e inserta nuevas).
+   */
+  async actualizarRutaConParadas(
+    rutaId: string,
+    rutaInput: ActualizarRutaInput,
+    paradasInput: CrearParadaInput[]
+  ): Promise<DespachoRutaConParadas> {
+    const nombreRutaFinal =
+      (rutaInput.nombreRuta || '').trim() ||
+      `Ruta ${rutaInput.fechaDespacho} - ${rutaInput.choferNombre.trim()}`;
+
+    const { error: rutaErr } = await supabase
+      .from('despachos_rutas')
+      .update({
+        nombre_ruta: nombreRutaFinal,
+        fecha_despacho: rutaInput.fechaDespacho,
+        chofer_nombre: rutaInput.choferNombre.trim(),
+        chofer_telefono: rutaInput.choferTelefono ? rutaInput.choferTelefono.trim() : null,
+        vehiculo_placa: rutaInput.vehiculoPlaca ? rutaInput.vehiculoPlaca.trim().toUpperCase() : null,
+        notas: rutaInput.notas ? rutaInput.notas.trim() : null,
+        actualizado_en: new Date().toISOString()
+      })
+      .eq('id', rutaId)
+      .is('eliminado_en', null);
+
+    if (rutaErr) {
+      console.error('Error actualizando ruta:', rutaErr);
+      throw rutaErr;
+    }
+
+    const { data: existingRows, error: fetchErr } = await supabase
+      .from('despacho_paradas')
+      .select('id')
+      .eq('ruta_id', rutaId);
+
+    if (fetchErr) {
+      console.error('Error listando paradas actuales:', fetchErr);
+      throw fetchErr;
+    }
+
+    const existingIds = new Set((existingRows || []).map(r => r.id));
+    const incomingIds = new Set(
+      paradasInput.map(p => p.id).filter((id): id is string => Boolean(id && existingIds.has(id)))
+    );
+
+    const idsToDelete = Array.from(existingIds).filter(id => !incomingIds.has(id));
+    if (idsToDelete.length > 0) {
+      const { error: delErr } = await supabase
+        .from('despacho_paradas')
+        .delete()
+        .in('id', idsToDelete);
+      if (delErr) {
+        console.error('Error eliminando paradas removidas:', delErr);
+        throw delErr;
+      }
+    }
+
+    const toUpdate = paradasInput
+      .map((p, idx) => ({ p, orden: idx + 1 }))
+      .filter(item => item.p.id && existingIds.has(item.p.id));
+
+    for (const item of toUpdate) {
+      const { p, orden } = item;
+      const phoneNorm = normalizePhoneNumber(p.telefono);
+      const { error: updErr } = await supabase
+        .from('despacho_paradas')
+        .update({
+          orden,
+          destinatario: p.destinatario.trim(),
+          wr_bultos: p.wrBultos.trim() || '1 CJ',
+          direccion: p.direccion.trim(),
+          distrito: p.distrito.trim(),
+          telefono_raw: p.telefono.trim(),
+          telefono_normalizado: phoneNorm.normalized || p.telefono.trim(),
+          monto_cobro: Number(p.montoCobro) || 0,
+          moneda_cobro: p.monedaCobro || 'PEN'
+        })
+        .eq('id', p.id!);
+
+      if (updErr) {
+        console.error('Error actualizando parada:', updErr);
+        throw updErr;
+      }
+    }
+
+    const toInsert = paradasInput
+      .map((p, idx) => ({ p, orden: idx + 1 }))
+      .filter(item => !item.p.id || !existingIds.has(item.p.id));
+
+    if (toInsert.length > 0) {
+      const insertPayload = toInsert.map(({ p, orden }) => {
+        const phoneNorm = normalizePhoneNumber(p.telefono);
+        return {
+          ruta_id: rutaId,
+          orden,
+          destinatario: p.destinatario.trim(),
+          wr_bultos: p.wrBultos.trim() || '1 CJ',
+          direccion: p.direccion.trim(),
+          distrito: p.distrito.trim(),
+          telefono_raw: p.telefono.trim(),
+          telefono_normalizado: phoneNorm.normalized || p.telefono.trim(),
+          monto_cobro: Number(p.montoCobro) || 0,
+          moneda_cobro: p.monedaCobro || 'PEN',
+          estado: 'PENDIENTE'
+        };
+      });
+
+      const { error: insErr } = await supabase
+        .from('despacho_paradas')
+        .insert(insertPayload);
+
+      if (insErr) {
+        console.error('Error insertando nuevas paradas:', insErr);
+        throw insErr;
+      }
+    }
+
+    const updated = await this.getRutaById(rutaId);
+    if (!updated) {
+      throw new Error('No se pudo recargar la ruta actualizada.');
+    }
+    return updated;
+  }
+
+  /**
+   * Reordena las paradas de una ruta guardando su secuencia 1..N.
+   */
+  async reordenarParadas(rutaId: string, orderedParadaIds: string[]): Promise<void> {
+    for (let idx = 0; idx < orderedParadaIds.length; idx++) {
+      const { error } = await supabase
+        .from('despacho_paradas')
+        .update({ orden: idx + 1 })
+        .eq('id', orderedParadaIds[idx])
+        .eq('ruta_id', rutaId);
+
+      if (error) {
+        console.error('Error reordenando parada:', error);
+        throw error;
+      }
+    }
+  }
+
+  /**
+   * Actualiza el estado de una parada individual y opcionalmente registra el método de cobro.
    */
   async actualizarEstadoParada(
     paradaId: string,
     estado: EstadoParada,
-    motivo?: string
+    motivoOrOptions?: string | ActualizarEstadoParadaOptions
   ): Promise<void> {
-    const entregadoEn = estado === 'ENTREGADO' ? new Date().toISOString() : null;
+    const opts: ActualizarEstadoParadaOptions =
+      typeof motivoOrOptions === 'string'
+        ? { motivo: motivoOrOptions }
+        : (motivoOrOptions || {});
+
+    const nowIso = new Date().toISOString();
+    const updatePayload: {
+      estado: EstadoParada;
+      motivo_no_entrega: string | null;
+      entregado_en: string | null;
+      metodo_cobro?: MetodoCobroParada | null;
+      cobrado_en?: string | null;
+    } = {
+      estado,
+      motivo_no_entrega:
+        estado === 'NO_ENTREGADO' || estado === 'REPROGRAMADO'
+          ? (opts.motivo ? opts.motivo.trim() : null)
+          : null,
+      entregado_en: estado === 'ENTREGADO' ? nowIso : null
+    };
+
+    if (estado === 'ENTREGADO' && opts.metodoCobro !== undefined) {
+      updatePayload.metodo_cobro = opts.metodoCobro;
+      updatePayload.cobrado_en = opts.metodoCobro ? nowIso : null;
+    } else if (estado === 'PENDIENTE') {
+      updatePayload.metodo_cobro = null;
+      updatePayload.cobrado_en = null;
+    }
 
     const { error } = await supabase
       .from('despacho_paradas')
-      .update({
-        estado,
-        motivo_no_entrega: motivo ? motivo.trim() : null,
-        entregado_en: entregadoEn
-      })
+      .update(updatePayload)
       .eq('id', paradaId);
 
     if (error) {
@@ -171,7 +407,110 @@ export class DespachoService {
   }
 
   /**
-   * Elimina una ruta completa y sus paradas en cascada
+   * Registra o corrige el método de cobro de una parada sin alterar su estado de entrega.
+   */
+  async actualizarMetodoCobroParada(
+    paradaId: string,
+    metodoCobro: MetodoCobroParada | null
+  ): Promise<void> {
+    const { error } = await supabase
+      .from('despacho_paradas')
+      .update({
+        metodo_cobro: metodoCobro,
+        cobrado_en: metodoCobro ? new Date().toISOString() : null
+      })
+      .eq('id', paradaId);
+
+    if (error) {
+      console.error('Error actualizando método de cobro:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Lista paradas recientes marcadas como NO_ENTREGADO o REPROGRAMADO para jalarlas a una nueva ruta.
+   */
+  async getParadasReprogramables(limit = 40): Promise<ParadaReprogramableItem[]> {
+    const { data, error } = await supabase
+      .from('despacho_paradas')
+      .select(`
+        id,
+        ruta_id,
+        destinatario,
+        wr_bultos,
+        direccion,
+        distrito,
+        telefono_raw,
+        monto_cobro,
+        moneda_cobro,
+        estado,
+        motivo_no_entrega,
+        despachos_rutas!inner (
+          codigo_ruta,
+          fecha_despacho,
+          eliminado_en
+        )
+      `)
+      .in('estado', ['NO_ENTREGADO', 'REPROGRAMADO'])
+      .is('despachos_rutas.eliminado_en', null)
+      .order('creado_en', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      console.error('Error consultando paradas reprogramables:', error);
+      throw error;
+    }
+
+    return (data || []).map((row: any) => {
+      const { wrCodes, bultos } = splitWrBultosSnapshot(row.wr_bultos);
+      const rutaRel = Array.isArray(row.despachos_rutas) ? row.despachos_rutas[0] : row.despachos_rutas;
+      return {
+        id: row.id,
+        rutaId: row.ruta_id,
+        codigoRuta: rutaRel?.codigo_ruta || '',
+        fechaDespacho: rutaRel?.fecha_despacho || '',
+        destinatario: row.destinatario,
+        wrBultos: row.wr_bultos,
+        wrCodes,
+        bultos,
+        direccion: row.direccion,
+        distrito: row.distrito,
+        telefono: row.telefono_raw,
+        montoCobro: Number(row.monto_cobro) || 0,
+        monedaCobro: (row.moneda_cobro === 'USD' ? 'USD' : 'PEN'),
+        estado: row.estado,
+        motivoNoEntrega: row.motivo_no_entrega
+      };
+    });
+  }
+
+  /**
+   * Obtiene historial reciente de paradas para sugerencias de autocompletado en el constructor.
+   */
+  async getHistorialParadasRecientes(limit = 120): Promise<HistorialParadaMinima[]> {
+    const { data, error } = await supabase
+      .from('despacho_paradas')
+      .select('id, destinatario, direccion, distrito, telefono_raw, wr_bultos')
+      .order('creado_en', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      console.warn('No se pudo cargar historial de paradas para autocompletado:', error);
+      return [];
+    }
+
+    return (data || []).map(row => ({
+      id: row.id,
+      destinatario: row.destinatario,
+      direccion: row.direccion,
+      distrito: row.distrito,
+      telefonoRaw: row.telefono_raw,
+      wrBultos: row.wr_bultos
+    }));
+  }
+
+  /**
+   * Mueve una ruta a la papelera (soft delete)
    */
   async eliminarRuta(rutaId: string, operatorName?: string, motivo?: string): Promise<void> {
     let userId: string | null = null;
@@ -262,7 +601,6 @@ export class DespachoService {
       console.warn('Error al llamar /api/usuarios:', err);
     }
 
-    // Fallback directo a supabase si /api/usuarios fallara
     try {
       const { data } = await supabase
         .from('perfiles_usuarios')
@@ -410,7 +748,9 @@ export class DespachoService {
       telefonoRaw: db.telefono_raw,
       telefonoNormalizado: db.telefono_normalizado,
       montoCobro: Number(db.monto_cobro) || 0,
-      monedaCobro: db.moneda_cobro || 'USD',
+      monedaCobro: db.moneda_cobro === 'USD' ? 'USD' : 'PEN',
+      metodoCobro: (db.metodo_cobro as MetodoCobroParada | null) || null,
+      cobradoEn: db.cobrado_en || null,
       estado: db.estado,
       motivoNoEntrega: db.motivo_no_entrega,
       entregadoEn: db.entregado_en,

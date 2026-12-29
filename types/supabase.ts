@@ -462,6 +462,7 @@ export type Database = {
       }
       despacho_paradas: {
         Row: {
+          cobrado_en: string | null
           creado_en: string
           destinatario: string
           direccion: string
@@ -470,6 +471,7 @@ export type Database = {
           estado: string
           fotos: string[] | null
           id: string
+          metodo_cobro: string | null
           moneda_cobro: string
           monto_cobro: number
           motivo_no_entrega: string | null
@@ -481,6 +483,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cobrado_en?: string | null
           creado_en?: string
           destinatario: string
           direccion: string
@@ -489,6 +492,7 @@ export type Database = {
           estado?: string
           fotos?: string[] | null
           id?: string
+          metodo_cobro?: string | null
           moneda_cobro?: string
           monto_cobro?: number
           motivo_no_entrega?: string | null
@@ -499,6 +503,7 @@ export type Database = {
           wr_bultos: string
         }
         Update: {
+          cobrado_en?: string | null
           creado_en?: string
           destinatario?: string
           direccion?: string
@@ -507,6 +512,7 @@ export type Database = {
           estado?: string
           fotos?: string[] | null
           id?: string
+          metodo_cobro?: string | null
           moneda_cobro?: string
           monto_cobro?: number
           motivo_no_entrega?: string | null

@@ -2,15 +2,23 @@ import { describe, it, expect } from 'vitest';
 import {
   normalizePhoneNumber,
   getWhatsAppUrl,
+  getWhatsAppEnCaminoUrl,
   getGoogleMapsUrl,
+  getWazeUrl,
   normalizeDistrito,
   parseQuickPasteRows,
-  isWrOrWrList,
   parseWrCodes,
   parseWrAndBultos,
   formatNormalizedWrs,
   ZONAS_LIMA_DISTRITOS
 } from '@/lib/utils/phoneUtils';
+import {
+  agruparParadasPorDistrito,
+  buscarSugerenciasParadas,
+  calcularResumenCobros,
+  getLimaDateString,
+  splitWrBultosSnapshot
+} from '@/features/despacho-rutas/utils/despachoHelpers';
 
 describe('Módulo de Despacho y Rutas: Utilidades y Flujo de Chofer', () => {
   describe('Normalización Telefónica (Perú e Internacional)', () => {
@@ -323,6 +331,92 @@ describe('Módulo de Despacho y Rutas: Utilidades y Flujo de Chofer', () => {
 
       expect(rutaMock.fotos).toHaveLength(2);
       expect(rutaMock.fotos[0]).toContain('camion_cargado.jpg');
+    });
+  });
+
+  describe('Mejoras Operativas Módulo 16 (Cuadre, Lima Date, Agrupación, Waze/WhatsApp, Autocompletado)', () => {
+    it('mantiene la fecha en America/Lima después de las 19:00 hora local (00:00 UTC del día siguiente)', () => {
+      const utcNextDay = new Date('2026-12-29T02:15:00.000Z'); // 21:15 del 28/12 en Lima
+      expect(getLimaDateString(utcNextDay)).toBe('2026-12-28');
+    });
+
+    it('genera enlace de WhatsApp En Camino con aviso al cliente y enlace Waze', () => {
+      const wa = getWhatsAppEnCaminoUrl('997370290', 'Daniel', '2 CJS', 'Calle Francia 510');
+      expect(wa).toContain('https://wa.me/51997370290?text=');
+      expect(decodeURIComponent(wa)).toContain('Voy en camino');
+
+      const waze = getWazeUrl('Calle Francia 510', 'Miraflores');
+      expect(waze).toContain('https://waze.com/ul?q=');
+      expect(waze).toContain('navigate=yes');
+    });
+
+    it('usa PEN (S/) por defecto en pegado rápido y detecta USD cuando hay $', () => {
+      const raw = [
+        'ANA TORRES\t405148\tAV LARCO 100\tMIRAFLORES\t998111222\t25.00',
+        'LUIS PEREZ\t405149\tAV BRASIL 200\tJESUS MARIA\t998333444\t$15.00'
+      ].join('\n');
+      const paradas = parseQuickPasteRows(raw);
+      expect(paradas[0].monedaCobro).toBe('PEN');
+      expect(paradas[0].montoCobro).toBe(25);
+      expect(paradas[1].monedaCobro).toBe('USD');
+      expect(paradas[1].montoCobro).toBe(15);
+    });
+
+    it('calcula el cuadre financiero del chofer separando efectivo, digital, oficina y pendiente', () => {
+      const resumen = calcularResumenCobros([
+        { montoCobro: 20, monedaCobro: 'PEN', metodoCobro: 'EFECTIVO' },
+        { montoCobro: 35.5, monedaCobro: 'PEN', metodoCobro: 'YAPE_PLIN' },
+        { montoCobro: 15, monedaCobro: 'PEN', metodoCobro: 'TRANSFERENCIA' },
+        { montoCobro: 40, monedaCobro: 'PEN', metodoCobro: 'YA_PAGADO_OFICINA' },
+        { montoCobro: 18, monedaCobro: 'PEN', metodoCobro: null },
+        { montoCobro: 10, monedaCobro: 'USD', metodoCobro: 'EFECTIVO' }
+      ]);
+
+      expect(resumen.paradasConCobro).toBe(6);
+      expect(resumen.paradasCobradas).toBe(5);
+      expect(resumen.cobradoEfectivoPen).toBe(20);
+      expect(resumen.cobradoEfectivoUsd).toBe(10);
+      expect(resumen.cobradoDigitalPen).toBe(50.5);
+      expect(resumen.yaPagadoOficinaPen).toBe(40);
+      expect(resumen.pendienteCobroPen).toBe(18);
+    });
+
+    it('agrupa paradas por zona y distrito preservando el orden interno del mismo distrito', () => {
+      const paradas = [
+        { id: '1', distrito: 'CHORRILLOS' },
+        { id: '2', distrito: 'MIRAFLORES' },
+        { id: '3', distrito: 'LOS OLIVOS' },
+        { id: '4', distrito: 'MIRAFLORES' }
+      ];
+      const grouped = agruparParadasPorDistrito(paradas);
+      expect(grouped.map(p => p.id)).toEqual(['3', '2', '4', '1']);
+    });
+
+    it('separa correctamente snapshot wr_bultos y sugiere autocompletado desde clientes e historial', () => {
+      expect(splitWrBultosSnapshot('WR000517726 / WR000516364 · 2 CJS')).toEqual({
+        wrCodes: 'WR000517726 / WR000516364',
+        bultos: '2 CJS'
+      });
+
+      const sugs = buscarSugerenciasParadas('mauricio', {
+        clientes: [
+          {
+            id: 'c1',
+            nombre: 'Mauricio',
+            apellido: 'Pacheco',
+            documentoIdentidad: '12345678',
+            telefono: '985025240',
+            departamento: 'Lima',
+            provincia: 'Lima',
+            distrito: 'SURQUILLO',
+            direccionEntrega: 'Calle Ortega y Gasset 183',
+            creadoEn: '2026-01-01'
+          }
+        ]
+      });
+      expect(sugs).toHaveLength(1);
+      expect(sugs[0].destinatario).toBe('MAURICIO PACHECO');
+      expect(sugs[0].distrito).toBe('SURQUILLO');
     });
   });
 });
