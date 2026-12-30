@@ -64,9 +64,43 @@ export function resolveSheetDateGroup(
   return 'Anteriores';
 }
 
+export type SheetDateField = 'actualizadoEn' | 'creadoEn';
+
+const SHEET_DATE_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/Lima',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+/**
+ * Formatea fecha y hora en español/Perú (`DD/MM/YYYY HH:mm`, zona `America/Lima`).
+ * Devuelve `'—'` si la entrada está vacía o es inválida.
+ */
+export function formatSheetDateTime(
+  dateInput: string | number | Date | null | undefined
+): string {
+  if (dateInput === null || dateInput === undefined || dateInput === '') {
+    return '—';
+  }
+  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (!Number.isFinite(date.getTime())) {
+    return '—';
+  }
+  const parts = SHEET_DATE_TIME_FORMATTER.formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value || '00';
+  const hour = pick('hour') === '24' ? '00' : pick('hour');
+  return `${pick('day')}/${pick('month')}/${pick('year')} ${hour}:${pick('minute')}`;
+}
+
 export function groupSheetsByDateBucket<T extends { actualizadoEn?: string | null; creadoEn?: string | null }>(
   items: readonly T[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  dateField: SheetDateField = 'actualizadoEn'
 ): SheetDateGroup<T>[] {
   const buckets = new Map<SheetDateGroupLabel, T[]>();
   for (const label of SHEET_DATE_GROUP_ORDER) {
@@ -74,7 +108,11 @@ export function groupSheetsByDateBucket<T extends { actualizadoEn?: string | nul
   }
 
   for (const item of items) {
-    const label = resolveSheetDateGroup(item.actualizadoEn || item.creadoEn, now);
+    const rawDate =
+      dateField === 'creadoEn'
+        ? item.creadoEn || item.actualizadoEn
+        : item.actualizadoEn || item.creadoEn;
+    const label = resolveSheetDateGroup(rawDate, now);
     buckets.get(label)!.push(item);
   }
 

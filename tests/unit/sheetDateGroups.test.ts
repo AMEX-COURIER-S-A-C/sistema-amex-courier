@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SHEET_DATE_GROUP_ORDER,
+  formatSheetDateTime,
   groupSheetsByDateBucket,
   resolveSheetDateGroup,
 } from '@/features/live-sheets/utils/sheetDateGroups';
@@ -52,5 +53,35 @@ describe('sheetDateGroups', () => {
       'Últimos 30 días',
       'Anteriores',
     ]);
+  });
+
+  it('agrupa por creadoEn cuando se indica dateField = "creadoEn"', () => {
+    const items = [
+      {
+        id: 'created-today-mod-old',
+        creadoEn: new Date(2026, 11, 27, 9, 0).toISOString(),
+        actualizadoEn: new Date(2026, 9, 1, 9, 0).toISOString(),
+      },
+      {
+        id: 'created-old-mod-today',
+        creadoEn: new Date(2026, 11, 15, 9, 0).toISOString(),
+        actualizadoEn: new Date(2026, 11, 27, 12, 0).toISOString(),
+      },
+    ];
+
+    const groupedByCreated = groupSheetsByDateBucket(items, now, 'creadoEn');
+    expect(groupedByCreated.map((g) => g.label)).toEqual(['Hoy', 'Últimos 15 días']);
+    expect(groupedByCreated[0]?.items.map((x) => x.id)).toEqual(['created-today-mod-old']);
+    expect(groupedByCreated[1]?.items.map((x) => x.id)).toEqual(['created-old-mod-today']);
+  });
+
+  it('formatea fecha y hora en formato DD/MM/YYYY HH:mm (America/Lima)', () => {
+    // 2026-12-30T18:16:00Z = 2026-12-30 13:16 en America/Lima (UTC-5)
+    expect(formatSheetDateTime('2026-12-30T18:16:00.000Z')).toBe('30/12/2026 13:16');
+    // 2026-12-31T05:05:00Z = 2026-12-31 00:05 en America/Lima (sin hora 24)
+    expect(formatSheetDateTime('2026-12-31T05:05:00.000Z')).toBe('31/12/2026 00:05');
+    expect(formatSheetDateTime('')).toBe('—');
+    expect(formatSheetDateTime(null)).toBe('—');
+    expect(formatSheetDateTime('fecha-invalida')).toBe('—');
   });
 });

@@ -35,7 +35,11 @@ import {
   resolveSheetMeta,
   type SheetTypeFilter
 } from '../utils/sheetTemplateMeta';
-import { groupSheetsByDateBucket } from '../utils/sheetDateGroups';
+import {
+  formatSheetDateTime,
+  groupSheetsByDateBucket,
+  type SheetDateField,
+} from '../utils/sheetDateGroups';
 import { SheetTemplateMode } from '../types';
 import { confirmDialog, promptDialog } from '@/lib/dialog';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -83,7 +87,7 @@ export default function SheetsHub({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [ownerFilter, setOwnerFilter] = useState<'all' | 'me'>('all');
   const [typeFilter, setTypeFilter] = useState<SheetTypeFilter>('ALL');
-  const [sortOrder, setSortOrder] = useState<'date' | 'title'>('date');
+  const [sortOrder, setSortOrder] = useState<'modified' | 'created' | 'title'>('modified');
   const [showTrash, setShowTrash] = useState(false);
   const [showTemplates, setShowTemplates] = useState(true);
   const [busySheetId, setBusySheetId] = useState<string | null>(null);
@@ -407,6 +411,12 @@ export default function SheetsHub({
 
     if (sortOrder === 'title') {
       result.sort((a, b) => a.titulo.localeCompare(b.titulo));
+    } else if (sortOrder === 'created') {
+      result.sort(
+        (a, b) =>
+          new Date(b.creadoEn || b.actualizadoEn).getTime() -
+          new Date(a.creadoEn || a.actualizadoEn).getTime()
+      );
     } else {
       result.sort(
         (a, b) =>
@@ -466,20 +476,26 @@ export default function SheetsHub({
     }));
   }, [trashedHojas, allActiveHojas, hojas, searchTerm]);
 
-  const formatDeletedDateTime = (dateStr?: string | null) => {
-    if (!dateStr) return 'Reciente';
-    const d = new Date(dateStr);
-    return d.toLocaleString('es-PE', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  const activeDateField: SheetDateField = sortOrder === 'created' ? 'creadoEn' : 'actualizadoEn';
 
   // Agrupación por fechas (Hoy, Ayer, Últimos 7 días, Últimos 15 días, Últimos 30 días, Anteriores)
-  const groupedHojas = useMemo(() => groupSheetsByDateBucket(filteredHojas), [filteredHojas]);
+  const groupedHojas = useMemo(
+    () => groupSheetsByDateBucket(filteredHojas, undefined, activeDateField),
+    [filteredHojas, activeDateField]
+  );
+
+  const cycleSortOrder = () => {
+    setSortOrder((prev) =>
+      prev === 'modified' ? 'created' : prev === 'created' ? 'title' : 'modified'
+    );
+  };
+
+  const sortOrderLabel =
+    sortOrder === 'created'
+      ? 'Fecha de creación'
+      : sortOrder === 'title'
+        ? 'Título (A-Z)'
+        : 'Última modificación';
 
   const renderDateGroupHeading = (label: string, count: number) => (
     <div
@@ -506,24 +522,6 @@ export default function SheetsHub({
       </span>
     </div>
   );
-
-  // Formateador de fechas estilo Google Sheets
-  const formatGoogleDate = (dateStr: string) => {
-    if (!dateStr) return 'Reciente';
-    const d = new Date(dateStr);
-    const now = new Date();
-    const isToday =
-      d.getDate() === now.getDate() &&
-      d.getMonth() === now.getMonth() &&
-      d.getFullYear() === now.getFullYear();
-
-    if (isToday) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-  };
 
   const activeMenuSheet = hojas.find(h => h.id === menuOpenId);
 
@@ -753,11 +751,11 @@ export default function SheetsHub({
                   <button
                     type="button"
                     className="gsheet-hub-dropdown-btn"
-                    onClick={() => setSortOrder(sortOrder === 'date' ? 'title' : 'date')}
-                    title="Ordenar libros"
+                    onClick={cycleSortOrder}
+                    title="Cambiar orden y agrupación (Última modificación / Fecha de creación / Título)"
                   >
                     <ArrowUpDown size={14} />
-                    <span>{sortOrder === 'date' ? 'Última modificación' : 'Título (A-Z)'}</span>
+                    <span>{sortOrderLabel}</span>
                   </button>
 
                   {/* Toggle de Vista: Lista / Cuadrícula */}
@@ -851,7 +849,7 @@ export default function SheetsHub({
 
               {isLoadingTrash && trashedEntries.length === 0 ? (
                 <div style={{ padding: '16px 0' }}>
-                  <TableSkeleton rows={3} columns={4} />
+                  <TableSkeleton rows={3} columns={5} />
                 </div>
               ) : trashedEntries.length === 0 ? (
                 <div className="gsheet-hub-trash-empty">
@@ -869,10 +867,11 @@ export default function SheetsHub({
                 <table className="gsheet-hub-table">
                   <thead className="gsheet-hub-table-head">
                     <tr>
-                      <th style={{ width: '44%' }}>Título</th>
-                      <th style={{ width: '18%' }}>Eliminado por</th>
-                      <th style={{ width: '18%' }}>Fecha eliminación</th>
-                      <th style={{ width: '20%', textAlign: 'right' }}>Acciones</th>
+                      <th style={{ width: '36%' }}>Título</th>
+                      <th style={{ width: '15%' }}>Eliminado por</th>
+                      <th style={{ width: '16%' }}>Fecha de creación</th>
+                      <th style={{ width: '16%' }}>Fecha eliminación</th>
+                      <th style={{ width: '17%', textAlign: 'right' }}>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -902,8 +901,11 @@ export default function SheetsHub({
                           <td className="gsheet-hub-owner-cell">
                             {sheet.eliminadoPorNombre || sheet.creadoPor || '—'}
                           </td>
-                          <td className="gsheet-hub-time-cell" style={{ width: 'auto' }}>
-                            {formatDeletedDateTime(sheet.eliminadoEn)}
+                          <td className="gsheet-hub-time-cell">
+                            {formatSheetDateTime(sheet.creadoEn)}
+                          </td>
+                          <td className="gsheet-hub-time-cell">
+                            {formatSheetDateTime(sheet.eliminadoEn)}
                           </td>
                           <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                             <div className="gsheet-hub-trash-actions">
@@ -994,10 +996,40 @@ export default function SheetsHub({
                     <table className="gsheet-hub-table">
                       <thead className="gsheet-hub-table-head">
                         <tr>
-                          <th style={{ width: '55%' }}>Título</th>
-                          <th style={{ width: '20%' }}>Propietario</th>
-                          <th style={{ width: '20%' }}>Última apertura</th>
-                          <th style={{ width: '5%', textAlign: 'right' }}></th>
+                          <th style={{ width: '42%' }}>
+                            <button
+                              type="button"
+                              className={`gsheet-hub-th-sort-btn ${sortOrder === 'title' ? 'is-active' : ''}`}
+                              onClick={() => setSortOrder('title')}
+                              title="Ordenar por título (A-Z)"
+                            >
+                              <span>Título</span>
+                            </button>
+                          </th>
+                          <th style={{ width: '14%' }}>Propietario</th>
+                          <th style={{ width: '18%' }}>
+                            <button
+                              type="button"
+                              className={`gsheet-hub-th-sort-btn ${sortOrder === 'created' ? 'is-active' : ''}`}
+                              onClick={() => setSortOrder('created')}
+                              title="Ordenar y agrupar por fecha de creación"
+                            >
+                              <span>Fecha de creación</span>
+                              {sortOrder === 'created' && <ArrowUpDown size={11} />}
+                            </button>
+                          </th>
+                          <th style={{ width: '18%' }}>
+                            <button
+                              type="button"
+                              className={`gsheet-hub-th-sort-btn ${sortOrder === 'modified' ? 'is-active' : ''}`}
+                              onClick={() => setSortOrder('modified')}
+                              title="Ordenar y agrupar por última modificación"
+                            >
+                              <span>Última modificación</span>
+                              {sortOrder === 'modified' && <ArrowUpDown size={11} />}
+                            </button>
+                          </th>
+                          <th style={{ width: '8%', textAlign: 'right' }}></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1040,8 +1072,12 @@ export default function SheetsHub({
                                 {sheet.creadoPor === currentUser?.nombre ? 'yo' : sheet.creadoPor || 'me'}
                               </td>
 
-                              <td className="gsheet-hub-time-cell">
-                                {formatGoogleDate(sheet.actualizadoEn || sheet.creadoEn)}
+                              <td className="gsheet-hub-time-cell" title="Fecha y hora de creación">
+                                {formatSheetDateTime(sheet.creadoEn)}
+                              </td>
+
+                              <td className="gsheet-hub-time-cell" title="Última modificación registrada">
+                                {formatSheetDateTime(sheet.actualizadoEn || sheet.creadoEn)}
                               </td>
 
                               <td
@@ -1158,9 +1194,14 @@ export default function SheetsHub({
                         {copiedCodeId === sheet.id ? <Check size={11} /> : <Copy size={11} />}
                       </div>
 
-                      <span className="gsheet-hub-grid-time">
-                        {formatGoogleDate(sheet.actualizadoEn || sheet.creadoEn)}
-                      </span>
+                      <div className="gsheet-hub-grid-times">
+                        <span className="gsheet-hub-grid-time" title="Fecha de creación">
+                          Creado: {formatSheetDateTime(sheet.creadoEn)}
+                        </span>
+                        <span className="gsheet-hub-grid-time" title="Última modificación">
+                          Mod.: {formatSheetDateTime(sheet.actualizadoEn || sheet.creadoEn)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                     );

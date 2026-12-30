@@ -376,6 +376,27 @@
   color: #5f6368;
   padding: 8px 12px;
   border-bottom: 1px solid #dadce0;
+  white-space: nowrap;
+}
+
+.gsheet-hub-th-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.gsheet-hub-th-sort-btn:hover,
+.gsheet-hub-th-sort-btn.is-active {
+  color: var(--amex-ink, #202124);
+  font-weight: 600;
 }
 
 .gsheet-hub-row {
@@ -478,8 +499,9 @@
 
 .gsheet-hub-time-cell {
   color: #5f6368;
-  font-size: 13px;
-  width: 150px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .gsheet-hub-actions-cell {
@@ -725,9 +747,18 @@
   text-overflow: ellipsis;
 }
 
+.gsheet-hub-grid-times {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
 .gsheet-hub-grid-time {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #5f6368;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Barra de URL estilo Google Sheets en el Editor de Hoja */
