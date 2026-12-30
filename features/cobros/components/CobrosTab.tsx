@@ -86,33 +86,28 @@ export default function CobrosTab({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '10px 16px',
-          paddingBottom: 12,
-          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
+          gap: '12px 16px',
+          paddingBottom: 'var(--amex-space-4, 16px)',
+          borderBottom: '1px solid var(--amex-border)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <h1
             style={{
-              fontSize: 16,
+              fontSize: 18,
               fontWeight: 700,
-              color: 'var(--amex-ink, #0f172a)',
+              color: 'var(--amex-ink)',
               margin: 0,
-              letterSpacing: '-0.015em',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.25,
             }}
           >
-            <span>{vista === 'armar-planilla' ? 'Armar Planilla' : 'Cobros'}</span>
-            <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>
-              {vista === 'armar-planilla' ? '04.2' : '04.1'}
-            </span>
+            {vista === 'armar-planilla' ? 'Armar Planilla' : 'Cobros'}
           </h1>
-          <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
+          <span style={{ fontSize: 12.5, color: 'var(--amex-ink-muted)' }}>
             {vista === 'armar-planilla'
-              ? 'Cruce de instructivo de embarque con TIB para planilla de cobros'
-              : 'Control simple de cobros: pagado, parcial o no pagado en $ y S/'}
+              ? 'Cruce de instructivo con TIB y exportación a Excel'
+              : 'Control de cobros: pagado, parcial o no pagado en $ y S/'}
           </span>
         </div>
 
@@ -125,7 +120,7 @@ export default function CobrosTab({
               className={`amex-segmented-btn ${vista === 'diario' ? 'is-active' : ''}`}
               onClick={() => handleVistaChange('diario')}
             >
-              04.1 Cobros
+              Cobros
             </button>
             <button
               type="button"
@@ -134,11 +129,11 @@ export default function CobrosTab({
               className={`amex-segmented-btn ${vista === 'armar-planilla' ? 'is-active' : ''}`}
               onClick={() => handleVistaChange('armar-planilla')}
             >
-              04.2 Armar Planilla
+              Armar Planilla
             </button>
           </div>
 
-          {onNavigateToClientes360 && (
+          {onNavigateToClientes360 && vista !== 'armar-planilla' && (
             <button
               type="button"
               onClick={() => onNavigateToClientes360()}
@@ -149,7 +144,7 @@ export default function CobrosTab({
               <span className="amex-status-tag amex-mono" style={{ fontSize: 10 }}>
                 {allClientNames.length}
               </span>
-              <ArrowRight size={12} strokeWidth={1.75} style={{ color: 'var(--amex-ink-muted, #64748b)' }} />
+              <ArrowRight size={12} strokeWidth={1.75} style={{ color: 'var(--amex-ink-muted)' }} />
             </button>
           )}
         </div>

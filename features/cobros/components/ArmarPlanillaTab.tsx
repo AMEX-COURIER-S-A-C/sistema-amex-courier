@@ -11,9 +11,9 @@ import {
   Eraser,
   Search,
   Layers,
-  Box,
   Users,
 } from 'lucide-react';
+import '../styles/armar-planilla.css';
 import { parseInstructivo, type InstructivoParseResult } from '../services/instructivo-parser';
 import { exportarPlanillaCobros, type FilaResultadoCobro } from '../services/planilla-exporter';
 import {
@@ -42,12 +42,6 @@ import type { PortalCuentasApiResponse } from '@/app/api/cobros/portal-cuentas/r
 type Fase = 'idle' | 'cruzando' | 'listo';
 type FiltroEstado = 'todos' | 'portal' | 'multi' | 'sin-match' | 'repetidos';
 
-interface UltimoCruceMeta {
-  vpsProcesado: boolean;
-  duracionMs?: number;
-  indiceCacheado?: boolean | null;
-}
-
 interface ArmarPlanillaTabProps {
   getTarifaCliente?: (clienteNombre: string) => { tarifa: number; personalizada: boolean };
 }
@@ -56,7 +50,6 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
   const [fuentes, setFuentes] = useState<FuenteTibOpcion[]>([]);
   const [selectedEnviadoKey, setSelectedEnviadoKey] = useState<string>('');
   const [vpsOnline, setVpsOnline] = useState<boolean | null>(null);
-  const [vpsRamWarm, setVpsRamWarm] = useState<boolean | null>(null);
   const [cargandoFuentes, setCargandoFuentes] = useState(true);
   const [portalCuentas, setPortalCuentas] = useState<PortalCuentaRule[]>([]);
   const [portalAvailable, setPortalAvailable] = useState<boolean | null>(null);
@@ -69,11 +62,11 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
   const [fase, setFase] = useState<Fase>('idle');
   const [filas, setFilas] = useState<FilaResultadoCobro[]>([]);
   const [pesoDrafts, setPesoDrafts] = useState<Record<string, string>>({});
-  const [ultimoCruceMeta, setUltimoCruceMeta] = useState<UltimoCruceMeta | null>(null);
   const [descargando, setDescargando] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState<FiltroEstado>('todos');
   const [error, setError] = useState('');
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const handleSyncTibApi = async () => {
     try {
@@ -94,7 +87,7 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       const recibidas = counts.received ?? 0;
       const entregadas = counts.delivered ?? 0;
       setSyncSuccessMsg(
-        `✓ TIB Sincronizado en vivo en VPS Hostinger: ${enviadas.toLocaleString()} Enviados, ${recibidas.toLocaleString()} Recibidos, ${entregadas.toLocaleString()} Entregados. Cruce 100% actualizado.`
+        `TIB actualizado: ${enviadas.toLocaleString()} enviados, ${recibidas.toLocaleString()} recibidos, ${entregadas.toLocaleString()} entregados.`
       );
       await cargarFuentes();
     } catch (err: unknown) {
@@ -138,14 +131,12 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       const list: FuenteTibOpcion[] = res.fuentes_disponibles || [];
       setFuentes(list);
       setVpsOnline(Boolean(res.vps_online));
-      setVpsRamWarm(typeof res.vps_ram_warm === 'boolean' ? res.vps_ram_warm : null);
       setSelectedEnviadoKey((prev) => {
         if (prev && list.some((item) => item.enviado_key === prev)) return prev;
         return list[0]?.enviado_key || '';
       });
     } catch (err) {
       setVpsOnline(false);
-      setVpsRamWarm(null);
       setError(err instanceof Error ? err.message : 'No se pudo leer las fuentes TIB disponibles.');
     } finally {
       setCargandoFuentes(false);
@@ -171,7 +162,6 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
       setFase('idle');
       setFilas([]);
       setPesoDrafts({});
-      setUltimoCruceMeta(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo procesar el instructivo.');
     } finally {
@@ -222,11 +212,6 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
 
       setFilas(ordenadas);
       setPesoDrafts({});
-      setUltimoCruceMeta({
-        vpsProcesado: Boolean(res.vps_procesado),
-        duracionMs: typeof res.duracion_ms === 'number' ? res.duracion_ms : undefined,
-        indiceCacheado: res.indice_cacheado ?? null,
-      });
       setFase('listo');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cruzar el instructivo.');
@@ -286,7 +271,6 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
     setInstructivo(null);
     setFilas([]);
     setPesoDrafts({});
-    setUltimoCruceMeta(null);
     setFase('idle');
     setBusqueda('');
     setFiltro('todos');
@@ -450,797 +434,370 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
     background: 'var(--amex-surface, #ffffff)',
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Banner: Selector de Fuente TIB */}
-      <div
-        style={{
-          background: 'var(--amex-surface, #ffffff)',
-          border: '1px solid var(--amex-border, #e2e8f0)',
-          borderRadius: '12px',
-          padding: '14px 18px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '14px',
-          flexWrap: 'wrap',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-        }}
-      >
-        <FileSpreadsheet style={{ width: '22px', height: '22px', color: '#16a34a', flexShrink: 0 }} />
-        <div style={{ flex: 1, minWidth: '260px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span>Motor de Procesamiento VPS Hostinger:</span>
-            {cargandoFuentes ? (
-              <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>Conectando…</span>
-            ) : vpsOnline && fuentes.length > 0 ? (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--amex-ok, #15803d)',
-                  background: 'var(--amex-ok-bg, #dcfce7)',
-                  border: '1px solid var(--amex-ok-border, #86efac)',
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a' }} />
-                {vpsRamWarm === true
-                  ? 'En Línea (RAM lista)'
-                  : vpsRamWarm === false
-                    ? 'En Línea (precalentando RAM…)'
-                    : 'En Línea'}
-              </span>
-            ) : fuentes.length > 0 ? (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--amex-amber, #92400e)',
-                  background: 'var(--amex-amber-bg, #fef3c7)',
-                  border: '1px solid var(--amex-amber-border, #fcd34d)',
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#d97706' }} />
-                Modo Respaldo R2
-              </span>
-            ) : (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--amex-danger, #b91c1c)',
-                  background: 'var(--amex-danger-bg, #fee2e2)',
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                }}
-              >
-                Desconectado
-              </span>
-            )}
-          </div>
+  const tibDateMatch = fuentes[0]?.nombre?.match(/(\d{4}-\d{2}-\d{2})/);
+  const tibDateLabel = tibDateMatch
+    ? `${tibDateMatch[1].slice(8, 10)}/${tibDateMatch[1].slice(5, 7)}`
+    : '';
 
-          {cargandoFuentes ? (
-            <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', display: 'block', marginTop: '3px' }}>
-              Consultando archivo activo en el VPS…
-            </span>
-          ) : vpsOnline && fuentes.length > 0 ? (
-            <div style={{ marginTop: '3px', fontSize: '12.5px', color: 'var(--amex-ink-secondary, #334155)' }}>
-              Archivo activo en disco local SSD: <strong style={{ color: 'var(--amex-info, #0369a1)' }}>{fuentes[0].nombre.replace(/^⚡\s*/, '')}</strong>
-            </div>
-          ) : fuentes.length > 0 ? (
-            <div style={{ marginTop: '3px', fontSize: '12.5px', color: 'var(--amex-amber, #92400e)' }}>
-              VPS Hostinger no disponible. Usando respaldo en la nube: <strong style={{ color: 'var(--amex-amber, #b45309)' }}>{fuentes[0].nombre}</strong>
-            </div>
-          ) : (
-            <span style={{ color: 'var(--amex-danger, #b91c1c)', fontSize: '12px', fontWeight: 600, display: 'block', marginTop: '3px' }}>
-              No se pudo conectar al VPS ni se encontró respaldo en R2. Usa &quot;Sincronizar TIB Hoy&quot; o verifica el worker en el puerto 10000.
+  const tibStatusDotClass = cargandoFuentes
+    ? ''
+    : vpsOnline && fuentes.length > 0
+      ? 'ap-status-dot--ok'
+      : fuentes.length > 0
+        ? 'ap-status-dot--amber'
+        : 'ap-status-dot--danger';
+
+  const tibStatusText = cargandoFuentes
+    ? 'Consultando TIB…'
+    : vpsOnline && fuentes.length > 0
+      ? `TIB actualizado${tibDateLabel ? ` · ${tibDateLabel}` : ''}`
+      : fuentes.length > 0
+        ? `TIB · respaldo nube${tibDateLabel ? ` (${tibDateLabel})` : ''}`
+        : 'TIB sin conexión';
+
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void procesarArchivo(file);
+  };
+
+  return (
+    <div className="ap-wrap">
+      {/* Barra compacta de 1 línea: estado TIB + Agrupar por Portal + Sincronizar */}
+      <div className="ap-status-bar">
+        <div className="ap-status-bar__left">
+          <span className="ap-status-indicator">
+            <span className={`ap-status-dot ${tibStatusDotClass}`} aria-hidden="true" />
+            <span>{tibStatusText}</span>
+          </span>
+          {!cargandoFuentes && portalAvailable === false && (
+            <span
+              className="amex-status-tag amex-status-tag--amber"
+              title={portalWarning || 'Portal de Clientes no disponible'}
+            >
+              Sin Portal (solo nombres TIB)
             </span>
           )}
         </div>
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={handleSyncTibApi}
-            disabled={isSyncingTib}
-            style={{
-              background: isSyncingTib ? '#94a3b8' : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '7px 14px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: isSyncingTib ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 2px 4px rgba(37,99,235,0.25)',
-              transition: 'all 0.15s ease',
-            }}
-            title="Sincronizar directamente desde la API oficial de TIB (RECIBIDO, ENVIADO y ENTREGADO)"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingTib ? 'animate-spin' : ''}`} />
-            <span>{isSyncingTib ? 'Sincronizando 3 Estados...' : '⚡ Sincronizar TIB Hoy (3 Estados)'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void cargarFuentes()}
-            style={{
-              background: 'var(--amex-canvas, #f8fafc)',
-              border: '1px solid var(--amex-border-strong, #cbd5e1)',
-              borderRadius: '8px',
-              padding: '7px 12px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              color: 'var(--amex-ink-secondary, #334155)',
-            }}
-          >
-            <RefreshCw style={{ width: '13px', height: '13px' }} /> Actualizar
-          </button>
-        </div>
-
-        {/* Sub-barra informativa de Cruce Multi-Estado y Cuentas Portal */}
-        <div style={{ width: '100%', borderTop: '1px solid var(--amex-border-subtle, #f1f5f9)', paddingTop: '10px', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 800,
-                color: 'var(--amex-ok, #065f46)',
-                background: 'var(--amex-ok-bg, #d1fae5)',
-                border: '1px solid var(--amex-ok-border, #a7f3d0)',
-                padding: '2px 8px',
-                borderRadius: '6px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <CheckCircle2 style={{ width: '12px', height: '12px' }} /> Cruce Multi-Estado Profesional
-            </span>
-
-            {cargandoFuentes && portalAvailable === null ? (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--amex-ink-muted, #64748b)',
-                  background: 'var(--amex-surface-subtle, #f1f5f9)',
-                  border: '1px solid var(--amex-border, #e2e8f0)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <Users style={{ width: '12px', height: '12px' }} /> Cargando cuentas Portal…
-              </span>
-            ) : portalAvailable && portalIndex.totalCuentas > 0 ? (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  color: '#c2410c',
-                  background: 'var(--amex-amber-bg, #fff7ed)',
-                  border: '1px solid var(--amex-amber-border, #fed7aa)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-                title={`${portalIndex.totalReglasExactas} alias exactos y ${portalIndex.totalReglasGrupo} siglas de agencia activos en clientes_portal`}
-              >
-                <Users style={{ width: '12px', height: '12px' }} />
-                Portal Clientes: {portalIndex.totalCuentas} cuentas activas · {portalIndex.totalReglasExactas + portalIndex.totalReglasGrupo} reglas
-              </span>
-            ) : (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--amex-amber, #92400e)',
-                  background: 'var(--amex-amber-bg, #fef3c7)',
-                  border: '1px solid var(--amex-amber-border, #fcd34d)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-                title={portalWarning || 'Solo lectura de clientes_portal no disponible'}
-              >
-                <AlertTriangle style={{ width: '12px', height: '12px' }} />
-                Portal Clientes: sin conexión (usando solo nombres TIB)
-              </span>
-            )}
-          </div>
-
-          {/* Toggle de agrupación por Cuenta del Portal */}
+        <div className="ap-status-bar__right">
           <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '4px 10px',
-              borderRadius: '999px',
-              background: portalActivo ? 'var(--amex-amber-bg, #fff7ed)' : 'var(--amex-canvas, #f8fafc)',
-              border: portalActivo ? '1px solid #fdba74' : '1px solid var(--amex-border-strong, #cbd5e1)',
-              cursor: portalIndex.totalCuentas > 0 ? 'pointer' : 'not-allowed',
-              opacity: portalIndex.totalCuentas > 0 ? 1 : 0.6,
-              fontSize: '11.5px',
-              fontWeight: 800,
-              color: portalActivo ? '#9a3412' : 'var(--amex-ink-secondary, #475569)',
-              userSelect: 'none',
-            }}
-            title="Al activarlo, las hojas COBRO DD.MM y COBRO CONSOLIDADO agrupan por el nombre de la Cuenta del Portal conservando el Consignatario oficial de TIB en su columna dedicada."
+            className={`ap-toggle ${portalActivo ? 'is-active' : ''} ${portalIndex.totalCuentas === 0 ? 'is-disabled' : ''}`}
+            title="Agrupa las hojas de cobro por el nombre de cuenta del Portal, manteniendo el consignatario TIB en su columna."
           >
             <input
               type="checkbox"
               checked={agruparPorPortal}
               disabled={portalIndex.totalCuentas === 0}
               onChange={(e) => setAgruparPorPortal(e.target.checked)}
-              style={{ accentColor: '#ea580c', cursor: portalIndex.totalCuentas > 0 ? 'pointer' : 'not-allowed' }}
             />
-            <span>Agrupar por Cuenta del Portal</span>
+            <span>Agrupar por Portal</span>
           </label>
+
+          <button
+            type="button"
+            onClick={handleSyncTibApi}
+            disabled={isSyncingTib}
+            className="amex-btn amex-btn--primary"
+            title="Actualizar base TIB con los últimos envíos"
+          >
+            <RefreshCw size={14} strokeWidth={1.85} className={isSyncingTib ? 'animate-spin' : ''} />
+            <span>{isSyncingTib ? 'Sincronizando…' : 'Sincronizar TIB'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void cargarFuentes()}
+            className="amex-btn amex-btn--icon"
+            title="Refrescar estado"
+            aria-label="Refrescar estado"
+          >
+            <RefreshCw size={14} strokeWidth={1.75} />
+          </button>
         </div>
       </div>
 
       {syncSuccessMsg && (
-        <div
-          style={{
-            background: 'var(--amex-ok-bg, #f0fdf4)',
-            border: '1px solid var(--amex-ok-border, #bbf7d0)',
-            color: 'var(--amex-ok, #15803d)',
-            borderRadius: '10px',
-            padding: '12px 16px',
-            fontSize: '13px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <CheckCircle2 style={{ width: '16px', height: '16px', flexShrink: 0 }} /> {syncSuccessMsg}
+        <div className="ap-alert ap-alert--ok">
+          <div className="ap-alert__row">
+            <CheckCircle2 size={15} strokeWidth={1.9} />
+            <span>{syncSuccessMsg}</span>
+          </div>
         </div>
       )}
 
       {error && (
-        <div
-          style={{
-            background: 'var(--amex-danger-bg, #fef2f2)',
-            border: '1px solid var(--amex-danger-border, #fecaca)',
-            color: 'var(--amex-danger, #b91c1c)',
-            borderRadius: '10px',
-            padding: '12px 16px',
-            fontSize: '13px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <AlertTriangle style={{ width: '16px', height: '16px', flexShrink: 0 }} /> {error}
+        <div className="ap-alert ap-alert--danger">
+          <div className="ap-alert__row">
+            <AlertTriangle size={15} strokeWidth={1.9} />
+            <span>{error}</span>
+          </div>
         </div>
       )}
 
-      {/* Paso 1: Subida de Instructivo */}
-      <div
-        style={{
-          background: 'var(--amex-surface, #ffffff)',
-          border: '1px solid var(--amex-border, #e2e8f0)',
-          borderRadius: '12px',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-        }}
-      >
-        <div>
-          <strong style={{ fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>1. Sube el Instructivo de Embarque (.xlsx)</strong>
-          <p style={{ margin: '3px 0 0 0', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
-            Se mantendrán en la misma fila las celdas con WRs agrupados con guiones o barras (ej: <code>WR0001-WR0002</code>), cruzando automáticamente sus pesos y trackings.
-          </p>
-        </div>
-
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            border: '2px dashed var(--amex-border-strong, #cbd5e1)',
-            borderRadius: '10px',
-            padding: '16px',
-            fontSize: '13.5px',
-            cursor: 'pointer',
-            background: instructivo ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
-            borderColor: instructivo ? 'var(--amex-ok-border, #86efac)' : 'var(--amex-border-strong, #cbd5e1)',
-            transition: 'all 0.2s ease',
-          }}
-        >
-          <Upload style={{ width: '20px', height: '20px', color: instructivo ? '#16a34a' : 'var(--amex-ink-muted, #64748b)' }} />
-          <span style={{ flex: 1, color: instructivo ? 'var(--amex-ok, #166534)' : 'var(--amex-ink-secondary, #475569)', fontWeight: instructivo ? 700 : 500 }}>
-            {parseando
-              ? 'Leyendo y analizando instructivo…'
-              : instructivo
-              ? `${instructivo.fileName} — Listo para armar planilla`
-              : 'Seleccionar archivo INSTRUCTIVO DE EMBARQUE (.xlsx)…'}
-          </span>
-          <input
-            type="file"
-            accept=".xlsx"
-            style={{ display: 'none' }}
-            onChange={(e) => void procesarArchivo(e.target.files?.[0])}
-          />
-        </label>
-
-        {instructivo && (
-          <div
-            style={{
-              display: 'flex',
-              gap: '14px',
-              flexWrap: 'wrap',
-              fontSize: '12.5px',
-              padding: '10px 14px',
-              background: 'var(--amex-canvas, #f8fafc)',
-              borderRadius: '8px',
-              border: '1px solid var(--amex-border, #e2e8f0)',
+      {/* Carga de Instructivo (.xlsx) + acción horizontal directa */}
+      <div className="ap-upload-card">
+        {!instructivo ? (
+          <label
+            className={`ap-dropzone ${isDragOver ? 'is-dragover' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragOver(true);
             }}
+            onDragLeave={() => setIsDragOver(false)}
+            onDrop={handleDrop}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--amex-ink, #0f172a)' }}>
-              <CheckCircle2 style={{ width: '15px', height: '15px', color: '#16a34a' }} />
-              <strong>{instructivo.totalFilas}</strong> filas detectadas
+            <span className="ap-dropzone__icon" aria-hidden="true">
+              <Upload size={18} strokeWidth={1.8} />
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--amex-brand, #2563eb)' }}>
-              <Box style={{ width: '15px', height: '15px' }} />
-              <strong>{instructivo.totalWrsIndividuales}</strong> paquetes WR totales
+            <span className="ap-dropzone__title">
+              {parseando ? 'Leyendo archivo…' : 'Arrastra tu Instructivo de Embarque (.xlsx) o haz clic para elegirlo'}
             </span>
-            {instructivo.celdasMultiWR > 0 && (
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--amex-amber-bg, #fef3c7)',
-                  color: 'var(--amex-amber, #92400e)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  fontWeight: 800,
-                }}
-              >
-                <Layers style={{ width: '14px', height: '14px' }} />
-                {instructivo.celdasMultiWR} celdas agrupadas (multi-WR sin separar)
+            <span className="ap-dropzone__hint">
+              Los WRs agrupados (ej. WR0001-WR0002) se mantienen en su fila original
+            </span>
+            <input
+              type="file"
+              accept=".xlsx"
+              style={{ display: 'none' }}
+              onChange={(e) => void procesarArchivo(e.target.files?.[0])}
+            />
+          </label>
+        ) : (
+          <div className="ap-file-bar">
+            <div className="ap-file-bar__info">
+              <span className="ap-file-bar__icon" aria-hidden="true">
+                <FileSpreadsheet size={18} strokeWidth={1.8} />
               </span>
-            )}
-            {instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--amex-purple-bg, #f3e8ff)',
-                  color: 'var(--amex-purple, #6b21a8)',
-                  border: '1px solid var(--amex-purple-border, #d8b4fe)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  fontWeight: 800,
-                }}
+              <div className="ap-file-bar__meta">
+                <span className="ap-file-bar__name" title={instructivo.fileName}>
+                  {instructivo.fileName}
+                </span>
+                <div className="ap-file-bar__stats">
+                  <span className="amex-status-tag amex-mono">
+                    {instructivo.totalFilas} filas
+                  </span>
+                  <span className="amex-status-tag amex-status-tag--info amex-mono">
+                    {instructivo.totalWrsIndividuales} WRs
+                  </span>
+                  {instructivo.celdasMultiWR > 0 && (
+                    <span className="amex-status-tag amex-status-tag--amber">
+                      <Layers size={11} strokeWidth={1.8} />
+                      {instructivo.celdasMultiWR} multi-WR
+                    </span>
+                  )}
+                  {instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
+                    <span className="amex-status-tag amex-status-tag--danger">
+                      {instructivoDuplicates.totalWrsUnicosRepetidos} repetido{instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="ap-file-bar__actions">
+              <label className="amex-btn" style={{ cursor: 'pointer' }}>
+                <Upload size={13} strokeWidth={1.8} />
+                <span>Cambiar</span>
+                <input
+                  type="file"
+                  accept=".xlsx"
+                  style={{ display: 'none' }}
+                  onChange={(e) => void procesarArchivo(e.target.files?.[0])}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={limpiar}
+                className="amex-btn amex-btn--ghost"
               >
-                <AlertTriangle style={{ width: '14px', height: '14px' }} />
-                {instructivoDuplicates.totalWrsUnicosRepetidos}{' '}
-                {instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? 'WR repetido' : 'WRs repetidos'} (
-                {instructivoDuplicates.totalOcurrenciasExtra} extra)
-              </span>
-            )}
+                <Eraser size={14} strokeWidth={1.75} />
+                <span>Limpiar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void cruzar()}
+                disabled={fase === 'cruzando'}
+                className="amex-btn amex-btn--primary"
+              >
+                {fase === 'cruzando' ? (
+                  <>
+                    <RefreshCw size={14} strokeWidth={1.9} className="animate-spin" />
+                    <span>Cruzando…</span>
+                  </>
+                ) : (
+                  <span>Cruzar con TIB</span>
+                )}
+              </button>
+            </div>
           </div>
         )}
 
         {instructivo && instructivoDuplicates && instructivoDuplicates.totalWrsUnicosRepetidos > 0 && (
-          <div
-            style={{
-              background: 'var(--amex-purple-bg, #faf5ff)',
-              border: '1px solid var(--amex-purple-border, #d8b4fe)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              fontSize: '12.5px',
-              color: '#581c87',
-            }}
-          >
-            <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <AlertTriangle style={{ width: '15px', height: '15px', color: 'var(--amex-purple, #7c3aed)', flexShrink: 0 }} />
+          <div className="ap-alert ap-alert--purple">
+            <div className="ap-alert__row">
+              <AlertTriangle size={14} strokeWidth={1.9} />
               <span>
-                Se detectaron {instructivoDuplicates.totalWrsUnicosRepetidos}{' '}
-                {instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? 'código WR repetido' : 'códigos WR repetidos'} en el archivo (
-                {instructivoDuplicates.totalOcurrenciasExtra}{' '}
-                {instructivoDuplicates.totalOcurrenciasExtra === 1 ? 'repetición extra' : 'repeticiones extras'})
+                {instructivoDuplicates.totalWrsUnicosRepetidos} WR{instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? '' : 's'} repetido{instructivoDuplicates.totalWrsUnicosRepetidos === 1 ? '' : 's'} ({instructivoDuplicates.totalOcurrenciasExtra} extra). En cobros solo pasa la 1ª ocurrencia elegible.
               </span>
             </div>
-            <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--amex-purple, #6b21a8)' }}>
-              El cruce y la hoja <strong>Cruce Planilla</strong> conservarán todas las filas sin eliminar ninguna. En{' '}
-              <strong>COBRO DD.MM</strong> y <strong>COBRO CONSOLIDADO</strong> solo pasará la 1ª ocurrencia elegible de cada WR.
-            </div>
-            <div
-              style={{
-                marginTop: '8px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '6px',
-              }}
-            >
+            <div className="ap-code-chips">
               {instructivoDuplicates.grupos.map((g) => (
-                <span
-                  key={g.wr}
-                  style={{
-                    fontFamily: 'monospace',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    background: 'var(--amex-purple-bg, #f3e8ff)',
-                    border: '1px solid #c4b5fd',
-                    color: '#581c87',
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                  }}
-                >
+                <span key={g.wr} className="ap-code-chip">
                   {g.wr} ({g.totalOcurrencias}x ·{' '}
                   {g.soloIntraCelda
-                    ? `fila ${g.filasOriginales[0]} intra-celda`
-                    : `filas ${g.filasOriginales.join(', ')}${g.tieneRepetidoIntraCelda ? ' + intra-celda' : ''}`}
+                    ? `fila ${g.filasOriginales[0]}`
+                    : `filas ${g.filasOriginales.join(', ')}`}
                   )
                 </span>
               ))}
             </div>
           </div>
         )}
-
-        {/* Paso 2: Botón de cruce */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
-          <button
-            type="button"
-            onClick={() => void cruzar()}
-            disabled={!instructivo || fase === 'cruzando'}
-            style={{
-              background: 'linear-gradient(135deg, #059669, #047857)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '10px',
-              padding: '12px 24px',
-              fontSize: '14px',
-              fontWeight: 900,
-              cursor: !instructivo || fase === 'cruzando' ? 'not-allowed' : 'pointer',
-              opacity: !instructivo || fase === 'cruzando' ? 0.6 : 1,
-              boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            {fase === 'cruzando' ? (
-              <>
-                <RefreshCw style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} />
-                Cruzando datos con el TIB…
-              </>
-            ) : (
-              '2. Armar tabla y cruzar con TIB'
-            )}
-          </button>
-
-          {(instructivo || filas.length > 0) && (
-            <button
-              type="button"
-              onClick={limpiar}
-              style={{
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                borderRadius: '10px',
-                padding: '12px 18px',
-                fontSize: '13px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: 'var(--amex-ink-secondary, #475569)',
-              }}
-            >
-              <Eraser style={{ width: '15px', height: '15px' }} /> Limpiar
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Alerta de WRs sin match */}
       {fase === 'listo' && sinMatch.length > 0 && (
-        <div
-          style={{
-            background: 'var(--amex-amber-bg, #fffbeb)',
-            border: '1px solid var(--amex-amber-border, #fde68a)',
-            borderRadius: '12px',
-            padding: '14px 18px',
-            fontSize: '13px',
-            color: 'var(--amex-amber, #92400e)',
-          }}
-        >
-          <strong>
-            <AlertTriangle style={{ width: '15px', height: '15px', display: 'inline', verticalAlign: '-2px' }} />{' '}
-            {sinMatch.length} {sinMatch.length === 1 ? 'WR no encontrado' : 'WRs no encontrados'} en TIB
-          </strong>{' '}
-          (puedes completar sus datos o pesos manualmente en la tabla):
-          <div
-            style={{
-              marginTop: '6px',
-              fontFamily: 'monospace',
-              fontSize: '12px',
-              background: 'var(--amex-amber-bg, #fef3c7)',
-              padding: '6px 10px',
-              borderRadius: '6px',
-            }}
-          >
-            {sinMatch.join(' · ')}
+        <div className="ap-alert ap-alert--amber">
+          <div className="ap-alert__row">
+            <AlertTriangle size={14} strokeWidth={1.9} />
+            <span>
+              {sinMatch.length} {sinMatch.length === 1 ? 'WR sin coincidencia' : 'WRs sin coincidencia'} en TIB (editable en la tabla):
+            </span>
           </div>
-        </div>
-      )}
-
-      {/* Alerta de WRs repetidos tras el cruce */}
-      {fase === 'listo' && cruceDuplicates.totalWrsUnicosRepetidos > 0 && (
-        <div
-          style={{
-            background: 'var(--amex-purple-bg, #faf5ff)',
-            border: '1px solid #c4b5fd',
-            borderRadius: '12px',
-            padding: '14px 18px',
-            fontSize: '13px',
-            color: '#581c87',
-          }}
-        >
-          <strong>
-            <AlertTriangle style={{ width: '15px', height: '15px', display: 'inline', verticalAlign: '-2px', color: 'var(--amex-purple, #7c3aed)' }} />{' '}
-            {cruceDuplicates.totalWrsUnicosRepetidos}{' '}
-            {cruceDuplicates.totalWrsUnicosRepetidos === 1 ? 'WR repetido detectado' : 'WRs repetidos detectados'} (
-            {cruceDuplicates.totalOcurrenciasExtra}{' '}
-            {cruceDuplicates.totalOcurrenciasExtra === 1 ? 'ocurrencia extra' : 'ocurrencias extras'})
-          </strong>{' '}
-          — Todas las filas se mantienen en <strong>Cruce Planilla</strong> resaltadas en lila. En{' '}
-          <strong>COBRO DD.MM</strong> y <strong>COBRO CONSOLIDADO</strong> solo pasa la 1ª ocurrencia elegible (
-          {billingDedup.omittedWrCount} omitida{billingDedup.omittedWrCount === 1 ? '' : 's'}):
-          <div
-            style={{
-              marginTop: '8px',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px',
-            }}
-          >
-            {cruceDuplicates.grupos.map((g) => (
-              <span
-                key={g.wr}
-                style={{
-                  fontFamily: 'monospace',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  background: 'var(--amex-purple-bg, #f3e8ff)',
-                  border: '1px solid var(--amex-purple-border, #d8b4fe)',
-                  color: '#581c87',
-                  padding: '4px 9px',
-                  borderRadius: '6px',
-                }}
-              >
-                {g.wr} · {g.totalOcurrencias}x ·{' '}
-                {g.soloIntraCelda
-                  ? `fila ${g.filasOriginales[0]} (intra-celda)`
-                  : `filas ${g.filasOriginales.join(', ')}${g.tieneRepetidoIntraCelda ? ' + intra-celda' : ''}`}
+          <div className="ap-code-chips">
+            {sinMatch.map((code) => (
+              <span key={code} className="ap-code-chip">
+                {code}
               </span>
             ))}
           </div>
         </div>
       )}
 
-      {/* Paso 3: Previsualización, Filtros y Descarga */}
+      {/* Alerta de WRs repetidos tras el cruce */}
+      {fase === 'listo' && cruceDuplicates.totalWrsUnicosRepetidos > 0 && (
+        <div className="ap-alert ap-alert--purple">
+          <div className="ap-alert__row">
+            <AlertTriangle size={14} strokeWidth={1.9} />
+            <span>
+              {cruceDuplicates.totalWrsUnicosRepetidos} WR{cruceDuplicates.totalWrsUnicosRepetidos === 1 ? '' : 's'} repetido{cruceDuplicates.totalWrsUnicosRepetidos === 1 ? '' : 's'} · {billingDedup.omittedWrCount} ocurrencia{billingDedup.omittedWrCount === 1 ? '' : 's'} omitida{billingDedup.omittedWrCount === 1 ? '' : 's'} en hojas de Cobro:
+            </span>
+          </div>
+          <div className="ap-code-chips">
+            {cruceDuplicates.grupos.map((g) => (
+              <span key={g.wr} className="ap-code-chip">
+                {g.wr} · {g.totalOcurrencias}x ·{' '}
+                {g.soloIntraCelda
+                  ? `fila ${g.filasOriginales[0]}`
+                  : `filas ${g.filasOriginales.join(', ')}`}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Resultados, filtros y descarga */}
       {fase === 'listo' && filas.length > 0 && (
-        <div
-          style={{
-            background: 'var(--amex-surface, #ffffff)',
-            border: '1px solid var(--amex-border, #e2e8f0)',
-            borderRadius: '12px',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-          }}
-        >
-          {/* Cabecera de estadísticas y descarga */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '14px',
-              flexWrap: 'wrap',
-              borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
-              paddingBottom: '14px',
-            }}
-          >
-            <div>
-              <strong style={{ fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>
-                3. Planilla Armada — {stats.totalFilas} Filas ({stats.totalWrs} WRs Totales)
-              </strong>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '4px', fontSize: '12.5px', color: 'var(--amex-ink-muted, #64748b)', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span>
-                  Clientes: <strong>{stats.clientes}</strong>
+        <div className="ap-results-card">
+          <div className="ap-results-head">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h2 className="ap-results-title">Resultado del cruce</h2>
+              {stats.multiCount > 0 && (
+                <span className="amex-status-tag amex-status-tag--amber">
+                  {stats.multiCount} multi-WR
+                  {stats.gruposMovidosCompletos > 0 ? ` · ${stats.gruposMovidosCompletos} a cobro` : ''}
                 </span>
-                <span>·</span>
-                <span>
-                  Peso Total Acumulado: <strong>{stats.peso} kg</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  Agrupados Multi-WR: <strong style={{ color: 'var(--amex-amber, #d97706)' }}>{stats.multiCount}</strong>
-                  {stats.gruposMovidosCompletos > 0 && (
-                    <span style={{ color: 'var(--amex-ok, #15803d)', fontWeight: 700, marginLeft: '6px' }}>
-                      ({stats.gruposMovidosCompletos} completo(s) a Cobro
-                      {stats.gruposParciales > 0 ? `, ${stats.gruposParciales} parcial(es)` : ''})
-                    </span>
-                  )}
-                </span>
-                {ultimoCruceMeta && (
-                  <>
-                    <span>·</span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '1px 8px',
-                        borderRadius: '999px',
-                        background: ultimoCruceMeta.vpsProcesado ? 'var(--amex-ok-bg, #dcfce7)' : 'var(--amex-amber-bg, #fef3c7)',
-                        color: ultimoCruceMeta.vpsProcesado ? 'var(--amex-ok, #166534)' : 'var(--amex-amber, #92400e)',
-                        border: ultimoCruceMeta.vpsProcesado ? '1px solid var(--amex-ok-border, #86efac)' : '1px solid var(--amex-amber-border, #fcd34d)',
-                      }}
-                    >
-                      {ultimoCruceMeta.vpsProcesado
-                        ? `VPS Hostinger${typeof ultimoCruceMeta.duracionMs === 'number' ? ` · ${ultimoCruceMeta.duracionMs}ms` : ''}`
-                        : `Respaldo R2${ultimoCruceMeta.indiceCacheado ? ' (caché)' : ''}`}
-                    </span>
-                  </>
-                )}
-              </div>
+              )}
             </div>
 
             <button
               type="button"
               onClick={() => void descargar()}
               disabled={descargando}
-              style={{
-                background: '#16a34a',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '999px',
-                padding: '11px 24px',
-                fontSize: '13.5px',
-                fontWeight: 900,
-                cursor: descargando ? 'not-allowed' : 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                opacity: descargando ? 0.6 : 1,
-                boxShadow: '0 2px 8px rgba(22, 163, 74, 0.3)',
-              }}
-              title="Genera un libro con 3 hojas: 1. Cruce Planilla, 2. COBRO DD.MM (NOMBRE Cuenta Portal + CONSIGNATARIO) y 3. COBRO CONSOLIDADO (NOMBRE + CONSIGNATARIO con fila TOTAL)"
+              className="amex-btn amex-btn--primary"
+              title="Genera el Excel con 3 hojas: Cruce Planilla, COBRO DD.MM y COBRO CONSOLIDADO"
             >
-              <Download style={{ width: '16px', height: '16px' }} />
-              {descargando ? 'Generando Excel (3 Hojas)…' : 'Descargar Planilla Excel (3 Hojas)'}
+              <Download size={14} strokeWidth={1.85} />
+              <span>{descargando ? 'Generando Excel…' : 'Descargar Excel'}</span>
             </button>
           </div>
 
+          <div className="ap-kpi-strip" aria-label="Resumen de la planilla">
+            <div className="ap-kpi-cell">
+              <span className="ap-kpi-label">Filas</span>
+              <span className="ap-kpi-value">{stats.totalFilas}</span>
+            </div>
+            <div className="ap-kpi-cell">
+              <span className="ap-kpi-label">WRs totales</span>
+              <span className="ap-kpi-value">{stats.totalWrs}</span>
+            </div>
+            <div className="ap-kpi-cell">
+              <span className="ap-kpi-label">Clientes</span>
+              <span className="ap-kpi-value">{stats.clientes}</span>
+            </div>
+            <div className="ap-kpi-cell">
+              <span className="ap-kpi-label">Peso total</span>
+              <span className="ap-kpi-value">{stats.peso} kg</span>
+            </div>
+          </div>
+
           {/* Barra de herramientas: Búsqueda y Filtros */}
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', flex: '1', minWidth: '220px' }}>
-              <Search
-                style={{
-                  width: '15px',
-                  height: '15px',
-                  position: 'absolute',
-                  left: '10px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--amex-ink-faint, #94a3b8)',
-                }}
-              />
+          <div className="ap-toolbar">
+            <div className="ap-search-wrap">
+              <Search size={14} strokeWidth={1.8} className="ap-search-icon" aria-hidden="true" />
               <input
                 type="text"
-                placeholder="Buscar por Cuenta Portal, consignatario TIB, WR, tracking o casillero…"
+                placeholder="Buscar cuenta, consignatario, WR o tracking…"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                style={{ ...inputCell, paddingLeft: '32px' }}
+                className="ap-search-input"
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <div className="amex-segmented" role="tablist" aria-label="Filtrar resultados" style={{ flexWrap: 'wrap' }}>
               {(
                 [
                   { key: 'todos', label: `Todos (${filas.length})` },
-                  { key: 'portal', label: `Con Cuenta Portal (${stats.conPortal})` },
-                  { key: 'multi', label: `Agrupados Multi-WR (${stats.multiCount})` },
-                  { key: 'sin-match', label: `Sin Match (${Math.max(0, stats.totalFilas - stats.conMatch)})` },
+                  { key: 'portal', label: `Portal (${stats.conPortal})` },
+                  { key: 'multi', label: `Multi-WR (${stats.multiCount})` },
+                  { key: 'sin-match', label: `Sin match (${Math.max(0, stats.totalFilas - stats.conMatch)})` },
                   { key: 'repetidos', label: `Repetidos (${stats.repetidosCount})` },
                 ] as Array<{ key: FiltroEstado; label: string }>
-              ).map((tab) => {
-                const isActive = filtro === tab.key;
-                const isDupTab = tab.key === 'repetidos';
-                const hasDup = stats.repetidosCount > 0;
-                return (
+              ).map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
+                  role="tab"
+                  aria-selected={filtro === tab.key}
                   onClick={() => setFiltro(tab.key)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    border: isActive
-                      ? isDupTab
-                        ? '1px solid var(--amex-purple-border, #7c3aed)'
-                        : '1px solid var(--amex-ok-border, #059669)'
-                      : isDupTab && hasDup
-                        ? '1px solid var(--amex-purple-border, #d8b4fe)'
-                        : '1px solid var(--amex-border, #e2e8f0)',
-                    background: isActive
-                      ? isDupTab
-                        ? 'var(--amex-purple-bg, #f3e8ff)'
-                        : 'var(--amex-ok-bg, #ecfdf5)'
-                      : isDupTab && hasDup
-                        ? 'var(--amex-purple-bg, #faf5ff)'
-                        : 'var(--amex-surface, #ffffff)',
-                    color: isActive
-                      ? isDupTab
-                        ? 'var(--amex-purple, #6b21a8)'
-                        : 'var(--amex-ok, #047857)'
-                      : isDupTab && hasDup
-                        ? 'var(--amex-purple, #7e22ce)'
-                        : 'var(--amex-ink-muted, #64748b)',
-                  }}
+                  className={`amex-segmented-btn ${filtro === tab.key ? 'is-active' : ''}`}
                 >
                   {tab.label}
                 </button>
-                );
-              })}
+              ))}
             </div>
           </div>
 
           {/* Tabla de Resultados */}
-          <div style={{ overflowX: 'auto', border: '1px solid var(--amex-border, #e2e8f0)', borderRadius: '10px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+          <div className="ap-table-wrap">
+            <table className="ap-table">
               <thead>
-                <tr style={{ background: 'var(--amex-canvas, #f8fafc)', textAlign: 'left', borderBottom: '1.5px solid var(--amex-border, #e2e8f0)' }}>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', width: '40px' }}>#</th>
-                  <th style={{ padding: '10px 12px', color: '#c2410c', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '185px' }}>CUENTA PORTAL</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CONSIGNATARIO TIB</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '150px' }}>PESO (kg)</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>CODIGO WAREHOUSE (WR)</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '220px' }}>TRACKING USA</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'center' }}>TARIFA ($/kg)</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '110px', textAlign: 'right' }}>PRECIO $</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', width: '110px' }}>TIPO</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11.5px', textTransform: 'uppercase', minWidth: '140px' }}>CASILLERO / OBS</th>
+                <tr>
+                  <th style={{ width: '44px', textAlign: 'center' }}>#</th>
+                  <th style={{ minWidth: '180px' }}>Cuenta Portal</th>
+                  <th style={{ minWidth: '215px' }}>Consignatario TIB</th>
+                  <th style={{ minWidth: '130px' }}>Peso (kg)</th>
+                  <th style={{ minWidth: '200px' }}>WR</th>
+                  <th style={{ minWidth: '210px' }}>Tracking USA</th>
+                  <th style={{ minWidth: '100px', textAlign: 'center' }}>Tarifa ($/kg)</th>
+                  <th style={{ minWidth: '100px', textAlign: 'right' }}>Precio $</th>
+                  <th style={{ width: '100px' }}>Tipo</th>
+                  <th style={{ minWidth: '140px' }}>Casillero / Obs</th>
                 </tr>
               </thead>
               <tbody>
@@ -1333,43 +890,43 @@ export default function ArmarPlanillaTab({ getTarifaCliente }: ArmarPlanillaTabP
                       const groupUiPalette =
                         cls.status === 'full-match'
                           ? {
-                              borderColor: '#16a34a',
-                              headerBg: 'linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%)',
-                              badgeBg: '#16a34a',
-                              titleColor: '#166534',
-                              pillBg: 'var(--amex-ok-bg, #bbf7d0)',
-                              pillText: 'var(--amex-ok, #14532d)',
-                              pillBorder: 'var(--amex-ok-border, #86efac)',
+                              borderColor: 'var(--amex-ok-border)',
+                              headerBg: 'var(--amex-ok-bg)',
+                              badgeBg: 'var(--amex-ok)',
+                              titleColor: 'var(--amex-ok)',
+                              pillBg: 'var(--amex-surface)',
+                              pillText: 'var(--amex-ok)',
+                              pillBorder: 'var(--amex-ok-border)',
                               statusLabel: fullMatchUiStatus,
-                              statusColor: 'var(--amex-ok, #15803d)',
+                              statusColor: 'var(--amex-ok)',
                               footerNote: fullMatchUiFooter,
                             }
                           : cls.status === 'partial-match'
                             ? {
-                                borderColor: '#ea580c',
-                                headerBg: 'var(--amex-amber-bg, linear-gradient(90deg, #ffedd5 0%, #fff7ed 100%))',
-                                badgeBg: '#ea580c',
-                                titleColor: 'var(--amex-amber, #9a3412)',
-                                pillBg: 'var(--amex-amber-bg, #fed7aa)',
-                                pillText: 'var(--amex-amber, #7c2d12)',
-                                pillBorder: 'var(--amex-amber-border, #fdba74)',
-                                statusLabel: `⚡ Parcial: ${cls.matchedCount} pasado(s) a Cobro · ${cls.pendingCount} pendiente(s)`,
-                                statusColor: 'var(--amex-amber, #c2410c)',
+                                borderColor: 'var(--amex-amber-border)',
+                                headerBg: 'var(--amex-amber-bg)',
+                                badgeBg: 'var(--amex-amber)',
+                                titleColor: 'var(--amex-amber)',
+                                pillBg: 'var(--amex-surface)',
+                                pillText: 'var(--amex-amber)',
+                                pillBorder: 'var(--amex-amber-border)',
+                                statusLabel: `Parcial: ${cls.matchedCount} a Cobro · ${cls.pendingCount} pendiente(s)`,
+                                statusColor: 'var(--amex-amber)',
                                 footerNote:
-                                  'En verde: WRs extraídos a las hojas de Cobro por coincidir con WR simple. En rojo: WRs pendientes sin WR simple.',
+                                  'En verde: WRs que pasan a Cobro. En rojo: WRs pendientes sin WR simple.',
                               }
                             : {
-                                borderColor: '#d97706',
-                                headerBg: 'var(--amex-amber-bg, linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%))',
-                                badgeBg: '#d97706',
-                                titleColor: 'var(--amex-amber, #92400e)',
-                                pillBg: 'var(--amex-amber-bg, #fde68a)',
-                                pillText: 'var(--amex-amber, #78350f)',
-                                pillBorder: 'var(--amex-amber-border, #fcd34d)',
+                                borderColor: 'var(--amex-amber-border)',
+                                headerBg: 'var(--amex-amber-bg)',
+                                badgeBg: 'var(--amex-amber)',
+                                titleColor: 'var(--amex-amber)',
+                                pillBg: 'var(--amex-surface)',
+                                pillText: 'var(--amex-amber)',
+                                pillBorder: 'var(--amex-amber-border)',
                                 statusLabel: f.encontrado
-                                  ? '⚠ Sin coincidencia en WRs simples (solo en Cruce Planilla)'
-                                  : '⚠ Verificación parcial',
-                                statusColor: 'var(--amex-amber, #b45309)',
+                                  ? 'Solo en Cruce Planilla'
+                                  : 'Verificación parcial',
+                                statusColor: 'var(--amex-amber)',
                                 footerNote:
                                   'Guías cruzadas individualmente. Quedan solo en Cruce Planilla por no coincidir con ningún WR simple.',
                               };
