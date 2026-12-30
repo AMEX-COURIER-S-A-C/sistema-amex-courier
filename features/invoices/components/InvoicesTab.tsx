@@ -2,8 +2,17 @@
 
 import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  FileDown,
+  FileText,
+  History,
+  Printer,
+  RotateCcw,
+} from 'lucide-react';
 import './invoices.css';
 import '../styles/invoices-light.css';
+import '../styles/invoice-editor.css';
 import { useInvoice } from '../hooks/useInvoice';
 import { InvoiceControlPanel } from './InvoiceControlPanel';
 import { InvoiceDocumentPreview } from './InvoiceDocumentPreview';
@@ -32,7 +41,6 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
     setTodayDates,
     updateBillTo,
     updateShipTo,
-    copyBillToToShipTo,
     addItem,
     removeItem,
     updateItem,
@@ -42,13 +50,12 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
     handleClearItems,
     handleClearRecipients,
     handleResetToDefault,
-    handleSaveToHistorial,
     handleRestoreFromHistorial,
     handleDeleteHistorialItem,
     handleExportDocx,
     handleExportPdf,
     handlePrint
-  } = useInvoice();
+  } = useInvoice(currentUser);
 
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
 
@@ -61,6 +68,74 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
 
   return (
     <div className="invoice-wrapper">
+      {/* Cabecera superior limpia a todo ancho (igual a Formato de Entrega) */}
+      <header className="inv-ed-topbar no-print">
+        <div className="inv-ed-topbar__left">
+          <h1 className="inv-ed-topbar__title">Facturas / Invoices USA</h1>
+          <span className="inv-ed-topbar__subtitle">
+            Emisión en A4 y Word
+          </span>
+        </div>
+
+        <div className="inv-ed-topbar__actions">
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={() => setIsHistorialOpen(true)}
+            title="Ver facturas guardadas"
+          >
+            <History size={14} strokeWidth={1.8} />
+            <span>Historial</span>
+            {historial.length > 0 && (
+              <span className="inv-ed-history-badge">{historial.length}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn amex-btn--ghost"
+            onClick={handleResetToDefault}
+            title="Restablecer ejemplo de factura"
+          >
+            <RotateCcw size={14} strokeWidth={1.8} />
+            <span>Restablecer</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={handleExportDocx}
+            disabled={isExporting}
+            title="Descargar en Word (.docx) editable"
+          >
+            <FileText size={14} strokeWidth={1.8} />
+            <span>Word</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={handleExportPdf}
+            disabled={isExporting}
+            title="Descargar archivo PDF"
+          >
+            <FileDown size={14} strokeWidth={1.8} />
+            <span>PDF</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn amex-btn--primary"
+            onClick={handlePrint}
+            disabled={isExporting}
+            title="Imprimir directamente en A4 (sin encabezados del navegador)"
+          >
+            <Printer size={14} strokeWidth={1.9} />
+            <span>Imprimir A4</span>
+          </button>
+        </div>
+      </header>
+
       {/* Selector móvil Editor / Vista Previa (oculto en PC) */}
       <div className="invoice-mobile-pane-tabs no-print" role="tablist" aria-label="Vista móvil de factura">
         <button
@@ -82,28 +157,30 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
           <AppIcon className="fa-solid fa-file-invoice" aria-hidden="true" /> Vista Previa A4
         </button>
       </div>
+
       {/* Toast Flotante de Notificaciones */}
       {toastMessage && (
         <div
+          className="no-print"
           style={{
             position: 'fixed',
-            top: '20px',
+            top: '60px',
             right: '20px',
-            background: '#0f172a',
-            border: '1.5px solid #38bdf8',
-            color: '#ffffff',
-            padding: '12px 20px',
-            borderRadius: '10px',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.7)',
+            background: 'var(--amex-surface-elevated, var(--amex-surface))',
+            border: '1px solid var(--amex-border-strong)',
+            color: 'var(--amex-ink)',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            boxShadow: 'var(--amex-shadow-overlay)',
             zIndex: 99999,
-            fontWeight: 700,
-            fontSize: '0.88rem',
+            fontWeight: 600,
+            fontSize: '12.5px',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px'
+            gap: '8px',
           }}
         >
-          <AppIcon className="fa-solid fa-circle-check text-sky-400" />
+          <CheckCircle2 size={15} strokeWidth={1.9} style={{ color: 'var(--amex-ok)', flexShrink: 0 }} />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -112,7 +189,6 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
       <div className={`invoice-grid invoice-mobile-show-${mobilePane}`}>
         <InvoiceControlPanel
           data={invoiceData}
-          isExporting={isExporting}
           historial={historial}
           isHistorialOpen={isHistorialOpen}
           setIsHistorialOpen={setIsHistorialOpen}
@@ -127,7 +203,6 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
           onSetTodayDates={setTodayDates}
           onUpdateBillTo={updateBillTo}
           onUpdateShipTo={updateShipTo}
-          onCopyBillToToShipTo={copyBillToToShipTo}
           onAddItem={addItem}
           onRemoveItem={removeItem}
           onUpdateItem={updateItem}
@@ -136,13 +211,8 @@ export default function InvoicesTab({ currentUser }: InvoicesTabProps) {
           onDirectPasteFromClipboard={handleDirectPasteFromClipboard}
           onClearItems={handleClearItems}
           onClearRecipients={handleClearRecipients}
-          onResetToDefault={handleResetToDefault}
-          onSaveToHistorial={handleSaveToHistorial}
           onRestoreFromHistorial={handleRestoreFromHistorial}
           onDeleteHistorialItem={handleDeleteHistorialItem}
-          onExportDocx={handleExportDocx}
-          onExportPdf={handleExportPdf}
-          onPrint={handlePrint}
         />
 
         <InvoiceDocumentPreview data={invoiceData} />

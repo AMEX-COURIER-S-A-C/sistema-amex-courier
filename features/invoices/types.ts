@@ -26,10 +26,22 @@ export interface InvoiceData {
   invoiceDate: string;       // "30/07/2026" o fecha actual
   paymentTerms: string;      // "Due On Receipt"
   invoiceDueDate: string;    // "30/07/2026"
-  createdBy: string;         // "ORDER Ronxana"
+  createdBy: string;         // "Roxana"
 
   // Metadatos adicionales opcionales
   savedAt?: string;
+}
+
+export function getTodayInvoiceDate(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value || '01';
+  return `${pick('day')}/${pick('month')}/${pick('year')}`;
 }
 
 export const INITIAL_INVOICE_DATA: InvoiceData = {
@@ -53,8 +65,8 @@ export const INITIAL_INVOICE_DATA: InvoiceData = {
   companyName: 'ACCESSORIES SALES',
   companyAddress: '4771 NW 72nd Ave Miami',
   companyCityPhone: 'FL 33166 Phone:702-5159055',
-  invoiceDate: '30/07/2026',
+  invoiceDate: getTodayInvoiceDate(),
   paymentTerms: 'Due On Receipt',
-  invoiceDueDate: '30/07/2026',
-  createdBy: 'ORDER Ronxana'
+  invoiceDueDate: getTodayInvoiceDate(),
+  createdBy: 'Roxana'
 };

@@ -1,8 +1,7 @@
 'use client';
 
-import AppIcon from '@/components/ui/AppIcon';
 import React from 'react';
-import { InvoiceData } from '../types';
+import { InvoiceData, getTodayInvoiceDate } from '../types';
 import {
   computePreviewFillerHeightPx,
   formatInvoiceCurrency,
@@ -21,16 +20,6 @@ export function InvoiceDocumentPreview({ data }: InvoiceDocumentPreviewProps) {
 
   return (
     <div className="invoice-preview-container">
-      {/* Barra de estado / encabezado de la hoja */}
-      <div className="invoice-preview-toolbar no-print">
-        <span className="invoice-preview-badge">
-          <AppIcon className="fa-solid fa-file-lines text-sky-400" /> Vista Previa A4 / Letter (Idéntico al Word)
-        </span>
-        <span className="invoice-preview-info">
-          N° {data.invoiceNumber || 'S/N'} • {data.items?.length || 0} ítems • {formattedAmount}
-        </span>
-      </div>
-
       {/* Hoja Física Simulada (A4/Letter) */}
       <div className="invoice-paper" id="invoice-printable-area">
         {/* Título Principal */}
@@ -53,7 +42,7 @@ export function InvoiceDocumentPreview({ data }: InvoiceDocumentPreviewProps) {
             </div>
             <div className="meta-row">
               <span className="meta-label">Invoice Date:</span>
-              <span className="meta-value">{data.invoiceDate || '30/07/2026'}</span>
+              <span className="meta-value">{data.invoiceDate || getTodayInvoiceDate()}</span>
             </div>
             <div className="meta-row">
               <span className="meta-label">Payment Terms:</span>
@@ -61,7 +50,7 @@ export function InvoiceDocumentPreview({ data }: InvoiceDocumentPreviewProps) {
             </div>
             <div className="meta-row">
               <span className="meta-label">Invoice Due Date:</span>
-              <span className="meta-value">{data.invoiceDueDate || '30/07/2026'}</span>
+              <span className="meta-value">{data.invoiceDueDate || getTodayInvoiceDate()}</span>
             </div>
             <div className="meta-row amount-row">
               <span className="meta-label">Invoice Amount:</span>
@@ -69,7 +58,7 @@ export function InvoiceDocumentPreview({ data }: InvoiceDocumentPreviewProps) {
             </div>
             <div className="meta-row">
               <span className="meta-label">Created By:</span>
-              <span className="meta-value">{data.createdBy || 'ORDER Ronxana'}</span>
+              <span className="meta-value">{!data.createdBy || /^order\s+ron?xana$/i.test(data.createdBy.trim()) ? 'Roxana' : data.createdBy}</span>
             </div>
           </div>
         </div>

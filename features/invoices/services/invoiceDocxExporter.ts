@@ -13,7 +13,7 @@ import {
   TableLayoutType
 } from 'docx';
 import saveAs from 'file-saver';
-import { InvoiceData } from '../types';
+import { InvoiceData, getTodayInvoiceDate } from '../types';
 import {
   INVOICE_DOCX_COLUMN_DXA,
   INVOICE_PRINTABLE_DXA,
@@ -152,7 +152,7 @@ export function buildInvoiceDocxDocument(data: InvoiceData): Document {
                     color: colorTextDark
                   }),
                   new TextRun({
-                    text: String(data.invoiceDate || '30/07/2026'),
+                    text: String(data.invoiceDate || getTodayInvoiceDate()),
                     font: fontMain,
                     size: 19,
                     color: colorTextDark
@@ -192,7 +192,7 @@ export function buildInvoiceDocxDocument(data: InvoiceData): Document {
                     color: colorTextDark
                   }),
                   new TextRun({
-                    text: String(data.invoiceDueDate || '30/07/2026'),
+                    text: String(data.invoiceDueDate || getTodayInvoiceDate()),
                     font: fontMain,
                     size: 19,
                     color: colorTextDark
@@ -233,7 +233,7 @@ export function buildInvoiceDocxDocument(data: InvoiceData): Document {
                     color: colorTextDark
                   }),
                   new TextRun({
-                    text: String(data.createdBy || 'ORDER Ronxana'),
+                    text: !data.createdBy || /^order\s+ron?xana$/i.test(data.createdBy.trim()) ? 'Roxana' : String(data.createdBy),
                     font: fontMain,
                     size: 19,
                     color: colorTextDark

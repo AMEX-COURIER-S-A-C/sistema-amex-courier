@@ -5,23 +5,23 @@
 .invoice-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--amex-page-gap, 16px);
   width: 100%;
-  max-width: 1680px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 16px 20px 40px;
+  padding: var(--amex-page-pad-y, 20px) var(--amex-page-pad-x, 24px) 48px;
   box-sizing: border-box;
 }
 
-/* Grid Principal: Panel de Control (izq) + Vista A4 (der) */
+/* Grid Principal: Panel cómodo (~440px) + Vista A4 amplia */
 .invoice-grid {
   display: grid;
-  grid-template-columns: 500px 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(380px, 440px) minmax(0, 1fr);
+  gap: var(--amex-space-5, 20px);
   align-items: start;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1180px) {
   .invoice-grid {
     grid-template-columns: 1fr;
   }

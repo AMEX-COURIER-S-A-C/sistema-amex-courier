@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { InvoiceData } from '../types';
+import { InvoiceData, getTodayInvoiceDate } from '../types';
 import {
   INVOICE_COLUMN_WIDTHS,
   formatInvoiceCurrency,
@@ -132,7 +132,7 @@ export function buildInvoicePdfDocument(data: InvoiceData): jsPDF {
   doc.setTextColor(60, 59, 59);
   doc.text('Invoice Date:', rightLabelX, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(normalizeInvoiceText(data.invoiceDate || '30/07/2026'), rightValueX, currentY, { align: 'right' });
+  doc.text(normalizeInvoiceText(data.invoiceDate || getTodayInvoiceDate()), rightValueX, currentY, { align: 'right' });
 
   currentY += 5;
 
@@ -155,7 +155,7 @@ export function buildInvoicePdfDocument(data: InvoiceData): jsPDF {
   doc.setTextColor(60, 59, 59);
   doc.text('Invoice Due Date:', rightLabelX, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(normalizeInvoiceText(data.invoiceDueDate || '30/07/2026'), rightValueX, currentY, { align: 'right' });
+  doc.text(normalizeInvoiceText(data.invoiceDueDate || getTodayInvoiceDate()), rightValueX, currentY, { align: 'right' });
 
   currentY += 6;
 
@@ -176,7 +176,8 @@ export function buildInvoicePdfDocument(data: InvoiceData): jsPDF {
   doc.setTextColor(60, 59, 59);
   doc.text('Created By:', rightLabelX, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(normalizeInvoiceText(data.createdBy || 'ORDER Ronxana'), rightValueX, currentY, { align: 'right' });
+  const resolvedCreatedBy = !data.createdBy || /^order\s+ron?xana$/i.test(data.createdBy.trim()) ? 'Roxana' : data.createdBy;
+  doc.text(normalizeInvoiceText(resolvedCreatedBy), rightValueX, currentY, { align: 'right' });
 
   currentY += 12;
 
@@ -351,4 +352,53 @@ export async function generateInvoicePdf(data: InvoiceData, filename?: string): 
   const finalFilename = filename || `${safeBillTo}.pdf`;
 
   doc.save(finalFilename);
+}
+
+/**
+ * Imprime el mismo PDF vectorial de la factura mediante un iframe oculto
+ * (con respaldo a nueva pestaña) para eliminar al 100% encabezados/pies del navegador.
+ */
+export async function printInvoicePdf(data: InvoiceData): Promise<void> {
+  const doc = buildInvoicePdfDocument(data);
+  const blob = doc.output('blob');
+  const blobUrl = URL.createObjectURL(blob);
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.setAttribute('aria-hidden', 'true');
+
+  const cleanup = () => {
+    window.setTimeout(() => {
+      try {
+        iframe.remove();
+      } catch {}
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch {}
+    }, 60_000);
+  };
+
+  iframe.onload = () => {
+    try {
+      const win = iframe.contentWindow;
+      if (win) {
+        win.focus();
+        win.print();
+        cleanup();
+        return;
+      }
+    } catch {
+      // Fallback si el navegador bloquea print() desde iframe
+    }
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    cleanup();
+  };
+
+  iframe.src = blobUrl;
+  document.body.appendChild(iframe);
 }

@@ -245,7 +245,6 @@ describe('Módulo 11: Ajuste automático de renglones, Preview/Print, PDF y Word
       const html = renderToStaticMarkup(
         React.createElement(InvoiceControlPanel, {
           data: buildSampleInvoice(),
-          isExporting: false,
           historial: [buildSampleInvoice()],
           isHistorialOpen: true,
           setIsHistorialOpen: noop,
@@ -260,7 +259,6 @@ describe('Módulo 11: Ajuste automático de renglones, Preview/Print, PDF y Word
           onSetTodayDates: noop,
           onUpdateBillTo: noop,
           onUpdateShipTo: noop,
-          onCopyBillToToShipTo: noop,
           onAddItem: noop,
           onRemoveItem: noop,
           onUpdateItem: noop,
@@ -269,19 +267,14 @@ describe('Módulo 11: Ajuste automático de renglones, Preview/Print, PDF y Word
           onDirectPasteFromClipboard: noop,
           onClearItems: noop,
           onClearRecipients: noop,
-          onResetToDefault: noop,
-          onSaveToHistorial: noop,
           onRestoreFromHistorial: noop,
           onDeleteHistorialItem: noop,
-          onExportDocx: noop,
-          onExportPdf: noop,
-          onPrint: noop,
         })
       );
 
-      expect(html).toContain('aria-expanded="true"');
-      expect(html).toContain('Historial');
-      expect(html).not.toContain('role="dialog"'); // Portal solo se monta en document.body del navegador
+      expect(html).toContain('Historial de Facturas');
+      expect(html).toContain('role="dialog"');
+      expect(html).toContain('I543232107');
     });
   });
 });

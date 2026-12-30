@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { InvoiceData, InvoiceItem, INITIAL_INVOICE_DATA, CloudSyncStatus } from '../types';
+import { InvoiceData, InvoiceItem, INITIAL_INVOICE_DATA, CloudSyncStatus, getTodayInvoiceDate } from '../types';
 import { generateInvoiceDocx } from '../services/invoiceDocxExporter';
-import { generateInvoicePdf } from '../services/invoicePdfExporter';
+import { generateInvoicePdf, printInvoicePdf } from '../services/invoicePdfExporter';
 import { InvoiceCloudService } from '../services/invoiceCloud.service';
 import { parseMoneyOrZero, roundMoney } from '@/lib/utils/money';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
@@ -97,26 +97,42 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
         }
       }
 
-      // 2. Cargar borrador de la nube si está logueado
+      // 2. Cargar borrador de la nube si está logueado (siempre con fecha actual del momento)
+      const today = getTodayInvoiceDate();
       if (currentUser?.email) {
         setCloudSyncStatus('saving');
         const cloudDraft = await InvoiceCloudService.loadDraftFromCloud(currentUser.email);
         if (isMounted && cloudDraft && cloudDraft.invoiceNumber) {
-          setInvoiceData(cloudDraft);
-          writeVersionedStorage(INVOICE_DRAFT_STORAGE_CONFIG, cloudDraft);
+          const freshDraft: InvoiceData = {
+            ...cloudDraft,
+            invoiceDate: today,
+            invoiceDueDate: today,
+          };
+          setInvoiceData(freshDraft);
+          writeVersionedStorage(INVOICE_DRAFT_STORAGE_CONFIG, freshDraft);
           setCloudSyncStatus('synced');
           isHydratedRef.current = true;
           return;
         }
       }
 
-      // Fallback a localStorage
+      // Fallback a localStorage (siempre con fecha actual del momento)
       const savedDraft = readVersionedStorage<InvoiceData | null>(
         { ...INVOICE_DRAFT_STORAGE_CONFIG, schema: InvoiceDataSchema.nullable() },
         null
       );
       if (isMounted && savedDraft && savedDraft.invoiceNumber) {
-        setInvoiceData(savedDraft);
+        setInvoiceData({
+          ...savedDraft,
+          invoiceDate: today,
+          invoiceDueDate: today,
+        });
+      } else if (isMounted) {
+        setInvoiceData((prev) => ({
+          ...prev,
+          invoiceDate: today,
+          invoiceDueDate: today,
+        }));
       }
 
       if (isMounted) {
@@ -178,13 +194,9 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     setInvoiceData(prev => ({ ...prev, invoiceDueDate: date }));
   };
 
-  // Botón para colocar la fecha de hoy automáticamente
+  // Botón para colocar la fecha de hoy automáticamente (hora Perú)
   const setTodayDates = () => {
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const todayFormatted = `${day}/${month}/${year}`;
+    const todayFormatted = getTodayInvoiceDate();
     setInvoiceData(prev => ({
       ...prev,
       invoiceDate: todayFormatted,
@@ -389,8 +401,11 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
         clearTimeout(autosaveTimerRef.current);
         autosaveTimerRef.current = null;
       }
+      const today = getTodayInvoiceDate();
       const resetState = {
         ...INITIAL_INVOICE_DATA,
+        invoiceDate: today,
+        invoiceDueDate: today,
         items: INITIAL_INVOICE_DATA.items.map(it => ({ ...it, id: `it-${Math.random()}` }))
       };
       setInvoiceData(resetState);
@@ -481,9 +496,23 @@ export function useInvoice(currentUser?: { nombre?: string; email?: string; rol?
     }
   };
 
-  // Imprimir Hoja A4
-  const handlePrint = () => {
-    window.print();
+  // Imprimir Hoja A4 mediante PDF vectorial (0 encabezados automáticos del navegador)
+  const handlePrint = async () => {
+    if (isExporting) return;
+    try {
+      setIsExporting(true);
+      await printInvoicePdf(invoiceData);
+      handleSaveToHistorial();
+    } catch (err) {
+      console.error('Error al imprimir factura:', err);
+      await alertDialog({
+        title: 'Error de impresión',
+        message: 'Hubo un error al preparar la impresión de la factura. Por favor intenta nuevamente.',
+        variant: 'danger'
+      });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return {
