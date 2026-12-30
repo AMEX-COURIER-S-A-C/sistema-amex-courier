@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   acquireOverlayLock,
   releaseOverlayLock,
@@ -21,13 +21,20 @@ export interface UseMobileOverlayLockOptions {
  * - Bloqueo con conteo de referencias (soporta overlays anidados sin romper el padre).
  * - Restauración automática de `.sap-header` y `window.scrollY === 0` al cerrarse en iOS WKWebView.
  * - Guardia activa en `window.visualViewport` para evitar desplazamiento residual al cerrar el teclado virtual.
+ * - Referencias estables para `onEscape`/`preventEscape` para que re-renders al escribir en inputs
+ *   NUNCA disparen `releaseOverlayLock()` / `blur()` mientras el modal sigue abierto.
  */
 export function useMobileOverlayLock(
   isOpen: boolean,
   options?: UseMobileOverlayLockOptions
 ): void {
-  const onEscape = options?.onEscape;
-  const preventEscape = options?.preventEscape ?? false;
+  const onEscapeRef = useRef(options?.onEscape);
+  const preventEscapeRef = useRef(options?.preventEscape ?? false);
+
+  useEffect(() => {
+    onEscapeRef.current = options?.onEscape;
+    preventEscapeRef.current = options?.preventEscape ?? false;
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,21 +43,17 @@ export function useMobileOverlayLock(
     acquireOverlayLock();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !preventEscape && onEscape) {
+      if (event.key === 'Escape' && !preventEscapeRef.current && onEscapeRef.current) {
         event.preventDefault();
-        onEscape();
+        onEscapeRef.current();
       }
     };
 
-    if (onEscape && !preventEscape) {
-      document.addEventListener('keydown', handleKeyDown);
-    }
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (onEscape && !preventEscape) {
-        document.removeEventListener('keydown', handleKeyDown);
-      }
+      document.removeEventListener('keydown', handleKeyDown);
       releaseOverlayLock();
     };
-  }, [isOpen, onEscape, preventEscape]);
+  }, [isOpen]);
 }
