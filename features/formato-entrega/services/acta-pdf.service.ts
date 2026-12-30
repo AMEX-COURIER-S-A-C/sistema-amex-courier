@@ -5,6 +5,7 @@ import {
   formatPesoKg,
   getResolvedActaItems,
 } from '../utils/actaPackages';
+import { buildActaPrintMeta, type ActaPrintMeta } from '../utils/actaPrintMeta';
 
 /**
  * Carga una imagen como DataURL de forma segura en el navegador
@@ -82,18 +83,22 @@ interface PdfColDef {
 
 const PDF_COLUMNS: PdfColDef[] = [
   { key: 'idx', label: '#', width: 9, align: 'center' },
-  { key: 'wr', label: 'WR', width: 31, align: 'left' },
-  { key: 'consignatario', label: 'CONSIGNATARIO', width: 47, align: 'left' },
-  { key: 'tracking', label: 'TRACKING', width: 53, align: 'left' },
+  { key: 'wr', label: 'CÓDIGO WAREHOUSE', width: 41, align: 'left' },
+  { key: 'tracking', label: 'TRACKING', width: 39, align: 'left' },
+  { key: 'consignatario', label: 'CONSIGNATARIO', width: 51, align: 'left' },
   { key: 'tipo', label: 'TIPO', width: 18, align: 'center' },
   { key: 'peso', label: 'PESO (KG)', width: 24, align: 'right' },
 ]; // Suma exacta: 182 mm (210 - 2 * 14 mm)
 
 /**
- * Genera y descarga el archivo PDF en tamaño A4 vertical multipágina
- * con tabla de 6 columnas, totales al pie y firma íntegra al final.
+ * Construye el documento jsPDF A4 vertical multipágina (reutilizado por
+ * descarga PDF e impresión directa sin encabezados del navegador).
  */
-export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: string): Promise<void> {
+async function buildActaEntregaPdfDoc(
+  data: ActaEntregaData,
+  printMeta?: ActaPrintMeta
+): Promise<jsPDF> {
+  const meta = printMeta || buildActaPrintMeta();
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -229,16 +234,16 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
     const lineStep = 3.3;
 
     items.forEach((item, idx) => {
-      // Calcular líneas envueltas de Consignatario y Tracking (tipografía sans-serif nítida)
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.8);
-      const consignatarioLines = wrapTextStrict(doc, item.consignatario || '-', PDF_COLUMNS[2].width - 3.2);
-
+      // Calcular líneas envueltas de Tracking (col 3) y Consignatario (col 4)
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.0);
-      const trackingLines = wrapTextStrict(doc, item.tracking || '-', PDF_COLUMNS[3].width - 3.2);
+      const trackingLines = wrapTextStrict(doc, item.tracking || '-', PDF_COLUMNS[2].width - 3.2);
 
-      const maxLines = Math.max(1, consignatarioLines.length, trackingLines.length);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      const consignatarioLines = wrapTextStrict(doc, item.consignatario || '-', PDF_COLUMNS[3].width - 3.2);
+
+      const maxLines = Math.max(1, trackingLines.length, consignatarioLines.length);
       const rowH = Math.max(6.8, maxLines * lineStep + 2.8);
 
       // Salto de página automático antes de dibujar una fila que no cabe
@@ -269,7 +274,7 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
       x += PDF_COLUMNS[0].width;
       doc.line(x, currentY, x, currentY + rowH);
 
-      // Col 2: WR (negrita clara y legible)
+      // Col 2: Código Warehouse (negrita clara y legible)
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.3);
       doc.setTextColor(15, 23, 42);
@@ -277,24 +282,24 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
       x += PDF_COLUMNS[1].width;
       doc.line(x, currentY, x, currentY + rowH);
 
-      // Col 3: Consignatario (multilínea)
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.8);
-      doc.setTextColor(15, 23, 42);
-      const consStartY = currentY + (rowH - consignatarioLines.length * lineStep) / 2 + 2.4;
-      consignatarioLines.forEach((line, li) => {
-        doc.text(line, x + 1.8, consStartY + li * lineStep);
-      });
-      x += PDF_COLUMNS[2].width;
-      doc.line(x, currentY, x, currentY + rowH);
-
-      // Col 4: Tracking (sans-serif nítida de alto contraste)
+      // Col 3: Tracking (sans-serif nítida de alto contraste)
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.0);
       doc.setTextColor(15, 23, 42);
       const trkStartY = currentY + (rowH - trackingLines.length * lineStep) / 2 + 2.4;
       trackingLines.forEach((line, li) => {
         doc.text(line, x + 1.8, trkStartY + li * lineStep);
+      });
+      x += PDF_COLUMNS[2].width;
+      doc.line(x, currentY, x, currentY + rowH);
+
+      // Col 4: Consignatario (multilínea)
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(15, 23, 42);
+      const consStartY = currentY + (rowH - consignatarioLines.length * lineStep) / 2 + 2.4;
+      consignatarioLines.forEach((line, li) => {
+        doc.text(line, x + 1.8, consStartY + li * lineStep);
       });
       x += PDF_COLUMNS[3].width;
       doc.line(x, currentY, x, currentY + rowH);
@@ -453,24 +458,100 @@ export async function generateActaEntregaPdf(data: ActaEntregaData, filename?: s
   doc.setLineWidth(0.55);
   doc.line(marginX + 19, currentY, marginX + 135, currentY);
 
-  // Numeración de páginas si el documento es multipágina
+  // Pie de página en TODAS las hojas (incluso si es 1 sola página):
+  // Izquierda: Emitido por [PrimerNombre] · DD/MM/AAAA HH:mm:ss
+  // Derecha: Página X de Y
   const totalPages = doc.getNumberOfPages();
-  if (totalPages > 1) {
-    for (let p = 1; p <= totalPages; p++) {
-      doc.setPage(p);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(
-        `AMEX Courier - Acta de Entrega · Página ${p} de ${totalPages}`,
-        marginX + contentWidth,
-        pageHeight - 8,
-        { align: 'right' }
-      );
-    }
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.25);
+    doc.line(marginX, pageHeight - 12, marginX + contentWidth, pageHeight - 12);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Emitido por ${meta.operatorName} · ${meta.timestamp}`,
+      marginX,
+      pageHeight - 7.5,
+      { align: 'left' }
+    );
+    doc.text(
+      `Página ${p} de ${totalPages}`,
+      marginX + contentWidth,
+      pageHeight - 7.5,
+      { align: 'right' }
+    );
   }
 
+  return doc;
+}
+
+/**
+ * Genera y descarga el archivo PDF en tamaño A4 vertical multipágina
+ * con tabla de 6 columnas, totales al pie y firma íntegra al final.
+ */
+export async function generateActaEntregaPdf(
+  data: ActaEntregaData,
+  filename?: string,
+  printMeta?: ActaPrintMeta
+): Promise<void> {
+  const doc = await buildActaEntregaPdfDoc(data, printMeta);
   const safeClient = sanitizeText(data.destinatario).replace(/[^a-zA-Z0-9_-]/g, '_') || 'Cliente';
   const finalName = filename || `Acta_Entrega_${safeClient}_${Date.now()}.pdf`;
   doc.save(finalName);
+}
+
+/**
+ * Imprime el mismo PDF vectorial A4 directamente desde un iframe oculto
+ * (con respaldo a nueva pestaña) para eliminar al 100% los encabezados y
+ * pies automáticos del navegador en cualquier PC.
+ */
+export async function printActaEntregaPdf(
+  data: ActaEntregaData,
+  printMeta?: ActaPrintMeta
+): Promise<void> {
+  const doc = await buildActaEntregaPdfDoc(data, printMeta);
+  const blob = doc.output('blob');
+  const blobUrl = URL.createObjectURL(blob);
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.setAttribute('aria-hidden', 'true');
+
+  const cleanup = () => {
+    window.setTimeout(() => {
+      try {
+        iframe.remove();
+      } catch {}
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch {}
+    }, 60_000);
+  };
+
+  iframe.onload = () => {
+    try {
+      const win = iframe.contentWindow;
+      if (win) {
+        win.focus();
+        win.print();
+        cleanup();
+        return;
+      }
+    } catch {
+      // Fallback abajo si el navegador bloquea print() desde iframe
+    }
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    cleanup();
+  };
+
+  iframe.src = blobUrl;
+  document.body.appendChild(iframe);
 }

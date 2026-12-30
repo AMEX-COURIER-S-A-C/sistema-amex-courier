@@ -1,21 +1,37 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActaEntregaData } from '../types';
 import {
   calculateActaTotals,
   formatPesoKg,
   getResolvedActaItems,
 } from '../utils/actaPackages';
+import { extractPrimerNombre } from '@/lib/auth/userUtils';
+import { formatLimaTimestampWithSeconds } from '../utils/actaPrintMeta';
 
 interface ActaDocumentPreviewProps {
   data: ActaEntregaData;
+  currentUser?: { nombre?: string | null; email?: string | null } | null;
 }
 
-export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) {
+export default function ActaDocumentPreview({ data, currentUser }: ActaDocumentPreviewProps) {
   const items = useMemo(() => getResolvedActaItems(data), [data]);
   const totals = useMemo(() => calculateActaTotals(items), [items]);
   const countLabel = `${totals.totalPaquetes} ${totals.totalPaquetes === 1 ? 'PAQUETE' : 'PAQUETES'}`;
+  const operatorName = extractPrimerNombre(currentUser?.nombre, currentUser?.email);
+
+  const [liveTimestamp, setLiveTimestamp] = useState<string>('');
+
+  useEffect(() => {
+    const tick = () => setLiveTimestamp(formatLimaTimestampWithSeconds(new Date()));
+    const initTimer = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   // Selección de Logo según configuración
   const logoSrc = data.logoStyle === 'original'
@@ -68,9 +84,9 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
             <thead>
               <tr>
                 <th className="col-idx">#</th>
-                <th className="col-wr">WR</th>
-                <th className="col-consignatario">Consignatario</th>
+                <th className="col-wr">Código Warehouse</th>
                 <th className="col-tracking">Tracking</th>
+                <th className="col-consignatario">Consignatario</th>
                 <th className="col-tipo">Tipo</th>
                 <th className="col-peso">Peso (kg)</th>
               </tr>
@@ -82,8 +98,8 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
                     <tr key={`${item.wr}-${idx}`}>
                       <td className="col-idx">{idx + 1}</td>
                       <td className="col-wr">{item.wr}</td>
-                      <td className="col-consignatario">{item.consignatario || '—'}</td>
                       <td className="col-tracking">{item.tracking || '—'}</td>
+                      <td className="col-consignatario">{item.consignatario || '—'}</td>
                       <td className="col-tipo">{item.tipo || '—'}</td>
                       <td className="col-peso">{formatPesoKg(item.pesoKg)}</td>
                     </tr>
@@ -168,6 +184,16 @@ export default function ActaDocumentPreview({ data }: ActaDocumentPreviewProps) 
             <div className="acta-sig-line"></div>
           </div>
         </div>
+
+        {/* 6. Pie de página de trazabilidad (trabajador + hora exacta Perú + paginación) */}
+        <footer className="acta-page-footer" aria-label="Información de emisión del acta">
+          <span className="acta-page-footer__meta">
+            Emitido por {operatorName} · {liveTimestamp || '—'}
+          </span>
+          <span className="acta-page-footer__pages">
+            {items.length > 18 ? 'Página 1 de N al imprimir' : 'Página 1 de 1'}
+          </span>
+        </footer>
       </div>
     </div>
   );

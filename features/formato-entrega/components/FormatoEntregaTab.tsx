@@ -2,6 +2,14 @@
 
 import AppIcon from '@/components/ui/AppIcon';
 import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  FileDown,
+  FileText,
+  History,
+  Printer,
+  RotateCcw,
+} from 'lucide-react';
 import './formato-entrega.css';
 import '../styles/formato-entrega-mobile.css';
 import '../styles/formato-entrega-light.css';
@@ -63,6 +71,75 @@ export default function FormatoEntregaTab({
 
   return (
     <div className="formato-entrega-wrapper" data-mobile-zoom={mobileZoom}>
+      {/* Cabecera superior limpia a todo ancho */}
+      <header className="fe-topbar no-print">
+        <div className="fe-topbar__left">
+          <h1 className="fe-topbar__title">Formato de Entrega</h1>
+          <span className="fe-topbar__subtitle">
+            Acta oficial con cruce de paquetes TIB
+          </span>
+        </div>
+
+        <div className="fe-topbar__actions">
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={() => setIsHistorialOpen(true)}
+            title="Ver actas guardadas"
+          >
+            <History size={14} strokeWidth={1.8} />
+            <span>Historial</span>
+            {historial.length > 0 && (
+              <span className="fe-history-badge">{historial.length}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn amex-btn--ghost"
+            onClick={handleResetForm}
+            title="Limpiar formulario"
+            aria-label="Limpiar formulario"
+          >
+            <RotateCcw size={14} strokeWidth={1.8} />
+            <span>Limpiar</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={handleExportDocx}
+            disabled={isExporting}
+            title="Descargar en Word (.docx) editable"
+          >
+            <FileText size={14} strokeWidth={1.8} />
+            <span>Word</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn"
+            onClick={handleExportPdf}
+            disabled={isExporting}
+            title="Descargar archivo PDF multipágina"
+          >
+            <FileDown size={14} strokeWidth={1.8} />
+            <span>PDF</span>
+          </button>
+
+          <button
+            type="button"
+            className="amex-btn amex-btn--primary"
+            onClick={handlePrint}
+            disabled={isExporting}
+            title="Imprimir directamente en A4 multipágina (sin encabezados del navegador)"
+          >
+            <Printer size={14} strokeWidth={1.9} />
+            <span>Imprimir A4</span>
+          </button>
+        </div>
+      </header>
+
       {/* Selector móvil Formulario / Vista Previa A4 (oculto en PC) */}
       <div className="a4-mobile-pane-tabs no-print" role="tablist" aria-label="Vista móvil de acta de entrega">
         <button
@@ -120,23 +197,23 @@ export default function FormatoEntregaTab({
           className="no-print"
           style={{
             position: 'fixed',
-            top: '20px',
+            top: '60px',
             right: '20px',
-            background: '#0f172a',
-            border: '1.5px solid #38bdf8',
-            color: '#ffffff',
-            padding: '12px 20px',
-            borderRadius: '10px',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.7)',
+            background: 'var(--amex-surface-elevated, var(--amex-surface))',
+            border: '1px solid var(--amex-border-strong)',
+            color: 'var(--amex-ink)',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            boxShadow: 'var(--amex-shadow-overlay)',
             zIndex: 99999,
-            fontWeight: 700,
-            fontSize: '0.88rem',
+            fontWeight: 600,
+            fontSize: '12.5px',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px'
+            gap: '8px',
           }}
         >
-          <AppIcon className="fa-solid fa-circle-check text-sky-400" />
+          <CheckCircle2 size={15} strokeWidth={1.9} style={{ color: 'var(--amex-ok)', flexShrink: 0 }} />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -148,7 +225,6 @@ export default function FormatoEntregaTab({
           clientes={clientes}
           rawPasteText={rawPasteText}
           singlePackageInput={singlePackageInput}
-          isExporting={isExporting}
           isCrossingTib={isCrossingTib}
           lastCrossSummary={lastCrossSummary}
           historial={historial}
@@ -166,16 +242,12 @@ export default function FormatoEntregaTab({
           onRemovePackage={handleRemovePackage}
           onClearPackages={handleClearPackages}
           onDeduplicatePackages={handleDeduplicatePackages}
-          onResetForm={handleResetForm}
-          onPrint={handlePrint}
-          onExportPdf={handleExportPdf}
-          onExportDocx={handleExportDocx}
           onOpenHistorial={setIsHistorialOpen}
           onRestoreHistorial={handleRestoreFromHistorial}
           onDeleteHistorialItem={handleDeleteHistorialItem}
         />
 
-        <ActaDocumentPreview data={formData} />
+        <ActaDocumentPreview data={formData} currentUser={currentUser} />
       </div>
     </div>
   );

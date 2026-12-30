@@ -20,8 +20,9 @@ import {
   type TibCrossApiRow,
 } from '../utils/actaPackages';
 import { consumeFormatoEntregaHandoff } from '../utils/actaHandoff';
-import { generateActaEntregaPdf } from '../services/acta-pdf.service';
+import { generateActaEntregaPdf, printActaEntregaPdf } from '../services/acta-pdf.service';
 import { generateActaEntregaDocx } from '../services/acta-docx.service';
+import { buildActaPrintMeta } from '../utils/actaPrintMeta';
 import { ActaCloudService } from '../services/actaCloud.service';
 import { Cliente, Paquete } from '@/types';
 import { z } from 'zod';
@@ -377,14 +378,14 @@ export function useFormatoEntrega(
     []
   );
 
-  // Seleccionar un cliente existente y autocompletar destinatario (sin rellenar DNI/CE con ID TIB)
+  // Seleccionar un cliente existente y autocompletar únicamente destinatario
+  // (no copiar automáticamente a "Recibido por" / Nombre ni DNI/CE)
   const handleSelectCliente = useCallback(
     (cliente: Cliente) => {
       const fullName = `${cliente.nombre} ${cliente.apellido || ''}`.trim();
       setFormData((prev) => ({
         ...prev,
         destinatario: fullName,
-        recibidoPorNombre: prev.recibidoPorNombre || fullName,
         recibidoPorDni: sanitizeActaRecibidoDni(prev.recibidoPorDni),
       }));
 
@@ -733,18 +734,27 @@ export function useFormatoEntrega(
     [showToast]
   );
 
-  // Acción: Impresión directa del navegador
-  const handlePrint = useCallback(() => {
-    saveActaToHistorial(formData);
-    window.print();
-  }, [formData, saveActaToHistorial]);
+  // Acción: Impresión A4 directa mediante el PDF vectorial (0 encabezados del navegador)
+  const handlePrint = useCallback(async () => {
+    if (isExporting) return;
+    try {
+      setIsExporting(true);
+      await printActaEntregaPdf(formData, buildActaPrintMeta(currentUser));
+      saveActaToHistorial(formData);
+    } catch (err) {
+      console.error(err);
+      showToast('Error al preparar la impresión A4.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [formData, currentUser, isExporting, saveActaToHistorial, showToast]);
 
   // Acción: Exportar PDF (solo guarda historial tras exportación exitosa)
   const handleExportPdf = useCallback(async () => {
     if (isExporting) return;
     try {
       setIsExporting(true);
-      await generateActaEntregaPdf(formData);
+      await generateActaEntregaPdf(formData, undefined, buildActaPrintMeta(currentUser));
       saveActaToHistorial(formData);
       showToast('¡PDF del Acta de Entrega generado y descargado!');
     } catch (err) {
@@ -753,14 +763,14 @@ export function useFormatoEntrega(
     } finally {
       setIsExporting(false);
     }
-  }, [formData, isExporting, saveActaToHistorial, showToast]);
+  }, [formData, currentUser, isExporting, saveActaToHistorial, showToast]);
 
   // Acción: Exportar Word (.docx) (solo guarda historial tras exportación exitosa)
   const handleExportDocx = useCallback(async () => {
     if (isExporting) return;
     try {
       setIsExporting(true);
-      await generateActaEntregaDocx(formData);
+      await generateActaEntregaDocx(formData, undefined, buildActaPrintMeta(currentUser));
       saveActaToHistorial(formData);
       showToast('¡Documento Word (.docx) generado y descargado!');
     } catch (err) {
@@ -769,7 +779,7 @@ export function useFormatoEntrega(
     } finally {
       setIsExporting(false);
     }
-  }, [formData, isExporting, saveActaToHistorial, showToast]);
+  }, [formData, currentUser, isExporting, saveActaToHistorial, showToast]);
 
   return {
     formData,

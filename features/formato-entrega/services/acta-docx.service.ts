@@ -10,6 +10,8 @@ import {
   WidthType,
   BorderStyle,
   UnderlineType,
+  Footer,
+  PageNumber,
 } from 'docx';
 import saveAs from 'file-saver';
 import { ActaEntregaData } from '../types';
@@ -18,13 +20,19 @@ import {
   formatPesoKg,
   getResolvedActaItems,
 } from '../utils/actaPackages';
+import { buildActaPrintMeta, type ActaPrintMeta } from '../utils/actaPrintMeta';
 
 /**
  * Genera y descarga un documento de Word (.docx) editable en A4 vertical multipágina
  * con tabla detallada de 6 columnas (#, WR, Consignatario, Tracking, Tipo, Peso),
  * encabezados repetidos por página y totales al pie.
  */
-export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: string): Promise<void> {
+export async function generateActaEntregaDocx(
+  data: ActaEntregaData,
+  filename?: string,
+  printMeta?: ActaPrintMeta
+): Promise<void> {
+  const meta = printMeta || buildActaPrintMeta();
   const items = getResolvedActaItems(data);
   const totals = calculateActaTotals(items);
   const countLabel = `${totals.totalPaquetes} ${totals.totalPaquetes === 1 ? 'PAQUETE' : 'PAQUETES'}`;
@@ -123,9 +131,9 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
   // 2. Tabla Detallada de Paquetes (6 Columnas + Cabecera repetida en cada página)
   const colSpecs = [
     { label: '#', width: 5, align: AlignmentType.CENTER },
-    { label: 'WR', width: 17.5, align: AlignmentType.LEFT },
-    { label: 'CONSIGNATARIO', width: 26.5, align: AlignmentType.LEFT },
-    { label: 'TRACKING', width: 28, align: AlignmentType.LEFT },
+    { label: 'CÓDIGO WAREHOUSE', width: 22.5, align: AlignmentType.LEFT },
+    { label: 'TRACKING', width: 21.5, align: AlignmentType.LEFT },
+    { label: 'CONSIGNATARIO', width: 28, align: AlignmentType.LEFT },
     { label: 'TIPO', width: 10, align: AlignmentType.CENTER },
     { label: 'PESO (KG)', width: 13, align: AlignmentType.RIGHT },
   ];
@@ -225,8 +233,7 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                     spacing: { before: 25, after: 25 },
                     children: [
                       new TextRun({
-                        text: item.consignatario || '—',
-                        bold: Boolean(item.consignatario),
+                        text: item.tracking || '—',
                         font: 'Calibri',
                         size: 17,
                         color: '0F172A',
@@ -244,7 +251,8 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
                     spacing: { before: 25, after: 25 },
                     children: [
                       new TextRun({
-                        text: item.tracking || '—',
+                        text: item.consignatario || '—',
+                        bold: Boolean(item.consignatario),
                         font: 'Calibri',
                         size: 17,
                         color: '0F172A',
@@ -512,6 +520,84 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
     ],
   });
 
+  // Pie de página en todas las hojas de Word (trabajador + hora Perú + Página X de Y)
+  const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const topHairline = { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
+  const pageFooter = new Footer({
+    children: [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: {
+          top: topHairline,
+          bottom: noBorder,
+          left: noBorder,
+          right: noBorder,
+          insideHorizontal: noBorder,
+          insideVertical: noBorder,
+        },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 70, type: WidthType.PERCENTAGE },
+                borders: { top: topHairline, bottom: noBorder, left: noBorder, right: noBorder },
+                children: [
+                  new Paragraph({
+                    spacing: { before: 60, after: 0 },
+                    children: [
+                      new TextRun({
+                        text: `Emitido por ${meta.operatorName} · ${meta.timestamp}`,
+                        font: 'Calibri',
+                        size: 15,
+                        color: '64748B',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: 30, type: WidthType.PERCENTAGE },
+                borders: { top: topHairline, bottom: noBorder, left: noBorder, right: noBorder },
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    spacing: { before: 60, after: 0 },
+                    children: [
+                      new TextRun({
+                        text: 'Página ',
+                        font: 'Calibri',
+                        size: 15,
+                        color: '64748B',
+                      }),
+                      new TextRun({
+                        children: [PageNumber.CURRENT],
+                        font: 'Calibri',
+                        size: 15,
+                        color: '64748B',
+                      }),
+                      new TextRun({
+                        text: ' de ',
+                        font: 'Calibri',
+                        size: 15,
+                        color: '64748B',
+                      }),
+                      new TextRun({
+                        children: [PageNumber.TOTAL_PAGES],
+                        font: 'Calibri',
+                        size: 15,
+                        color: '64748B',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+
   // Construir Documento Completo A4 Vertical
   const doc = new Document({
     sections: [
@@ -524,11 +610,15 @@ export async function generateActaEntregaDocx(data: ActaEntregaData, filename?: 
             },
             margin: {
               top: 850, // ~1.5 cm
-              bottom: 850,
+              bottom: 960,
               left: 794, // ~1.4 cm
               right: 794,
+              footer: 400,
             },
           },
+        },
+        footers: {
+          default: pageFooter,
         },
         children: [
           // Título
