@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { ArrowRight, Boxes, LayoutGrid, PackagePlus, RefreshCw, ScanBarcode } from 'lucide-react';
 import type { Paquete, ScannedLog } from '@/types';
 import { getLimaDateString } from '@/lib/utils/limaDate';
 import {
@@ -87,44 +87,65 @@ export default function OperatorHubTab({
 
       <section className="ops-kpi-strip" aria-label="Resumen del turno">
         <div className="ops-kpi-cell" style={{ cursor: 'default' }}>
-          <span className="ops-kpi-cell__label">En almacén Lince</span>
+          <div className="ops-kpi-cell__label">
+            <span>En almacén Lince</span>
+            <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--brand" aria-hidden="true">
+              <Boxes size={14} strokeWidth={1.8} />
+            </span>
+          </div>
           <span className="ops-kpi-cell__value">{paquetesEnAlmacen}</span>
           <span className="ops-kpi-cell__foot">bultos activos</span>
         </div>
         <div className="ops-kpi-cell" style={{ cursor: 'default' }}>
-          <span className="ops-kpi-cell__label">Ingresos hoy</span>
+          <div className="ops-kpi-cell__label">
+            <span>Ingresos hoy</span>
+            <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--ok" aria-hidden="true">
+              <PackagePlus size={14} strokeWidth={1.8} />
+            </span>
+          </div>
           <span className="ops-kpi-cell__value">{paquetesRecibidosHoy}</span>
           <span className="ops-kpi-cell__foot">recepcionados</span>
         </div>
         <div className="ops-kpi-cell" style={{ cursor: 'default' }}>
-          <span className="ops-kpi-cell__label">Tus escaneos</span>
+          <div className="ops-kpi-cell__label">
+            <span>Tus escaneos</span>
+            <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--amber" aria-hidden="true">
+              <ScanBarcode size={14} strokeWidth={1.8} />
+            </span>
+          </div>
           <span className="ops-kpi-cell__value">{scannedLogs.length}</span>
           <span className="ops-kpi-cell__foot">en sesión actual</span>
         </div>
         <div className="ops-kpi-cell" style={{ cursor: 'default' }}>
-          <span className="ops-kpi-cell__label">Módulos habilitados</span>
+          <div className="ops-kpi-cell__label">
+            <span>Módulos habilitados</span>
+            <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--info" aria-hidden="true">
+              <LayoutGrid size={14} strokeWidth={1.8} />
+            </span>
+          </div>
           <span className="ops-kpi-cell__value">{allowedModules.length}</span>
           <span className="ops-kpi-cell__foot">según tu rol</span>
         </div>
       </section>
 
       <section aria-label="Módulos asignados">
-        <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--amex-ink-muted, #64748b)', marginBottom: 10 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--amex-ink-muted)', marginBottom: 12 }}>
           Herramientas asignadas
         </div>
 
         <div className="op-hub-grid">
           {allowedModules.map((m) => {
-            const code = String(m.number).padStart(2, '0');
             const cleanName = m.label.replace(/^\d+\.\s*/, '');
             return (
               <div key={m.id} className="op-hub-card">
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--amex-ink, #0f172a)', margin: 0 }}>{cleanName}</h2>
-                    <span className="amex-status-tag amex-mono">{code}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--amex-ink)', margin: 0 }}>{cleanName}</h2>
+                    <span className={`op-hub-card__icon op-hub-card__icon--${m.category}`} aria-hidden="true">
+                      <LayoutGrid size={14} strokeWidth={1.8} />
+                    </span>
                   </div>
-                  <p style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)', margin: 0, lineHeight: 1.45 }}>
+                  <p style={{ fontSize: 12.5, color: 'var(--amex-ink-muted)', margin: 0, lineHeight: 1.45 }}>
                     {MODULE_DESCRIPTIONS[m.id] || 'Herramienta operativa habilitada para tus funciones.'}
                   </p>
                 </div>

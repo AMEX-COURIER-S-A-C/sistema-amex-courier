@@ -15,6 +15,7 @@ interface DesktopSidebarShellProps {
   setActiveTab: (tab: string) => void;
   currentUser: (UserAccessContext & { nombre?: string; rol?: string; email?: string; id?: string }) | null;
   onLogout: () => void;
+  onOpenSearch?: () => void;
   children: React.ReactNode;
   overlays?: React.ReactNode;
 }
@@ -37,6 +38,7 @@ export default function DesktopSidebarShell({
   setActiveTab,
   currentUser,
   onLogout,
+  onOpenSearch,
   children,
   overlays,
 }: DesktopSidebarShellProps) {
@@ -249,6 +251,7 @@ export default function DesktopSidebarShell({
         onLogout={onLogout}
         onNavigateHome={handleNavigateHome}
         onNavigateToConfig={handleNavigateToConfig}
+        onOpenSearch={onOpenSearch}
         isDesktopPinned={isDesktopSidebarPinned}
         isDesktopPeeking={isDesktopSidebarPeeking}
         onDesktopMenuEnter={handleDesktopMenuEnter}

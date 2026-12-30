@@ -45,6 +45,18 @@
     color: var(--amex-ink) !important;
   }
 
+  html[data-theme="light"] .header-search-trigger {
+    background: var(--amex-surface-subtle) !important;
+    border-color: var(--amex-border) !important;
+    color: var(--amex-ink-muted) !important;
+  }
+
+  html[data-theme="light"] .header-search-trigger:hover {
+    background: var(--amex-surface) !important;
+    border-color: var(--amex-border-strong) !important;
+    color: var(--amex-ink) !important;
+  }
+
   html[data-theme="light"] .header-user-pill__avatar {
     background: #2e2a23 !important;
     color: #f7f4ee !important;

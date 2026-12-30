@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { Clock, CheckCircle2, Package, Users } from 'lucide-react';
 import type { ExecutiveKpis, TimeFilter } from '../types';
 
 interface ExecutiveKpiGridProps {
@@ -30,7 +30,9 @@ export function ExecutiveKpiGrid({ kpis, timeFilter, onNavigateTab }: ExecutiveK
       >
         <div className="ops-kpi-cell__label">
           <span>En Almacén Lince</span>
-          <ArrowUpRight size={13} strokeWidth={1.75} />
+          <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--brand" aria-hidden="true">
+            <Package size={14} strokeWidth={1.8} />
+          </span>
         </div>
         <div className="ops-kpi-cell__value-row">
           <span className="ops-kpi-cell__value">
@@ -65,7 +67,9 @@ export function ExecutiveKpiGrid({ kpis, timeFilter, onNavigateTab }: ExecutiveK
       >
         <div className="ops-kpi-cell__label">
           <span>Entregados ({periodLabel})</span>
-          <ArrowUpRight size={13} strokeWidth={1.75} />
+          <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--ok" aria-hidden="true">
+            <CheckCircle2 size={14} strokeWidth={1.8} />
+          </span>
         </div>
         <div className="ops-kpi-cell__value-row">
           <span className="ops-kpi-cell__value">
@@ -91,12 +95,14 @@ export function ExecutiveKpiGrid({ kpis, timeFilter, onNavigateTab }: ExecutiveK
       >
         <div className="ops-kpi-cell__label">
           <span>Rezagados (&gt; 7 días)</span>
-          <ArrowUpRight size={13} strokeWidth={1.75} />
+          <span className={`ops-kpi-cell__icon-badge ${kpis.paquetesRezagadosCount > 0 ? 'ops-kpi-cell__icon-badge--amber' : 'ops-kpi-cell__icon-badge--ok'}`} aria-hidden="true">
+            <Clock size={14} strokeWidth={1.8} />
+          </span>
         </div>
         <div className="ops-kpi-cell__value-row">
           <span
             className="ops-kpi-cell__value"
-            style={{ color: kpis.paquetesRezagadosCount > 0 ? 'var(--amex-amber, #b45309)' : undefined }}
+            style={{ color: kpis.paquetesRezagadosCount > 0 ? 'var(--amex-amber)' : undefined }}
           >
             {kpis.paquetesRezagadosCount.toLocaleString('es-PE')}
           </span>
@@ -124,7 +130,9 @@ export function ExecutiveKpiGrid({ kpis, timeFilter, onNavigateTab }: ExecutiveK
       >
         <div className="ops-kpi-cell__label">
           <span>Consignatarios TIB</span>
-          <ArrowUpRight size={13} strokeWidth={1.75} />
+          <span className="ops-kpi-cell__icon-badge ops-kpi-cell__icon-badge--info" aria-hidden="true">
+            <Users size={14} strokeWidth={1.8} />
+          </span>
         </div>
         <div className="ops-kpi-cell__value-row">
           <span className="ops-kpi-cell__value">

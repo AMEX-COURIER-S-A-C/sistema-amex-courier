@@ -27,6 +27,7 @@ const NewClientModal = dynamic(() => import('@/components/modals/NewClientModal'
 const NewPackageModal = dynamic(() => import('@/components/modals/NewPackageModal'), { ssr: false });
 const ThermalLabelModal = dynamic(() => import('@/components/modals/ThermalLabelModal'), { ssr: false });
 const PdfViewerModal = dynamic(() => import('@/components/modals/PdfViewerModal'), { ssr: false });
+const CommandPalette = dynamic(() => import('@/components/CommandPalette'), { ssr: false });
 
 export default function DashboardPage() {
   const { isDark } = useTheme();
@@ -111,6 +112,29 @@ export default function DashboardPage() {
   const [selectedThermalPkg, setSelectedThermalPkg] = useState<Paquete | null>(null);
   const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
   const [isNewPkgModalOpen, setIsNewPkgModalOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  const openCommandPalette = useCallback(() => {
+    setIsCommandPaletteOpen(true);
+  }, []);
+
+  const closeCommandPalette = useCallback(() => {
+    setIsCommandPaletteOpen(false);
+  }, []);
+
+  // Atajo global Ctrl+K / Cmd+K para búsqueda rápida (ignora UniverJS/canvas)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== 'k') return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('.univer-container, [data-univer]')) return;
+      e.preventDefault();
+      setIsCommandPaletteOpen((prev) => !prev);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const [newClientForm, setNewClientForm] = useState<NewClientFormData>(EMPTY_CLIENT_FORM);
   const [newPkgForm, setNewPkgForm] = useState<NewPkgFormData>(EMPTY_PKG_FORM);
@@ -159,6 +183,7 @@ export default function DashboardPage() {
       setActiveTab={setActiveTab}
       currentUser={currentUser}
       onLogout={handleLogout}
+      onOpenSearch={openCommandPalette}
       overlays={
         <>
           <TopSyncBar isSyncing={isGlobalRefreshing && !isLoadingInitialData} />
@@ -169,6 +194,15 @@ export default function DashboardPage() {
             onReloginNow={() => void handleLogout('session-expired')}
           />
           {isLoggingOut && <AuthTransitionCurtain variant="leaving" theme={loginTheme} />}
+
+          {isCommandPaletteOpen && (
+            <CommandPalette
+              isOpen={isCommandPaletteOpen}
+              onClose={closeCommandPalette}
+              currentUser={currentUser}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
           {isNewClientModalOpen && (
             <NewClientModal

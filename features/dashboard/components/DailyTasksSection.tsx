@@ -20,13 +20,13 @@ export function DailyTasksSection({
   const getDotColor = (urgency: DailyTaskItem['urgency']) => {
     switch (urgency) {
       case 'critical':
-        return '#b91c1c';
+        return 'var(--amex-danger)';
       case 'warning':
-        return '#b45309';
+        return 'var(--amex-amber)';
       case 'info':
-        return '#1e40af';
+        return 'var(--amex-brand)';
       default:
-        return '#15803d';
+        return 'var(--amex-ok)';
     }
   };
 
@@ -57,16 +57,16 @@ export function DailyTasksSection({
 
       {tasks.length === 0 ? (
         <div
-          style={{
-            padding: '16px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontSize: 12.5,
-            color: 'var(--amex-ink-secondary, #475569)',
-          }}
-        >
-          <CheckCircle2 size={16} strokeWidth={1.75} style={{ color: 'var(--amex-ok, #15803d)', flexShrink: 0 }} />
+            style={{
+              padding: '20px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              fontSize: 12.5,
+              color: 'var(--amex-ink-secondary)',
+            }}
+          >
+            <CheckCircle2 size={16} strokeWidth={1.75} style={{ color: 'var(--amex-ok)', flexShrink: 0 }} />
           <span>Sin excepciones abiertas. Almacén Lince al día.</span>
         </div>
       ) : (
@@ -83,7 +83,7 @@ export function DailyTasksSection({
                 className="ops-task-item"
                 style={
                   isSelected
-                    ? { background: 'var(--amex-brand-subtle, #eff6ff)', boxShadow: 'inset 3px 0 0 #1e40af' }
+                    ? { background: 'var(--amex-brand-subtle)', boxShadow: 'inset 3px 0 0 var(--amex-brand)' }
                     : undefined
                 }
                 onClick={() => {
@@ -107,7 +107,7 @@ export function DailyTasksSection({
                   {task.amountText && (
                     <div
                       className="amex-mono"
-                      style={{ fontSize: 11, color: 'var(--amex-ink-secondary, #475569)', marginTop: 4 }}
+                      style={{ fontSize: 11, color: 'var(--amex-ink-secondary)', marginTop: 4 }}
                     >
                       {task.amountText}
                     </div>
@@ -118,7 +118,7 @@ export function DailyTasksSection({
                   <span className="ops-task-item__count">
                     {task.count.toLocaleString('es-PE')}
                   </span>
-                  <ChevronRight size={14} strokeWidth={1.75} style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
+                  <ChevronRight size={14} strokeWidth={1.75} style={{ color: 'var(--amex-ink-faint)' }} />
                 </div>
               </button>
             );

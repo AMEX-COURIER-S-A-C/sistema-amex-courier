@@ -117,10 +117,10 @@ export function LivePackagesStream({
               strokeWidth={1.75}
               style={{
                 position: 'absolute',
-                left: 9,
+                left: 10,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--amex-ink-faint, #94a3b8)',
+                color: 'var(--amex-ink-faint)',
                 pointerEvents: 'none',
               }}
             />
@@ -149,16 +149,16 @@ export function LivePackagesStream({
         {prioritizedPaquetes.length === 0 ? (
           <div
             style={{
-              padding: '28px 16px',
+              padding: '32px 16px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: 6,
-              color: 'var(--amex-ink-muted, #64748b)',
+              gap: 8,
+              color: 'var(--amex-ink-muted)',
               fontSize: 12.5,
             }}
           >
-            <Inbox size={20} strokeWidth={1.5} style={{ color: 'var(--amex-ink-faint, #94a3b8)' }} />
+            <Inbox size={20} strokeWidth={1.5} style={{ color: 'var(--amex-ink-faint)' }} />
             <span>No hay bultos que coincidan con el filtro seleccionado.</span>
           </div>
         ) : (
@@ -177,7 +177,7 @@ export function LivePackagesStream({
               {prioritizedPaquetes.map((pkg) => (
                 <tr key={pkg.id}>
                   <td>
-                    <span className="amex-mono" style={{ fontWeight: 600, color: 'var(--amex-ink, #0f172a)' }}>
+                    <span className="amex-mono" style={{ fontWeight: 600, color: 'var(--amex-ink)' }}>
                       {pkg.numeroReciboBodega || '—'}
                     </span>
                   </td>
@@ -192,12 +192,12 @@ export function LivePackagesStream({
                     {pkg.nombreConsignatario || 'Sin asignar'}
                   </td>
                   <td>
-                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary)' }}>
                       {pkg.posicionEstante || pkg.anaquel || '—'}
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary, #475569)' }}>
+                    <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-secondary)' }}>
                       {Number(pkg.pesoKg || 0).toFixed(1)} kg
                     </span>
                   </td>
@@ -207,7 +207,7 @@ export function LivePackagesStream({
                       <button
                         type="button"
                         className="amex-btn amex-btn--ghost amex-btn--icon"
-                        style={{ width: 26, height: 26 }}
+                        style={{ width: 28, height: 28 }}
                         onClick={() => onPrintLabel(pkg)}
                         title="Imprimir etiqueta térmica"
                         aria-label={`Imprimir etiqueta ${pkg.numeroReciboBodega}`}

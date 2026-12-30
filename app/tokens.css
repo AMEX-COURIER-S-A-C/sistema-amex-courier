@@ -79,9 +79,35 @@
   --amex-shadow-focus: 0 0 0 2px rgba(36, 75, 133, 0.22);
 
   /* Layout Shell */
-  --amex-header-height: 44px;
-  --amex-sidebar-width: 232px;
+  --amex-header-height: 48px;
+  --amex-sidebar-width: 236px;
   --amex-sidebar-rail-width: 56px;
+
+  /* Escala de espaciado profesional (grilla 4px / 8px) */
+  --amex-space-1: 4px;
+  --amex-space-2: 8px;
+  --amex-space-3: 12px;
+  --amex-space-4: 16px;
+  --amex-space-5: 20px;
+  --amex-space-6: 24px;
+  --amex-space-8: 32px;
+
+  /* Ritmo estructural estandarizado */
+  --amex-page-pad-x: 24px;
+  --amex-page-pad-y: 20px;
+  --amex-page-gap: 16px;
+  --amex-card-pad: 16px;
+  --amex-card-head-pad-x: 16px;
+  --amex-card-head-pad-y: 12px;
+  --amex-table-row-h: 38px;
+  --amex-table-head-h: 34px;
+  --amex-bar-height: 6px;
+
+  /* Tintes cromáticos sutiles para iconos por sección (Reader Comfort) */
+  --amex-tint-ops: #244b85;
+  --amex-tint-com: #276749;
+  --amex-tint-doc: #975a16;
+  --amex-tint-sys: #6b4685;
 
   /* Alias legacy para compatibilidad sin ruptura */
   --sap-shell-bg: var(--amex-surface-header);
@@ -121,15 +147,15 @@
   min-height: 100%;
   background: var(--amex-canvas);
   color: var(--amex-ink);
-  padding: 20px 24px 48px;
-  gap: 16px;
+  padding: var(--amex-page-pad-y) var(--amex-page-pad-x) 48px;
+  gap: var(--amex-page-gap);
   box-sizing: border-box;
 }
 
 @media (max-width: 768px) {
   .amex-page-canvas {
-    padding: 12px 12px 48px;
-    gap: 12px;
+    padding: var(--amex-space-3) var(--amex-space-3) 48px;
+    gap: var(--amex-space-3);
   }
 }
 
@@ -370,6 +396,12 @@ html[data-theme="dark"] {
   --amex-purple: #bf5af2;
   --amex-purple-bg: rgba(191, 90, 242, 0.14);
   --amex-purple-border: rgba(191, 90, 242, 0.32);
+
+  /* Tintes cromáticos sutiles para iconos por sección (Apple Graphite Pro) */
+  --amex-tint-ops: #60a5fa;
+  --amex-tint-com: #34d399;
+  --amex-tint-doc: #fbbf24;
+  --amex-tint-sys: #c084fc;
 
   --amex-neutral-bg: rgba(255, 255, 255, 0.06);
   --amex-neutral-border: rgba(255, 255, 255, 0.12);

@@ -70,6 +70,41 @@
   .operator-hub-shell h1 {
     font-size: 20px !important;
   }
+
+  /* Reglas responsivas para clases activas (.ops-canvas y .op-hub-canvas) */
+  .ops-canvas,
+  .op-hub-canvas {
+    padding: 12px 12px calc(32px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+
+  .ops-canvas .amex-btn,
+  .op-hub-canvas .amex-btn,
+  .ops-canvas .amex-segmented-btn {
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+
+  .ops-search-input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .ops-table {
+    min-width: 600px;
+  }
+
+  .ops-table th:first-child,
+  .ops-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--amex-surface);
+  }
+
+  .ops-table th:first-child {
+    background: var(--amex-surface-header);
+  }
 }
 
 @media (max-width: 480px) {

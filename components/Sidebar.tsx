@@ -199,7 +199,7 @@ function Sidebar({
           if (visibleItems.length === 0) return null;
 
           return (
-            <div key={section.id} className="sidebar-section">
+            <div key={section.id} className={`sidebar-section sidebar-section--${section.id}`}>
               <div className="sidebar-section-title" aria-hidden="true">
                 {section.title}
               </div>
@@ -237,7 +237,7 @@ function Sidebar({
                         aria-current={isActive ? 'page' : undefined}
                         aria-expanded={entry.subGroup ? isGroupOpen : undefined}
                       >
-                        <Icon size={16} strokeWidth={1.75} className="sidebar-nav-btn__icon" />
+                        <Icon size={16} strokeWidth={1.75} className={`sidebar-nav-btn__icon sidebar-nav-btn__icon--${section.id}`} />
                         <span className="sidebar-nav-btn__label">{resolvedLabel}</span>
                         {entry.tabId === 'auditoria' && isAdmin && riskCount24h > 0 && (
                           <span
@@ -247,7 +247,6 @@ function Sidebar({
                             {riskCount24h > 99 ? '99+' : riskCount24h}
                           </span>
                         )}
-                        <span className="sidebar-nav-btn__code">{entry.code}</span>
                         {entry.subGroup && (
                           <ChevronDown
                             size={13}
@@ -269,12 +268,12 @@ function Sidebar({
                                 key={sub.tabId}
                                 type="button"
                                 className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
+                                title={`04.${idx + 1} · ${sub.shortLabel}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onSelectTab(sub.tabId);
                                 }}
                               >
-                                <span className="sidebar-sub-btn__code">{`04.${idx + 1}`}</span>
                                 <span className="sidebar-sub-btn__label">{sub.shortLabel}</span>
                               </button>
                             );
@@ -294,12 +293,12 @@ function Sidebar({
                                 key={sub.tabId}
                                 type="button"
                                 className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
+                                title={`06.${idx + 1} · ${sub.shortLabel}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onSelectTab(sub.tabId);
                                 }}
                               >
-                                <span className="sidebar-sub-btn__code">{`06.${idx + 1}`}</span>
                                 <span className="sidebar-sub-btn__label">{sub.shortLabel}</span>
                               </button>
                             );

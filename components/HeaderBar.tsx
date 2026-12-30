@@ -10,6 +10,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ interface HeaderBarProps {
   onLogout?: () => void;
   onNavigateHome?: () => void;
   onNavigateToConfig?: () => void;
+  onOpenSearch?: () => void;
   isDesktopPinned?: boolean;
   isDesktopPeeking?: boolean;
   onDesktopMenuEnter?: () => void;
@@ -103,6 +105,7 @@ function HeaderBar({
   onLogout,
   onNavigateHome,
   onNavigateToConfig,
+  onOpenSearch,
   isDesktopPinned = false,
   isDesktopPeeking = false,
   onDesktopMenuEnter,
@@ -234,21 +237,32 @@ function HeaderBar({
           <>
             <div className="header-module-crumb" aria-label={`Módulo actual: ${activeModule.code} ${activeModule.title}`}>
               <ChevronRight size={13} strokeWidth={1.75} className="header-module-crumb__sep" aria-hidden="true" />
-              <span className="header-module-crumb__pill">
-                <span className="header-module-crumb__code">{activeModule.code}</span>
+              <span className="header-module-crumb__pill" title={`${activeModule.code} · ${activeModule.title}`}>
                 <span className="header-module-crumb__label">{activeModule.title}</span>
               </span>
             </div>
             <span className="header-module-mobile-title" title={`${activeModule.code} ${activeModule.title}`}>
-              <span className="header-module-crumb__code">{activeModule.code}</span>
               <span>{activeModule.shortLabel}</span>
             </span>
           </>
         )}
       </div>
 
-      {/* Derecha: Tema Oscuro/Claro + Usuario */}
+      {/* Derecha: Búsqueda rápida + Tema Oscuro/Claro + Usuario */}
       <div className="header-bar-actions">
+        {onOpenSearch && (
+          <button
+            type="button"
+            className="header-search-trigger"
+            onClick={onOpenSearch}
+            title="Buscar módulos y submódulos (Ctrl+K)"
+            aria-label="Buscar módulos y submódulos"
+          >
+            <Search size={14} strokeWidth={1.8} className="header-search-trigger__icon" aria-hidden="true" />
+            <span className="header-search-trigger__text">Buscar…</span>
+            <kbd className="header-search-trigger__kbd" aria-hidden="true">Ctrl K</kbd>
+          </button>
+        )}
         <AppleThemeSwitch />
         {currentUser && (
           <div

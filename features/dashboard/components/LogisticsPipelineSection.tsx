@@ -39,7 +39,7 @@ export function LogisticsPipelineSection({
           const isSelected = Boolean(
             stage.statusFilterKey && activeFilter === stage.statusFilterKey
           );
-          const barColor = isSelected ? '#1e40af' : stage.color || '#64748b';
+          const barColor = isSelected ? 'var(--amex-brand)' : stage.color || 'var(--amex-ink-muted)';
 
           return (
             <button

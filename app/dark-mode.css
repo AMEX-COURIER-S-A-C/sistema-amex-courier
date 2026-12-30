@@ -43,6 +43,24 @@
     color: var(--amex-ink);
   }
 
+  html[data-theme="dark"] .header-search-trigger {
+    background: var(--amex-surface-subtle);
+    border-color: var(--amex-border);
+    color: var(--amex-ink-muted);
+  }
+
+  html[data-theme="dark"] .header-search-trigger:hover {
+    background: var(--amex-surface-hover);
+    border-color: var(--amex-border-strong);
+    color: var(--amex-ink);
+  }
+
+  html[data-theme="dark"] .header-search-trigger__kbd {
+    background: var(--amex-surface);
+    border-color: var(--amex-border);
+    color: var(--amex-ink-muted);
+  }
+
   html[data-theme="dark"] .header-module-crumb__code {
     background: var(--amex-brand-subtle);
     border-color: var(--amex-brand-border);
