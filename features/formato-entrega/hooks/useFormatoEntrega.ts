@@ -93,13 +93,63 @@ const ACTA_DRAFT_STORAGE_CONFIG = {
   schema: ActaEntregaSchema,
 };
 
-export function getTodayFormatted(): string {
-  const date = new Date();
-  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-  const month = months[date.getMonth()];
-  const day = date.getDate();
-  const year = date.getFullYear();
-  return `${month} ${day}, ${year}`;
+const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MONTHS_ES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+const LEGACY_SHORT_DATE_REGEX = /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Set|Oct|Nov|Dic)\s+\d{1,2},?\s+\d{4}$/i;
+const FULL_DATE_WITHOUT_SLASH_REGEX = /^(Domingo|Lunes|Martes|Miércoles|Jueves|Viernes|Sábado),\s+\d{1,2}\s+de\s+[a-záéíóú]+\s+del\s+\d{4}$/i;
+
+export function getTodayIsoLima(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(date);
+  const pick = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value || '01';
+  return `${pick('year')}-${pick('month')}-${pick('day')}`;
+}
+
+export function formatActaFechaFromIso(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!m) return getTodayFormatted();
+  const year = Number(m[1]);
+  const monthIdx = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  const safeDate = new Date(Date.UTC(year, monthIdx, day, 12, 0, 0));
+  const weekday = DAYS_ES[safeDate.getUTCDay()] || 'Lunes';
+  const monthName = MONTHS_ES[monthIdx] || 'enero';
+  const dd = String(day).padStart(2, '0');
+  const mm = String(monthIdx + 1).padStart(2, '0');
+  return `${weekday}, ${day} de ${monthName} del ${year} - ${dd}/${mm}/${year}`;
+}
+
+export function parseActaFechaToIso(fecha?: string): string {
+  const text = (fecha || '').trim();
+  const slashMatch = /(\d{2})\/(\d{2})\/(\d{4})/.exec(text);
+  if (slashMatch) {
+    return `${slashMatch[3]}-${slashMatch[2]}-${slashMatch[1]}`;
+  }
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (isoMatch) return text;
+  return getTodayIsoLima();
+}
+
+export function getTodayFormatted(date: Date = new Date()): string {
+  return formatActaFechaFromIso(getTodayIsoLima(date));
+}
+
+function normalizeDraftFecha(fecha?: string): string {
+  const trimmed = (fecha || '').trim();
+  if (!trimmed || LEGACY_SHORT_DATE_REGEX.test(trimmed)) {
+    return getTodayFormatted();
+  }
+  if (FULL_DATE_WITHOUT_SLASH_REGEX.test(trimmed)) {
+    return getTodayFormatted();
+  }
+  return trimmed;
 }
 
 function hydrateActaData(raw: ActaEntregaData): ActaEntregaData {
@@ -288,7 +338,8 @@ export function useFormatoEntrega(
         setCloudSyncStatus('saving');
         const cloudDraft = await ActaCloudService.loadDraftFromCloud(currentUser.email);
         if (isMounted && cloudDraft && !handoffAppliedRef.current) {
-          setFormData(hydrateActaData(cloudDraft));
+          const hydrated = hydrateActaData(cloudDraft);
+          setFormData({ ...hydrated, fecha: normalizeDraftFecha(hydrated.fecha) });
           setCloudSyncStatus('synced');
           isHydratedRef.current = true;
           return;
@@ -300,7 +351,8 @@ export function useFormatoEntrega(
         null
       );
       if (isMounted && localDraft && !handoffAppliedRef.current) {
-        setFormData(hydrateActaData(localDraft));
+        const hydrated = hydrateActaData(localDraft);
+        setFormData({ ...hydrated, fecha: normalizeDraftFecha(hydrated.fecha) });
       }
 
       if (isMounted) {

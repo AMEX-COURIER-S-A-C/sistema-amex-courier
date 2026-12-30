@@ -34,6 +34,10 @@ import {
   formatPesoKg,
   getResolvedActaItems,
 } from '../utils/actaPackages';
+import {
+  formatActaFechaFromIso,
+  parseActaFechaToIso,
+} from '../hooks/useFormatoEntrega';
 import { Cliente } from '@/types';
 
 interface ActaControlPanelProps {
@@ -192,11 +196,13 @@ export default function ActaControlPanel({
             <label className="fe-label" htmlFor="fe-fecha">Fecha</label>
             <input
               id="fe-fecha"
-              type="text"
-              className="fe-input"
-              value={formData.fecha}
-              onChange={(e) => onUpdateField('fecha', e.target.value)}
-              placeholder="Ej. Dic 30, 2026"
+              type="date"
+              className="fe-input amex-mono"
+              value={parseActaFechaToIso(formData.fecha)}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onUpdateField('fecha', formatActaFechaFromIso(e.target.value));
+              }}
             />
           </div>
 
@@ -211,6 +217,10 @@ export default function ActaControlPanel({
               placeholder="AMEX COURIER"
             />
           </div>
+        </div>
+
+        <div className="fe-hint" style={{ marginTop: -4 }}>
+          En acta: <strong style={{ color: 'var(--amex-ink-secondary)' }}>{formData.fecha}</strong>
         </div>
 
         <div className="fe-field" style={{ position: 'relative' }}>
