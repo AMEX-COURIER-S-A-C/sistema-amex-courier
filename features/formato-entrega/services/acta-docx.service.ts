@@ -678,7 +678,7 @@ export async function generateActaEntregaDocx(
           // Tabla Recibido Por
           recibidoTable,
 
-          new Paragraph({ spacing: { before: 340, after: 80 } }),
+          new Paragraph({ spacing: { before: 620, after: 80 } }),
 
           // Línea de Firma
           new Paragraph({

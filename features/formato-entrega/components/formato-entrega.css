@@ -1449,7 +1449,7 @@
 
 /* 5. Firma Simple con Espacio Amplio */
 .acta-signature-section {
-  margin-top: 26px;
+  margin-top: 56px;
   margin-bottom: 12px;
   display: flex;
   align-items: flex-end;
@@ -1796,7 +1796,7 @@
 
   /* Sección de Firma estrictamente unida */
   .acta-signature-section {
-    margin-top: 16px !important;
+    margin-top: 44px !important;
     margin-bottom: 0 !important;
   }
 

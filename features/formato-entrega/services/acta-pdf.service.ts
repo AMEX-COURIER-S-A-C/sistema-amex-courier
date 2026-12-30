@@ -364,7 +364,7 @@ async function buildActaEntregaPdfDoc(
 
   // 4. Bloque Final Íntegro (CARGO + Recibido por + Firma)
   // Altura requerida aproximada: 92 mm. Si no cabe, pasar a la siguiente página para no cortarlo.
-  const footerBlockHeight = 92;
+  const footerBlockHeight = 104;
   if (currentY + footerBlockHeight > pageBottomLimit) {
     doc.addPage();
     currentY = marginTop + 4;
@@ -446,7 +446,7 @@ async function buildActaEntregaPdfDoc(
     }
   });
 
-  currentY += recibidoFields.length * rowRecibidoHeight + 20;
+  currentY += recibidoFields.length * rowRecibidoHeight + 32;
 
   // Sección de Firma Amplia
   doc.setFont('helvetica', 'bold');
