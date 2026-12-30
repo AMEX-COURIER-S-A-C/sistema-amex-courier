@@ -6,6 +6,7 @@ import {
   calculateActaTotals,
   formatPesoKg,
   getResolvedActaItems,
+  resolveActaCargoText,
 } from '../utils/actaPackages';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
 import { formatLimaTimestampWithSeconds } from '../utils/actaPrintMeta';
@@ -18,6 +19,7 @@ interface ActaDocumentPreviewProps {
 export default function ActaDocumentPreview({ data, currentUser }: ActaDocumentPreviewProps) {
   const items = useMemo(() => getResolvedActaItems(data), [data]);
   const totals = useMemo(() => calculateActaTotals(items), [items]);
+  const cargoText = resolveActaCargoText(data.cargoTexto).trim();
   const countLabel = `${totals.totalPaquetes} ${totals.totalPaquetes === 1 ? 'PAQUETE' : 'PAQUETES'}`;
   const operatorName = extractPrimerNombre(currentUser?.nombre, currentUser?.email);
 
@@ -97,7 +99,7 @@ export default function ActaDocumentPreview({ data, currentUser }: ActaDocumentP
                   {items.map((item, idx) => (
                     <tr key={`${item.wr}-${idx}`}>
                       <td className="col-idx">{idx + 1}</td>
-                      <td className="col-wr">{item.wr}</td>
+                      <td className="col-wr">{item.wr || '—'}</td>
                       <td className="col-tracking">{item.tracking || '—'}</td>
                       <td className="col-consignatario">{item.consignatario || '—'}</td>
                       <td className="col-tipo">{item.tipo || '—'}</td>
@@ -129,19 +131,12 @@ export default function ActaDocumentPreview({ data, currentUser }: ActaDocumentP
         {/* Bloque Final Unido: Cargo + Recibido por + Firma (nunca se parte a la mitad al imprimir) */}
         <div className="acta-footer-sign-block">
           {/* 3. Cláusula de Cargo y Conformidad */}
-          <div className="acta-cargo-clause">
-            <div className="acta-cargo-line-1">
+          {cargoText && (
+            <div className="acta-cargo-clause">
               <span className="acta-cargo-tag">CARGO: </span>
-              <span className="acta-cargo-underlined">
-                Certifico que he recibido el(los) paquete(s) indicado(s)
-              </span>
+              <span className="acta-cargo-underlined">{cargoText}</span>
             </div>
-            <div className="acta-cargo-line-2">
-              <span className="acta-cargo-underlined">
-                anteriormente en buen estado y conforme a lo descrito.
-              </span>
-            </div>
-          </div>
+          )}
 
           {/* 4. Tabla Recibido Por (Simple con renglones amplios) */}
           <div className="acta-recibido-section">

@@ -52,7 +52,7 @@ export const DEFAULT_ACTA_DATA: ActaEntregaData = {
   destinatario: '',
   paquetes: [],
   paquetesDetalle: [],
-  cargoTexto: 'Certifico que he recibido el(los) paquete(s) indicado(s) Anteriormente en buen estado y conforme a lo descrito.',
+  cargoTexto: 'Certifico que he recibido el(los) paquete(s) indicado(s) anteriormente en buen estado y conforme a lo descrito.',
   recibidoPorNombre: '',
   recibidoPorDni: '',
   recibidoPorFecha: '',

@@ -65,10 +65,10 @@
   line-height: 1.25;
 }
 
-/* Grid Principal: Panel cómodo (~420px) + Vista A4 amplia */
+/* Grid Principal: Panel cómodo (~440px, igual a Facturas) + Vista A4 amplia */
 .formato-entrega-grid {
   display: grid;
-  grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(380px, 440px) minmax(0, 1fr);
   gap: var(--amex-space-5, 20px);
   align-items: start;
 }
@@ -287,6 +287,171 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+/* Tabla editable de paquetes de 1 línea con scroll horizontal (estilo Facturas) */
+.fe-items-box {
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-control, 6px);
+  overflow: hidden;
+  background: var(--amex-canvas);
+}
+
+.fe-items-scroll {
+  overflow-x: auto;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.fe-items-head {
+  display: grid;
+  grid-template-columns: 32px 112px 124px minmax(150px, 1fr) 70px 66px 28px;
+  min-width: 626px;
+  gap: 6px;
+  padding: 7px 8px;
+  background: var(--amex-surface-header);
+  border-bottom: 1px solid var(--amex-border);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amex-ink-muted);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.fe-items-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 626px;
+}
+
+.fe-item-row {
+  display: grid;
+  grid-template-columns: 32px 112px 124px minmax(150px, 1fr) 70px 66px 28px;
+  gap: 6px;
+  padding: 6px 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--amex-border-subtle);
+}
+
+.fe-item-row:last-child {
+  border-bottom: none;
+}
+
+.fe-item-row.is-not-found {
+  background: var(--amex-amber-bg);
+}
+
+.fe-item-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: var(--amex-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amex-ink-muted);
+}
+
+.fe-item-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--amex-border-strong);
+  flex-shrink: 0;
+}
+
+.fe-item-dot.is-matched {
+  background: var(--amex-ok);
+}
+
+.fe-item-dot.is-not-found {
+  background: var(--amex-amber);
+}
+
+.fe-item-dot.is-manual {
+  background: var(--amex-brand);
+}
+
+.fe-item-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid var(--amex-border);
+  background: var(--amex-surface);
+  color: var(--amex-ink);
+  font-size: 11.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fe-item-input:focus {
+  border-color: var(--amex-brand);
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.fe-item-input--mono {
+  font-family: var(--amex-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fe-item-input--wr {
+  font-weight: 700;
+}
+
+.fe-item-input--center {
+  text-align: center;
+  padding: 0 4px;
+}
+
+.fe-item-input--num {
+  font-family: var(--amex-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 0 6px;
+}
+
+.fe-items-empty {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--amex-ink-muted);
+}
+
+.fe-items-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--amex-surface-header);
+  border-top: 1px solid var(--amex-border);
+  font-size: 12px;
+  color: var(--amex-ink-muted);
+}
+
+.fe-items-foot__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fe-items-foot__summary {
+  white-space: nowrap;
+}
+
+.fe-items-foot__summary strong {
+  color: var(--amex-ink);
+  font-family: var(--amex-font-mono);
 }
 
 .fe-chips-box {
@@ -1110,7 +1275,7 @@
   min-height: 1120px;
   background: #ffffff;
   color: #0f172a;
-  padding: 50px 56px;
+  padding: clamp(24px, 3vw, 48px) clamp(18px, 2.8vw, 48px);
   box-sizing: border-box;
   box-shadow: 0 15px 40px rgba(15, 23, 42, 0.16);
   border-radius: 4px;
@@ -1226,24 +1391,27 @@
   background-color: #f1f5f9 !important;
   color: #0f172a !important;
   font-weight: 800 !important;
-  font-size: 0.72rem !important;
+  font-size: clamp(9.2px, 0.72vw, 11.5px) !important;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
-  padding: 8px 9px !important;
+  letter-spacing: 0.2px;
+  padding: 6px 5px !important;
   border: 1px solid #94a3b8 !important;
   border-bottom: 1.5px solid #334155 !important;
   text-align: left;
-  white-space: nowrap;
+  line-height: 1.18;
+  box-sizing: border-box;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .acta-items-table tbody td {
-  padding: 7px 9px !important;
+  padding: 6px 5px !important;
   border: 1px solid #cbd5e1 !important;
   vertical-align: middle;
   line-height: 1.32;
   color: #0f172a !important;
+  font-size: clamp(10.5px, 0.78vw, 12.5px);
+  box-sizing: border-box;
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
@@ -1259,54 +1427,57 @@
 }
 
 .acta-items-table .col-idx {
-  width: 5%;
+  width: 4.5%;
+  padding: 6px 2px !important;
   text-align: center;
   font-weight: 700;
-  font-size: 0.76rem;
+  font-size: clamp(10px, 0.72vw, 12px);
   font-variant-numeric: tabular-nums;
   color: #475569;
 }
 
 .acta-items-table .col-wr {
-  width: 22.5%;
+  width: 22%;
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-  font-size: 0.78rem;
-  letter-spacing: 0.15px;
+  font-size: clamp(9.8px, 0.74vw, 12px);
+  letter-spacing: 0.1px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .acta-items-table .col-consignatario {
   width: 28%;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: clamp(10px, 0.74vw, 12px);
+  overflow-wrap: break-word;
 }
 
 .acta-items-table .col-tracking {
-  width: 21.5%;
+  width: 19.5%;
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: clamp(10px, 0.74vw, 12px);
   letter-spacing: 0.1px;
 }
 
 .acta-items-table .col-tipo {
-  width: 10%;
+  width: 12%;
+  padding: 6px 3px !important;
   text-align: center;
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: clamp(9.8px, 0.72vw, 11.5px);
+  white-space: nowrap;
 }
 
 .acta-items-table .col-peso {
-  width: 13%;
+  width: 14%;
+  padding: 6px 5px !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: clamp(10px, 0.76vw, 12.5px);
   white-space: nowrap;
 }
 
@@ -1319,6 +1490,8 @@
 .acta-items-table thead th.col-peso {
   text-align: right !important;
   color: #0f172a !important;
+  white-space: nowrap;
+  font-size: clamp(8.8px, 0.66vw, 11px) !important;
 }
 
 .acta-items-table thead th.col-wr,
@@ -1328,6 +1501,11 @@
   color: #0f172a !important;
   white-space: normal;
   line-height: 1.15;
+}
+
+.acta-items-table thead th.col-consignatario {
+  font-size: clamp(8.8px, 0.66vw, 11px) !important;
+  overflow-wrap: break-word;
 }
 
 .acta-items-total-row td {
@@ -1347,8 +1525,10 @@
 }
 
 .acta-total-sub-cell {
-  font-size: 0.7rem !important;
+  font-size: clamp(9px, 0.65vw, 11px) !important;
   color: #334155 !important;
+  white-space: normal !important;
+  line-height: 1.15;
 }
 
 .acta-total-weight-cell {
@@ -1373,9 +1553,11 @@
   font-size: 0.9rem;
   line-height: 1.55;
   color: #0f172a;
-  margin-bottom: 16px;
+  margin: 0 auto 16px;
+  max-width: 520px;
   text-align: center;
   width: 100%;
+  white-space: pre-wrap;
 }
 
 .acta-cargo-line-1 {

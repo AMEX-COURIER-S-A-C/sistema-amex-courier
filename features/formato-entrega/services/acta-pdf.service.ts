@@ -4,6 +4,7 @@ import {
   calculateActaTotals,
   formatPesoKg,
   getResolvedActaItems,
+  resolveActaCargoText,
 } from '../utils/actaPackages';
 import { buildActaPrintMeta, type ActaPrintMeta } from '../utils/actaPrintMeta';
 
@@ -278,7 +279,7 @@ async function buildActaEntregaPdfDoc(
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.3);
       doc.setTextColor(15, 23, 42);
-      doc.text(sanitizeText(item.wr), x + 1.8, singleLineY);
+      doc.text(sanitizeText(item.wr) || '-', x + 1.8, singleLineY);
       x += PDF_COLUMNS[1].width;
       doc.line(x, currentY, x, currentY + rowH);
 
@@ -370,39 +371,52 @@ async function buildActaEntregaPdfDoc(
     currentY = marginTop + 4;
   }
 
-  // Cláusula de Cargo (Centrado horizontal)
-  const tagText = 'CARGO: ';
-  const cargoLine1 = 'Certifico que he recibido el(los) paquete(s) indicado(s)';
-  const cargoLine2 = 'anteriormente en buen estado y conforme a lo descrito.';
+  // Cláusula de Cargo (Centrado horizontal, usando cargoTexto editable)
+  const cargoText = sanitizeText(resolveActaCargoText(data.cargoTexto));
+  if (cargoText) {
+    const tagText = 'CARGO: ';
+    doc.setFontSize(9.2);
+    doc.setFont('helvetica', 'bold');
+    const tagWidth = doc.getTextWidth(tagText);
 
-  doc.setFontSize(9.2);
-  doc.setFont('helvetica', 'bold');
-  const tagWidth = doc.getTextWidth(tagText);
+    doc.setFont('helvetica', 'normal');
+    const maxCargoWidth = contentWidth - 18;
+    const lines = doc.splitTextToSize(`${tagText}${cargoText}`, maxCargoWidth) as string[];
+    const centerX = marginX + contentWidth / 2;
 
-  doc.setFont('helvetica', 'normal');
-  const line1TextWidth = doc.getTextWidth(cargoLine1);
-  const totalLine1Width = tagWidth + line1TextWidth;
-  const line2Width = doc.getTextWidth(cargoLine2);
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.35);
 
-  const centerX = marginX + contentWidth / 2;
-  const line1StartX = centerX - totalLine1Width / 2;
-  const line2StartX = centerX - line2Width / 2;
+    lines.forEach((line, li) => {
+      if (li === 0 && line.startsWith(tagText)) {
+        const bodyPart = line.slice(tagText.length);
+        doc.setFont('helvetica', 'normal');
+        const bodyW = doc.getTextWidth(bodyPart);
+        const totalW = tagWidth + bodyW;
+        const startX = centerX - totalW / 2;
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(tagText, line1StartX, currentY);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(tagText, startX, currentY);
 
-  doc.setFont('helvetica', 'normal');
-  doc.text(cargoLine1, line1StartX + tagWidth, currentY);
-  doc.setDrawColor(15, 23, 42);
-  doc.setLineWidth(0.35);
-  doc.line(line1StartX + tagWidth, currentY + 0.8, line1StartX + totalLine1Width, currentY + 0.8);
+        doc.setFont('helvetica', 'normal');
+        doc.text(bodyPart, startX + tagWidth, currentY);
+        if (bodyW > 0) {
+          doc.line(startX + tagWidth, currentY + 0.8, startX + totalW, currentY + 0.8);
+        }
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(15, 23, 42);
+        const lineW = doc.getTextWidth(line);
+        const startX = centerX - lineW / 2;
+        doc.text(line, startX, currentY);
+        doc.line(startX, currentY + 0.8, startX + lineW, currentY + 0.8);
+      }
+      currentY += 5.0;
+    });
 
-  currentY += 5.2;
-  doc.text(cargoLine2, line2StartX, currentY);
-  doc.line(line2StartX, currentY + 0.8, line2StartX + line2Width, currentY + 0.8);
-
-  currentY += 11;
+    currentY += 6;
+  }
 
   // Sección Recibido Por
   doc.setFillColor(241, 245, 249);

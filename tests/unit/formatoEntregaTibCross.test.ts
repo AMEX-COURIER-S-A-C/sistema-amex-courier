@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateActaTotals,
   createEmptyActaItem,
+  createManualActaItem,
   deserializeHistorialPaquetes,
   formatPesoKg,
   mergeTibMatchResults,
   normalizeActaWrCode,
   parseRawWrInput,
+  resolveActaCargoText,
   sanitizeActaRecibidoDni,
   sortActaItemsByConsignatario,
   syncPaquetesDetalle,
 } from '@/features/formato-entrega/utils/actaPackages';
-import { MAX_ACTA_PAQUETES, type ActaPaqueteItem } from '@/features/formato-entrega/types';
+import { DEFAULT_ACTA_DATA, MAX_ACTA_PAQUETES, type ActaPaqueteItem } from '@/features/formato-entrega/types';
 
 describe('Módulo 10 Formato de Entrega — Cruce TIB (VPS RAM) y Tabla en Columnas', () => {
   it('normaliza códigos cortos y extrae listas pegadas respetando orden y duplicados', () => {
@@ -204,5 +206,38 @@ describe('Módulo 10 Formato de Entrega — Cruce TIB (VPS RAM) y Tabla en Colum
     expect(sanitizeActaRecibidoDni('')).toBe('');
     expect(sanitizeActaRecibidoDni('45891234')).toBe('45891234');
     expect(sanitizeActaRecibidoDni('CE 001234567')).toBe('CE 001234567');
+  });
+
+  it('crea filas manuales editables preservando espacios en vivo y resuelve cargoTexto editable', () => {
+    const manual = createManualActaItem();
+    expect(manual).toEqual({
+      wr: '',
+      consignatario: '',
+      tracking: '',
+      tipo: 'CAJA',
+      pesoKg: null,
+      matchStatus: 'manual',
+    });
+
+    const editingItem: ActaPaqueteItem = {
+      wr: 'WR000123',
+      consignatario: 'JUAN ',
+      tracking: 'TRK ',
+      tipo: 'SOBRE',
+      pesoKg: 1.25,
+      matchStatus: 'manual',
+    };
+    const synced = syncPaquetesDetalle(['WR000123', ''], [editingItem, manual]);
+    expect(synced).toHaveLength(2);
+    expect(synced[0].consignatario).toBe('JUAN ');
+    expect(synced[1].wr).toBe('');
+
+    const merged = mergeTibMatchResults([manual], []);
+    expect(merged.notFoundWrs).toEqual([]);
+    expect(merged.items[0].matchStatus).toBe('manual');
+
+    expect(resolveActaCargoText(undefined)).toBe(DEFAULT_ACTA_DATA.cargoTexto);
+    expect(resolveActaCargoText('')).toBe('');
+    expect(resolveActaCargoText('Texto personalizado de cargo')).toBe('Texto personalizado de cargo');
   });
 });

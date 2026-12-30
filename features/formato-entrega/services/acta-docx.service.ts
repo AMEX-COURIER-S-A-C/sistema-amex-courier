@@ -19,6 +19,7 @@ import {
   calculateActaTotals,
   formatPesoKg,
   getResolvedActaItems,
+  resolveActaCargoText,
 } from '../utils/actaPackages';
 import { buildActaPrintMeta, type ActaPrintMeta } from '../utils/actaPrintMeta';
 
@@ -35,6 +36,7 @@ export async function generateActaEntregaDocx(
   const meta = printMeta || buildActaPrintMeta();
   const items = getResolvedActaItems(data);
   const totals = calculateActaTotals(items);
+  const cargoText = resolveActaCargoText(data.cargoTexto).trim();
   const countLabel = `${totals.totalPaquetes} ${totals.totalPaquetes === 1 ? 'PAQUETE' : 'PAQUETES'}`;
 
   const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
@@ -214,7 +216,7 @@ export async function generateActaEntregaDocx(
                     spacing: { before: 25, after: 25 },
                     children: [
                       new TextRun({
-                        text: item.wr,
+                        text: item.wr || '—',
                         bold: true,
                         font: 'Calibri',
                         size: 18,
@@ -647,33 +649,24 @@ export async function generateActaEntregaDocx(
           new Paragraph({ spacing: { before: 200, after: 100 } }),
 
           // Cláusula de Cargo (Centrado y unida al bloque de firma)
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            keepNext: true,
-            spacing: { after: 50 },
-            children: [
-              new TextRun({ text: 'CARGO: ', bold: true, font: 'Calibri', size: 18 }),
-              new TextRun({
-                text: 'Certifico que he recibido el(los) paquete(s) indicado(s)',
-                underline: { type: UnderlineType.SINGLE },
-                font: 'Calibri',
-                size: 18,
-              }),
-            ],
-          }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            keepNext: true,
-            spacing: { after: 200 },
-            children: [
-              new TextRun({
-                text: 'anteriormente en buen estado y conforme a lo descrito.',
-                underline: { type: UnderlineType.SINGLE },
-                font: 'Calibri',
-                size: 18,
-              }),
-            ],
-          }),
+          ...(cargoText
+            ? [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  keepNext: true,
+                  spacing: { after: 200 },
+                  children: [
+                    new TextRun({ text: 'CARGO: ', bold: true, font: 'Calibri', size: 18 }),
+                    new TextRun({
+                      text: cargoText,
+                      underline: { type: UnderlineType.SINGLE },
+                      font: 'Calibri',
+                      size: 18,
+                    }),
+                  ],
+                }),
+              ]
+            : []),
 
           // Tabla Recibido Por
           recibidoTable,

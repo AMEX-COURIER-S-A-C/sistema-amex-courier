@@ -1,5 +1,12 @@
 import { normalizeInstructivoWrToken } from '@/features/cobros/services/wr-matching';
-import type { ActaEntregaData, ActaMatchStatus, ActaPaqueteItem } from '../types';
+import { DEFAULT_ACTA_DATA, type ActaEntregaData, type ActaMatchStatus, type ActaPaqueteItem } from '../types';
+
+export function resolveActaCargoText(cargoTexto?: string | null): string {
+  if (cargoTexto === undefined || cargoTexto === null) {
+    return DEFAULT_ACTA_DATA.cargoTexto;
+  }
+  return cargoTexto;
+}
 
 export interface TibCrossApiDetail {
   wr: string;
@@ -26,6 +33,13 @@ function cleanText(value: unknown): string {
   if (value === null || value === undefined) return '';
   const str = String(value).trim();
   return str === '-' || str === '—' ? '' : str;
+}
+
+function preserveEditableText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  const trimmed = str.trim();
+  return trimmed === '-' || trimmed === '—' ? '' : str;
 }
 
 function cleanWeight(value: unknown): number | null {
@@ -72,29 +86,51 @@ export function createEmptyActaItem(wr: string): ActaPaqueteItem {
 }
 
 /**
+ * Crea una fila manual vacía para edición directa en tabla (estilo Facturas).
+ */
+export function createManualActaItem(): ActaPaqueteItem {
+  return {
+    wr: '',
+    consignatario: '',
+    tracking: '',
+    tipo: 'CAJA',
+    pesoKg: null,
+    matchStatus: 'manual',
+  };
+}
+
+/**
  * Sincroniza `paquetes` (string[]) y `paquetesDetalle` (ActaPaqueteItem[])
- * garantizando correspondencia 1-a-1 incluso cuando existen códigos repetidos (multibulto).
+ * garantizando correspondencia 1-a-1 incluso cuando existen códigos repetidos (multibulto)
+ * o filas manuales recién agregadas aún sin código WR.
  */
 export function syncPaquetesDetalle(
   paquetes: string[],
   existing?: ActaPaqueteItem[]
 ): ActaPaqueteItem[] {
-  const safeCodes = (paquetes || []).map((c) => normalizeActaWrCode(c)).filter(Boolean);
-  if (existing && existing.length === safeCodes.length) {
-    const exactOrderMatch = existing.every(
-      (item, idx) => normalizeActaWrCode(item.wr) === safeCodes[idx]
-    );
+  const rawCodes = paquetes || [];
+  if (existing && existing.length === rawCodes.length) {
+    const exactOrderMatch = existing.every((item, idx) => {
+      const rawCode = String(rawCodes[idx] || '').trim().toUpperCase();
+      const itemWr = String(item.wr || '').trim().toUpperCase();
+      if (itemWr === rawCode) return true;
+      const normRaw = normalizeActaWrCode(rawCode);
+      const normItem = normalizeActaWrCode(itemWr);
+      return Boolean(normRaw) && normRaw === normItem;
+    });
     if (exactOrderMatch) {
-      return existing.map((item, idx) => ({
-        wr: safeCodes[idx],
-        consignatario: cleanText(item.consignatario),
-        tracking: cleanText(item.tracking),
-        tipo: cleanText(item.tipo),
+      return existing.map((item) => ({
+        wr: String(item.wr || '').toUpperCase(),
+        consignatario: preserveEditableText(item.consignatario),
+        tracking: preserveEditableText(item.tracking),
+        tipo: preserveEditableText(item.tipo),
         pesoKg: cleanWeight(item.pesoKg),
         matchStatus: item.matchStatus || 'pending',
       }));
     }
   }
+
+  const safeCodes = rawCodes.map((c) => normalizeActaWrCode(c)).filter(Boolean);
 
   // Reconstrucción preservando colas por WR (soporta duplicados)
   const buckets = new Map<string, ActaPaqueteItem[]>();
@@ -199,7 +235,7 @@ export function mergeTibMatchResults(
       };
     }
 
-    notFoundSet.add(key);
+    if (key) notFoundSet.add(key);
     // Si el usuario ya había editado manualmente esta fila, preservar sus datos manuales
     if (item.matchStatus === 'manual') {
       return { ...item, wr: key };

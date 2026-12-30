@@ -46,6 +46,7 @@ export default function FormatoEntregaTab({
     updateField,
     handleSelectCliente,
     handleLoadWarehousePackagesForClient,
+    handleAddEmptyPackage,
     handleAddSinglePackage,
     handleProcessPasteText,
     handleCrossWithTib,
@@ -234,6 +235,7 @@ export default function FormatoEntregaTab({
           onUpdateField={updateField}
           onSelectCliente={handleSelectCliente}
           onLoadWarehousePackages={handleLoadWarehousePackagesForClient}
+          onAddEmptyPackage={handleAddEmptyPackage}
           onAddSinglePackage={handleAddSinglePackage}
           onProcessPasteText={handleProcessPasteText}
           onCrossWithTib={handleCrossWithTib}

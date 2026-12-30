@@ -10,6 +10,7 @@ import {
 } from '../types';
 import {
   createEmptyActaItem,
+  createManualActaItem,
   getResolvedActaItems,
   mergeTibMatchResults,
   normalizeActaWrCode,
@@ -156,6 +157,7 @@ function hydrateActaData(raw: ActaEntregaData): ActaEntregaData {
   const detalle = syncPaquetesDetalle(raw.paquetes || [], raw.paquetesDetalle);
   return {
     ...raw,
+    cargoTexto: raw.cargoTexto ?? DEFAULT_ACTA_DATA.cargoTexto,
     recibidoPorDni: sanitizeActaRecibidoDni(raw.recibidoPorDni),
     paquetes: detalle.map((d) => d.wr),
     paquetesDetalle: detalle,
@@ -515,6 +517,26 @@ export function useFormatoEntrega(
     });
   }, [formData.destinatario, paquetesAlmacen, showToast]);
 
+  // Agregar una fila vacía directamente en la tabla editable (estilo Facturas)
+  const handleAddEmptyPackage = useCallback(() => {
+    let added = false;
+    setFormData((prev) => {
+      const currentDetalle = getResolvedActaItems(prev);
+      if (currentDetalle.length >= MAX_ACTA_PAQUETES) {
+        showToast(`Límite alcanzado: máximo ${MAX_ACTA_PAQUETES} paquetes permitidos por acta.`);
+        return prev;
+      }
+      added = true;
+      const nextDetalle = [...currentDetalle, createManualActaItem()];
+      return {
+        ...prev,
+        paquetes: nextDetalle.map((d) => d.wr),
+        paquetesDetalle: nextDetalle,
+      };
+    });
+    return added;
+  }, [showToast]);
+
   // Agregar un paquete individualmente (hasta MAX_ACTA_PAQUETES)
   const handleAddSinglePackage = useCallback(() => {
     const code = normalizeActaWrCode(singlePackageInput);
@@ -627,24 +649,31 @@ export function useFormatoEntrega(
     await executeTibCrossForItems(workingItems);
   }, [executeTibCrossForItems, isCrossingTib, rawPasteText, showToast]);
 
-  // Edición inline de una fila específica (Consignatario, Tracking, Tipo, Peso)
+  // Edición directa en tabla (Código WR, Consignatario, Tracking, Tipo, Peso)
   const handleUpdatePackageDetail = useCallback(
     (
       index: number,
-      patch: Partial<Pick<ActaPaqueteItem, 'wr' | 'consignatario' | 'tracking' | 'tipo' | 'pesoKg'>>
+      patch: Partial<Pick<ActaPaqueteItem, 'wr' | 'consignatario' | 'tracking' | 'tipo' | 'pesoKg'>>,
+      options?: { normalizeWr?: boolean }
     ) => {
       setFormData((prev) => {
         const currentDetalle = getResolvedActaItems(prev);
         if (index < 0 || index >= currentDetalle.length) return prev;
         const target = currentDetalle[index];
-        const nextWr = patch.wr !== undefined ? normalizeActaWrCode(patch.wr) || target.wr : target.wr;
+        let nextWr = target.wr;
+        if (patch.wr !== undefined) {
+          const upperWr = patch.wr.toUpperCase();
+          nextWr = options?.normalizeWr
+            ? normalizeActaWrCode(upperWr) || upperWr.trim()
+            : upperWr;
+        }
         const updatedItem: ActaPaqueteItem = {
           ...target,
           wr: nextWr,
           consignatario:
-            patch.consignatario !== undefined ? patch.consignatario.trim().toUpperCase() : target.consignatario,
-          tracking: patch.tracking !== undefined ? patch.tracking.trim() : target.tracking,
-          tipo: patch.tipo !== undefined ? patch.tipo.trim().toUpperCase() : target.tipo,
+            patch.consignatario !== undefined ? patch.consignatario.toUpperCase() : target.consignatario,
+          tracking: patch.tracking !== undefined ? patch.tracking : target.tracking,
+          tipo: patch.tipo !== undefined ? patch.tipo.toUpperCase() : target.tipo,
           pesoKg: patch.pesoKg !== undefined ? patch.pesoKg : target.pesoKg,
           matchStatus: 'manual',
         };
@@ -681,6 +710,10 @@ export function useFormatoEntrega(
       const seen = new Set<string>();
       const unique: ActaPaqueteItem[] = [];
       for (const item of currentDetalle) {
+        if (!item.wr.trim()) {
+          unique.push(item);
+          continue;
+        }
         if (!seen.has(item.wr)) {
           seen.add(item.wr);
           unique.push(item);
@@ -849,6 +882,7 @@ export function useFormatoEntrega(
     updateField,
     handleSelectCliente,
     handleLoadWarehousePackagesForClient,
+    handleAddEmptyPackage,
     handleAddSinglePackage,
     handleProcessPasteText,
     handleCrossWithTib,
