@@ -25,6 +25,7 @@ import ManifiestosTibHistorial from './ManifiestosTibHistorial';
 import TibMiamiRadarView from './TibMiamiRadarView';
 import { alertDialog } from '@/lib/dialog';
 import { normalizeWr } from '@/lib/validations/wr';
+import { normalizeAndGroupManifestRows } from '@/lib/manifiestos-tib/reconcile';
 import {
   DIRECT_UPLOAD_FALLBACK_MAX_BYTES,
   parseApiResponseSafe,
@@ -316,9 +317,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
         setProcessingPercent(100);
         setProcessingStep('✓ Extracción híbrida completada y conciliada.');
+        const normalizedVpsRows = normalizeAndGroupManifestRows(finalResult.encabezado, finalResult.filas || []);
         setEncabezado(finalResult.encabezado);
         setCuadre(finalResult.cuadre);
-        setFilas(finalResult.filas || []);
+        setFilas(normalizedVpsRows);
         setTelemetria(finalResult.telemetria || null);
         if (resolvedArchivoUrl) {
           setArchivoUrl(resolvedArchivoUrl);
@@ -333,9 +335,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
       setProcessingPercent(100);
       setProcessingStep('✓ Extracción completada y tabla conciliada.');
+      const normalizedSyncRows = normalizeAndGroupManifestRows(data.encabezado, data.filas || []);
       setEncabezado(data.encabezado);
       setCuadre(data.cuadre);
-      setFilas(data.filas || []);
+      setFilas(normalizedSyncRows);
       setTelemetria(data.telemetria || null);
       if (resolvedArchivoUrl) {
         setArchivoUrl(resolvedArchivoUrl);

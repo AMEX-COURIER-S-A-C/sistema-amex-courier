@@ -11,6 +11,7 @@ export interface ManifestRowLike {
   wrs?: string[] | null;
   observacion?: string | null;
   pagina?: number;
+  dudoso?: boolean;
 }
 
 export interface ManifestCuadreResult {
@@ -35,15 +36,105 @@ export interface ManifestCuadreResult {
 }
 
 /**
+ * Normaliza y agrupa filas extraídas de un manifiesto TIB:
+ * - Si el manifiesto usa Guía AMX, unifica en una sola fila todas las líneas que comparten
+ *   la misma Guía AMX (combinando sus códigos WR asociados) y adjunta líneas de continuación
+ *   sin Guía AMX a la Guía AMX inmediatamente anterior.
+ * - Si es un manifiesto "solo WRs" (sin guías), conserva cada paquete en su propia fila.
+ */
+export function normalizeAndGroupManifestRows<T extends ManifestRowLike>(
+  encabezado: ManifestHeaderLike,
+  filas: ReadonlyArray<T>
+): T[] {
+  const guiasDeclaradas = Math.max(0, Number(encabezado.guias_declaradas || 0) || 0);
+  const paquetesDeclarados = Math.max(0, Number(encabezado.paquetes_declarados || 0) || 0);
+
+  let rawFilasConGuia = 0;
+  for (const f of filas) {
+    if (String(f.guia || '').trim()) {
+      rawFilasConGuia++;
+    }
+  }
+
+  const sinGuias = guiasDeclaradas === 0 && rawFilasConGuia === 0 && paquetesDeclarados > 0;
+  const shouldGroupByGuia = !sinGuias && (guiasDeclaradas > 0 || rawFilasConGuia > 0);
+
+  const grouped = new Map<string, T>();
+  let lastSeenGuia = '';
+
+  filas.forEach((f, idx) => {
+    const rawGuia = String(f.guia || '').trim().toUpperCase();
+    const observacion = String(f.observacion || '').trim();
+    const wrs = Array.isArray(f.wrs)
+      ? f.wrs.map((w) => String(w || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+
+    if (!rawGuia && wrs.length === 0 && !observacion) {
+      return;
+    }
+
+    let resolvedGuia = rawGuia;
+    if (shouldGroupByGuia) {
+      if (rawGuia) {
+        lastSeenGuia = rawGuia;
+      } else if (lastSeenGuia && wrs.length > 0) {
+        resolvedGuia = lastSeenGuia;
+      }
+    }
+
+    const groupKey =
+      shouldGroupByGuia && resolvedGuia
+        ? `GUIA::${resolvedGuia}`
+        : `ROW::${idx}`;
+
+    const existing = grouped.get(groupKey);
+    if (!existing) {
+      const uniqueWrs: string[] = [];
+      for (const wr of wrs) {
+        if (!uniqueWrs.includes(wr)) uniqueWrs.push(wr);
+      }
+      grouped.set(groupKey, {
+        ...f,
+        guia: resolvedGuia,
+        wrs: uniqueWrs,
+        observacion,
+      });
+    } else {
+      const mergedWrs = Array.isArray(existing.wrs) ? [...existing.wrs] : [];
+      for (const wr of wrs) {
+        if (!mergedWrs.includes(wr)) mergedWrs.push(wr);
+      }
+      const existingObs = String(existing.observacion || '').trim();
+      const mergedObs =
+        observacion && existingObs
+          ? existingObs.includes(observacion)
+            ? existingObs
+            : `${existingObs} · ${observacion}`
+          : existingObs || observacion;
+
+      grouped.set(groupKey, {
+        ...existing,
+        wrs: mergedWrs,
+        observacion: mergedObs,
+        dudoso: Boolean(existing.dudoso || f.dudoso),
+      });
+    }
+  });
+
+  return Array.from(grouped.values());
+}
+
+/**
  * Reconcilia matemáticamente un manifiesto TIB (con columna GUIA o en formato solo-WRs).
  */
 export function reconcileManifestCuadre(
   encabezado: ManifestHeaderLike,
-  filas: ManifestRowLike[],
+  rawFilas: ManifestRowLike[],
   options?: { engineSuffix?: string }
 ): ManifestCuadreResult {
   const guiasDeclaradas = Math.max(0, Number(encabezado.guias_declaradas || 0) || 0);
   const paquetesDeclarados = Math.max(0, Number(encabezado.paquetes_declarados || 0) || 0);
+  const filas = normalizeAndGroupManifestRows(encabezado, rawFilas);
 
   let totalWrsExtraidos = 0;
   let filasConGuia = 0;

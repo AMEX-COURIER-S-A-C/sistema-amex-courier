@@ -8,7 +8,10 @@ import { randomUUID } from 'node:crypto';
 import { getDateSegments, sanitizeFileName } from '@/lib/r2/datePartitionedUpload';
 import { validateUploadBuffer } from '@/lib/r2/uploadValidation';
 import { normalizeTibWr } from '@/lib/tib/apiClient';
-import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
+import {
+  normalizeAndGroupManifestRows,
+  reconcileManifestCuadre,
+} from '@/lib/manifiestos-tib/reconcile';
 import {
   checkVpsEngineHealth,
   createR2PresignedReadUrl,
@@ -373,7 +376,8 @@ export async function POST(req: NextRequest) {
         if (pyRes.ok) {
           const pyData = await pyRes.json();
           const encabezado = pyData.encabezado || {};
-          const filas = Array.isArray(pyData.filas) ? pyData.filas : [];
+          const rawFilas = Array.isArray(pyData.filas) ? pyData.filas : [];
+          const filas = normalizeAndGroupManifestRows(encabezado, rawFilas);
           // Guard contra falsos HTTP 200 vacíos de motores legacy (ej. 429 silencioso)
           if (filas.length > 0) {
             const archivoUrl = await r2UploadPromise;
@@ -600,7 +604,8 @@ export async function POST(req: NextRequest) {
       }
 
       const archivoUrl = await r2UploadPromise;
-      const cuadre = reconcileManifestCuadre(encabezadoExtraid, todasLasFilas);
+      const filasAgrupadas = normalizeAndGroupManifestRows(encabezadoExtraid, todasLasFilas);
+      const cuadre = reconcileManifestCuadre(encabezadoExtraid, filasAgrupadas);
 
       return NextResponse.json({
         success: true,
@@ -610,7 +615,7 @@ export async function POST(req: NextRequest) {
         total_paginas: pageImages.length,
         encabezado: encabezadoExtraid,
         cuadre,
-        filas: todasLasFilas,
+        filas: filasAgrupadas,
         usage: {
           model: modelUsed,
           prompt_tokens: totalPromptTokens,

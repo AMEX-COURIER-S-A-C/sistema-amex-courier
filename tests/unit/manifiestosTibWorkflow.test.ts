@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { groupManifestDetailRows, reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
+import {
+  groupManifestDetailRows,
+  normalizeAndGroupManifestRows,
+  reconcileManifestCuadre,
+} from '@/lib/manifiestos-tib/reconcile';
 
 describe('Módulo 17: Manifiestos TIB — Workflow & Historial', () => {
   it('calcula correctamente la reconciliación y cuadre matemático de un manifiesto', () => {
@@ -181,6 +185,46 @@ describe('Módulo 17: Manifiestos TIB — Workflow & Historial', () => {
     expect(grouped.totalWrs).toBe(2);
     expect(grouped.filas[0]).toEqual({ guia: '', wrs: ['WR000508862'], observacion: '', fila_index: 1 });
     expect(grouped.filas[1]).toEqual({ guia: '', wrs: ['WR000509040'], observacion: '', fila_index: 2 });
+  });
+
+  it('agrupa filas repetidas por Guía AMX y líneas de continuación sin guía para cuadrar guías múltiples', () => {
+    const encabezado = {
+      fecha_vuelo: '29/12/2026',
+      cliente: 'AMEX',
+      modalidad: 'OFICINA',
+      guias_declaradas: 3,
+      paquetes_declarados: 6,
+    };
+
+    const rawFilas = [
+      // Caso 1: misma Guía AMX repetida en 2 renglones seguidos
+      { guia: 'AMX000017564', wrs: ['WR000526902'], observacion: '', pagina: 1 },
+      { guia: 'AMX000017564', wrs: ['WR000526903'], observacion: 'Caja 2', pagina: 1 },
+      // Caso 2: Guía AMX en primera línea y celda GUIA vacía en continuación
+      { guia: 'AMX000017480', wrs: ['WR000525090'], observacion: '', pagina: 1 },
+      { guia: '', wrs: ['WR000525091'], observacion: '', pagina: 1 },
+      { guia: '', wrs: ['WR000525092'], observacion: '', pagina: 1 },
+      // Caso 3: Guía simple de 1 bulto + fila vacía al final
+      { guia: 'AMX000017499', wrs: ['WR000525100'], observacion: '', pagina: 2 },
+      { guia: '', wrs: [], observacion: '', pagina: 2 },
+    ];
+
+    const grouped = normalizeAndGroupManifestRows(encabezado, rawFilas);
+    expect(grouped).toHaveLength(3);
+    expect(grouped[0].guia).toBe('AMX000017564');
+    expect(grouped[0].wrs).toEqual(['WR000526902', 'WR000526903']);
+    expect(grouped[0].observacion).toBe('Caja 2');
+    expect(grouped[1].guia).toBe('AMX000017480');
+    expect(grouped[1].wrs).toEqual(['WR000525090', 'WR000525091', 'WR000525092']);
+    expect(grouped[2].wrs).toEqual(['WR000525100']);
+
+    const cuadre = reconcileManifestCuadre(encabezado, rawFilas);
+    expect(cuadre.cuadre_perfecto).toBe(true);
+    expect(cuadre.totales.guias_extraidas).toBe(3);
+    expect(cuadre.totales.diferencia_guias).toBe(0);
+    expect(cuadre.totales.paquetes_extraidos).toBe(6);
+    expect(cuadre.totales.diferencia_paquetes).toBe(0);
+    expect(cuadre.auditoria.total_guias_con_multiples_paquetes).toBe(2);
   });
 });
 

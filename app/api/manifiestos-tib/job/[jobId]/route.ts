@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeUser } from '@/lib/auth/guards';
 import { recordAiUsage } from '@/lib/ai/cost-tracker';
-import { reconcileManifestCuadre } from '@/lib/manifiestos-tib/reconcile';
+import {
+  normalizeAndGroupManifestRows,
+  reconcileManifestCuadre,
+  type ManifestRowLike,
+} from '@/lib/manifiestos-tib/reconcile';
 import {
   getManifestEngineHeaders,
   getManifestEngineUrl,
@@ -73,7 +77,8 @@ export async function GET(
     if (payload.status === 'completed' && payload.result && typeof payload.result === 'object') {
       const resultObj = payload.result as Record<string, unknown>;
       const encabezado = (resultObj.encabezado || {}) as Record<string, unknown>;
-      const filas = Array.isArray(resultObj.filas) ? resultObj.filas : [];
+      const rawFilas = Array.isArray(resultObj.filas) ? (resultObj.filas as ManifestRowLike[]) : [];
+      const filas = normalizeAndGroupManifestRows(encabezado, rawFilas);
       const telemetria = (resultObj.telemetria || null) as Record<string, unknown> | null;
 
       const ocrLocalPages = Number(telemetria?.paginas_ocr_local || 0);
@@ -127,6 +132,7 @@ export async function GET(
         ...payload,
         result: {
           ...resultObj,
+          filas,
           cuadre: {
             ...cuadre,
             auditoria: {
