@@ -1379,6 +1379,46 @@
     color: var(--amex-ink) !important;
   }
 
+  html[data-theme="dark"] .herramientas-compare-title-input {
+    color: var(--amex-ink) !important;
+  }
+
+  html[data-theme="dark"] .herramientas-compare-title-input:hover {
+    border-color: var(--amex-border-strong) !important;
+    background: var(--amex-surface-subtle) !important;
+  }
+
+  html[data-theme="dark"] .herramientas-compare-title-input:focus {
+    border-color: var(--amex-brand) !important;
+    background: #13161b !important;
+    box-shadow: var(--amex-shadow-focus) !important;
+  }
+
+  html[data-theme="dark"] .herramientas-kpi--clickable.is-active {
+    background: var(--amex-brand-subtle) !important;
+    border-color: var(--amex-brand-border) !important;
+    color: #7cc0ff !important;
+  }
+
+  html[data-theme="dark"] .herramientas-kpi--clickable.is-active.is-match {
+    background: rgba(22, 163, 74, 0.16) !important;
+    border-color: rgba(74, 222, 128, 0.35) !important;
+    color: #86efac !important;
+  }
+
+  html[data-theme="dark"] .herramientas-diag-toggle,
+  html[data-theme="dark"] .herramientas-diag-body {
+    background: var(--amex-amber-bg) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+    color: #fcd34d !important;
+  }
+
+  html[data-theme="dark"] .herramientas-compare-ok {
+    background: rgba(22, 163, 74, 0.14) !important;
+    border-color: rgba(74, 222, 128, 0.35) !important;
+    color: #86efac !important;
+  }
+
   html[data-theme="dark"] .herramientas-textarea,
   html[data-theme="dark"] .herramientas-textarea--output {
     background: #13161b !important;

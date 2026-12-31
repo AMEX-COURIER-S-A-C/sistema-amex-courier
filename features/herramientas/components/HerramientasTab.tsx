@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { SplitSquareVertical } from 'lucide-react';
+import { GitCompareArrows, SplitSquareVertical } from 'lucide-react';
 import WrSeparatorTool from './WrSeparatorTool';
+import WrComparatorTool from './WrComparatorTool';
 import '../styles/herramientas.css';
 
-type ToolId = 'separador-wr';
+type ToolId = 'separador-wr' | 'comparador-wr';
 
 const TOOLS: Array<{
   id: ToolId;
@@ -18,6 +19,12 @@ const TOOLS: Array<{
     label: 'Separador de WRs',
     description: 'Divide celdas combinadas de Excel o mensajes de WhatsApp en filas listas para pegar.',
     icon: SplitSquareVertical,
+  },
+  {
+    id: 'comparador-wr',
+    label: 'Comparador de WRs',
+    description: 'Compara dos listas columna contra columna y muestra en la tercera los códigos que no coinciden.',
+    icon: GitCompareArrows,
   },
 ];
 
@@ -76,6 +83,7 @@ export default function HerramientasTab() {
 
       {/* Herramienta activa */}
       {activeTool === 'separador-wr' && <WrSeparatorTool />}
+      {activeTool === 'comparador-wr' && <WrComparatorTool />}
     </div>
   );
 }
