@@ -2,6 +2,85 @@ import writeXlsxFile, { type SheetData } from 'write-excel-file/browser';
 import { parseMoneyOrZero, roundMoney } from '@/lib/utils/money';
 import { extractAndNormalizeWrsFromCell, cleanTrackingValue } from '../services/wr-matching';
 
+export const QUICK_COBRO_LOGO_SRC = '/images/logo-amex-clean.png';
+export const QUICK_COBRO_DEFAULT_TITLE = 'RESUMEN DE COBRO';
+
+let cachedQuickCobroLogo: HTMLImageElement | null = null;
+let loadingQuickCobroLogoPromise: Promise<HTMLImageElement | null> | null = null;
+
+/**
+ * Precarga y memoriza el logotipo oficial de Amex Courier para dibujarlo sin parpadeos en el Canvas Ultra-HD.
+ */
+export function loadQuickCobroBrandLogo(): Promise<HTMLImageElement | null> {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (cachedQuickCobroLogo && cachedQuickCobroLogo.complete && cachedQuickCobroLogo.naturalWidth > 0) {
+    return Promise.resolve(cachedQuickCobroLogo);
+  }
+  if (loadingQuickCobroLogoPromise) {
+    return loadingQuickCobroLogoPromise;
+  }
+
+  loadingQuickCobroLogoPromise = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      cachedQuickCobroLogo = img;
+      resolve(img);
+    };
+    img.onerror = () => {
+      loadingQuickCobroLogoPromise = null;
+      resolve(null);
+    };
+    img.src = QUICK_COBRO_LOGO_SRC;
+  });
+
+  return loadingQuickCobroLogoPromise;
+}
+
+/**
+ * Resuelve el título principal fijo ("RESUMEN DE COBRO") y el subtítulo (texto personalizado o fecha actual en Lima).
+ */
+export function resolveQuickCobroHeaderMeta(
+  customSubtitle?: string,
+  now: Date = new Date()
+): { mainTitle: string; subtitle: string } {
+  const cleanCustom = String(customSubtitle || '').trim();
+  if (cleanCustom) {
+    return { mainTitle: QUICK_COBRO_DEFAULT_TITLE, subtitle: cleanCustom };
+  }
+  const fechaLima = new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(now);
+  return {
+    mainTitle: QUICK_COBRO_DEFAULT_TITLE,
+    subtitle: `Fecha: ${fechaLima}`,
+  };
+}
+
+export type QuickCobroBuiltinColumnKey = 'consignatario' | 'peso' | 'precio' | 'wr' | 'tracking';
+
+export interface QuickCobroColumnConfig {
+  key: string;
+  label: string;
+  visible: boolean;
+  isCustom?: boolean;
+  align?: 'left' | 'center' | 'right';
+  weight?: number;
+}
+
+export const DEFAULT_QUICK_COBRO_COLUMNS: ReadonlyArray<QuickCobroColumnConfig> = [
+  { key: 'consignatario', label: 'CONSIGNATARIO', visible: true, align: 'left', weight: 288 },
+  { key: 'peso', label: 'PESO (KG)', visible: true, align: 'right', weight: 108 },
+  { key: 'precio', label: 'PRECIO $', visible: true, align: 'right', weight: 138 },
+  { key: 'wr', label: 'CODIGO WAREHOUSE', visible: true, align: 'center', weight: 192 },
+  { key: 'tracking', label: 'TRACKING', visible: true, align: 'left', weight: 306 },
+];
+
 export interface QuickCobroRow {
   id: string;
   wr: string;
@@ -18,6 +97,314 @@ export interface QuickCobroRow {
   encontrado: boolean;
   /** Tarifa $/kg aplicada recientemente (solo referencia visual) */
   tarifaAplicada?: number;
+  /** Indica si tarifaAplicada proviene de una tarifa personalizada del cliente en Cobros */
+  tarifaPersonalizada?: boolean;
+  /** Valores para columnas personalizadas creadas por el usuario (key -> texto) */
+  customValues?: Record<string, string>;
+}
+
+/**
+ * Normaliza una configuración de columnas asegurando que existan las 5 base y al menos 1 visible.
+ */
+export function normalizeQuickCobroColumns(
+  columns?: ReadonlyArray<QuickCobroColumnConfig> | null
+): QuickCobroColumnConfig[] {
+  if (!Array.isArray(columns) || columns.length === 0) {
+    return DEFAULT_QUICK_COBRO_COLUMNS.map((c) => ({ ...c }));
+  }
+
+  const byKey = new Map<string, QuickCobroColumnConfig>();
+  const ordered: QuickCobroColumnConfig[] = [];
+
+  for (const col of columns) {
+    if (!col || typeof col.key !== 'string' || !col.key.trim()) continue;
+    const key = col.key.trim();
+    if (byKey.has(key)) continue;
+    const builtin = DEFAULT_QUICK_COBRO_COLUMNS.find((d) => d.key === key);
+    const normalized: QuickCobroColumnConfig = {
+      key,
+      label: typeof col.label === 'string' && col.label.trim() ? col.label.trim() : builtin?.label || key.toUpperCase(),
+      visible: col.visible !== false,
+      isCustom: builtin ? false : true,
+      align: col.align || builtin?.align || 'left',
+      weight: typeof col.weight === 'number' && col.weight > 0 ? col.weight : builtin?.weight || 175,
+    };
+    byKey.set(key, normalized);
+    ordered.push(normalized);
+  }
+
+  // Asegurar presencia de las 5 columnas base aunque un borrador antiguo no las incluya
+  for (const builtin of DEFAULT_QUICK_COBRO_COLUMNS) {
+    if (!byKey.has(builtin.key)) {
+      ordered.push({ ...builtin });
+    }
+  }
+
+  if (!ordered.some((c) => c.visible)) {
+    ordered[0] = { ...ordered[0], visible: true };
+  }
+
+  return ordered;
+}
+
+export function getVisibleQuickCobroColumns(
+  columns?: ReadonlyArray<QuickCobroColumnConfig> | null
+): QuickCobroColumnConfig[] {
+  const normalized = normalizeQuickCobroColumns(columns);
+  const visible = normalized.filter((c) => c.visible);
+  return visible.length > 0 ? visible : [{ ...DEFAULT_QUICK_COBRO_COLUMNS[0] }];
+}
+
+export function createCustomQuickCobroColumn(label: string): QuickCobroColumnConfig {
+  const cleanLabel = String(label || '').trim().toUpperCase() || 'EXTRA';
+  const slug = cleanLabel
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 20);
+  const uniqueSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+  return {
+    key: `custom_${slug || 'col'}_${uniqueSuffix}`,
+    label: cleanLabel,
+    visible: true,
+    isCustom: true,
+    align: 'left',
+    weight: 180,
+  };
+}
+
+/**
+ * Parsea texto numérico en vivo permitiendo escribir decimales parciales ("6.", "6,5", "")
+ * sin bloquear el cursor ni borrar el valor por caracteres transitorios.
+ */
+export function parseEditableDecimalInput(rawValue: string): { valid: boolean; value: number | null } {
+  const normalized = String(rawValue ?? '')
+    .replace(',', '.')
+    .trim();
+  if (normalized === '') {
+    return { valid: true, value: null };
+  }
+  if (!/^\d*\.?\d*$/.test(normalized)) {
+    return { valid: false, value: null };
+  }
+  if (normalized === '.') {
+    return { valid: true, value: null };
+  }
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { valid: false, value: null };
+  }
+  return { valid: true, value: parsed };
+}
+
+/**
+ * Actualiza una celda (base o personalizada) de una fila con recálculo automático en vivo:
+ * - Editar PESO recalcula PRECIO $ si la fila tiene tarifaAplicada o existe tarifa global > 0.
+ * - Editar PRECIO $ actualiza el monto directamente reflejándose al instante en totales e imagen.
+ * - Editar CONSIGNATARIO aplica automáticamente la tarifa personalizada del cliente si existe en Cobros;
+ *   si no tiene tarifa personalizada, conserva la tarifa global $/kg o el precio actual de la fila.
+ */
+export function updateQuickCobroRowField(
+  rows: ReadonlyArray<QuickCobroRow>,
+  id: string,
+  field: string,
+  rawValue: string,
+  options?: {
+    fallbackRate?: number;
+    getTarifaCliente?: (clienteNombre: string) => { tarifa: number; personalizada: boolean };
+  }
+): { rows: QuickCobroRow[]; recalculatedPrice: boolean } {
+  let recalculatedPrice = false;
+  const fallbackRate = parseMoneyOrZero(options?.fallbackRate ?? 0);
+
+  const nextRows = rows.map((r) => {
+    if (r.id !== id) return r;
+
+    if (field === 'peso') {
+      const parsed = parseEditableDecimalInput(rawValue);
+      if (!parsed.valid) return r;
+      const nextPeso = parsed.value;
+      const effectiveRate = parseMoneyOrZero(r.tarifaAplicada ?? 0) || fallbackRate;
+      if (effectiveRate > 0) {
+        recalculatedPrice = true;
+        return {
+          ...r,
+          peso: nextPeso,
+          precio: nextPeso !== null && nextPeso > 0 ? roundMoney(nextPeso * effectiveRate) : null,
+          tarifaAplicada: effectiveRate,
+        };
+      }
+      return { ...r, peso: nextPeso };
+    }
+
+    if (field === 'precio') {
+      const parsed = parseEditableDecimalInput(rawValue);
+      if (!parsed.valid) return r;
+      return {
+        ...r,
+        precio: parsed.value,
+      };
+    }
+
+    if (field === 'consignatario') {
+      const trimmedName = rawValue.trim();
+      const baseUpdated: QuickCobroRow = {
+        ...r,
+        consignatario: rawValue,
+        consignatarioTib: rawValue,
+        cuentaPortal: undefined,
+      };
+
+      const hasPeso = typeof r.peso === 'number' && Number.isFinite(r.peso) && r.peso > 0;
+      const clientTarifaInfo = trimmedName && options?.getTarifaCliente ? options.getTarifaCliente(trimmedName) : null;
+      const customRate = clientTarifaInfo?.personalizada ? parseMoneyOrZero(clientTarifaInfo.tarifa) : 0;
+
+      if (customRate > 0) {
+        if (hasPeso) {
+          recalculatedPrice = true;
+          return {
+            ...baseUpdated,
+            precio: roundMoney(r.peso! * customRate),
+            tarifaAplicada: customRate,
+            tarifaPersonalizada: true,
+          };
+        }
+        return {
+          ...baseUpdated,
+          tarifaAplicada: customRate,
+          tarifaPersonalizada: true,
+        };
+      }
+
+      // Si antes tenía tarifa personalizada de otro cliente y hay tarifa global $/kg, restaurar la global
+      if (r.tarifaPersonalizada && fallbackRate > 0) {
+        if (hasPeso) {
+          recalculatedPrice = true;
+          return {
+            ...baseUpdated,
+            precio: roundMoney(r.peso! * fallbackRate),
+            tarifaAplicada: fallbackRate,
+            tarifaPersonalizada: false,
+          };
+        }
+        return {
+          ...baseUpdated,
+          tarifaAplicada: fallbackRate,
+          tarifaPersonalizada: false,
+        };
+      }
+
+      // Si no tenía precio asignado aún pero existe tarifa global $/kg y peso válido, calcularlo
+      if (r.precio === null && fallbackRate > 0 && hasPeso) {
+        recalculatedPrice = true;
+        return {
+          ...baseUpdated,
+          precio: roundMoney(r.peso! * fallbackRate),
+          tarifaAplicada: fallbackRate,
+          tarifaPersonalizada: false,
+        };
+      }
+
+      return {
+        ...baseUpdated,
+        tarifaPersonalizada: false,
+      };
+    }
+
+    if (field === 'wr') {
+      return { ...r, wr: rawValue.toUpperCase() };
+    }
+
+    if (field === 'tracking') {
+      return { ...r, tracking: rawValue.toUpperCase() };
+    }
+
+    return {
+      ...r,
+      customValues: {
+        ...(r.customValues || {}),
+        [field]: rawValue,
+      },
+    };
+  });
+
+  return { rows: nextRows, recalculatedPrice };
+}
+
+/**
+ * Agrupa todas las filas del mismo consignatario (sin distinguir mayúsculas ni espacios)
+ * conservando el orden de primera aparición de cada cliente y el orden interno de sus filas.
+ */
+export function groupQuickCobroRowsByClientPreservingOrder(
+  rows: ReadonlyArray<QuickCobroRow>
+): QuickCobroRow[] {
+  const buckets = new Map<string, QuickCobroRow[]>();
+  const order: string[] = [];
+
+  for (const row of rows) {
+    const key = (row.consignatario || 'SIN NOMBRE').trim().toUpperCase();
+    let list = buckets.get(key);
+    if (!list) {
+      list = [];
+      buckets.set(key, list);
+      order.push(key);
+    }
+    list.push(row);
+  }
+
+  const grouped: QuickCobroRow[] = [];
+  for (const key of order) {
+    const list = buckets.get(key);
+    if (list) grouped.push(...list);
+  }
+  return grouped;
+}
+
+export function moveQuickCobroRow(
+  rows: ReadonlyArray<QuickCobroRow>,
+  id: string,
+  direction: 'up' | 'down'
+): QuickCobroRow[] {
+  const index = rows.findIndex((r) => r.id === id);
+  if (index === -1) return [...rows];
+  const targetIndex = direction === 'up' ? index - 1 : index + 1;
+  if (targetIndex < 0 || targetIndex >= rows.length) return [...rows];
+  const copy = [...rows];
+  const [item] = copy.splice(index, 1);
+  copy.splice(targetIndex, 0, item);
+  return copy;
+}
+
+export function duplicateQuickCobroRow(rows: ReadonlyArray<QuickCobroRow>, id: string): QuickCobroRow[] {
+  const index = rows.findIndex((r) => r.id === id);
+  if (index === -1) return [...rows];
+  const original = rows[index];
+  const clone: QuickCobroRow = {
+    ...original,
+    id: `dup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    customValues: original.customValues ? { ...original.customValues } : undefined,
+  };
+  const copy = [...rows];
+  copy.splice(index + 1, 0, clone);
+  return copy;
+}
+
+export function getQuickCobroCellRawText(row: QuickCobroRow, colKey: string): string {
+  switch (colKey) {
+    case 'consignatario':
+      return row.consignatario || '';
+    case 'peso':
+      return formatNum(row.peso);
+    case 'precio':
+      return formatNum(row.precio);
+    case 'wr':
+      return row.wr || '';
+    case 'tracking':
+      return cleanTrackingValue(row.tracking || '');
+    default:
+      return row.customValues?.[colKey] || '';
+  }
 }
 
 export interface ParsedQuickWrsResult {
@@ -148,6 +535,7 @@ export function applyTarifaPerKg(
       ...r,
       precio: roundMoney(r.peso * rate),
       tarifaAplicada: rate,
+      tarifaPersonalizada: false,
     };
   });
 }
@@ -170,6 +558,7 @@ export function applyClientTarifas(
       ...r,
       precio: roundMoney(r.peso * rate),
       tarifaAplicada: rate,
+      tarifaPersonalizada: Boolean(info?.personalizada),
     };
   });
 }
@@ -188,82 +577,133 @@ function formatNum(value: number | null | undefined): string {
 }
 
 /**
- * Construye el texto TSV (5 columnas exactas + TOTAL) para pegar directamente en Excel / Sheets.
+ * Construye el texto TSV (columnas visibles configuradas + TOTAL) para pegar directamente en Excel / Sheets.
  */
-export function buildQuickCobroTsv(rows: ReadonlyArray<QuickCobroRow>): string {
+export function buildQuickCobroTsv(
+  rows: ReadonlyArray<QuickCobroRow>,
+  options?: { columns?: ReadonlyArray<QuickCobroColumnConfig> }
+): string {
   const totals = calculateQuickCobroTotals(rows);
-  const lines: string[] = ['CONSIGNATARIO\tPESO\tPRECIO $\twr\tTRACKING'];
+  const visibleCols = getVisibleQuickCobroColumns(options?.columns);
+  const lines: string[] = [visibleCols.map((c) => c.label.replace(/\t|\r|\n/g, ' ').trim()).join('\t')];
 
   for (const r of rows) {
     lines.push(
-      [
-        (r.consignatario || '').replace(/\t|\r|\n/g, ' ').trim(),
-        formatNum(r.peso),
-        formatNum(r.precio),
-        (r.wr || '').replace(/\t|\r|\n/g, ' ').trim(),
-        cleanTrackingValue(r.tracking || '').replace(/\t|\r|\n/g, ' ').trim(),
-      ].join('\t')
+      visibleCols
+        .map((c) => getQuickCobroCellRawText(r, c.key).replace(/\t|\r|\n/g, ' ').trim())
+        .join('\t')
     );
   }
 
-  lines.push(['TOTAL', formatNum(totals.pesoTotal), formatNum(totals.precioTotal), '', ''].join('\t'));
+  lines.push(
+    visibleCols
+      .map((c, idx) => {
+        if (c.key === 'peso') return formatNum(totals.pesoTotal);
+        if (c.key === 'precio') return formatNum(totals.precioTotal);
+        if (idx === 0) return 'TOTAL';
+        return '';
+      })
+      .join('\t')
+  );
   return lines.join('\n');
 }
 
 /**
- * Construye tabla HTML estilizada (5 columnas exactas + TOTAL) con paleta pastel AMEX
+ * Construye tabla HTML estilizada con estética ejecutiva AMEX (columnas visibles + TOTAL)
  * para pegado enriquecido en Excel (mantiene 1 celda por fila para no romper filtros/orden).
  */
-export function buildQuickCobroHtmlTable(rows: ReadonlyArray<QuickCobroRow>): string {
+export function buildQuickCobroHtmlTable(
+  rows: ReadonlyArray<QuickCobroRow>,
+  options?: { columns?: ReadonlyArray<QuickCobroColumnConfig> }
+): string {
   const totals = calculateQuickCobroTotals(rows);
+  const visibleCols = getVisibleQuickCobroColumns(options?.columns);
+  const hasPrices = rows.some((r) => typeof r.precio === 'number' && Number.isFinite(r.precio) && r.precio > 0);
   const thStyle =
-    'background:#335CA8;color:#ffffff;font-weight:bold;border:1px solid #1e3a8a;padding:6px 10px;text-align:center;font-family:Calibri,Arial,sans-serif;font-size:11pt;';
+    'background:#0F172A;color:#F8FAFC;font-weight:bold;border:1px solid #1E293B;border-bottom:2px solid #F59E0B;padding:7px 10px;text-align:center;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;';
   const tdBase =
-    'border:1px solid #64748b;padding:5px 8px;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#0f172a;';
+    'border:1px solid #CBD5E1;padding:6px 8px;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#0F172A;';
   const tdTotal =
-    'background:#ffffff;color:#0f172a;font-weight:bold;border:1px solid #1e3a8a;border-top:2px solid #1e3a8a;border-bottom:2px solid #1e3a8a;padding:6px 10px;font-family:Calibri,Arial,sans-serif;font-size:11pt;';
+    'background:#F1F5F9;color:#0F172A;font-weight:bold;border:1px solid #CBD5E1;border-top:2px solid #0F172A;border-bottom:2px solid #0F172A;padding:7px 10px;font-family:Calibri,Arial,sans-serif;font-size:11pt;';
 
   const bodyRows = rows
-    .map((r) => {
-      return (
-        `<tr>` +
-        `<td style="${tdBase}background:#e7f0dc;text-align:left;font-weight:600;">${escapeHtml(r.consignatario || '')}</td>` +
-        `<td style="${tdBase}background:#e0e9f8;text-align:right;mso-number-format:'0.00';">${formatNum(r.peso)}</td>` +
-        `<td style="${tdBase}background:#cde8fb;text-align:right;mso-number-format:'&quot;$&quot; #,##0.00';">${formatNum(r.precio)}</td>` +
-        `<td style="${tdBase}background:#e7f0dc;text-align:center;font-family:Consolas,monospace;">${escapeHtml(r.wr || '')}</td>` +
-        `<td style="${tdBase}background:#e0e9f8;text-align:left;font-family:Consolas,monospace;">${escapeHtml(cleanTrackingValue(r.tracking || ''))}</td>` +
-        `</tr>`
-      );
+    .map((r, idx) => {
+      const rowBg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      const priceBg = idx % 2 === 1 ? '#E8F2FF' : '#F0F7FF';
+      const cells = visibleCols
+        .map((col) => {
+          if (col.key === 'consignatario') {
+            return `<td style="${tdBase}background:${rowBg};text-align:left;font-weight:600;">${escapeHtml(r.consignatario || '')}</td>`;
+          }
+          if (col.key === 'peso') {
+            return `<td style="${tdBase}background:${rowBg};text-align:right;mso-number-format:'0.00';">${formatNum(r.peso)}</td>`;
+          }
+          if (col.key === 'precio') {
+            return `<td style="${tdBase}background:${priceBg};text-align:right;font-weight:600;mso-number-format:'&quot;$&quot; #,##0.00';">${formatNum(r.precio)}</td>`;
+          }
+          if (col.key === 'wr') {
+            return `<td style="${tdBase}background:${rowBg};text-align:center;font-family:Consolas,monospace;">${escapeHtml(r.wr || '')}</td>`;
+          }
+          if (col.key === 'tracking') {
+            return `<td style="${tdBase}background:${rowBg};text-align:left;font-family:Consolas,monospace;color:#334155;">${escapeHtml(cleanTrackingValue(r.tracking || ''))}</td>`;
+          }
+          return `<td style="${tdBase}background:${rowBg};text-align:left;">${escapeHtml(r.customValues?.[col.key] || '')}</td>`;
+        })
+        .join('');
+      return `<tr>${cells}</tr>`;
     })
     .join('');
 
+  const pesoIdx = visibleCols.findIndex((c) => c.key === 'peso');
+  const precioIdx = visibleCols.findIndex((c) => c.key === 'precio');
+  const lastNumericIdx = Math.max(pesoIdx, precioIdx);
+  const footerCells: string[] = [];
+
+  for (let i = 0; i < visibleCols.length; i++) {
+    const col = visibleCols[i];
+    if (lastNumericIdx >= 0 && i > lastNumericIdx) {
+      const remaining = visibleCols.length - i;
+      const spanAttr = remaining > 1 ? ` colspan="${remaining}"` : '';
+      footerCells.push(
+        `<td${spanAttr} style="${tdTotal}text-align:right;font-weight:normal;font-size:9.5pt;color:#64748B;">${hasPrices ? 'Montos expresados en USD ($)' : 'AMEX COURIER S.A.C.'}</td>`
+      );
+      break;
+    }
+    if (col.key === 'peso') {
+      footerCells.push(
+        `<td style="${tdTotal}text-align:right;mso-number-format:'0.00';">${formatNum(totals.pesoTotal)}</td>`
+      );
+    } else if (col.key === 'precio') {
+      footerCells.push(
+        `<td style="${tdTotal}background:${hasPrices ? '#E0EEFF' : '#F1F5F9'};text-align:right;mso-number-format:'&quot;$&quot; #,##0.00';">${hasPrices ? formatNum(totals.precioTotal) : ''}</td>`
+      );
+    } else if (i === 0) {
+      footerCells.push(
+        `<td style="${tdTotal}text-align:left;">TOTAL (${totals.count} ${totals.count === 1 ? 'bulto' : 'bultos'})</td>`
+      );
+    } else {
+      footerCells.push(`<td style="${tdTotal}"></td>`);
+    }
+  }
+
   return (
-    `<table style="border-collapse:collapse;border:2px solid #1e3a8a;">` +
-    `<thead><tr>` +
-    `<th style="${thStyle}">CONSIGNATARIO</th>` +
-    `<th style="${thStyle}">PESO</th>` +
-    `<th style="${thStyle}">PRECIO $</th>` +
-    `<th style="${thStyle}">wr</th>` +
-    `<th style="${thStyle}">TRACKING</th>` +
-    `</tr></thead>` +
+    `<table style="border-collapse:collapse;border:1px solid #0F172A;">` +
+    `<thead><tr>${visibleCols.map((c) => `<th style="${thStyle}">${escapeHtml(c.label)}</th>`).join('')}</tr></thead>` +
     `<tbody>${bodyRows}</tbody>` +
-    `<tfoot><tr>` +
-    `<td style="${tdTotal}text-align:left;">TOTAL (${totals.count} ${totals.count === 1 ? 'bulto' : 'bultos'})</td>` +
-    `<td style="${tdTotal}text-align:right;mso-number-format:'0.00';">${formatNum(totals.pesoTotal)}</td>` +
-    `<td style="${tdTotal}text-align:right;mso-number-format:'&quot;$&quot; #,##0.00';">${formatNum(totals.precioTotal)}</td>` +
-    `<td style="${tdTotal}"></td>` +
-    `<td style="${tdTotal}"></td>` +
-    `</tr></tfoot>` +
+    `<tfoot><tr>${footerCells.join('')}</tr></tfoot>` +
     `</table>`
   );
 }
 
 /**
- * Copia la tabla de 5 columnas al portapapeles como HTML + TSV para pegar limpio en Excel.
+ * Copia la tabla configurada al portapapeles como HTML + TSV para pegar limpio en Excel.
  */
-export async function copyQuickCobroForExcel(rows: ReadonlyArray<QuickCobroRow>): Promise<void> {
-  const tsv = buildQuickCobroTsv(rows);
-  const html = buildQuickCobroHtmlTable(rows);
+export async function copyQuickCobroForExcel(
+  rows: ReadonlyArray<QuickCobroRow>,
+  options?: { columns?: ReadonlyArray<QuickCobroColumnConfig> }
+): Promise<void> {
+  const tsv = buildQuickCobroTsv(rows, options);
+  const html = buildQuickCobroHtmlTable(rows, options);
 
   if (typeof navigator !== 'undefined' && navigator.clipboard) {
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
@@ -365,33 +805,85 @@ function buildClientVisualSpans(rows: ReadonlyArray<QuickCobroRow>): ClientVisua
   return spans;
 }
 
+interface CanvasColumnLayout extends QuickCobroColumnConfig {
+  x: number;
+  w: number;
+}
+
+export function computeQuickCobroCanvasColumns(
+  visibleCols: ReadonlyArray<QuickCobroColumnConfig>,
+  tableX: number,
+  tableW: number
+): CanvasColumnLayout[] {
+  const totalWeight = visibleCols.reduce((acc, col) => acc + (col.weight && col.weight > 0 ? col.weight : 175), 0);
+  let cursorX = tableX;
+  return visibleCols.map((col, idx) => {
+    const isLast = idx === visibleCols.length - 1;
+    const w = isLast
+      ? tableX + tableW - cursorX
+      : Math.max(88, Math.round(((col.weight && col.weight > 0 ? col.weight : 175) / Math.max(totalWeight, 1)) * tableW));
+    const layout: CanvasColumnLayout = { ...col, x: cursorX, w };
+    cursorX += w;
+    return layout;
+  });
+}
+
+function excelColumnLetter(zeroBasedIndex: number): string {
+  let n = zeroBasedIndex + 1;
+  let result = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    result = String.fromCharCode(65 + rem) + result;
+    n = Math.floor((n - 1) / 26);
+  }
+  return result;
+}
+
 /**
- * Genera un Canvas Ultra-HD (3x Retina) con el diseño pastel clásico de AMEX
- * (verde salvia, azul lavanda y celeste contable con "$ " alineado a la izquierda y monto a la derecha),
- * fusionando visualmente el bloque CONSIGNATARIO para clientes con varios bultos.
+ * Genera un Canvas Ultra-HD (3x Retina) con estética ejecutiva corporativa AMEX:
+ * cabecera blanca con logotipo oficial, bloque TOTAL A PAGAR a la derecha, encabezado azul marino
+ * con línea de acento ámbar AMEX, columnas dinámicas (visibles, renombradas y personalizadas) y pie corporativo discreto.
  */
 export function renderQuickCobroCanvas(
   rows: ReadonlyArray<QuickCobroRow>,
-  options?: { title?: string }
+  options?: {
+    title?: string;
+    logoImage?: HTMLImageElement | null;
+    columns?: ReadonlyArray<QuickCobroColumnConfig>;
+  }
 ): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
 
+  const visibleCols = getVisibleQuickCobroColumns(options?.columns);
+  const extraColsCount = Math.max(0, visibleCols.length - 5);
+
   const canvas = document.createElement('canvas');
   const dpr = 3; // 3x Ultra-HD para máxima nitidez al hacer zoom en WhatsApp
-  const width = 1040;
-  const outerPad = 14;
-  const tableX = outerPad;
-  const tableW = width - outerPad * 2; // 1012
-  const brandBarHeight = 56;
-  const colHeaderHeight = 36;
-  const rowHeight = 31;
-  const footerHeight = 40;
+  const width = 1080 + extraColsCount * 150;
+  const topAccentH = 5;
+  const outerPadX = 24;
+  const topPad = 18;
+  const bottomPad = 18;
+  const tableX = outerPadX;
+  const tableW = width - outerPadX * 2;
+  const brandBarHeight = 76;
+  const headerGap = 16;
+  const colHeaderHeight = 40;
+  const rowHeight = 35;
+  const footerHeight = 44;
+  const corporateFooterH = 30;
   const visibleRows = rows.slice(0, 120);
   const rowsCount = Math.max(visibleRows.length, 1);
   const hasOverflowNote = rows.length > 120;
-  const bottomNoteHeight = hasOverflowNote ? 24 : 0;
   const tableHeight = colHeaderHeight + rowsCount * rowHeight + footerHeight;
-  const height = outerPad + brandBarHeight + tableHeight + bottomNoteHeight + outerPad;
+  const height =
+    topAccentH +
+    topPad +
+    brandBarHeight +
+    headerGap +
+    tableHeight +
+    corporateFooterH +
+    bottomPad;
 
   canvas.width = width * dpr;
   canvas.height = height * dpr;
@@ -407,265 +899,440 @@ export function renderQuickCobroCanvas(
   }
 
   const totals = calculateQuickCobroTotals(rows);
+  const hasPrices = rows.some((r) => typeof r.precio === 'number' && Number.isFinite(r.precio) && r.precio > 0);
   const spans = buildClientVisualSpans(visibleRows);
+  const bultoLabel = totals.count === 1 ? 'bulto' : 'bultos';
 
-  // Paleta fiel al formato clásico AMEX, optimizada para contraste y legibilidad
-  const COL_BG = {
-    nombre: '#E7F1DC',
-    peso: '#E0EAFA',
-    precio: '#CBE7FA',
-    wr: '#E7F1DC',
-    tracking: '#E0EAFA',
-  };
-  const GRID_INNER = '#64748B';
-  const GRID_STRONG = '#1E3A8A';
+  const GRID_HAIRLINE = '#E2E8F0';
+  const GRID_GROUP = '#CBD5E1';
+  const INK_PRIMARY = '#0F172A';
+  const INK_SECONDARY = '#334155';
+  const INK_MUTED = '#64748B';
+  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const FONT_MONO = '"Segoe UI", "JetBrains Mono", Consolas, monospace';
 
-  // Fondo general blanco
+  // Fondo general blanco puro
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Banda superior corporativa limpia (AMEX COURIER + subtítulo opcional + badge centrado)
-  const brandY = outerPad;
+  // Franja superior corporativa sutil (azul marino ejecutivo -> ámbar oficial AMEX)
+  const topGrad = ctx.createLinearGradient(0, 0, width, 0);
+  topGrad.addColorStop(0, '#0F172A');
+  topGrad.addColorStop(0.68, '#1E3A8A');
+  topGrad.addColorStop(0.84, '#EA8800');
+  topGrad.addColorStop(1, '#F59E0B');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, width, topAccentH);
+
+  // Cabecera blanca ejecutiva: Logo oficial AMEX + RESUMEN DE COBRO + bloque KPI a la derecha
+  const brandY = topAccentH + topPad;
   const brandH = brandBarHeight;
-  const brandGrad = ctx.createLinearGradient(tableX, brandY, tableX + tableW, brandY);
-  brandGrad.addColorStop(0, '#0F172A');
-  brandGrad.addColorStop(0.65, '#1E3A8A');
-  brandGrad.addColorStop(1, '#2B53A3');
-  ctx.fillStyle = brandGrad;
-  ctx.beginPath();
-  ctx.roundRect(tableX, brandY, tableW, brandH, [10, 10, 0, 0]);
-  ctx.fill();
 
-  const customSubtitle = (options?.title || '').trim();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('AMEX COURIER', tableX + 20, customSubtitle ? brandY + 26 : brandY + 35);
+  const logoImg =
+    options?.logoImage && options.logoImage.complete && options.logoImage.naturalWidth > 0
+      ? options.logoImage
+      : cachedQuickCobroLogo && cachedQuickCobroLogo.complete && cachedQuickCobroLogo.naturalWidth > 0
+      ? cachedQuickCobroLogo
+      : null;
 
-  if (customSubtitle) {
-    ctx.fillStyle = '#BFDBFE';
-    ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(customSubtitle, tableX + 20, brandY + 44);
+  let textStartX = tableX + 4;
+  if (logoImg) {
+    const logoH = 50;
+    const ratio = logoImg.naturalWidth / Math.max(logoImg.naturalHeight, 1);
+    const logoW = Math.round(logoH * ratio);
+    const logoX = tableX;
+    const logoY = brandY + (brandH - logoH) / 2;
+    ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+
+    // Separador vertical fino entre logotipo y título
+    const dividerX = logoX + logoW + 18;
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(dividerX, brandY + 12);
+    ctx.lineTo(dividerX, brandY + brandH - 12);
+    ctx.stroke();
+
+    textStartX = dividerX + 18;
+  } else {
+    ctx.fillStyle = '#EA8800';
+    ctx.font = `italic 800 22px ${FONT_SANS}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('Amex COURIER', tableX, brandY + 45);
+    textStartX = tableX + 190;
   }
 
-  const badgeText = `${totals.count} ${totals.count === 1 ? 'bulto' : 'bultos'}  ·  ${totals.pesoTotal.toFixed(2)} kg  ·  $ ${formatUsdAmount(totals.precioTotal)}`;
-  ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const badgeW = ctx.measureText(badgeText).width + 22;
-  const badgeH = 26;
-  const badgeX = tableX + tableW - 18 - badgeW;
-  const badgeY = brandY + (brandH - badgeH) / 2;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.strokeStyle = 'rgba(191, 219, 254, 0.45)';
+  // Bloque ejecutivo a la derecha (TOTAL A PAGAR destacado o RESUMEN DE CARGA si aún no hay precios)
+  const kpiEyebrow = hasPrices ? 'TOTAL A PAGAR' : 'RESUMEN DE CARGA';
+  const kpiPrimary = hasPrices ? `$ ${formatUsdAmount(totals.precioTotal)}` : `${totals.pesoTotal.toFixed(2)} kg`;
+  const kpiMeta = hasPrices
+    ? `${totals.count} ${bultoLabel}  ·  ${totals.pesoTotal.toFixed(2)} kg`
+    : `${totals.count} ${bultoLabel}  ·  Precio pendiente`;
+
+  ctx.font = `800 21px ${FONT_SANS}`;
+  const primaryW = ctx.measureText(kpiPrimary).width;
+  ctx.font = `600 11.5px ${FONT_SANS}`;
+  const metaW = ctx.measureText(kpiMeta).width;
+  const kpiBoxW = Math.max(198, Math.ceil(Math.max(primaryW, metaW)) + 34);
+  const kpiBoxH = 66;
+  const kpiBoxX = tableX + tableW - kpiBoxW;
+  const kpiBoxY = brandY + (brandH - kpiBoxH) / 2;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(kpiBoxX, kpiBoxY, kpiBoxW, kpiBoxH, 10);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = hasPrices ? '#EA8800' : '#1E3A8A';
+  ctx.fillRect(kpiBoxX, kpiBoxY, 4, kpiBoxH);
+  ctx.restore();
+
+  ctx.strokeStyle = '#E2E8F0';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 7);
-  ctx.fill();
+  ctx.roundRect(kpiBoxX, kpiBoxY, kpiBoxW, kpiBoxH, 10);
   ctx.stroke();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + 17.5);
 
-  // Definición exacta de las 5 columnas (suma = 1012)
-  const cols = [
-    { key: 'consignatario', label: 'CONSIGNATARIO', x: tableX, w: 300 },
-    { key: 'peso', label: 'PESO', x: tableX + 300, w: 100 },
-    { key: 'precio', label: 'PRECIO $', x: tableX + 400, w: 140 },
-    { key: 'wr', label: 'wr', x: tableX + 540, w: 172 },
-    { key: 'tracking', label: 'TRACKING', x: tableX + 712, w: 300 },
-  ];
+  const kpiRightX = kpiBoxX + kpiBoxW - 14;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = INK_MUTED;
+  ctx.font = `700 9.5px ${FONT_SANS}`;
+  ctx.fillText(kpiEyebrow, kpiRightX, kpiBoxY + 17);
 
-  const colHeaderY = brandY + brandH;
+  ctx.fillStyle = INK_PRIMARY;
+  ctx.font = `800 21px ${FONT_SANS}`;
+  ctx.fillText(kpiPrimary, kpiRightX, kpiBoxY + 41);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 11px ${FONT_SANS}`;
+  ctx.fillText(kpiMeta, kpiRightX, kpiBoxY + 57);
+
+  // Título y subtítulo a la izquierda del bloque KPI
+  const { mainTitle, subtitle } = resolveQuickCobroHeaderMeta(options?.title);
+  const maxTitleWidth = Math.max(140, kpiBoxX - textStartX - 20);
+
+  ctx.fillStyle = INK_PRIMARY;
+  ctx.font = `800 20px ${FONT_SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(truncateCanvasText(ctx, mainTitle, maxTitleWidth), textStartX, brandY + 34);
+
+  ctx.fillStyle = INK_MUTED;
+  ctx.font = `600 12.5px ${FONT_SANS}`;
+  ctx.fillText(truncateCanvasText(ctx, subtitle, maxTitleWidth), textStartX, brandY + 54);
+
+  // Columnas dinámicas distribuidas proporcionalmente sobre tableW
+  const cols = computeQuickCobroCanvasColumns(visibleCols, tableX, tableW);
+  const consignatarioIdx = cols.findIndex((c) => c.key === 'consignatario');
+  const pesoIdx = cols.findIndex((c) => c.key === 'peso');
+  const precioIdx = cols.findIndex((c) => c.key === 'precio');
+
+  const colHeaderY = brandY + brandH + headerGap;
   const dataStartY = colHeaderY + colHeaderHeight;
+  const footerY = dataStartY + rowsCount * rowHeight;
 
-  // Header de columnas (Azul real clásico)
+  // Clip redondeado de toda la tarjeta de tabla para acabado ejecutivo
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(tableX, colHeaderY, tableW, tableHeight, 10);
+  ctx.clip();
+
+  // Header de columnas (Azul marino ejecutivo + línea de acento ámbar AMEX)
   const hdrGrad = ctx.createLinearGradient(tableX, colHeaderY, tableX, colHeaderY + colHeaderHeight);
-  hdrGrad.addColorStop(0, '#3C69BA');
-  hdrGrad.addColorStop(1, '#2E5499');
+  hdrGrad.addColorStop(0, '#0F172A');
+  hdrGrad.addColorStop(1, '#1E293B');
   ctx.fillStyle = hdrGrad;
   ctx.fillRect(tableX, colHeaderY, tableW, colHeaderHeight);
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 12.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
-  ctx.textAlign = 'center';
-  for (const col of cols) {
-    ctx.fillText(col.label, col.x + col.w / 2, colHeaderY + 23);
+  // Línea de acento dorado AMEX bajo el header
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(tableX, colHeaderY + colHeaderHeight - 2.5, tableW, 2.5);
+
+  // Separadores sutiles en el header
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1;
+  for (let c = 1; c < cols.length; c++) {
+    ctx.beginPath();
+    ctx.moveTo(cols[c].x, colHeaderY + 9);
+    ctx.lineTo(cols[c].x, colHeaderY + colHeaderHeight - 10);
+    ctx.stroke();
   }
 
-  // Pintar fondos de columnas 2..5 por fila (pastel fiel a la referencia + micro-contraste)
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = `700 11.5px ${FONT_SANS}`;
+  ctx.textAlign = 'center';
+  for (const col of cols) {
+    ctx.fillText(truncateCanvasText(ctx, col.label.toUpperCase(), col.w - 14), col.x + col.w / 2, colHeaderY + 23.5);
+  }
+
+  // Pintar celdas de cada fila (excepto CONSIGNATARIO que se pinta fusionado por cliente)
   visibleRows.forEach((row, idx) => {
     const ry = dataStartY + idx * rowHeight;
     const missing = !row.encontrado;
     const stripe = idx % 2 === 1;
+    const baseRowBg = missing ? '#FEF2F2' : stripe ? '#F8FAFC' : '#FFFFFF';
+    const priceBg = missing ? '#FEE2E2' : stripe ? '#E8F2FF' : '#F0F7FF';
+    const textY = ry + rowHeight / 2 + 4.5;
 
-    // Col 2: PESO
-    ctx.fillStyle = missing ? '#FEE2E2' : stripe ? '#D6E3F7' : COL_BG.peso;
-    ctx.fillRect(cols[1].x, ry, cols[1].w, rowHeight);
-    // Col 3: PRECIO $
-    ctx.fillStyle = missing ? '#FEE2E2' : stripe ? '#BFE1F8' : COL_BG.precio;
-    ctx.fillRect(cols[2].x, ry, cols[2].w, rowHeight);
-    // Col 4: wr
-    ctx.fillStyle = missing ? '#FEE2E2' : stripe ? '#DCE9CE' : COL_BG.wr;
-    ctx.fillRect(cols[3].x, ry, cols[3].w, rowHeight);
-    // Col 5: TRACKING
-    ctx.fillStyle = missing ? '#FEE2E2' : stripe ? '#D6E3F7' : COL_BG.tracking;
-    ctx.fillRect(cols[4].x, ry, cols[4].w, rowHeight);
+    for (const col of cols) {
+      if (col.key === 'consignatario') continue;
 
-    // Texto PESO (derecha)
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '600 13px "Segoe UI", -apple-system, Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(row.peso !== null ? row.peso.toFixed(2) : '—', cols[1].x + cols[1].w - 12, ry + 20.5);
+      ctx.fillStyle = col.key === 'precio' ? priceBg : baseRowBg;
+      ctx.fillRect(col.x, ry, col.w, rowHeight);
 
-    // Texto PRECIO $ (formato contable: "$" a la izquierda y monto a la derecha)
-    if (row.precio !== null) {
-      ctx.fillStyle = '#0F172A';
-      ctx.font = '600 13px "Segoe UI", -apple-system, Consolas, monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText('$', cols[2].x + 12, ry + 20.5);
-      ctx.textAlign = 'right';
-      ctx.fillText(formatUsdAmount(row.precio), cols[2].x + cols[2].w - 12, ry + 20.5);
-    } else {
-      ctx.fillStyle = '#64748B';
-      ctx.font = '600 13px "Segoe UI", -apple-system, Consolas, monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('—', cols[2].x + cols[2].w - 12, ry + 20.5);
+      if (col.key === 'peso') {
+        ctx.fillStyle = INK_SECONDARY;
+        ctx.font = `600 13px ${FONT_MONO}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(row.peso !== null ? row.peso.toFixed(2) : '—', col.x + col.w - 14, textY);
+      } else if (col.key === 'precio') {
+        if (row.precio !== null) {
+          ctx.fillStyle = INK_MUTED;
+          ctx.font = `600 12.5px ${FONT_MONO}`;
+          ctx.textAlign = 'left';
+          ctx.fillText('$', col.x + 14, textY);
+          ctx.fillStyle = INK_PRIMARY;
+          ctx.font = `700 13px ${FONT_MONO}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(formatUsdAmount(row.precio), col.x + col.w - 14, textY);
+        } else {
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = `600 13px ${FONT_MONO}`;
+          ctx.textAlign = 'right';
+          ctx.fillText('—', col.x + col.w - 14, textY);
+        }
+      } else if (col.key === 'wr') {
+        ctx.fillStyle = INK_PRIMARY;
+        ctx.font = `600 12.5px ${FONT_MONO}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(truncateCanvasText(ctx, row.wr || '—', col.w - 16), col.x + col.w / 2, textY);
+      } else if (col.key === 'tracking') {
+        ctx.fillStyle = INK_SECONDARY;
+        ctx.font = `500 12px ${FONT_MONO}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(truncateCanvasText(ctx, cleanTrackingValue(row.tracking || ''), col.w - 24), col.x + 14, textY);
+      } else {
+        const customText = row.customValues?.[col.key] || '';
+        ctx.fillStyle = customText ? INK_SECONDARY : '#94A3B8';
+        ctx.font = `500 12px ${FONT_SANS}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(truncateCanvasText(ctx, customText || '—', col.w - 22), col.x + 12, textY);
+      }
     }
-
-    // Texto WR (centrado)
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '600 12.5px "Segoe UI", "JetBrains Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(row.wr || '—', cols[3].x + cols[3].w / 2, ry + 20.5);
-
-    // Texto TRACKING (izquierda)
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '500 12px "Segoe UI", "JetBrains Mono", Consolas, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(
-      truncateCanvasText(ctx, cleanTrackingValue(row.tracking || ''), cols[4].w - 20),
-      cols[4].x + 12,
-      ry + 20.5
-    );
   });
 
-  // Pintar bloques fusionados de CONSIGNATARIO (exacto a la referencia, con subtotal si hay 2+ bultos)
-  for (const span of spans) {
-    const sy = dataStartY + span.startIdx * rowHeight;
-    const sh = (span.endIdx - span.startIdx + 1) * rowHeight;
-    ctx.fillStyle = COL_BG.nombre;
-    ctx.fillRect(cols[0].x, sy, cols[0].w, sh);
+  // Pintar bloques fusionados de CONSIGNATARIO si está visible
+  if (consignatarioIdx >= 0) {
+    const consCol = cols[consignatarioIdx];
+    spans.forEach((span, spanIdx) => {
+      const sy = dataStartY + span.startIdx * rowHeight;
+      const sh = (span.endIdx - span.startIdx + 1) * rowHeight;
+      ctx.fillStyle = spanIdx % 2 === 1 ? '#FAFBFC' : '#FFFFFF';
+      ctx.fillRect(consCol.x, sy, consCol.w, sh);
 
-    const centerX = cols[0].x + cols[0].w / 2;
-    const centerY = sy + sh / 2;
+      const centerX = consCol.x + consCol.w / 2;
+      const centerY = sy + sh / 2;
 
-    ctx.fillStyle = '#0F172A';
-    ctx.textAlign = 'center';
-    const maxLines = span.count === 1 ? 2 : 4;
-    ctx.font = 'bold 13.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
-    const lines = wrapCanvasLines(ctx, span.name, cols[0].w - 24, maxLines);
-    const lineHeight = 17;
-    const blockH = lines.length * lineHeight;
-    let ty = centerY - blockH / 2 + 12.5;
+      ctx.fillStyle = INK_PRIMARY;
+      ctx.textAlign = 'center';
+      const maxLines = span.count === 1 ? 2 : 3;
+      ctx.font = `700 13.5px ${FONT_SANS}`;
+      const lines = wrapCanvasLines(ctx, span.name, consCol.w - 28, maxLines);
+      const lineHeight = 18;
+      const showClientMeta = span.count >= 2;
+      const metaHeight = showClientMeta ? 18 : 0;
+      const totalBlockH = lines.length * lineHeight + metaHeight;
+      let ty = centerY - totalBlockH / 2 + 13;
 
-    for (const line of lines) {
-      ctx.fillText(line, centerX, ty);
-      ty += lineHeight;
+      for (const line of lines) {
+        ctx.fillText(line, centerX, ty);
+        ty += lineHeight;
+      }
+
+      if (showClientMeta) {
+        const clientMetaText =
+          spans.length > 1 && span.precioSum > 0
+            ? `${span.count} bultos · ${span.pesoSum.toFixed(2)} kg · $ ${formatUsdAmount(span.precioSum)}`
+            : `${span.count} bultos · ${span.pesoSum.toFixed(2)} kg`;
+        ctx.fillStyle = INK_MUTED;
+        ctx.font = `600 11px ${FONT_SANS}`;
+        ctx.fillText(truncateCanvasText(ctx, clientMetaText, consCol.w - 24), centerX, ty + 3);
+      }
+    });
+  }
+
+  // Líneas de cuadrícula horizontales finas (sin atravesar el bloque fusionado de CONSIGNATARIO)
+  for (let i = 1; i < visibleRows.length; i++) {
+    const ly = dataStartY + i * rowHeight;
+    const isGroupBoundary = consignatarioIdx >= 0 && spans.some((s) => s.startIdx === i);
+    ctx.strokeStyle = isGroupBoundary ? GRID_GROUP : GRID_HAIRLINE;
+    ctx.lineWidth = isGroupBoundary ? 1.5 : 0.9;
+
+    if (isGroupBoundary || consignatarioIdx === -1) {
+      ctx.beginPath();
+      ctx.moveTo(tableX, ly);
+      ctx.lineTo(tableX + tableW, ly);
+      ctx.stroke();
+    } else {
+      const consCol = cols[consignatarioIdx];
+      if (consCol.x > tableX) {
+        ctx.beginPath();
+        ctx.moveTo(tableX, ly);
+        ctx.lineTo(consCol.x, ly);
+        ctx.stroke();
+      }
+      if (consCol.x + consCol.w < tableX + tableW) {
+        ctx.beginPath();
+        ctx.moveTo(consCol.x + consCol.w, ly);
+        ctx.lineTo(tableX + tableW, ly);
+        ctx.stroke();
+      }
     }
   }
 
-  // Líneas de cuadrícula horizontales (fila a fila en columnas 2..5, y línea fuerte al cerrar cada cliente)
-  ctx.strokeStyle = GRID_INNER;
-  ctx.lineWidth = 1;
-  for (let i = 1; i < visibleRows.length; i++) {
-    const ly = dataStartY + i * rowHeight;
-    const isGroupBoundary = spans.some((s) => s.startIdx === i);
-    ctx.beginPath();
-    ctx.strokeStyle = isGroupBoundary ? GRID_STRONG : GRID_INNER;
-    ctx.lineWidth = isGroupBoundary ? 1.6 : 0.9;
-    ctx.moveTo(isGroupBoundary ? tableX : cols[1].x, ly);
-    ctx.lineTo(tableX + tableW, ly);
-    ctx.stroke();
-  }
-
-  // Líneas de cuadrícula verticales de la tabla
-  ctx.strokeStyle = GRID_INNER;
-  ctx.lineWidth = 1;
+  // Líneas verticales sutiles solo en el cuerpo de datos
+  ctx.strokeStyle = GRID_HAIRLINE;
+  ctx.lineWidth = 0.9;
   for (let c = 1; c < cols.length; c++) {
     ctx.beginPath();
-    ctx.moveTo(cols[c].x, colHeaderY);
-    ctx.lineTo(cols[c].x, dataStartY + rowsCount * rowHeight + footerHeight);
+    ctx.moveTo(cols[c].x, dataStartY);
+    ctx.lineTo(cols[c].x, footerY);
     ctx.stroke();
   }
 
-  // Fila TOTAL (fondo blanco nítido con tipografía bold y formato contable "$  1,356.42")
-  const footerY = dataStartY + rowsCount * rowHeight;
-  ctx.fillStyle = '#F8FAFC';
+  // Fila TOTAL ejecutiva (sin cajas vacías a la derecha)
+  ctx.fillStyle = '#F1F5F9';
   ctx.fillRect(tableX, footerY, tableW, footerHeight);
 
-  // Tintes suaves en celdas de totales para lectura inmediata
-  ctx.fillStyle = '#EDF4FF';
-  ctx.fillRect(cols[1].x, footerY, cols[1].w, footerHeight);
-  ctx.fillStyle = '#D9EEFC';
-  ctx.fillRect(cols[2].x, footerY, cols[2].w, footerHeight);
+  if (precioIdx >= 0 && hasPrices) {
+    ctx.fillStyle = '#E0EEFF';
+    ctx.fillRect(cols[precioIdx].x, footerY, cols[precioIdx].w, footerHeight);
+  }
 
-  // Líneas divisorias verticales del footer
-  ctx.strokeStyle = GRID_INNER;
-  ctx.lineWidth = 1;
-  for (let c = 1; c < cols.length; c++) {
+  // Separadores verticales en la fila TOTAL únicamente alrededor de PESO y PRECIO $
+  const totalDividers = new Set<number>();
+  if (pesoIdx >= 0) {
+    if (pesoIdx > 0) totalDividers.add(cols[pesoIdx].x);
+    if (pesoIdx < cols.length - 1) totalDividers.add(cols[pesoIdx].x + cols[pesoIdx].w);
+  }
+  if (precioIdx >= 0) {
+    if (precioIdx > 0) totalDividers.add(cols[precioIdx].x);
+    if (precioIdx < cols.length - 1) totalDividers.add(cols[precioIdx].x + cols[precioIdx].w);
+  }
+  ctx.strokeStyle = GRID_GROUP;
+  ctx.lineWidth = 0.9;
+  for (const x of totalDividers) {
     ctx.beginPath();
-    ctx.moveTo(cols[c].x, footerY);
-    ctx.lineTo(cols[c].x, footerY + footerHeight);
+    ctx.moveTo(x, footerY);
+    ctx.lineTo(x, footerY + footerHeight);
     ctx.stroke();
   }
 
-  // Borde superior e inferior de TOTAL
-  ctx.strokeStyle = GRID_STRONG;
-  ctx.lineWidth = 2;
+  // Línea superior firme de cierre del cuerpo
+  ctx.strokeStyle = INK_PRIMARY;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(tableX, footerY);
   ctx.lineTo(tableX + tableW, footerY);
-  ctx.moveTo(tableX, footerY + footerHeight);
-  ctx.lineTo(tableX + tableW, footerY + footerHeight);
   ctx.stroke();
 
-  // Textos del TOTAL
-  ctx.fillStyle = '#0F172A';
-  ctx.font = 'bold 13.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(`TOTAL`, cols[0].x + 14, footerY + 25);
+  const totalTextY = footerY + footerHeight / 2 + 5;
 
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 11.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(`${totals.count} ${totals.count === 1 ? 'bulto' : 'bultos'}`, cols[0].x + cols[0].w - 12, footerY + 25);
-
-  ctx.fillStyle = '#0F172A';
-  ctx.font = 'bold 13.5px "Segoe UI", -apple-system, Consolas, monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText(totals.pesoTotal.toFixed(2), cols[1].x + cols[1].w - 12, footerY + 25);
-
-  // Precio TOTAL en formato contable exacto
-  ctx.fillStyle = '#0F172A';
-  ctx.font = 'bold 14px "Segoe UI", -apple-system, Consolas, monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText('$', cols[2].x + 12, footerY + 25);
-  ctx.textAlign = 'right';
-  ctx.fillText(formatUsdAmount(totals.precioTotal), cols[2].x + cols[2].w - 12, footerY + 25);
-
-  // Marco exterior nítido azul marino
-  ctx.strokeStyle = GRID_STRONG;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(tableX, colHeaderY, tableW, colHeaderHeight + rowsCount * rowHeight + footerHeight);
-
-  if (hasOverflowNote) {
-    ctx.fillStyle = '#64748B';
-    ctx.font = '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  // Etiqueta TOTAL en la primera columna si no es numérica
+  if (cols[0].key !== 'peso' && cols[0].key !== 'precio') {
+    ctx.fillStyle = INK_PRIMARY;
+    ctx.font = `800 13.5px ${FONT_SANS}`;
     ctx.textAlign = 'left';
+    ctx.fillText('TOTAL', cols[0].x + 16, totalTextY);
+
+    if (cols[0].w >= 150) {
+      ctx.fillStyle = '#475569';
+      ctx.font = `600 11.5px ${FONT_SANS}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${totals.count} ${bultoLabel}`, cols[0].x + cols[0].w - 14, totalTextY);
+    }
+  }
+
+  if (pesoIdx >= 0) {
+    const pesoCol = cols[pesoIdx];
+    ctx.fillStyle = INK_PRIMARY;
+    ctx.font = `800 13.5px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(totals.pesoTotal.toFixed(2), pesoCol.x + pesoCol.w - 14, totalTextY);
+  }
+
+  if (precioIdx >= 0) {
+    const precioCol = cols[precioIdx];
+    if (hasPrices) {
+      ctx.fillStyle = '#1E3A8A';
+      ctx.font = `700 13.5px ${FONT_MONO}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('$', precioCol.x + 14, totalTextY);
+      ctx.fillStyle = INK_PRIMARY;
+      ctx.font = `800 14.5px ${FONT_MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(formatUsdAmount(totals.precioTotal), precioCol.x + precioCol.w - 14, totalTextY);
+    } else {
+      ctx.fillStyle = INK_MUTED;
+      ctx.font = `700 13.5px ${FONT_MONO}`;
+      ctx.textAlign = 'right';
+      ctx.fillText('—', precioCol.x + precioCol.w - 14, totalTextY);
+    }
+  }
+
+  // Área derecha unificada de la fila TOTAL si sobra espacio tras las columnas numéricas
+  const lastNumericIdx = Math.max(pesoIdx, precioIdx);
+  if (lastNumericIdx < cols.length - 1) {
+    const rightSpaceStart = lastNumericIdx >= 0 ? cols[lastNumericIdx].x + cols[lastNumericIdx].w : cols[0].x + cols[0].w;
+    const rightSpaceW = tableX + tableW - rightSpaceStart;
+    if (rightSpaceW >= 180) {
+      ctx.fillStyle = INK_MUTED;
+      ctx.font = `500 11.5px ${FONT_SANS}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        truncateCanvasText(
+          ctx,
+          hasPrices ? 'Montos expresados en USD ($)' : 'Tarifa pendiente por asignar',
+          rightSpaceW - 24
+        ),
+        tableX + tableW - 16,
+        totalTextY
+      );
+    }
+  }
+
+  // Cerrar clip y dibujar contorno redondeado ejecutivo de la tabla
+  ctx.restore();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.roundRect(tableX, colHeaderY, tableW, tableHeight, 10);
+  ctx.stroke();
+
+  // Pie corporativo discreto debajo de la tabla
+  const footerMetaY = footerY + footerHeight + 21;
+  ctx.fillStyle = INK_MUTED;
+  ctx.font = `600 11px ${FONT_SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('AMEX COURIER S.A.C.', tableX + 2, footerMetaY);
+
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 11px ${FONT_SANS}`;
+  ctx.textAlign = 'right';
+  if (hasOverflowNote) {
     ctx.fillText(
-      `Mostrando 120 de ${rows.length} bultos en imagen. Descarga el Excel (.xlsx) para la lista completa.`,
-      tableX + 2,
-      footerY + footerHeight + 17
+      `Mostrando 120 de ${rows.length} bultos · Descarga Excel (.xlsx) para lista completa`,
+      tableX + tableW - 2,
+      footerMetaY
     );
+  } else {
+    const fechaLima = new Intl.DateTimeFormat('es-PE', {
+      timeZone: 'America/Lima',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(new Date());
+    ctx.fillText(`Emitido el ${fechaLima}`, tableX + tableW - 2, footerMetaY);
   }
 
   return canvas;
@@ -676,9 +1343,14 @@ export function renderQuickCobroCanvas(
  */
 export async function copyQuickCobroImageToClipboard(
   rows: ReadonlyArray<QuickCobroRow>,
-  options?: { title?: string }
+  options?: {
+    title?: string;
+    logoImage?: HTMLImageElement | null;
+    columns?: ReadonlyArray<QuickCobroColumnConfig>;
+  }
 ): Promise<void> {
-  const canvas = renderQuickCobroCanvas(rows, options);
+  const logoImage = options?.logoImage ?? (await loadQuickCobroBrandLogo());
+  const canvas = renderQuickCobroCanvas(rows, { ...options, logoImage });
   if (!canvas) {
     throw new Error('No se pudo generar la imagen.');
   }
@@ -699,11 +1371,17 @@ export async function copyQuickCobroImageToClipboard(
 /**
  * Descarga la imagen PNG Ultra-HD del cobro rápido.
  */
-export function downloadQuickCobroPng(
+export async function downloadQuickCobroPng(
   rows: ReadonlyArray<QuickCobroRow>,
-  options?: { title?: string; fileName?: string }
-): void {
-  const canvas = renderQuickCobroCanvas(rows, options);
+  options?: {
+    title?: string;
+    fileName?: string;
+    logoImage?: HTMLImageElement | null;
+    columns?: ReadonlyArray<QuickCobroColumnConfig>;
+  }
+): Promise<void> {
+  const logoImage = options?.logoImage ?? (await loadQuickCobroBrandLogo());
+  const canvas = renderQuickCobroCanvas(rows, { ...options, logoImage });
   if (!canvas) return;
   const link = document.createElement('a');
   const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
@@ -713,145 +1391,227 @@ export function downloadQuickCobroPng(
 }
 
 /**
- * Exporta un archivo .xlsx limpio con las 5 columnas exactas y fórmulas SUM reales.
+ * Exporta un archivo .xlsx limpio con las columnas visibles configuradas y fórmulas SUM reales.
  */
 export async function exportQuickCobroXlsx(
   rows: ReadonlyArray<QuickCobroRow>,
-  options?: { fileName?: string }
+  options?: { fileName?: string; columns?: ReadonlyArray<QuickCobroColumnConfig> }
 ): Promise<void> {
+  const visibleCols = getVisibleQuickCobroColumns(options?.columns);
   const headerStyle = {
     fontWeight: 'bold' as const,
     fontSize: 10.5,
-    backgroundColor: '#335CA8',
-    textColor: '#FFFFFF',
+    backgroundColor: '#0F172A',
+    textColor: '#F8FAFC',
     align: 'center' as const,
     alignVertical: 'center' as const,
-    borderColor: '#1E3A8A',
+    borderColor: '#1E293B',
     borderStyle: 'thin' as const,
-    height: 24,
+    bottomBorderColor: '#F59E0B',
+    bottomBorderStyle: 'medium' as const,
+    height: 26,
   };
 
   const data: SheetData = [
-    [
-      { value: 'CONSIGNATARIO', type: String, ...headerStyle },
-      { value: 'PESO', type: String, ...headerStyle },
-      { value: 'PRECIO $', type: String, ...headerStyle },
-      { value: 'wr', type: String, ...headerStyle },
-      { value: 'TRACKING', type: String, ...headerStyle },
-    ],
+    visibleCols.map((col) => ({ value: col.label, type: String, ...headerStyle })),
   ];
 
   rows.forEach((r, idx) => {
     const stripe = idx % 2 === 1;
+    const rowBg = stripe ? '#F8FAFC' : '#FFFFFF';
+    const priceBg = stripe ? '#E8F2FF' : '#F0F7FF';
     const baseCell = {
-      borderColor: '#64748B',
+      borderColor: '#CBD5E1',
       borderStyle: 'thin' as const,
       alignVertical: 'center' as const,
-      height: 20,
+      textColor: '#0F172A',
+      height: 22,
     };
 
-    data.push([
-      {
-        value: r.consignatario || '',
-        type: String,
-        ...baseCell,
-        backgroundColor: '#E7F1DC',
-        fontWeight: 'bold' as const,
-        align: 'left' as const,
-      },
-      r.peso !== null
-        ? {
-            value: r.peso,
-            type: Number,
-            format: '0.00',
-            ...baseCell,
-            backgroundColor: stripe ? '#D6E3F7' : '#E0EAFA',
-            align: 'right' as const,
-          }
-        : {
-            value: '',
+    data.push(
+      visibleCols.map((col) => {
+        if (col.key === 'consignatario') {
+          return {
+            value: r.consignatario || '',
             type: String,
             ...baseCell,
-            backgroundColor: stripe ? '#D6E3F7' : '#E0EAFA',
-            align: 'right' as const,
-          },
-      r.precio !== null
-        ? {
-            value: r.precio,
-            type: Number,
-            format: '"$" #,##0.00',
-            ...baseCell,
-            backgroundColor: stripe ? '#BFE1F8' : '#CBE7FA',
-            align: 'right' as const,
-          }
-        : {
-            value: '',
+            backgroundColor: rowBg,
+            fontWeight: 'bold' as const,
+            align: 'left' as const,
+          };
+        }
+        if (col.key === 'peso') {
+          return r.peso !== null
+            ? {
+                value: r.peso,
+                type: Number,
+                format: '0.00',
+                ...baseCell,
+                backgroundColor: rowBg,
+                align: 'right' as const,
+              }
+            : {
+                value: '',
+                type: String,
+                ...baseCell,
+                backgroundColor: rowBg,
+                align: 'right' as const,
+              };
+        }
+        if (col.key === 'precio') {
+          return r.precio !== null
+            ? {
+                value: r.precio,
+                type: Number,
+                format: '"$" #,##0.00',
+                ...baseCell,
+                backgroundColor: priceBg,
+                fontWeight: 'bold' as const,
+                align: 'right' as const,
+              }
+            : {
+                value: '',
+                type: String,
+                ...baseCell,
+                backgroundColor: priceBg,
+                align: 'right' as const,
+              };
+        }
+        if (col.key === 'wr') {
+          return {
+            value: r.wr || '',
             type: String,
             ...baseCell,
-            backgroundColor: stripe ? '#BFE1F8' : '#CBE7FA',
-            align: 'right' as const,
-          },
-      {
-        value: r.wr || '',
-        type: String,
-        ...baseCell,
-        backgroundColor: stripe ? '#DCE9CE' : '#E7F1DC',
-        align: 'center' as const,
-      },
-      {
-        value: cleanTrackingValue(r.tracking || ''),
-        type: String,
-        ...baseCell,
-        backgroundColor: stripe ? '#D6E3F7' : '#E0EAFA',
-        align: 'left' as const,
-      },
-    ]);
+            backgroundColor: rowBg,
+            align: 'center' as const,
+          };
+        }
+        if (col.key === 'tracking') {
+          return {
+            value: cleanTrackingValue(r.tracking || ''),
+            type: String,
+            ...baseCell,
+            backgroundColor: rowBg,
+            textColor: '#334155',
+            align: 'left' as const,
+          };
+        }
+        return {
+          value: r.customValues?.[col.key] || '',
+          type: String,
+          ...baseCell,
+          backgroundColor: rowBg,
+          align: 'left' as const,
+        };
+      })
+    );
   });
 
   const firstDataRow = 2;
   const lastDataRow = rows.length + 1;
   const totalStyle = {
     fontWeight: 'bold' as const,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F1F5F9',
     textColor: '#0F172A',
-    borderColor: '#1E3A8A',
+    borderColor: '#CBD5E1',
     borderStyle: 'thin' as const,
+    topBorderColor: '#0F172A',
     topBorderStyle: 'medium' as const,
+    bottomBorderColor: '#0F172A',
     bottomBorderStyle: 'medium' as const,
     alignVertical: 'center' as const,
-    height: 23,
+    height: 25,
   };
 
-  data.push([
-    {
-      value: `TOTAL (${rows.length} ${rows.length === 1 ? 'bulto' : 'bultos'})`,
-      type: String,
-      ...totalStyle,
-      align: 'left' as const,
-    },
-    rows.length > 0
-      ? {
-          value: `=SUM(B${firstDataRow}:B${lastDataRow})`,
-          type: 'Formula' as const,
-          format: '0.00',
-          ...totalStyle,
-          backgroundColor: '#EDF4FF',
-          align: 'right' as const,
-        }
-      : { value: 0, type: Number, format: '0.00', ...totalStyle, backgroundColor: '#EDF4FF', align: 'right' as const },
-    rows.length > 0
-      ? {
-          value: `=SUM(C${firstDataRow}:C${lastDataRow})`,
-          type: 'Formula' as const,
-          format: '"$" #,##0.00',
-          ...totalStyle,
-          backgroundColor: '#D9EEFC',
-          align: 'right' as const,
-        }
-      : { value: 0, type: Number, format: '"$" #,##0.00', ...totalStyle, backgroundColor: '#D9EEFC', align: 'right' as const },
-    { value: '', type: String, ...totalStyle },
-    { value: '', type: String, ...totalStyle },
-  ]);
+  const pesoIdx = visibleCols.findIndex((c) => c.key === 'peso');
+  const precioIdx = visibleCols.findIndex((c) => c.key === 'precio');
+  const lastNumericIdx = Math.max(pesoIdx, precioIdx);
+  const footerRow: SheetData[number] = [];
+
+  for (let i = 0; i < visibleCols.length; i++) {
+    const col = visibleCols[i];
+    if (lastNumericIdx >= 0 && i > lastNumericIdx) {
+      const remaining = visibleCols.length - i;
+      footerRow.push({
+        value: 'AMEX COURIER S.A.C. · Montos en USD ($)',
+        type: String,
+        ...totalStyle,
+        fontWeight: undefined,
+        fontSize: 9.5,
+        textColor: '#64748B',
+        align: 'right' as const,
+        ...(remaining > 1 ? { columnSpan: remaining } : {}),
+      });
+      for (let pad = 1; pad < remaining; pad++) {
+        footerRow.push(null);
+      }
+      break;
+    }
+
+    if (col.key === 'peso') {
+      const colLetter = excelColumnLetter(i);
+      footerRow.push(
+        rows.length > 0
+          ? {
+              value: `=SUM(${colLetter}${firstDataRow}:${colLetter}${lastDataRow})`,
+              type: 'Formula' as const,
+              format: '0.00',
+              ...totalStyle,
+              align: 'right' as const,
+            }
+          : { value: 0, type: Number, format: '0.00', ...totalStyle, align: 'right' as const }
+      );
+    } else if (col.key === 'precio') {
+      const colLetter = excelColumnLetter(i);
+      footerRow.push(
+        rows.length > 0
+          ? {
+              value: `=SUM(${colLetter}${firstDataRow}:${colLetter}${lastDataRow})`,
+              type: 'Formula' as const,
+              format: '"$" #,##0.00',
+              ...totalStyle,
+              backgroundColor: '#E0EEFF',
+              align: 'right' as const,
+            }
+          : {
+              value: 0,
+              type: Number,
+              format: '"$" #,##0.00',
+              ...totalStyle,
+              backgroundColor: '#E0EEFF',
+              align: 'right' as const,
+            }
+      );
+    } else if (i === 0) {
+      footerRow.push({
+        value: `TOTAL (${rows.length} ${rows.length === 1 ? 'bulto' : 'bultos'})`,
+        type: String,
+        ...totalStyle,
+        align: 'left' as const,
+      });
+    } else {
+      footerRow.push({ value: '', type: String, ...totalStyle });
+    }
+  }
+
+  data.push(footerRow);
+
+  const colWidths = visibleCols.map((col) => {
+    switch (col.key) {
+      case 'consignatario':
+        return { width: 34 };
+      case 'peso':
+        return { width: 13 };
+      case 'precio':
+        return { width: 15 };
+      case 'wr':
+        return { width: 22 };
+      case 'tracking':
+        return { width: 28 };
+      default:
+        return { width: 22 };
+    }
+  });
 
   const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
   const fileName = options?.fileName || `Cobro_Rapido_AMEX_${fecha}.xlsx`;
@@ -859,7 +1619,7 @@ export async function exportQuickCobroXlsx(
     {
       sheet: 'COBRO RAPIDO',
       data,
-      columns: [{ width: 34 }, { width: 12 }, { width: 14 }, { width: 18 }, { width: 26 }],
+      columns: colWidths,
     },
   ]).toFile(fileName);
 }

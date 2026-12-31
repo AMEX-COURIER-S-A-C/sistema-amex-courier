@@ -92,30 +92,57 @@ export default function CobrosTab({
           borderBottom: '1px solid var(--amex-border)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <h1
-            style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: 'var(--amex-ink)',
-              margin: 0,
-              letterSpacing: '-0.02em',
-              lineHeight: 1.25,
-            }}
-          >
-            {vista === 'armar-planilla'
-              ? 'Armar Planilla'
-              : vista === 'rapidos'
-              ? 'Cobros Rápidos'
-              : 'Cobros'}
-          </h1>
-          <span style={{ fontSize: 12.5, color: 'var(--amex-ink-muted)' }}>
-            {vista === 'armar-planilla'
-              ? 'Cruce de instructivo con TIB y exportación a Excel'
-              : vista === 'rapidos'
-              ? 'Pega tus WRs, arma la tabla de 5 columnas y copia para Excel o WhatsApp'
-              : 'Control de cobros: pagado, parcial o no pagado en $ y S/'}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {vista === 'rapidos' && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/logo-amex-clean.png"
+                alt="AMEX Courier"
+                style={{
+                  height: 32,
+                  width: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 1,
+                  height: 22,
+                  background: 'var(--amex-border-strong)',
+                  display: 'inline-block',
+                }}
+              />
+            </>
+          )}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <h1
+              style={{
+                fontSize: 18,
+                fontWeight: 700,
+                color: 'var(--amex-ink)',
+                margin: 0,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.25,
+              }}
+            >
+              {vista === 'armar-planilla'
+                ? 'Armar Planilla'
+                : vista === 'rapidos'
+                ? 'Cobros Rápidos'
+                : 'Cobros'}
+            </h1>
+            <span style={{ fontSize: 12.5, color: 'var(--amex-ink-muted)' }}>
+              {vista === 'armar-planilla'
+                ? 'Cruce de instructivo con TIB y exportación a Excel'
+                : vista === 'rapidos'
+                ? 'Cruce rápido de WRs y resumen para WhatsApp o Excel'
+                : 'Control de cobros: pagado, parcial o no pagado en $ y S/'}
+            </span>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

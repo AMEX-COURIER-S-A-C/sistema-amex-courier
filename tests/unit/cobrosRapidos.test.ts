@@ -1,12 +1,26 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_QUICK_COBRO_COLUMNS,
+  QUICK_COBRO_DEFAULT_TITLE,
+  QUICK_COBRO_LOGO_SRC,
   applyClientTarifas,
   applyTarifaPerKg,
   buildQuickCobroHtmlTable,
   buildQuickCobroTsv,
   calculateQuickCobroTotals,
+  computeQuickCobroCanvasColumns,
+  createCustomQuickCobroColumn,
+  duplicateQuickCobroRow,
+  groupQuickCobroRowsByClientPreservingOrder,
+  moveQuickCobroRow,
+  parseEditableDecimalInput,
   parseQuickCobroWrs,
+  resolveQuickCobroHeaderMeta,
   sortAndGroupQuickCobroRows,
+  updateQuickCobroRowField,
+  type QuickCobroColumnConfig,
   type QuickCobroRow,
 } from '@/features/cobros/utils/cobrosRapidosUtils';
 
@@ -22,6 +36,8 @@ function makeRow(overrides: Partial<QuickCobroRow>): QuickCobroRow {
     tracking: overrides.tracking ?? 'TRK123',
     tipo: overrides.tipo ?? 'CAJA',
     encontrado: overrides.encontrado !== undefined ? overrides.encontrado : true,
+    tarifaAplicada: overrides.tarifaAplicada,
+    customValues: overrides.customValues,
   };
 }
 
@@ -88,7 +104,7 @@ describe('Módulo 4.3: Cobros Rápidos — Utilidades', () => {
     expect(totals.precioTotal).toBe(43.5);
   });
 
-  it('genera TSV y HTML exactos de 5 columnas (CONSIGNATARIO | PESO | PRECIO $ | wr | TRACKING) + TOTAL', () => {
+  it('genera TSV y HTML ejecutivos de 5 columnas (CONSIGNATARIO | PESO (KG) | PRECIO $ | CODIGO WAREHOUSE | TRACKING) + TOTAL', () => {
     const rows: QuickCobroRow[] = [
       makeRow({ id: '1', consignatario: 'AMEX JUAN', peso: 2.4, precio: 16.8, wr: 'WR000500001', tracking: 'TRK01' }),
       makeRow({ id: '2', consignatario: 'AMEX JUAN', peso: 1.6, precio: 11.2, wr: 'WR000500002', tracking: 'TRK02' }),
@@ -96,17 +112,146 @@ describe('Módulo 4.3: Cobros Rápidos — Utilidades', () => {
 
     const tsv = buildQuickCobroTsv(rows);
     const lines = tsv.split('\n');
-    expect(lines[0]).toBe('CONSIGNATARIO\tPESO\tPRECIO $\twr\tTRACKING');
+    expect(lines[0]).toBe('CONSIGNATARIO\tPESO (KG)\tPRECIO $\tCODIGO WAREHOUSE\tTRACKING');
     expect(lines[1]).toBe('AMEX JUAN\t2.40\t16.80\tWR000500001\tTRK01');
     expect(lines[2]).toBe('AMEX JUAN\t1.60\t11.20\tWR000500002\tTRK02');
     expect(lines[3]).toBe('TOTAL\t4.00\t28.00\t\t');
 
     const html = buildQuickCobroHtmlTable(rows);
-    expect(html).toContain('<th style=');
+    expect(html).toContain('background:#0F172A');
+    expect(html).toContain('border-bottom:2px solid #F59E0B');
     expect(html).toContain('CONSIGNATARIO');
+    expect(html).toContain('PESO (KG)');
     expect(html).toContain('PRECIO $');
+    expect(html).toContain('CODIGO WAREHOUSE');
     expect(html).toContain('WR000500001');
     expect(html).toContain('TOTAL (2 bultos)');
+    expect(html).toContain('colspan="2"');
     expect(html).toContain('28.00');
+  });
+
+  it('usa el logotipo oficial de Amex Courier y resuelve RESUMEN DE COBRO + subtítulo o fecha Lima', () => {
+    expect(QUICK_COBRO_LOGO_SRC).toBe('/images/logo-amex-clean.png');
+    const logoFile = path.join(process.cwd(), 'public', 'images', 'logo-amex-clean.png');
+    expect(fs.existsSync(logoFile)).toBe(true);
+
+    const fixedDate = new Date('2026-12-31T15:00:00.000Z');
+    const defaultMeta = resolveQuickCobroHeaderMeta('', fixedDate);
+    expect(defaultMeta.mainTitle).toBe(QUICK_COBRO_DEFAULT_TITLE);
+    expect(defaultMeta.subtitle).toBe('Fecha: 31/12/2026');
+
+    const customMeta = resolveQuickCobroHeaderMeta('  LOTE MIAMI #18  ', fixedDate);
+    expect(customMeta.mainTitle).toBe('RESUMEN DE COBRO');
+    expect(customMeta.subtitle).toBe('LOTE MIAMI #18');
+  });
+
+  it('permite edición fluida de decimales y recalcula PRECIO $ y totales en vivo al editar peso o precio', () => {
+    expect(parseEditableDecimalInput('6.')).toEqual({ valid: true, value: 6 });
+    expect(parseEditableDecimalInput('6,55')).toEqual({ valid: true, value: 6.55 });
+    expect(parseEditableDecimalInput('')).toEqual({ valid: true, value: null });
+    expect(parseEditableDecimalInput('abc').valid).toBe(false);
+
+    const base: QuickCobroRow[] = [
+      makeRow({ id: '1', peso: 2, precio: 13, tarifaAplicada: 6.5 }),
+      makeRow({ id: '2', peso: 3, precio: 19.5, tarifaAplicada: 6.5 }),
+    ];
+
+    // Al editar peso en vivo, recalcula precio de la fila y total general
+    const afterPeso = updateQuickCobroRowField(base, '1', 'peso', '4.5');
+    expect(afterPeso.recalculatedPrice).toBe(true);
+    expect(afterPeso.rows[0].peso).toBe(4.5);
+    expect(afterPeso.rows[0].precio).toBe(29.25);
+    expect(calculateQuickCobroTotals(afterPeso.rows).precioTotal).toBe(48.75);
+
+    // Al editar precio manual en vivo, refleja el nuevo monto al instante en el total
+    const afterPrecio = updateQuickCobroRowField(afterPeso.rows, '2', 'precio', '25.50');
+    expect(afterPrecio.rows[1].precio).toBe(25.5);
+    expect(calculateQuickCobroTotals(afterPrecio.rows).precioTotal).toBe(54.75);
+  });
+
+  it('soporta renombrar, ocultar, agregar columnas personalizadas y reordenar/duplicar filas en TSV, HTML y Canvas', () => {
+    const extraCol = createCustomQuickCobroColumn('Observación');
+    const customCols: QuickCobroColumnConfig[] = [
+      { ...DEFAULT_QUICK_COBRO_COLUMNS[0], label: 'CLIENTE' },
+      { ...DEFAULT_QUICK_COBRO_COLUMNS[1] },
+      { ...DEFAULT_QUICK_COBRO_COLUMNS[2] },
+      { ...DEFAULT_QUICK_COBRO_COLUMNS[3], visible: false }, // ocultar CODIGO WAREHOUSE
+      { ...DEFAULT_QUICK_COBRO_COLUMNS[4] },
+      extraCol,
+    ];
+
+    const base: QuickCobroRow[] = [
+      makeRow({ id: 'a', consignatario: 'ANA', peso: 2, precio: 14, tracking: 'T1', customValues: { [extraCol.key]: 'URGENTE' } }),
+      makeRow({ id: 'b', consignatario: 'LUIS', peso: 3, precio: 21, tracking: 'T2' }),
+    ];
+
+    const moved = moveQuickCobroRow(base, 'b', 'up');
+    expect(moved.map((r) => r.id)).toEqual(['b', 'a']);
+
+    const duplicated = duplicateQuickCobroRow(moved, 'a');
+    expect(duplicated).toHaveLength(3);
+
+    const tsv = buildQuickCobroTsv(base, { columns: customCols });
+    const lines = tsv.split('\n');
+    expect(lines[0]).toBe('CLIENTE\tPESO (KG)\tPRECIO $\tTRACKING\tOBSERVACIÓN');
+    expect(lines[1]).toBe('ANA\t2.00\t14.00\tT1\tURGENTE');
+
+    const html = buildQuickCobroHtmlTable(base, { columns: customCols });
+    expect(html).toContain('CLIENTE');
+    expect(html).toContain('OBSERVACIÓN');
+    expect(html).toContain('URGENTE');
+    expect(html).not.toContain('CODIGO WAREHOUSE');
+
+    const canvasCols = computeQuickCobroCanvasColumns(
+      customCols.filter((c) => c.visible),
+      24,
+      1032
+    );
+    expect(canvasCols).toHaveLength(5);
+    expect(canvasCols.reduce((sum, c) => sum + c.w, 0)).toBe(1032);
+  });
+
+  it('al editar CONSIGNATARIO aplica tarifa personalizada en vivo si existe, conserva la global si no, y auto-agrupa filas no contiguas por orden de aparición', () => {
+    const getTarifaCliente = (name: string) => {
+      if (name.trim().toUpperCase() === 'CATALINA LICAS') {
+        return { tarifa: 8.5, personalizada: true };
+      }
+      return { tarifa: 7, personalizada: false };
+    };
+
+    const initial: QuickCobroRow[] = [
+      makeRow({ id: '1', consignatario: 'AMEX FERNANDO SHOP', peso: 6, precio: 60, tarifaAplicada: 10 }),
+      makeRow({ id: '2', consignatario: 'AMEX FERNANDO SHOP', peso: 5, precio: 50, tarifaAplicada: 10 }),
+      makeRow({ id: '3', consignatario: 'AMEX FERNANDO SHOP', peso: 7.12, precio: 71.2, tarifaAplicada: 10 }),
+    ];
+
+    // Cambiar fila 3 a cliente con tarifa personalizada ($8.50/kg) -> recalcula $71.20 -> $60.52 en vivo
+    const step1 = updateQuickCobroRowField(initial, '3', 'consignatario', 'catalina licas', {
+      fallbackRate: 10,
+      getTarifaCliente,
+    });
+    expect(step1.recalculatedPrice).toBe(true);
+    expect(step1.rows[2].precio).toBe(60.52);
+    expect(step1.rows[2].tarifaPersonalizada).toBe(true);
+
+    // Cambiar fila 1 (no contigua a fila 3) también a CATALINA LICAS -> recalcula 6 * 8.5 = $51.00
+    const step2 = updateQuickCobroRowField(step1.rows, '1', 'consignatario', 'CATALINA LICAS', {
+      fallbackRate: 10,
+      getTarifaCliente,
+    });
+    expect(step2.rows[0].precio).toBe(51);
+
+    // Auto-agrupación para vista previa: junta filas 1 y 3 (CATALINA LICAS) preservando su primera aparición
+    const grouped = groupQuickCobroRowsByClientPreservingOrder(step2.rows);
+    expect(grouped.map((r) => r.id)).toEqual(['1', '3', '2']);
+
+    // Cambiar fila 3 a un cliente nuevo SIN tarifa personalizada -> vuelve a la tarifa global ($10/kg) en vez de pisar con $7
+    const step3 = updateQuickCobroRowField(step2.rows, '3', 'consignatario', 'CLIENTE NUEVO', {
+      fallbackRate: 10,
+      getTarifaCliente,
+    });
+    expect(step3.recalculatedPrice).toBe(true);
+    expect(step3.rows[2].precio).toBe(71.2);
+    expect(step3.rows[2].tarifaPersonalizada).toBe(false);
   });
 });
