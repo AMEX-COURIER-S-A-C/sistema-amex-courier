@@ -8,6 +8,7 @@ import {
   ArrowUpDown,
   ClipboardCopy,
   Columns3,
+  Combine,
   Copy,
   Download,
   Eraser,
@@ -15,6 +16,7 @@ import {
   EyeOff,
   FileSpreadsheet,
   Image as ImageIcon,
+  Layers,
   Loader2,
   Pencil,
   Plus,
@@ -22,6 +24,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Split,
   Trash2,
   Users,
   Zap,
@@ -34,9 +37,11 @@ import {
   DEFAULT_QUICK_COBRO_COLUMNS,
   applyClientTarifas,
   applyTarifaPerKg,
+  autoGroupSmallQuickCobroRows,
   calculateQuickCobroTotals,
   copyQuickCobroForExcel,
   copyQuickCobroImageToClipboard,
+  countAutoGroupEligibleRows,
   createCustomQuickCobroColumn,
   downloadQuickCobroPng,
   duplicateQuickCobroRow,
@@ -44,12 +49,15 @@ import {
   getVisibleQuickCobroColumns,
   groupQuickCobroRowsByClientPreservingOrder,
   loadQuickCobroBrandLogo,
+  mergeQuickCobroRows,
   moveQuickCobroRow,
   normalizeQuickCobroColumns,
   parseEditableDecimalInput,
   parseQuickCobroWrs,
   renderQuickCobroCanvas,
   sortAndGroupQuickCobroRows,
+  unmergeAllQuickCobroRows,
+  unmergeQuickCobroRow,
   updateQuickCobroRowField,
   type QuickCobroColumnConfig,
   type QuickCobroRow,
@@ -118,6 +126,7 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
   const [isCopyingImage, setIsCopyingImage] = useState(false);
   const [isCopyingExcel, setIsCopyingExcel] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Hidratar borrador guardado
@@ -532,6 +541,79 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
     toast.success('Tarifas de clientes aplicadas', 'Se calcularon los precios según la tarifa de cada cliente.');
   };
 
+  const validSelectedIdSet = useMemo(() => {
+    const existingIds = new Set(rows.map((r) => r.id));
+    return new Set(selectedRowIds.filter((id) => existingIds.has(id)));
+  }, [rows, selectedRowIds]);
+
+  const autoGroupStats = useMemo(() => countAutoGroupEligibleRows(rows, 1), [rows]);
+
+  const groupedRowsCount = useMemo(
+    () => rows.filter((r) => Array.isArray(r.groupedRows) && r.groupedRows.length > 1).length,
+    [rows]
+  );
+
+  const handleToggleSelectRow = (id: string) => {
+    setSelectedRowIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleMergeSelectedRows = () => {
+    const ids = Array.from(validSelectedIdSet);
+    if (ids.length < 2) {
+      toast.info('Selecciona al menos 2 filas', 'Marca las casillas de las filas que deseas unir en una sola.');
+      return;
+    }
+    setNumericDrafts({});
+    setRows((prev) =>
+      mergeQuickCobroRows(prev, ids, {
+        fallbackTarifa: parsedGlobalRate > 0 ? parsedGlobalRate : undefined,
+      })
+    );
+    setSelectedRowIds([]);
+    toast.success(
+      'Filas agrupadas',
+      `Se consolidaron ${ids.length} filas en 1 sola sumando sus pesos.`
+    );
+  };
+
+  const handleAutoGroupSmallWeights = () => {
+    const outcome = autoGroupSmallQuickCobroRows(rows, {
+      maxWeightKg: 1,
+      fallbackTarifa: parsedGlobalRate > 0 ? parsedGlobalRate : undefined,
+    });
+    if (outcome.groupsCreated === 0) {
+      toast.info(
+        'Sin paquetes para auto-agrupar',
+        'No se encontraron clientes con 2 o más filas menores a 1.00 kg.'
+      );
+      return;
+    }
+    setNumericDrafts({});
+    setSelectedRowIds([]);
+    setRows(outcome.rows);
+    toast.success(
+      'Auto-agrupación completada',
+      `Se unieron ${outcome.rowsMerged} filas (< 1 kg) en ${outcome.groupsCreated} fila(s) consolidada(s).`
+    );
+  };
+
+  const handleUnmergeRow = (id: string) => {
+    setNumericDrafts({});
+    setSelectedRowIds((prev) => prev.filter((item) => item !== id));
+    setRows((prev) => unmergeQuickCobroRow(prev, id));
+    toast.info('Fila desagrupada', 'Se restauraron los WRs individuales originales.');
+  };
+
+  const handleUnmergeAllRows = () => {
+    if (groupedRowsCount === 0) return;
+    setNumericDrafts({});
+    setSelectedRowIds([]);
+    setRows((prev) => unmergeAllQuickCobroRows(prev));
+    toast.info('Todas las filas desagrupadas', 'Se restauraron todos los WRs individuales.');
+  };
+
   const handleCopyExcel = async () => {
     if (groupedOutputRows.length === 0) return;
     setIsCopyingExcel(true);
@@ -881,6 +963,107 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
             </div>
           </div>
 
+          {/* Barra de agrupación de WRs (manual por selección + auto-agrupar < 1 kg) */}
+          {rows.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+                paddingTop: 8,
+                borderTop: '1px solid var(--amex-border-subtle)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleMergeSelectedRows}
+                  disabled={validSelectedIdSet.size < 2}
+                  className={validSelectedIdSet.size >= 2 ? 'amex-btn amex-btn-primary' : 'amex-btn'}
+                  style={{
+                    padding: '5px 10px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                  title="Une las filas marcadas en una sola fila sumando sus pesos y separando los WRs con /"
+                >
+                  <Layers size={13} />
+                  <span>
+                    Agrupar seleccionadas
+                    {validSelectedIdSet.size > 0 ? ` (${validSelectedIdSet.size})` : ''}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAutoGroupSmallWeights}
+                  disabled={autoGroupStats.eligibleRows < 2}
+                  className="amex-btn"
+                  style={{
+                    padding: '5px 10px',
+                    fontSize: 12,
+                    fontWeight: autoGroupStats.eligibleRows >= 2 ? 700 : 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: autoGroupStats.eligibleRows >= 2 ? 'var(--amex-brand-subtle)' : undefined,
+                    borderColor: autoGroupStats.eligibleRows >= 2 ? 'var(--amex-brand-border)' : undefined,
+                    color: autoGroupStats.eligibleRows >= 2 ? 'var(--amex-brand)' : undefined,
+                  }}
+                  title="Agrupa automáticamente todos los paquetes menores a 1.00 kg de cada cliente en una sola fila"
+                >
+                  <Combine size={13} />
+                  <span>
+                    Auto-agrupar &lt; 1 kg
+                    {autoGroupStats.eligibleRows >= 2 ? ` (${autoGroupStats.eligibleRows})` : ''}
+                  </span>
+                </button>
+
+                {groupedRowsCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleUnmergeAllRows}
+                    className="amex-btn"
+                    style={{
+                      padding: '5px 10px',
+                      fontSize: 12,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                    title="Restaura todas las filas agrupadas a sus WRs individuales"
+                  >
+                    <Split size={13} />
+                    <span>Desagrupar todo ({groupedRowsCount})</span>
+                  </button>
+                )}
+              </div>
+
+              {validSelectedIdSet.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRowIds([])}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: '2px 4px',
+                    fontSize: 11.5,
+                    color: 'var(--amex-ink-muted)',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Limpiar selección
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Panel desplegable unificado: Agrupar por Portal, Orden A-Z y Personalizar columnas */}
           {showOptionsPanel && (
             <div
@@ -1079,6 +1262,26 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                     letterSpacing: '0.02em',
                   }}
                 >
+                  <th style={{ padding: '9px 4px 9px 10px', width: 32, textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todas las filas visibles"
+                      disabled={visibleRows.length === 0}
+                      checked={
+                        visibleRows.length > 0 &&
+                        visibleRows.every((r) => validSelectedIdSet.has(r.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedRowIds(visibleRows.map((r) => r.id));
+                        } else {
+                          const visibleSet = new Set(visibleRows.map((r) => r.id));
+                          setSelectedRowIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+                        }
+                      }}
+                      style={{ cursor: 'pointer', width: 14, height: 14, accentColor: 'var(--amex-brand)' }}
+                    />
+                  </th>
                   {visibleColumns.map((col) => {
                     const colStyle: React.CSSProperties =
                       col.key === 'consignatario'
@@ -1146,14 +1349,14 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                       </th>
                     );
                   })}
-                  <th style={{ padding: '9px 6px', width: 98, textAlign: 'center' }} aria-label="Acciones de fila" />
+                  <th style={{ padding: '9px 6px', width: 118, textAlign: 'center' }} aria-label="Acciones de fila" />
                 </tr>
               </thead>
               <tbody>
                 {visibleRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={visibleColumns.length + 1}
+                      colSpan={visibleColumns.length + 2}
                       style={{
                         textAlign: 'center',
                         padding: '44px 16px',
@@ -1170,14 +1373,30 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                     </td>
                   </tr>
                 ) : (
-                  visibleRows.map((row, rowIdx) => (
+                  visibleRows.map((row, rowIdx) => {
+                    const isSelected = validSelectedIdSet.has(row.id);
+                    const isGrouped = Array.isArray(row.groupedRows) && row.groupedRows.length > 1;
+                    return (
                     <tr
                       key={row.id}
                       style={{
                         borderBottom: '1px solid var(--amex-border-subtle)',
-                        background: !row.encontrado ? 'var(--amex-danger-bg)' : undefined,
+                        background: isSelected
+                          ? 'var(--amex-brand-subtle)'
+                          : !row.encontrado
+                          ? 'var(--amex-danger-bg)'
+                          : undefined,
                       }}
                     >
+                      <td style={{ padding: '3px 4px 3px 10px', textAlign: 'center', verticalAlign: 'middle' }}>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectRow(row.id)}
+                          aria-label={`Seleccionar fila ${row.wr || rowIdx + 1}`}
+                          style={{ cursor: 'pointer', width: 14, height: 14, accentColor: 'var(--amex-brand)' }}
+                        />
+                      </td>
                       {visibleColumns.map((col) => {
                         if (col.key === 'consignatario') {
                           return (
@@ -1254,15 +1473,33 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                         if (col.key === 'wr') {
                           return (
                             <td key={col.key} style={{ padding: '3px 4px' }}>
-                              <input
-                                type="text"
-                                value={row.wr}
-                                title={row.wr}
-                                onChange={(e) => handleUpdateCell(row.id, 'wr', e.target.value)}
-                                placeholder="WR000..."
-                                className="cr-cell-input amex-mono"
-                                style={{ textAlign: 'center', fontWeight: 600, fontSize: 12 }}
-                              />
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                {isGrouped && (
+                                  <span
+                                    className="amex-status-tag amex-mono"
+                                    style={{
+                                      fontSize: 9.5,
+                                      padding: '1px 5px',
+                                      flexShrink: 0,
+                                      background: 'var(--amex-brand-subtle)',
+                                      borderColor: 'var(--amex-brand-border)',
+                                      color: 'var(--amex-brand)',
+                                    }}
+                                    title={`Fila agrupada (${row.groupedRows?.length} WRs)`}
+                                  >
+                                    ×{row.groupedRows?.length}
+                                  </span>
+                                )}
+                                <input
+                                  type="text"
+                                  value={row.wr}
+                                  title={row.wr}
+                                  onChange={(e) => handleUpdateCell(row.id, 'wr', e.target.value)}
+                                  placeholder="WR000..."
+                                  className="cr-cell-input amex-mono"
+                                  style={{ textAlign: isGrouped ? 'left' : 'center', fontWeight: 600, fontSize: 12 }}
+                                />
+                              </div>
                             </td>
                           );
                         }
@@ -1297,6 +1534,18 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
 
                       <td style={{ padding: '3px 4px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                          {isGrouped && (
+                            <button
+                              type="button"
+                              onClick={() => handleUnmergeRow(row.id)}
+                              title={`Desagrupar (${row.groupedRows?.length} WRs)`}
+                              aria-label="Desagrupar fila"
+                              className="cr-row-btn"
+                              style={{ color: 'var(--amex-brand)' }}
+                            >
+                              <Split size={12.5} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleMoveRow(row.id, 'up')}
@@ -1338,7 +1587,8 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
               {visibleRows.length > 0 && (
@@ -1351,6 +1601,7 @@ export default function CobrosRapidosTab({ getTarifaCliente }: CobrosRapidosTabP
                       fontWeight: 800,
                     }}
                   >
+                    <td />
                     {visibleColumns.map((col, idx) => {
                       if (col.key === 'peso') {
                         return (

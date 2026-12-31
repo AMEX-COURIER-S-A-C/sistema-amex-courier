@@ -101,6 +101,8 @@ export interface QuickCobroRow {
   tarifaPersonalizada?: boolean;
   /** Valores para columnas personalizadas creadas por el usuario (key -> texto) */
   customValues?: Record<string, string>;
+  /** Filas originales fusionadas cuando esta fila agrupa 2 o más WRs (permite desagrupar sin pérdida). */
+  groupedRows?: QuickCobroRow[];
 }
 
 /**
@@ -376,6 +378,269 @@ export function moveQuickCobroRow(
   return copy;
 }
 
+export function getQuickCobroRowBultoCount(row: QuickCobroRow): number {
+  return Array.isArray(row.groupedRows) && row.groupedRows.length > 0 ? row.groupedRows.length : 1;
+}
+
+function joinUniqueSeparated(values: ReadonlyArray<string>, separator = ' / '): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const clean = String(raw || '').trim();
+    if (!clean || clean === '-' || clean === '—') continue;
+    const key = clean.toUpperCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out.join(separator);
+}
+
+function flattenSourceRows(rows: ReadonlyArray<QuickCobroRow>): QuickCobroRow[] {
+  const out: QuickCobroRow[] = [];
+  for (const r of rows) {
+    if (Array.isArray(r.groupedRows) && r.groupedRows.length > 0) {
+      out.push(
+        ...r.groupedRows.map((sub) => ({
+          ...sub,
+          customValues: sub.customValues ? { ...sub.customValues } : undefined,
+        }))
+      );
+    } else {
+      out.push({
+        ...r,
+        groupedRows: undefined,
+        customValues: r.customValues ? { ...r.customValues } : undefined,
+      });
+    }
+  }
+  return out;
+}
+
+function buildMergedQuickCobroRow(
+  targetRows: ReadonlyArray<QuickCobroRow>,
+  fallbackTarifa?: number
+): QuickCobroRow {
+  const sourceRows = flattenSourceRows(targetRows);
+  const first = targetRows[0];
+
+  const wrJoined = joinUniqueSeparated(
+    sourceRows.flatMap((r) => String(r.wr || '').split(/\s*\/\s*/))
+  );
+  const trackingJoined = joinUniqueSeparated(
+    sourceRows.flatMap((r) =>
+      String(r.tracking || '')
+        .split(/\s*\/\s*/)
+        .map((t) => cleanTrackingValue(t))
+    )
+  );
+  const tipoJoined = joinUniqueSeparated(sourceRows.map((r) => r.tipo || ''));
+
+  const numericPesos = sourceRows
+    .map((r) => r.peso)
+    .filter((p): p is number => typeof p === 'number' && Number.isFinite(p));
+  const pesoSum = numericPesos.length > 0 ? roundMoney(numericPesos.reduce((acc, p) => acc + p, 0)) : null;
+
+  const appliedRateRow = targetRows.find(
+    (r) => typeof r.tarifaAplicada === 'number' && Number.isFinite(r.tarifaAplicada) && r.tarifaAplicada > 0
+  );
+  const effectiveRate =
+    appliedRateRow?.tarifaAplicada ??
+    (typeof fallbackTarifa === 'number' && Number.isFinite(fallbackTarifa) && fallbackTarifa > 0
+      ? fallbackTarifa
+      : undefined);
+
+  const numericPrecios = targetRows
+    .map((r) => r.precio)
+    .filter((p): p is number => typeof p === 'number' && Number.isFinite(p));
+
+  let mergedPrecio: number | null = null;
+  if (effectiveRate && pesoSum !== null && pesoSum > 0) {
+    mergedPrecio = roundMoney(pesoSum * effectiveRate);
+  } else if (numericPrecios.length > 0) {
+    mergedPrecio = roundMoney(numericPrecios.reduce((acc, p) => acc + p, 0));
+  }
+
+  const allCustomKeys = new Set<string>();
+  for (const r of sourceRows) {
+    if (r.customValues) {
+      for (const k of Object.keys(r.customValues)) allCustomKeys.add(k);
+    }
+  }
+  const mergedCustomValues: Record<string, string> = {};
+  for (const key of allCustomKeys) {
+    const joined = joinUniqueSeparated(sourceRows.map((r) => r.customValues?.[key] || ''));
+    if (joined) mergedCustomValues[key] = joined;
+  }
+
+  return {
+    id: `grp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    wr: wrJoined || first.wr,
+    consignatario: first.consignatario,
+    consignatarioTib: first.consignatarioTib,
+    cuentaPortal: first.cuentaPortal,
+    peso: pesoSum,
+    precio: mergedPrecio,
+    tracking: trackingJoined,
+    tipo: tipoJoined || first.tipo || 'CAJA',
+    encontrado: sourceRows.every((r) => r.encontrado),
+    tarifaAplicada: effectiveRate,
+    tarifaPersonalizada: appliedRateRow?.tarifaPersonalizada,
+    customValues: Object.keys(mergedCustomValues).length > 0 ? mergedCustomValues : undefined,
+    groupedRows: sourceRows,
+  };
+}
+
+/**
+ * Agrupa 2 o más filas seleccionadas en una sola fila consolidada sumando sus pesos,
+ * uniendo WRs y Trackings con " / " y recalculando el precio.
+ */
+export function mergeQuickCobroRows(
+  rows: ReadonlyArray<QuickCobroRow>,
+  selectedIds: ReadonlyArray<string>,
+  options?: { fallbackTarifa?: number }
+): QuickCobroRow[] {
+  const selectedSet = new Set(selectedIds);
+  const selectedRows = rows.filter((r) => selectedSet.has(r.id));
+  if (selectedRows.length < 2) return [...rows];
+
+  const merged = buildMergedQuickCobroRow(selectedRows, options?.fallbackTarifa);
+  const firstId = selectedRows[0].id;
+  const result: QuickCobroRow[] = [];
+
+  for (const r of rows) {
+    if (r.id === firstId) {
+      result.push(merged);
+    } else if (!selectedSet.has(r.id)) {
+      result.push(r);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Cuenta cuántas filas individuales (< maxWeightKg) son elegibles para auto-agruparse por cliente.
+ */
+export function countAutoGroupEligibleRows(
+  rows: ReadonlyArray<QuickCobroRow>,
+  maxWeightKg = 1
+): { eligibleRows: number; eligibleClients: number } {
+  const byClient = new Map<string, number>();
+  for (const r of rows) {
+    if (Array.isArray(r.groupedRows) && r.groupedRows.length > 1) continue;
+    if (typeof r.peso !== 'number' || !Number.isFinite(r.peso) || r.peso <= 0 || r.peso >= maxWeightKg) continue;
+    const key = (r.consignatario || r.consignatarioTib || '').trim().toUpperCase();
+    if (!key) continue;
+    byClient.set(key, (byClient.get(key) || 0) + 1);
+  }
+  let eligibleRows = 0;
+  let eligibleClients = 0;
+  for (const cnt of byClient.values()) {
+    if (cnt >= 2) {
+      eligibleClients++;
+      eligibleRows += cnt;
+    }
+  }
+  return { eligibleRows, eligibleClients };
+}
+
+/**
+ * Agrupa automáticamente por cliente todas las filas individuales con peso < maxWeightKg (default 1 kg)
+ * en una sola fila consolidada por cliente (solo cuando el cliente tiene 2 o más paquetes < 1 kg).
+ */
+export function autoGroupSmallQuickCobroRows(
+  rows: ReadonlyArray<QuickCobroRow>,
+  options?: { maxWeightKg?: number; fallbackTarifa?: number }
+): { rows: QuickCobroRow[]; groupsCreated: number; rowsMerged: number } {
+  const maxWeightKg = options?.maxWeightKg ?? 1;
+  const clientGroups = new Map<string, QuickCobroRow[]>();
+
+  for (const r of rows) {
+    if (Array.isArray(r.groupedRows) && r.groupedRows.length > 1) continue;
+    if (typeof r.peso !== 'number' || !Number.isFinite(r.peso) || r.peso <= 0 || r.peso >= maxWeightKg) continue;
+    const key = (r.consignatario || r.consignatarioTib || '').trim().toUpperCase();
+    if (!key) continue;
+    const list = clientGroups.get(key) || [];
+    list.push(r);
+    clientGroups.set(key, list);
+  }
+
+  const firstIdToMerged = new Map<string, QuickCobroRow>();
+  const skipIds = new Set<string>();
+  let groupsCreated = 0;
+  let rowsMerged = 0;
+
+  for (const list of clientGroups.values()) {
+    if (list.length < 2) continue;
+    const merged = buildMergedQuickCobroRow(list, options?.fallbackTarifa);
+    firstIdToMerged.set(list[0].id, merged);
+    for (let i = 1; i < list.length; i++) {
+      skipIds.add(list[i].id);
+    }
+    groupsCreated++;
+    rowsMerged += list.length;
+  }
+
+  if (groupsCreated === 0) {
+    return { rows: [...rows], groupsCreated: 0, rowsMerged: 0 };
+  }
+
+  const nextRows: QuickCobroRow[] = [];
+  for (const r of rows) {
+    if (firstIdToMerged.has(r.id)) {
+      nextRows.push(firstIdToMerged.get(r.id)!);
+    } else if (!skipIds.has(r.id)) {
+      nextRows.push(r);
+    }
+  }
+
+  return { rows: nextRows, groupsCreated, rowsMerged };
+}
+
+/**
+ * Desagrupa una fila consolidada restaurando sus filas originales en la misma posición.
+ */
+export function unmergeQuickCobroRow(
+  rows: ReadonlyArray<QuickCobroRow>,
+  rowId: string
+): QuickCobroRow[] {
+  const result: QuickCobroRow[] = [];
+  const usedIds = new Set(rows.map((r) => r.id));
+
+  for (const r of rows) {
+    if (r.id === rowId && Array.isArray(r.groupedRows) && r.groupedRows.length > 0) {
+      r.groupedRows.forEach((sub, idx) => {
+        const nextId = usedIds.has(sub.id) ? `${sub.id}-u${Date.now()}-${idx}` : sub.id;
+        usedIds.add(nextId);
+        result.push({
+          ...sub,
+          id: nextId,
+          groupedRows: undefined,
+          customValues: sub.customValues ? { ...sub.customValues } : undefined,
+        });
+      });
+    } else {
+      result.push(r);
+    }
+  }
+  return result;
+}
+
+/**
+ * Desagrupa todas las filas consolidadas de la tabla.
+ */
+export function unmergeAllQuickCobroRows(rows: ReadonlyArray<QuickCobroRow>): QuickCobroRow[] {
+  let current = [...rows];
+  const groupedIds = rows
+    .filter((r) => Array.isArray(r.groupedRows) && r.groupedRows.length > 0)
+    .map((r) => r.id);
+  for (const id of groupedIds) {
+    current = unmergeQuickCobroRow(current, id);
+  }
+  return current;
+}
+
 export function duplicateQuickCobroRow(rows: ReadonlyArray<QuickCobroRow>, id: string): QuickCobroRow[] {
   const index = rows.findIndex((r) => r.id === id);
   if (index === -1) return [...rows];
@@ -384,6 +649,13 @@ export function duplicateQuickCobroRow(rows: ReadonlyArray<QuickCobroRow>, id: s
     ...original,
     id: `dup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     customValues: original.customValues ? { ...original.customValues } : undefined,
+    groupedRows: original.groupedRows
+      ? original.groupedRows.map((sub, i) => ({
+          ...sub,
+          id: `${sub.id}-c${Date.now()}-${i}`,
+          customValues: sub.customValues ? { ...sub.customValues } : undefined,
+        }))
+      : undefined,
   };
   const copy = [...rows];
   copy.splice(index + 1, 0, clone);
@@ -496,9 +768,17 @@ export function calculateQuickCobroTotals(rows: ReadonlyArray<QuickCobroRow>): Q
   let pesoTotal = 0;
   let precioTotal = 0;
   let encontrados = 0;
+  let count = 0;
 
   for (const r of rows) {
-    if (r.encontrado) encontrados++;
+    const subRows = Array.isArray(r.groupedRows) && r.groupedRows.length > 0 ? r.groupedRows : null;
+    if (subRows) {
+      count += subRows.length;
+      encontrados += subRows.filter((s) => s.encontrado).length;
+    } else {
+      count += 1;
+      if (r.encontrado) encontrados++;
+    }
     if (typeof r.peso === 'number' && Number.isFinite(r.peso)) {
       pesoTotal += r.peso;
     }
@@ -508,9 +788,9 @@ export function calculateQuickCobroTotals(rows: ReadonlyArray<QuickCobroRow>): Q
   }
 
   return {
-    count: rows.length,
+    count,
     encontrados,
-    noEncontrados: rows.length - encontrados,
+    noEncontrados: count - encontrados,
     pesoTotal: roundMoney(pesoTotal),
     precioTotal: roundMoney(precioTotal),
   };
@@ -792,14 +1072,15 @@ function buildClientVisualSpans(rows: ReadonlyArray<QuickCobroRow>): ClientVisua
     const name = (rows[i].consignatario || 'SIN NOMBRE').trim().toUpperCase();
     const peso = typeof rows[i].peso === 'number' && Number.isFinite(rows[i].peso) ? rows[i].peso! : 0;
     const precio = typeof rows[i].precio === 'number' && Number.isFinite(rows[i].precio) ? rows[i].precio! : 0;
+    const bultos = getQuickCobroRowBultoCount(rows[i]);
     const last = spans[spans.length - 1];
     if (last && last.name === name) {
       last.endIdx = i;
-      last.count += 1;
+      last.count += bultos;
       last.pesoSum += peso;
       last.precioSum += precio;
     } else {
-      spans.push({ name, startIdx: i, endIdx: i, count: 1, pesoSum: peso, precioSum: precio });
+      spans.push({ name, startIdx: i, endIdx: i, count: bultos, pesoSum: peso, precioSum: precio });
     }
   }
   return spans;
@@ -869,13 +1150,66 @@ export function renderQuickCobroCanvas(
   const brandBarHeight = 76;
   const headerGap = 16;
   const colHeaderHeight = 40;
-  const rowHeight = 35;
+  const baseRowHeight = 35;
+  const cellLineHeight = 16.5;
   const footerHeight = 44;
   const corporateFooterH = 30;
   const visibleRows = rows.slice(0, 120);
-  const rowsCount = Math.max(visibleRows.length, 1);
   const hasOverflowNote = rows.length > 120;
-  const tableHeight = colHeaderHeight + rowsCount * rowHeight + footerHeight;
+
+  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const FONT_MONO = '"Segoe UI", "JetBrains Mono", Consolas, monospace';
+
+  // Columnas dinámicas distribuidas proporcionalmente sobre tableW (necesarias para medir wrap por fila)
+  const cols = computeQuickCobroCanvasColumns(visibleCols, tableX, tableW);
+  const measureCtx = canvas.getContext('2d');
+
+  const rowCellLines: Array<Record<string, string[]>> = [];
+  const rowHeights: number[] = [];
+  const rowOffsets: number[] = [];
+  let bodyTotalHeight = 0;
+
+  for (const row of visibleRows) {
+    const linesMap: Record<string, string[]> = {};
+    let maxLines = 1;
+    if (measureCtx) {
+      for (const col of cols) {
+        if (col.key === 'wr') {
+          const text = row.wr || '—';
+          measureCtx.font = `600 12.5px ${FONT_MONO}`;
+          const lines = text.includes(' / ')
+            ? wrapCanvasLines(measureCtx, text, col.w - 16, 6)
+            : [truncateCanvasText(measureCtx, text, col.w - 16)];
+          linesMap[col.key] = lines;
+          if (lines.length > maxLines) maxLines = lines.length;
+        } else if (col.key === 'tracking') {
+          const text = cleanTrackingValue(row.tracking || '');
+          measureCtx.font = `500 12px ${FONT_MONO}`;
+          const lines = text.includes(' / ')
+            ? wrapCanvasLines(measureCtx, text, col.w - 24, 6)
+            : [truncateCanvasText(measureCtx, text, col.w - 24)];
+          linesMap[col.key] = lines;
+          if (lines.length > maxLines) maxLines = lines.length;
+        } else if (col.key !== 'consignatario' && col.key !== 'peso' && col.key !== 'precio') {
+          const text = row.customValues?.[col.key] || '—';
+          measureCtx.font = `500 12px ${FONT_SANS}`;
+          const lines = text.includes(' / ')
+            ? wrapCanvasLines(measureCtx, text, col.w - 22, 4)
+            : [truncateCanvasText(measureCtx, text, col.w - 22)];
+          linesMap[col.key] = lines;
+          if (lines.length > maxLines) maxLines = lines.length;
+        }
+      }
+    }
+    const computedH = maxLines > 1 ? Math.max(baseRowHeight, Math.ceil(maxLines * cellLineHeight + 16)) : baseRowHeight;
+    rowOffsets.push(bodyTotalHeight);
+    rowHeights.push(computedH);
+    rowCellLines.push(linesMap);
+    bodyTotalHeight += computedH;
+  }
+
+  const effectiveBodyHeight = Math.max(bodyTotalHeight, baseRowHeight);
+  const tableHeight = colHeaderHeight + effectiveBodyHeight + footerHeight;
   const height =
     topAccentH +
     topPad +
@@ -908,8 +1242,6 @@ export function renderQuickCobroCanvas(
   const INK_PRIMARY = '#0F172A';
   const INK_SECONDARY = '#334155';
   const INK_MUTED = '#64748B';
-  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const FONT_MONO = '"Segoe UI", "JetBrains Mono", Consolas, monospace';
 
   // Fondo general blanco puro
   ctx.fillStyle = '#FFFFFF';
@@ -1021,15 +1353,13 @@ export function renderQuickCobroCanvas(
   ctx.font = `600 12.5px ${FONT_SANS}`;
   ctx.fillText(truncateCanvasText(ctx, subtitle, maxTitleWidth), textStartX, brandY + 54);
 
-  // Columnas dinámicas distribuidas proporcionalmente sobre tableW
-  const cols = computeQuickCobroCanvasColumns(visibleCols, tableX, tableW);
   const consignatarioIdx = cols.findIndex((c) => c.key === 'consignatario');
   const pesoIdx = cols.findIndex((c) => c.key === 'peso');
   const precioIdx = cols.findIndex((c) => c.key === 'precio');
 
   const colHeaderY = brandY + brandH + headerGap;
   const dataStartY = colHeaderY + colHeaderHeight;
-  const footerY = dataStartY + rowsCount * rowHeight;
+  const footerY = dataStartY + effectiveBodyHeight;
 
   // Clip redondeado de toda la tarjeta de tabla para acabado ejecutivo
   ctx.save();
@@ -1067,18 +1397,20 @@ export function renderQuickCobroCanvas(
 
   // Pintar celdas de cada fila (excepto CONSIGNATARIO que se pinta fusionado por cliente)
   visibleRows.forEach((row, idx) => {
-    const ry = dataStartY + idx * rowHeight;
+    const ry = dataStartY + rowOffsets[idx];
+    const rh = rowHeights[idx];
     const missing = !row.encontrado;
     const stripe = idx % 2 === 1;
     const baseRowBg = missing ? '#FEF2F2' : stripe ? '#F8FAFC' : '#FFFFFF';
     const priceBg = missing ? '#FEE2E2' : stripe ? '#E8F2FF' : '#F0F7FF';
-    const textY = ry + rowHeight / 2 + 4.5;
+    const textY = ry + rh / 2 + 4.5;
+    const linesMap = rowCellLines[idx] || {};
 
     for (const col of cols) {
       if (col.key === 'consignatario') continue;
 
       ctx.fillStyle = col.key === 'precio' ? priceBg : baseRowBg;
-      ctx.fillRect(col.x, ry, col.w, rowHeight);
+      ctx.fillRect(col.x, ry, col.w, rh);
 
       if (col.key === 'peso') {
         ctx.fillStyle = INK_SECONDARY;
@@ -1105,18 +1437,36 @@ export function renderQuickCobroCanvas(
         ctx.fillStyle = INK_PRIMARY;
         ctx.font = `600 12.5px ${FONT_MONO}`;
         ctx.textAlign = 'center';
-        ctx.fillText(truncateCanvasText(ctx, row.wr || '—', col.w - 16), col.x + col.w / 2, textY);
+        const lines = linesMap[col.key] || [truncateCanvasText(ctx, row.wr || '—', col.w - 16)];
+        const blockH = lines.length * cellLineHeight;
+        let lineY = ry + (rh - blockH) / 2 + 12.5;
+        for (const ln of lines) {
+          ctx.fillText(ln, col.x + col.w / 2, lineY);
+          lineY += cellLineHeight;
+        }
       } else if (col.key === 'tracking') {
         ctx.fillStyle = INK_SECONDARY;
         ctx.font = `500 12px ${FONT_MONO}`;
         ctx.textAlign = 'left';
-        ctx.fillText(truncateCanvasText(ctx, cleanTrackingValue(row.tracking || ''), col.w - 24), col.x + 14, textY);
+        const lines = linesMap[col.key] || [truncateCanvasText(ctx, cleanTrackingValue(row.tracking || ''), col.w - 24)];
+        const blockH = lines.length * cellLineHeight;
+        let lineY = ry + (rh - blockH) / 2 + 12.5;
+        for (const ln of lines) {
+          ctx.fillText(ln, col.x + 14, lineY);
+          lineY += cellLineHeight;
+        }
       } else {
         const customText = row.customValues?.[col.key] || '';
         ctx.fillStyle = customText ? INK_SECONDARY : '#94A3B8';
         ctx.font = `500 12px ${FONT_SANS}`;
         ctx.textAlign = 'left';
-        ctx.fillText(truncateCanvasText(ctx, customText || '—', col.w - 22), col.x + 12, textY);
+        const lines = linesMap[col.key] || [truncateCanvasText(ctx, customText || '—', col.w - 22)];
+        const blockH = lines.length * cellLineHeight;
+        let lineY = ry + (rh - blockH) / 2 + 12.5;
+        for (const ln of lines) {
+          ctx.fillText(ln, col.x + 12, lineY);
+          lineY += cellLineHeight;
+        }
       }
     }
   });
@@ -1125,8 +1475,11 @@ export function renderQuickCobroCanvas(
   if (consignatarioIdx >= 0) {
     const consCol = cols[consignatarioIdx];
     spans.forEach((span, spanIdx) => {
-      const sy = dataStartY + span.startIdx * rowHeight;
-      const sh = (span.endIdx - span.startIdx + 1) * rowHeight;
+      const sy = dataStartY + rowOffsets[span.startIdx];
+      let sh = 0;
+      for (let rIdx = span.startIdx; rIdx <= span.endIdx; rIdx++) {
+        sh += rowHeights[rIdx];
+      }
       ctx.fillStyle = spanIdx % 2 === 1 ? '#FAFBFC' : '#FFFFFF';
       ctx.fillRect(consCol.x, sy, consCol.w, sh);
 
@@ -1135,11 +1488,12 @@ export function renderQuickCobroCanvas(
 
       ctx.fillStyle = INK_PRIMARY;
       ctx.textAlign = 'center';
-      const maxLines = span.count === 1 ? 2 : 3;
+      const spanRowCount = span.endIdx - span.startIdx + 1;
+      const maxLines = spanRowCount === 1 && sh < 50 ? 2 : 3;
       ctx.font = `700 13.5px ${FONT_SANS}`;
       const lines = wrapCanvasLines(ctx, span.name, consCol.w - 28, maxLines);
       const lineHeight = 18;
-      const showClientMeta = span.count >= 2;
+      const showClientMeta = span.count >= 2 && sh >= 48;
       const metaHeight = showClientMeta ? 18 : 0;
       const totalBlockH = lines.length * lineHeight + metaHeight;
       let ty = centerY - totalBlockH / 2 + 13;
@@ -1163,7 +1517,7 @@ export function renderQuickCobroCanvas(
 
   // Líneas de cuadrícula horizontales finas (sin atravesar el bloque fusionado de CONSIGNATARIO)
   for (let i = 1; i < visibleRows.length; i++) {
-    const ly = dataStartY + i * rowHeight;
+    const ly = dataStartY + rowOffsets[i];
     const isGroupBoundary = consignatarioIdx >= 0 && spans.some((s) => s.startIdx === i);
     ctx.strokeStyle = isGroupBoundary ? GRID_GROUP : GRID_HAIRLINE;
     ctx.lineWidth = isGroupBoundary ? 1.5 : 0.9;

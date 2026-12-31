@@ -7,18 +7,23 @@ import {
   QUICK_COBRO_LOGO_SRC,
   applyClientTarifas,
   applyTarifaPerKg,
+  autoGroupSmallQuickCobroRows,
   buildQuickCobroHtmlTable,
   buildQuickCobroTsv,
   calculateQuickCobroTotals,
   computeQuickCobroCanvasColumns,
+  countAutoGroupEligibleRows,
   createCustomQuickCobroColumn,
   duplicateQuickCobroRow,
   groupQuickCobroRowsByClientPreservingOrder,
+  mergeQuickCobroRows,
   moveQuickCobroRow,
   parseEditableDecimalInput,
   parseQuickCobroWrs,
   resolveQuickCobroHeaderMeta,
   sortAndGroupQuickCobroRows,
+  unmergeAllQuickCobroRows,
+  unmergeQuickCobroRow,
   updateQuickCobroRowField,
   type QuickCobroColumnConfig,
   type QuickCobroRow,
@@ -253,5 +258,63 @@ describe('Módulo 4.3: Cobros Rápidos — Utilidades', () => {
     expect(step3.recalculatedPrice).toBe(true);
     expect(step3.rows[2].precio).toBe(71.2);
     expect(step3.rows[2].tarifaPersonalizada).toBe(false);
+  });
+
+  it('agrupa filas seleccionadas en una sola fila sumando pesos, uniendo WRs/trackings con " / ", recalculando precio y preservando bultos reales', () => {
+    const rows: QuickCobroRow[] = [
+      makeRow({ id: 'a', wr: 'WR000512739', tracking: 'TRK-A', consignatario: 'AMEX LUIS', peso: 0.42, precio: 2.52, tarifaAplicada: 6 }),
+      makeRow({ id: 'b', wr: 'WR000512740', tracking: 'TRK-B', consignatario: 'AMEX LUIS', peso: 0.65, precio: 3.9, tarifaAplicada: 6 }),
+      makeRow({ id: 'c', wr: 'WR000512741', tracking: 'TRK-C', consignatario: 'AMEX MARIA', peso: 2.1, precio: 12.6, tarifaAplicada: 6 }),
+    ];
+
+    const merged = mergeQuickCobroRows(rows, ['a', 'b']);
+    expect(merged).toHaveLength(2);
+    expect(merged[0].wr).toBe('WR000512739 / WR000512740');
+    expect(merged[0].tracking).toBe('TRK-A / TRK-B');
+    expect(merged[0].peso).toBe(1.07);
+    expect(merged[0].precio).toBe(6.42);
+    expect(merged[0].groupedRows).toHaveLength(2);
+
+    const totals = calculateQuickCobroTotals(merged);
+    expect(totals.count).toBe(3); // 2 WRs agrupados + 1 WR individual = 3 bultos reales
+    expect(totals.pesoTotal).toBe(3.17);
+    expect(totals.precioTotal).toBe(19.02);
+
+    // Desagrupar restaura exactamente las 3 filas originales
+    const restored = unmergeQuickCobroRow(merged, merged[0].id);
+    expect(restored).toHaveLength(3);
+    expect(restored[0].wr).toBe('WR000512739');
+    expect(restored[1].wr).toBe('WR000512740');
+    expect(restored[1].peso).toBe(0.65);
+  });
+
+  it('auto-agrupa solo paquetes menores a 1 kg por cliente y permite desagrupar todo', () => {
+    const rows: QuickCobroRow[] = [
+      makeRow({ id: '1', wr: 'WR001', tracking: 'T1', consignatario: 'CLIENTE A', peso: 0.35, precio: null }),
+      makeRow({ id: '2', wr: 'WR002', tracking: 'T2', consignatario: 'CLIENTE A', peso: 1.8, precio: null }),
+      makeRow({ id: '3', wr: 'WR003', tracking: 'T3', consignatario: 'CLIENTE A', peso: 0.55, precio: null }),
+      makeRow({ id: '4', wr: 'WR004', tracking: 'T4', consignatario: 'CLIENTE B', peso: 0.7, precio: null }),
+      makeRow({ id: '5', wr: 'WR005', tracking: 'T5', consignatario: 'CLIENTE C', peso: 0.4, precio: null }),
+      makeRow({ id: '6', wr: 'WR006', tracking: 'T6', consignatario: 'CLIENTE C', peso: 0.5, precio: null }),
+    ];
+
+    const stats = countAutoGroupEligibleRows(rows, 1);
+    expect(stats).toEqual({ eligibleRows: 4, eligibleClients: 2 });
+
+    const auto = autoGroupSmallQuickCobroRows(rows, { maxWeightKg: 1, fallbackTarifa: 7 });
+    expect(auto.groupsCreated).toBe(2);
+    expect(auto.rowsMerged).toBe(4);
+    expect(auto.rows).toHaveLength(4);
+    expect(auto.rows[0].wr).toBe('WR001 / WR003');
+    expect(auto.rows[0].peso).toBe(0.9);
+    expect(auto.rows[0].precio).toBe(6.3);
+    expect(auto.rows[1].wr).toBe('WR002'); // >= 1 kg se mantiene intacto
+    expect(auto.rows[2].wr).toBe('WR004'); // único < 1 kg de CLIENTE B no se agrupa
+    expect(auto.rows[3].wr).toBe('WR005 / WR006');
+    expect(auto.rows[3].peso).toBe(0.9);
+
+    const unmergedAll = unmergeAllQuickCobroRows(auto.rows);
+    expect(unmergedAll).toHaveLength(6);
+    expect(unmergedAll.map((r) => r.wr)).toEqual(['WR001', 'WR003', 'WR002', 'WR004', 'WR005', 'WR006']);
   });
 });
