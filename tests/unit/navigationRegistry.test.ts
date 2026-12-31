@@ -44,13 +44,13 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(herramientasMod?.permissionKey).toBe('herramientas');
     });
 
-    it('el Módulo 4 (Cobros) debe contener los 2 submódulos operativos (Cobros y Armar Planilla)', () => {
+    it('el Módulo 4 (Cobros) debe contener los 3 submódulos operativos (Cobros, Armar Planilla y Cobros Rápidos)', () => {
       const cobrosMod = SYSTEM_MODULES.find(m => m.id === 'fico-cobros');
       expect(cobrosMod).toBeDefined();
-      expect(cobrosMod?.submodules?.length).toBe(2);
+      expect(cobrosMod?.submodules?.length).toBe(3);
 
       const subIds = cobrosMod?.submodules?.map(s => s.id);
-      expect(subIds).toEqual(['diario', 'armar-planilla']);
+      expect(subIds).toEqual(['diario', 'armar-planilla', 'rapidos']);
 
       const diarioSub = getCobrosSubmoduleById('diario');
       expect(diarioSub?.tabId).toBe('cobros-diario');
@@ -59,6 +59,10 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       const planillaSub = getCobrosSubmoduleByTabId('cobros-armar-planilla');
       expect(planillaSub?.id).toBe('armar-planilla');
       expect(planillaSub?.path).toBe('/cobros/armar-planilla');
+
+      const rapidosSub = getCobrosSubmoduleByTabId('cobros-rapidos');
+      expect(rapidosSub?.id).toBe('rapidos');
+      expect(rapidosSub?.path).toBe('/cobros/rapidos');
     });
 
     it('el Módulo 6 (Escáner de Códigos) debe contener los 5 submódulos operativos', () => {

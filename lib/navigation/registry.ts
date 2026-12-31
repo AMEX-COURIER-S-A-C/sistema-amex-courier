@@ -97,6 +97,15 @@ export const COBROS_SUBMODULES: SubmoduleMetadata[] = [
     path: '/cobros/armar-planilla',
     icon: 'fa-solid fa-file-excel',
     accentColor: '#1e40af'
+  },
+  {
+    id: 'rapidos',
+    tabId: 'cobros-rapidos',
+    label: '4.3 Cobros Rápidos',
+    shortLabel: 'Cobros Rápidos',
+    path: '/cobros/rapidos',
+    icon: 'fa-solid fa-bolt',
+    accentColor: '#0f766e'
   }
 ];
 
@@ -177,7 +186,7 @@ export const SYSTEM_MODULES: ModuleMetadata[] = [
     icon: 'fa-solid fa-receipt',
     category: 'operaciones',
     permissionKey: 'cobros',
-    permissionAliases: ['fico-cobros', 'fico_cobros', 'cobros-diario', 'cobros-armar-planilla'],
+    permissionAliases: ['fico-cobros', 'fico_cobros', 'cobros-diario', 'cobros-armar-planilla', 'cobros-rapidos'],
     submodules: COBROS_SUBMODULES
   },
   {
@@ -435,6 +444,7 @@ export function hasModuleAccess(
     tabOrModuleId === 'fico-cobros' ||
     tabOrModuleId === 'cobros-diario' ||
     tabOrModuleId === 'cobros-armar-planilla' ||
+    tabOrModuleId === 'cobros-rapidos' ||
     tabOrModuleId.startsWith('cobros-');
 
   const isScannerTab =
@@ -482,7 +492,7 @@ export function hasModuleAccess(
   // Reunir todas las claves posibles de permiso a verificar
   const keysToCheck: string[] = [];
   if (isCobrosTab) {
-    keysToCheck.push('cobros', 'fico-cobros', 'cobros-diario', 'cobros-armar-planilla');
+    keysToCheck.push('cobros', 'fico-cobros', 'cobros-diario', 'cobros-armar-planilla', 'cobros-rapidos');
   }
   if (isScannerTab) {
     keysToCheck.push('scanner', 'escaner', 'mobile-scanner', 'mobile_scanner');
@@ -563,6 +573,7 @@ export function hasModuleAction(
     tabOrModuleId === 'fico-cobros' ||
     tabOrModuleId === 'cobros-diario' ||
     tabOrModuleId === 'cobros-armar-planilla' ||
+    tabOrModuleId === 'cobros-rapidos' ||
     tabOrModuleId.startsWith('cobros-');
 
   const isScannerTab =
@@ -581,7 +592,7 @@ export function hasModuleAction(
 
   const keysToCheck: string[] = [];
   if (isCobrosTab) {
-    keysToCheck.push('cobros', 'fico-cobros', 'cobros-diario', 'cobros-armar-planilla');
+    keysToCheck.push('cobros', 'fico-cobros', 'cobros-diario', 'cobros-armar-planilla', 'cobros-rapidos');
   }
   if (isScannerTab) {
     keysToCheck.push('scanner', 'escaner', 'mobile-scanner', 'mobile_scanner');

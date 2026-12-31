@@ -13,6 +13,7 @@ const TAB_TITLE_LABELS: Record<string, string> = {
   'fico-cobros': 'Cobros',
   'cobros-diario': 'Diario · Cobros',
   'cobros-armar-planilla': 'Armar Planilla · Cobros',
+  'cobros-rapidos': 'Cobros Rápidos · Cobros',
   'directorio-clientes': 'Clientes 360',
   'clientes-360': 'Clientes 360',
   'mobile-scanner': 'Escáner',

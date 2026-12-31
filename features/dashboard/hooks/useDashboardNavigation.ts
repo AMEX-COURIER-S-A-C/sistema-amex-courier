@@ -16,6 +16,7 @@ export const VALID_DASHBOARD_TABS = [
   'fico-cobros',
   'cobros-diario',
   'cobros-armar-planilla',
+  'cobros-rapidos',
   'directorio-clientes',
   'clientes-360',
   'mobile-scanner',

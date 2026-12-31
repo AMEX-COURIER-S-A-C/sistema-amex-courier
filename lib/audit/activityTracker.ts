@@ -55,6 +55,7 @@ export function formatModuleName(tabId: string): string {
     'fico-cobros': 'COBROS',
     'cobros-diario': 'COBROS',
     'cobros-armar-planilla': 'COBROS',
+    'cobros-rapidos': 'COBROS',
     'directorio-clientes': 'CLIENTES',
     'clientes-360': 'CLIENTES',
     'mobile-scanner': 'ESCANER',

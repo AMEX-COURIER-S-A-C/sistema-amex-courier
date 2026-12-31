@@ -5,6 +5,7 @@ import { Users, ArrowRight } from 'lucide-react';
 import { useCobrosOperaciones } from '../hooks/useCobrosOperaciones';
 import { CobrosDailySheetView } from './CobrosDailySheetView';
 import ArmarPlanillaTab from './ArmarPlanillaTab';
+import CobrosRapidosTab from './CobrosRapidosTab';
 import type { CobrosTabProps, CobroVoucher, CobrosSubtab } from '../types';
 import '../styles/cobros-mobile.css';
 
@@ -102,11 +103,17 @@ export default function CobrosTab({
               lineHeight: 1.25,
             }}
           >
-            {vista === 'armar-planilla' ? 'Armar Planilla' : 'Cobros'}
+            {vista === 'armar-planilla'
+              ? 'Armar Planilla'
+              : vista === 'rapidos'
+              ? 'Cobros Rápidos'
+              : 'Cobros'}
           </h1>
           <span style={{ fontSize: 12.5, color: 'var(--amex-ink-muted)' }}>
             {vista === 'armar-planilla'
               ? 'Cruce de instructivo con TIB y exportación a Excel'
+              : vista === 'rapidos'
+              ? 'Pega tus WRs, arma la tabla de 5 columnas y copia para Excel o WhatsApp'
               : 'Control de cobros: pagado, parcial o no pagado en $ y S/'}
           </span>
         </div>
@@ -131,9 +138,18 @@ export default function CobrosTab({
             >
               Armar Planilla
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vista === 'rapidos'}
+              className={`amex-segmented-btn ${vista === 'rapidos' ? 'is-active' : ''}`}
+              onClick={() => handleVistaChange('rapidos')}
+            >
+              Cobros Rápidos
+            </button>
           </div>
 
-          {onNavigateToClientes360 && vista !== 'armar-planilla' && (
+          {onNavigateToClientes360 && vista === 'diario' && (
             <button
               type="button"
               onClick={() => onNavigateToClientes360()}
@@ -155,6 +171,8 @@ export default function CobrosTab({
       {/* 4. VISTA PRINCIPAL DE OPERACIONES DE COBRO */}
       {vista === 'armar-planilla' ? (
         <ArmarPlanillaTab getTarifaCliente={getTarifaCliente} />
+      ) : vista === 'rapidos' ? (
+        <CobrosRapidosTab getTarifaCliente={getTarifaCliente} />
       ) : (
         <CobrosDailySheetView
           lotes={lotesFiltrados}

@@ -99,3 +99,34 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Layout dividido 2 columnas para 4.3 Cobros Rápidos (editor izq + preview WhatsApp der) */
+.cobros-rapidos-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cobros-rapidos-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cobros-rapidos-preview {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 1200px) {
+  .cobros-rapidos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cobros-rapidos-preview {
+    position: static;
+  }
+}

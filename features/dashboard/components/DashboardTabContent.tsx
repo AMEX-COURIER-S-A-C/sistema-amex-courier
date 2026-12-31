@@ -149,16 +149,28 @@ function DashboardTabContent({
         />
       )}
 
-      {(activeTab === 'fico-cobros' || activeTab === 'cobros-diario' || activeTab === 'cobros-armar-planilla') && (
+      {(activeTab === 'fico-cobros' || activeTab === 'cobros-diario' || activeTab === 'cobros-armar-planilla' || activeTab === 'cobros-rapidos') && (
         <CobrosTab
           paquetes={paquetes}
           clientes={clientes}
           onUpdatePackage={onUpdatePackage}
           onNavigateToClientes360={onNavigateToClientes360}
           filterClienteInicial={targetClienteCobros}
-          activeSubTab={activeTab === 'cobros-armar-planilla' ? 'armar-planilla' : 'diario'}
+          activeSubTab={
+            activeTab === 'cobros-armar-planilla'
+              ? 'armar-planilla'
+              : activeTab === 'cobros-rapidos'
+              ? 'rapidos'
+              : 'diario'
+          }
           onChangeSubTab={(sub) => {
-            onNavigateTab(sub === 'armar-planilla' ? 'cobros-armar-planilla' : 'cobros-diario');
+            onNavigateTab(
+              sub === 'armar-planilla'
+                ? 'cobros-armar-planilla'
+                : sub === 'rapidos'
+                ? 'cobros-rapidos'
+                : 'cobros-diario'
+            );
           }}
         />
       )}

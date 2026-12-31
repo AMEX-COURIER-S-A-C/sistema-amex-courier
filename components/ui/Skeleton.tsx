@@ -1101,6 +1101,7 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
     case 'fico-cobros':
     case 'cobros-diario':
     case 'cobros-armar-planilla':
+    case 'cobros-rapidos':
       return <CobrosSkeleton />;
     case 'directorio-clientes':
     case 'clientes-360':
