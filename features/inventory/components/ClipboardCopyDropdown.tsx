@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Camera,
   Columns,
+  Hash,
   Check,
   Loader2,
   Sparkles
@@ -14,7 +15,8 @@ import { Paquete } from '@/types';
 import { copyPackagesTableAsImage } from '../utils/clipboardTableImage';
 import {
   copyTextToClipboard,
-  formatClientAndWrTabbed
+  formatClientAndWrTabbed,
+  formatOnlyWrs
 } from '../utils/clipboardFormats';
 import { alertDialog } from '@/lib/dialog';
 import { soundEffects } from '@/lib/audio/soundEffects';
@@ -128,6 +130,38 @@ export default function ClipboardCopyDropdown({
     if (ok) {
       soundEffects.playSuccess();
       setCopiedLabel(`¡${activePackages.length} pares Nombre-WR copiados!`);
+      setCopyStatus('copied');
+      setTimeout(() => setCopyStatus('idle'), 3000);
+    } else {
+      soundEffects.playNotFound();
+      await alertDialog({
+        title: 'Error de Portapapeles',
+        message: 'El navegador bloqueó el acceso al portapapeles. Intenta conceder permisos.',
+        variant: 'danger'
+      });
+    }
+  };
+
+  // Manejador para copiar únicamente la columna de códigos WR (1 por línea, sin nombre)
+  const handleCopyOnlyWrs = async () => {
+    const textToCopy = formatOnlyWrs(activePackages);
+    const wrCount = textToCopy ? textToCopy.split('\n').length : 0;
+
+    if (wrCount === 0) {
+      soundEffects.playNotFound();
+      await alertDialog({
+        title: 'Portapapeles',
+        message: 'No hay códigos WR disponibles en la selección o vista actual para copiar.',
+        variant: 'warning'
+      });
+      return;
+    }
+
+    setIsOpen(false);
+    const ok = await copyTextToClipboard(textToCopy);
+    if (ok) {
+      soundEffects.playSuccess();
+      setCopiedLabel(`¡${wrCount} ${wrCount === 1 ? 'WR copiado' : 'WRs copiados'}!`);
       setCopyStatus('copied');
       setTimeout(() => setCopyStatus('idle'), 3000);
     } else {
@@ -347,6 +381,31 @@ export default function ClipboardCopyDropdown({
                 </div>
                 <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
                   Nombre a la izq. y WR a la der. (pega en 2 columnas separadas)
+                </div>
+              </div>
+            </div>
+          </button>
+
+          <div style={{ height: '1px', background: 'var(--amex-surface-subtle, #f1f5f9)', margin: '4px 0' }} />
+
+          {/* 3. Opción: Solo Columna WR (1 código por línea, sin nombre) */}
+          <button
+            type="button"
+            onClick={handleCopyOnlyWrs}
+            style={dropdownButtonStyle}
+            onMouseEnter={e => itemHover(e, true)}
+            onMouseLeave={e => itemHover(e, false)}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={iconBoxStyle('var(--amex-amber-bg)', 'var(--amex-amber)')}>
+                <Hash className="w-4 h-4" style={{ color: 'var(--amex-amber)' }} />
+              </div>
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)', fontSize: '12px' }}>
+                  Solo Columna WR (sin nombre)
+                </div>
+                <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                  1 código por línea, listo para Cobros Rápidos o Excel
                 </div>
               </div>
             </div>
