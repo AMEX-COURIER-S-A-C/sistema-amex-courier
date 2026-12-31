@@ -79,6 +79,8 @@ export function formatModuleName(tabId: string): string {
     'manifiestos-tib-historial': 'MANIFIESTOS_TIB',
     configuracion: 'CONFIGURACION',
     herramientas: 'HERRAMIENTAS',
+    'herramientas-separador': 'HERRAMIENTAS',
+    'herramientas-comparador': 'HERRAMIENTAS',
   };
   return map[key] || key.toUpperCase().replace(/-/g, '_');
 }

@@ -27,7 +27,9 @@ export const TAB_TO_PATH: Record<string, string> = {
   'despacho-rutas': '/despacho-rutas',
   'manifiestos-tib': '/manifiestos-tib',
   'configuracion': '/configuracion',
-  'herramientas': '/herramientas'
+  'herramientas': '/herramientas',
+  'herramientas-separador': '/herramientas/separador',
+  'herramientas-comparador': '/herramientas/comparador'
 };
 
 export const PATH_TO_TAB: Record<string, string> = {
@@ -35,9 +37,13 @@ export const PATH_TO_TAB: Record<string, string> = {
   '/config': 'configuracion',
   '/configuracion-general': 'configuracion',
   '/herramientas': 'herramientas',
+  '/herramientas/separador': 'herramientas-separador',
+  '/herramientas/comparador': 'herramientas-comparador',
+  '/comparador-wr': 'herramientas-comparador',
+  '/comparador-wrs': 'herramientas-comparador',
   '/tools': 'herramientas',
-  '/separador-wr': 'herramientas',
-  '/separador-wrs': 'herramientas',
+  '/separador-wr': 'herramientas-separador',
+  '/separador-wrs': 'herramientas-separador',
   '/auditoria': 'auditoria',
   '/dashboard': 'dashboard',
   '/amex-excel': 'live-sheets',
@@ -213,7 +219,10 @@ export function migrateLegacyHash(hash: string): string | null {
     'admin-usuarios': '/admin-usuarios',
     'usuarios': '/admin-usuarios',
     'herramientas': '/herramientas',
-    'separador-wr': '/herramientas'
+    'herramientas-separador': '/herramientas/separador',
+    'herramientas-comparador': '/herramientas/comparador',
+    'separador-wr': '/herramientas/separador',
+    'comparador-wr': '/herramientas/comparador'
   };
 
   return tabMap[raw] || null;

@@ -1141,6 +1141,8 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
     case 'configuracion':
       return <ConfiguracionSkeleton />;
     case 'herramientas':
+    case 'herramientas-separador':
+    case 'herramientas-comparador':
       return <HerramientasSkeleton />;
     default:
       return <DashboardSkeleton />;

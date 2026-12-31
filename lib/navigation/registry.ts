@@ -139,6 +139,27 @@ export const MANIFIESTOS_TIB_SUBMODULES: SubmoduleMetadata[] = [
   }
 ];
 
+export const HERRAMIENTAS_SUBMODULES: SubmoduleMetadata[] = [
+  {
+    id: 'separador',
+    tabId: 'herramientas-separador',
+    label: '19.1 Separador de WRs',
+    shortLabel: 'Separador de WRs',
+    path: '/herramientas/separador',
+    icon: 'fa-solid fa-table-rows',
+    accentColor: '#0284c7'
+  },
+  {
+    id: 'comparador',
+    tabId: 'herramientas-comparador',
+    label: '19.2 Comparador de WRs',
+    shortLabel: 'Comparador de WRs',
+    path: '/herramientas/comparador',
+    icon: 'fa-solid fa-code-compare',
+    accentColor: '#0f766e'
+  }
+];
+
 export const SYSTEM_MODULES: ModuleMetadata[] = [
   {
     id: 'dashboard',
@@ -371,7 +392,8 @@ export const SYSTEM_MODULES: ModuleMetadata[] = [
     icon: 'fa-solid fa-screwdriver-wrench',
     category: 'sistema',
     permissionKey: 'herramientas',
-    permissionAliases: ['tools', 'separador-wr', 'separador-wrs']
+    permissionAliases: ['tools', 'separador-wr', 'separador-wrs', 'comparador-wr', 'comparador-wrs', 'herramientas-separador', 'herramientas-comparador'],
+    submodules: HERRAMIENTAS_SUBMODULES
   }
 ];
 
@@ -401,6 +423,14 @@ export function getManifiestosTibSubmoduleByTabId(tabId: string): SubmoduleMetad
 
 export function getManifiestosTibSubmoduleById(id: string): SubmoduleMetadata | undefined {
   return MANIFIESTOS_TIB_SUBMODULES.find(s => s.id === id);
+}
+
+export function getHerramientasSubmoduleByTabId(tabId: string): SubmoduleMetadata | undefined {
+  return HERRAMIENTAS_SUBMODULES.find(s => s.tabId === tabId);
+}
+
+export function getHerramientasSubmoduleById(id: string): SubmoduleMetadata | undefined {
+  return HERRAMIENTAS_SUBMODULES.find(s => s.id === id);
 }
 
 export interface UserAccessContext {
@@ -452,6 +482,12 @@ export function hasModuleAccess(
     tabOrModuleId === 'mobile-scanner' ||
     tabOrModuleId.startsWith('scanner-');
 
+  const isHerramientasTab =
+    tabOrModuleId === 'herramientas' ||
+    tabOrModuleId === 'herramientas-separador' ||
+    tabOrModuleId === 'herramientas-comparador' ||
+    tabOrModuleId.startsWith('herramientas-');
+
   // Buscar el módulo al que corresponde la pestaña
   const targetModule = SYSTEM_MODULES.find(
     m =>
@@ -496,6 +532,9 @@ export function hasModuleAccess(
   }
   if (isScannerTab) {
     keysToCheck.push('scanner', 'escaner', 'mobile-scanner', 'mobile_scanner');
+  }
+  if (isHerramientasTab) {
+    keysToCheck.push('herramientas', 'herramientas-separador', 'herramientas-comparador', 'tools', 'separador-wr', 'comparador-wr');
   }
   if (targetModule) {
     keysToCheck.push(targetModule.permissionKey);
@@ -581,6 +620,12 @@ export function hasModuleAction(
     tabOrModuleId === 'mobile-scanner' ||
     tabOrModuleId.startsWith('scanner-');
 
+  const isHerramientasTab =
+    tabOrModuleId === 'herramientas' ||
+    tabOrModuleId === 'herramientas-separador' ||
+    tabOrModuleId === 'herramientas-comparador' ||
+    tabOrModuleId.startsWith('herramientas-');
+
   const targetModule = SYSTEM_MODULES.find(
     m =>
       m.id === tabOrModuleId ||
@@ -596,6 +641,9 @@ export function hasModuleAction(
   }
   if (isScannerTab) {
     keysToCheck.push('scanner', 'escaner', 'mobile-scanner', 'mobile_scanner');
+  }
+  if (isHerramientasTab) {
+    keysToCheck.push('herramientas', 'herramientas-separador', 'herramientas-comparador', 'tools', 'separador-wr', 'comparador-wr');
   }
   if (targetModule) {
     keysToCheck.push(targetModule.permissionKey);

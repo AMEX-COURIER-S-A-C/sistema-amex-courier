@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import {
   COBROS_SUBMODULES,
+  HERRAMIENTAS_SUBMODULES,
   SCANNER_SUBMODULES,
   SYSTEM_MODULES,
   hasModuleAccess,
@@ -52,7 +53,7 @@ interface SidebarNavEntry {
   code: string;
   label: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
-  subGroup?: 'cobros' | 'scanner';
+  subGroup?: 'cobros' | 'scanner' | 'herramientas';
 }
 
 interface SidebarSection {
@@ -72,7 +73,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
       { tabId: 'mobile-scanner', code: '06', label: 'Escáner de Códigos', icon: ScanBarcode, subGroup: 'scanner' },
       { tabId: 'despacho-rutas', code: '16', label: 'Rutas & Chofer', icon: Route },
       { tabId: 'manifiestos-tib', code: '17', label: 'Manifiestos TIB', icon: FileText },
-      { tabId: 'herramientas', code: '19', label: 'Herramientas', icon: Wrench },
+      { tabId: 'herramientas', code: '19', label: 'Herramientas', icon: Wrench, subGroup: 'herramientas' },
       { tabId: 'info-amex', code: '12', label: 'Info Imágenes AMEX', icon: Images },
       { tabId: 'completar-inventario', code: '13', label: 'Subir Archivos TIB', icon: CloudUpload },
     ],
@@ -126,6 +127,12 @@ function Sidebar({
     activeTab === 'fico-cobros' || activeTab === 'cobros-diario' || activeTab === 'cobros-armar-planilla';
   const [isCobrosOpen, setIsCobrosOpen] = React.useState(isCobrosActive);
 
+  const isHerramientasActive =
+    activeTab === 'herramientas' ||
+    activeTab === 'herramientas-separador' ||
+    activeTab === 'herramientas-comparador';
+  const [isHerramientasOpen, setIsHerramientasOpen] = React.useState(isHerramientasActive);
+
   React.useEffect(() => {
     setIsScannerOpen(isScannerActive);
   }, [isScannerActive]);
@@ -133,6 +140,10 @@ function Sidebar({
   React.useEffect(() => {
     setIsCobrosOpen(isCobrosActive);
   }, [isCobrosActive]);
+
+  React.useEffect(() => {
+    setIsHerramientasOpen(isHerramientasActive);
+  }, [isHerramientasActive]);
 
   const isAdmin = Boolean(
     currentUser?.isAdmin ||
@@ -163,8 +174,17 @@ function Sidebar({
       }
       return;
     }
+    if (entry.subGroup === 'herramientas') {
+      if (isRailMode) {
+        onSelectTab('herramientas-separador');
+      } else {
+        setIsHerramientasOpen((prev) => !prev);
+      }
+      return;
+    }
     setIsScannerOpen(false);
     setIsCobrosOpen(false);
+    setIsHerramientasOpen(false);
     onSelectTab(entry.tabId);
   };
 
@@ -218,14 +238,17 @@ function Sidebar({
                     (entry.tabId === 'mm-lince' && activeTab === 'mm-inventory') ||
                     (entry.tabId === 'invoices-usa' && activeTab === 'invoices') ||
                     (entry.subGroup === 'cobros' && isCobrosActive) ||
-                    (entry.subGroup === 'scanner' && isScannerActive);
+                    (entry.subGroup === 'scanner' && isScannerActive) ||
+                    (entry.subGroup === 'herramientas' && isHerramientasActive);
 
                   const isGroupOpen =
                     entry.subGroup === 'cobros'
                       ? isCobrosOpen
                       : entry.subGroup === 'scanner'
                         ? isScannerOpen
-                        : false;
+                        : entry.subGroup === 'herramientas'
+                          ? isHerramientasOpen
+                          : false;
 
                   return (
                     <div key={entry.tabId} className="sidebar-entry-wrap">
@@ -294,6 +317,31 @@ function Sidebar({
                                 type="button"
                                 className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
                                 title={`06.${idx + 1} · ${sub.shortLabel}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectTab(sub.tabId);
+                                }}
+                              >
+                                <span className="sidebar-sub-btn__label">{sub.shortLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Submódulos de Herramientas */}
+                      {entry.subGroup === 'herramientas' && isHerramientasOpen && (
+                        <div className="sidebar-sublist">
+                          {HERRAMIENTAS_SUBMODULES.map((sub, idx) => {
+                            const isSubActive =
+                              activeTab === sub.tabId ||
+                              (sub.tabId === 'herramientas-separador' && activeTab === 'herramientas');
+                            return (
+                              <button
+                                key={sub.tabId}
+                                type="button"
+                                className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
+                                title={`19.${idx + 1} · ${sub.shortLabel}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onSelectTab(sub.tabId);

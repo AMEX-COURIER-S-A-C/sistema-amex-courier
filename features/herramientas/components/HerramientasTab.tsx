@@ -6,10 +6,15 @@ import WrSeparatorTool from './WrSeparatorTool';
 import WrComparatorTool from './WrComparatorTool';
 import '../styles/herramientas.css';
 
-type ToolId = 'separador-wr' | 'comparador-wr';
+export type HerramientasToolId = 'separador-wr' | 'comparador-wr';
+
+export interface HerramientasTabProps {
+  activeSubTab?: HerramientasToolId;
+  onChangeSubTab?: (sub: HerramientasToolId) => void;
+}
 
 const TOOLS: Array<{
-  id: ToolId;
+  id: HerramientasToolId;
   label: string;
   description: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -28,8 +33,17 @@ const TOOLS: Array<{
   },
 ];
 
-export default function HerramientasTab() {
-  const [activeTool, setActiveTool] = useState<ToolId>('separador-wr');
+export default function HerramientasTab({
+  activeSubTab = 'separador-wr',
+  onChangeSubTab,
+}: HerramientasTabProps) {
+  const [localTool, setLocalTool] = useState<HerramientasToolId>(activeSubTab);
+  const activeTool = onChangeSubTab ? activeSubTab : localTool;
+
+  const handleSelectTool = (toolId: HerramientasToolId) => {
+    setLocalTool(toolId);
+    onChangeSubTab?.(toolId);
+  };
 
   return (
     <div className="herramientas-page amex-page-canvas">
@@ -59,7 +73,7 @@ export default function HerramientasTab() {
         <span className="amex-status-tag">Procesamiento local</span>
       </header>
 
-      {/* Selector segmentado extensible */}
+      {/* Selector segmentado sincronizado con el menú lateral */}
       <nav className="herramientas-tabs" aria-label="Utilidades disponibles" style={{ borderBottom: 'none', paddingBottom: 0 }}>
         <div className="amex-segmented">
           {TOOLS.map((tool) => {
@@ -69,7 +83,7 @@ export default function HerramientasTab() {
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => setActiveTool(tool.id)}
+                onClick={() => handleSelectTool(tool.id)}
                 className={`amex-segmented-btn ${isActive ? 'is-active' : ''}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >

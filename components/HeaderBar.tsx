@@ -17,6 +17,7 @@ import {
 import {
   getModuleByTabId,
   getCobrosSubmoduleByTabId,
+  getHerramientasSubmoduleByTabId,
   getScannerSubmoduleByTabId,
   getManifiestosTibSubmoduleByTabId,
   hasModuleAccess,
@@ -91,6 +92,15 @@ function resolveActiveModuleInfo(activeTab?: string): { code: string; title: str
       code: '17',
       title: `Manifiestos TIB / ${manifiestoSub.shortLabel}`,
       shortLabel: manifiestoSub.shortLabel,
+    };
+  }
+
+  const herramientasSub = getHerramientasSubmoduleByTabId(activeTab);
+  if (herramientasSub) {
+    return {
+      code: '19',
+      title: `Herramientas / ${herramientasSub.shortLabel}`,
+      shortLabel: herramientasSub.shortLabel,
     };
   }
 

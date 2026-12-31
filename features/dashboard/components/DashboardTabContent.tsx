@@ -257,7 +257,16 @@ function DashboardTabContent({
           onNavigateTab={onNavigateTab}
         />
       )}
-      {activeTab === 'herramientas' && <HerramientasTab />}
+      {(activeTab === 'herramientas' ||
+        activeTab === 'herramientas-separador' ||
+        activeTab === 'herramientas-comparador') && (
+        <HerramientasTab
+          activeSubTab={activeTab === 'herramientas-comparador' ? 'comparador-wr' : 'separador-wr'}
+          onChangeSubTab={(sub) => {
+            onNavigateTab(sub === 'comparador-wr' ? 'herramientas-comparador' : 'herramientas-separador');
+          }}
+        />
+      )}
     </div>
   );
 }

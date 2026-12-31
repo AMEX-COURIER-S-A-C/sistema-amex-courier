@@ -36,6 +36,8 @@ const TAB_TITLE_LABELS: Record<string, string> = {
   'manifiestos-tib': 'Manifiestos TIB',
   configuracion: 'Configuración',
   herramientas: 'Herramientas',
+  'herramientas-separador': 'Separador de WRs · Herramientas',
+  'herramientas-comparador': 'Comparador de WRs · Herramientas',
 };
 
 export interface DocumentTitleOptions {
