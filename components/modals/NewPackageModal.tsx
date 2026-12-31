@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Cliente } from '@/types';
 import { PackagePlus, Barcode, MapPin, Check, AlertCircle } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -11,7 +11,8 @@ import {
   cleanWr,
   WR_LENGTH
 } from '@/lib/validations/wr';
-import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { parseWarehouseLocation, resolveLocationWithCatalog } from '@/lib/validations/locations';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
 
 export interface NewPkgFormData {
   numeroReciboBodega: string;
@@ -35,7 +36,7 @@ interface NewPackageModalProps {
   isWarehouseMode?: boolean;
 }
 
-const UBICACIONES_RAPIDAS = [
+const FALLBACK_UBICACIONES_RAPIDAS = [
   { code: 'OFI', label: 'Oficina (OFI)', group: 'Especial' },
   { code: 'DSP-Z1', label: 'Despacho Z1', group: 'Despacho' },
   { code: 'DSP-Z2', label: 'Despacho Z2', group: 'Despacho' },
@@ -57,8 +58,33 @@ export default function NewPackageModal({
   onSave,
   onClose
 }: NewPackageModalProps) {
+  const { positions: catalogPositions, catalog, directZones, rackGroups } = useWarehouseLocations();
   const [validationError, setValidationError] = useState<string | null>(null);
   const wrInputRef = useRef<HTMLInputElement>(null);
+
+  const quickLocations = useMemo(() => {
+    if (catalogPositions.length === 0) {
+      return FALLBACK_UBICACIONES_RAPIDAS;
+    }
+    const items: Array<{ code: string; label: string; group: string }> = [];
+    for (const z of directZones) {
+      items.push({
+        code: z.codigoPosicion,
+        label: z.descripcion ? `${z.descripcion} (${z.codigoPosicion})` : z.codigoPosicion,
+        group: z.zonaTipo,
+      });
+    }
+    for (const rack of rackGroups) {
+      for (const pos of rack.positions) {
+        items.push({
+          code: pos.codigoPosicion,
+          label: `Anaquel ${rack.shelfCode} · ${pos.nivelPiso}`,
+          group: rack.shelfCode,
+        });
+      }
+    }
+    return items;
+  }, [catalogPositions.length, directZones, rackGroups]);
 
   const currentWrClean = cleanWr(form.numeroReciboBodega);
   const isWrValid = isValidWr(currentWrClean);
@@ -84,7 +110,7 @@ export default function NewPackageModal({
   };
 
   const handleSelectUbicacion = (code: string) => {
-    const parsed = parseWarehouseLocation(code);
+    const parsed = parseWarehouseLocation(code, catalog);
     onChange({
       ...form,
       posicionEstante: parsed.posicionEstante,
@@ -107,8 +133,18 @@ export default function NewPackageModal({
         return;
       }
 
+      if (catalogPositions.length > 0) {
+        const resolved = resolveLocationWithCatalog(currentUbicacion, catalog);
+        if (!resolved.isValid) {
+          setValidationError(
+            `La ubicación "${currentUbicacion}" no está registrada en el catálogo de almacén. Elige una zona/anaquel válido.`
+          );
+          return;
+        }
+      }
+
       const clean = cleanWr(formattedWr);
-      const parsed = parseWarehouseLocation(currentUbicacion);
+      const parsed = parseWarehouseLocation(currentUbicacion, catalog);
       onChange({
         ...form,
         numeroReciboBodega: clean,
@@ -124,7 +160,7 @@ export default function NewPackageModal({
       setValidationError(null);
       onSave(e);
     },
-    [currentUbicacion, form, onChange, onSave]
+    [catalog, catalogPositions.length, currentUbicacion, form, onChange, onSave]
   );
 
   useEffect(() => {
@@ -325,7 +361,7 @@ export default function NewPackageModal({
           />
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {UBICACIONES_RAPIDAS.map(ubi => {
+            {quickLocations.map(ubi => {
               const isSelected = currentUbicacion === ubi.code;
               return (
                 <button

@@ -67,24 +67,53 @@ function normalizeLocationString(rawLoc) {
   if (norm === 'DSP' || norm === 'DESPACHO' || norm.startsWith('DSP-P')) return 'DSP-Z1';
   if (norm.startsWith('PAS-Z1-')) return 'PAS-Z1';
   if (norm.startsWith('PAS-Z2-')) return 'PAS-Z2';
-  if (norm === 'REC' || norm.startsWith('REC-') || norm.startsWith('OFI-')) return 'OFI';
+  if (norm === 'REC' || norm === 'RECEPCION' || norm.startsWith('REC-') || norm.startsWith('OFI-')) return 'OFI';
   return norm;
 }
 
-function parseLocation(rawLoc) {
-  const norm = normalizeLocationString(rawLoc);
-  if (LEVEL_LESS_ZONES.has(norm)) {
-    return { anaquel: norm, piso: null, posicionEstante: norm, isLevelLess: true };
+function buildCatalogFromRows(rows) {
+  const map = new Map();
+  for (const r of rows || []) {
+    const code = String(r.codigo_posicion || '').trim().toUpperCase();
+    const estante = String(r.codigo_estante || '').trim().toUpperCase();
+    const pisoRaw = String(r.nivel_piso || '').trim().toUpperCase();
+    const isLevelLess = !pisoRaw || pisoRaw === 'N/A' || pisoRaw === 'NA';
+    if (!code) continue;
+    map.set(code, {
+      anaquel: isLevelLess ? code : (estante || code),
+      piso: isLevelLess ? null : pisoRaw,
+      posicionEstante: code,
+      isLevelLess,
+      isValid: true,
+    });
   }
-  if (norm.includes('-')) {
-    const [ana, ...rest] = norm.split('-');
-    const pis = rest.join('-') || 'P1';
-    return { anaquel: ana, piso: pis, posicionEstante: `${ana}-${pis}`, isLevelLess: false };
-  }
-  return { anaquel: norm, piso: 'P1', posicionEstante: `${norm}-P1`, isLevelLess: false };
+  return map;
 }
 
-function parsePhysicalCsv(csvPath) {
+function parseLocation(rawLoc, catalog = null) {
+  let norm = normalizeLocationString(rawLoc);
+  if (catalog && catalog.size > 0) {
+    if (catalog.has(norm)) return catalog.get(norm);
+    const floorStrip = norm.match(/^(.+)-P\d+$/);
+    if (floorStrip && catalog.has(floorStrip[1]) && catalog.get(floorStrip[1]).isLevelLess) {
+      return catalog.get(floorStrip[1]);
+    }
+    if (norm === 'TRANSITO') {
+      return { anaquel: 'TRANSITO', piso: null, posicionEstante: 'TRANSITO', isLevelLess: true, isValid: true };
+    }
+    return { anaquel: norm, piso: null, posicionEstante: norm, isLevelLess: true, isValid: false };
+  }
+  if (LEVEL_LESS_ZONES.has(norm)) {
+    return { anaquel: norm, piso: null, posicionEstante: norm, isLevelLess: true, isValid: true };
+  }
+  const floorMatch = norm.match(/^(.+)-(P\d+)$/);
+  if (floorMatch) {
+    return { anaquel: floorMatch[1], piso: floorMatch[2], posicionEstante: `${floorMatch[1]}-${floorMatch[2]}`, isLevelLess: false, isValid: true };
+  }
+  return { anaquel: norm, piso: null, posicionEstante: norm, isLevelLess: true, isValid: true };
+}
+
+function parsePhysicalCsv(csvPath, catalog = null) {
   const raw = readFileSync(csvPath, 'utf8');
   const rows = raw
     .split(/\r?\n/)
@@ -97,11 +126,19 @@ function parsePhysicalCsv(csvPath) {
 
   const headerRow = rows[0];
   const columns = [];
+  const invalidHeaders = [];
   headerRow.forEach((header, idx) => {
     if (header) {
-      columns.push({ idx, rawHeader: header, location: parseLocation(header) });
+      const location = parseLocation(header, catalog);
+      if (catalog && catalog.size > 0 && !location.isValid) {
+        invalidHeaders.push(`${header} -> ${location.posicionEstante}`);
+      }
+      columns.push({ idx, rawHeader: header, location });
     }
   });
+  if (invalidHeaders.length > 0) {
+    throw new Error(`Ubicación(es) del CSV no registradas en Configuración de Almacén: ${invalidHeaders.join(', ')}`);
+  }
 
   if (columns.length === 0) {
     throw new Error('No se encontraron encabezados de ubicación válidos en la primera fila no vacía del CSV.');
@@ -201,7 +238,14 @@ async function main() {
   }
 
   const supabase = createClient(supabaseUrl, serviceKey);
-  const { columns, validPhysical, duplicatePhysical, excludedCodes } = parsePhysicalCsv(csvPath);
+  const { data: catalogRows, error: catErr } = await supabase
+    .from('estanterias_posiciones')
+    .select('codigo_estante, nivel_piso, codigo_posicion')
+    .is('eliminado_en', null);
+  if (catErr) throw catErr;
+  const catalog = buildCatalogFromRows(catalogRows);
+
+  const { columns, validPhysical, duplicatePhysical, excludedCodes } = parsePhysicalCsv(csvPath, catalog);
   const activePackages = await fetchAllActivePackages(supabase);
 
   const byWr = new Map();
@@ -238,7 +282,7 @@ async function main() {
     }
 
     const rawDbPos = pkg.posicion_estante || (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : (pkg.anaquel || 'OFI'));
-    const dbLoc = parseLocation(rawDbPos);
+    const dbLoc = parseLocation(rawDbPos, catalog);
 
     if (dbLoc.posicionEstante === phys.location.posicionEstante && pkg.ubicacion_actual === 'AmexLince') {
       alreadySynced.push({ id: pkg.id, code, posicion: dbLoc.posicionEstante });
@@ -262,7 +306,7 @@ async function main() {
     if (!isInWarehouse) continue;
 
     const rawDbPos = pkg.posicion_estante || (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : (pkg.anaquel || 'OFI'));
-    const currentPos = parseLocation(rawDbPos).posicionEstante;
+    const currentPos = parseLocation(rawDbPos, catalog).posicionEstante;
     if (scopedZoneSet && !scopedZoneSet.has(currentPos)) continue;
 
     const wr = (pkg.numero_recibo_bodega || '').trim().toUpperCase();

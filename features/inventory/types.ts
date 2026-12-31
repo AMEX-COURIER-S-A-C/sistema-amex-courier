@@ -4,8 +4,6 @@ export interface BatchShelfData {
   almacenCodigo: string;
   codigoEstante: string;
   cantidadPisos: number;
-  capacidadPorPiso: number;
-  pesoPorPiso: number;
   zonaTipo: string;
   descripcion: string;
 }
@@ -15,8 +13,13 @@ export interface SinglePositionData {
   codigoEstante: string;
   nivelPiso: string;
   zonaTipo: string;
-  capacidadMaxPaquetes: number;
-  pesoMaxKg: number;
+  descripcion: string;
+}
+
+export interface DirectZoneData {
+  almacenCodigo: string;
+  codigoZona: string;
+  zonaTipo: string;
   descripcion: string;
 }
 

@@ -8,6 +8,7 @@ import {
   getShelfSelectionSummary,
   sortShelfKeys,
 } from '../utils/shelfFilter';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
 
 export interface LocationMultiSelectProps {
   shelfKeys: string[];
@@ -22,6 +23,7 @@ export default function LocationMultiSelect({
   onChange,
   shelfPackageCounts = {},
 }: LocationMultiSelectProps) {
+  const { positions: catalogPositions, catalog: warehouseCatalog } = useWarehouseLocations();
   const [isOpen, setIsOpen] = useState(false);
   const [filterQuery, setFilterQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -36,8 +38,8 @@ export default function LocationMultiSelect({
     for (const [key, count] of Object.entries(shelfPackageCounts)) {
       if (count > 0 && key) merged.add(key);
     }
-    return sortShelfKeys(Array.from(merged));
-  }, [shelfKeys, selectedShelves, shelfPackageCounts]);
+    return sortShelfKeys(Array.from(merged), warehouseCatalog);
+  }, [shelfKeys, selectedShelves, shelfPackageCounts, warehouseCatalog]);
 
   const selectedSet = useMemo(() => new Set(selectedShelves), [selectedShelves]);
 
@@ -45,23 +47,23 @@ export default function LocationMultiSelect({
     const q = filterQuery.trim().toLowerCase();
     if (!q) return orderedKeys;
     return orderedKeys.filter(key => {
-      const label = formatShelfLabel(key).toLowerCase();
+      const label = formatShelfLabel(key, warehouseCatalog, catalogPositions).toLowerCase();
       return key.toLowerCase().includes(q) || label.includes(q);
     });
-  }, [orderedKeys, filterQuery]);
+  }, [orderedKeys, filterQuery, warehouseCatalog, catalogPositions]);
 
   const groupedKeys = useMemo(() => {
     const anaqueles: string[] = [];
     const zonas: string[] = [];
     for (const key of visibleKeys) {
-      if (classifyShelfGroup(key) === 'anaqueles') {
+      if (classifyShelfGroup(key, warehouseCatalog) === 'anaqueles') {
         anaqueles.push(key);
       } else {
         zonas.push(key);
       }
     }
     return { anaqueles, zonas };
-  }, [visibleKeys]);
+  }, [visibleKeys, warehouseCatalog]);
 
   const closeDropdown = () => {
     setIsOpen(false);
@@ -122,9 +124,9 @@ export default function LocationMultiSelect({
   };
 
   const hasSelection = selectedShelves.length > 0;
-  const summaryText = getShelfSelectionSummary(selectedShelves);
+  const summaryText = getShelfSelectionSummary(selectedShelves, warehouseCatalog, catalogPositions);
   const fullTooltip = hasSelection
-    ? `Ubicaciones seleccionadas: ${selectedShelves.map(formatShelfLabel).join(', ')}`
+    ? `Ubicaciones seleccionadas: ${selectedShelves.map(k => formatShelfLabel(k, warehouseCatalog, catalogPositions)).join(', ')}`
     : 'Filtrar por una o varias ubicaciones';
 
   const selectedPackagesTotal = useMemo(() => {
@@ -240,7 +242,7 @@ export default function LocationMultiSelect({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {formatShelfLabel(key)}
+                  {formatShelfLabel(key, warehouseCatalog, catalogPositions)}
                 </span>
               </span>
 

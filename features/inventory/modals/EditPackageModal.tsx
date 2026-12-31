@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Edit3, AlertCircle } from 'lucide-react';
 import { Paquete, TipoUbicacion, TipoEstadoAmex } from '@/types';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
 import DeliveryMethodSelector, {
   DeliverySelectionState,
   OTHER_AGENCY_VALUE,
@@ -30,6 +31,7 @@ export default function EditPackageModal({
   setEditFormData,
   onSave
 }: EditPackageModalProps) {
+  const { positions: catalogPositions, directZones, rackGroups } = useWarehouseLocations();
   const [deliverySelection, setDeliverySelection] = useState<DeliverySelectionState>(() =>
     createDeliverySelectionFromPackage(selectedPackage)
   );
@@ -213,13 +215,49 @@ export default function EditPackageModal({
 
             <div className="form-group">
               <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Posición Estante WMS</label>
-              <input
-                type="text"
-                value={editFormData.posicionEstante ?? ''}
-                onChange={e => setEditFormData({ ...editFormData, posicionEstante: e.target.value })}
-                placeholder="Ej: A1-P1, PAS-Z1, DSP-Z1, OFI"
-                className="form-control"
-              />
+              {catalogPositions.length > 0 ? (
+                <select
+                  value={(editFormData.posicionEstante ?? '').toUpperCase()}
+                  onChange={e => setEditFormData({ ...editFormData, posicionEstante: e.target.value })}
+                  className="form-control"
+                >
+                  <option value="">— Sin posición asignada —</option>
+                  {Boolean(editFormData.posicionEstante) &&
+                    !catalogPositions.some(
+                      p => p.codigoPosicion === (editFormData.posicionEstante ?? '').trim().toUpperCase()
+                    ) && (
+                      <option value={(editFormData.posicionEstante ?? '').trim().toUpperCase()}>
+                        {(editFormData.posicionEstante ?? '').trim().toUpperCase()} (Actual / Legacy)
+                      </option>
+                    )}
+                  {directZones.length > 0 && (
+                    <optgroup label="📍 Zonas Directas (Sin Piso)">
+                      {directZones.map(z => (
+                        <option key={z.id ?? z.codigoPosicion} value={z.codigoPosicion}>
+                          {z.codigoPosicion}{z.descripcion ? ` — ${z.descripcion}` : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {rackGroups.map(rack => (
+                    <optgroup key={rack.shelfCode} label={`🗄️ Anaquel ${rack.shelfCode}`}>
+                      {rack.positions.map(pos => (
+                        <option key={pos.id} value={pos.codigoPosicion}>
+                          {pos.codigoPosicion} ({pos.nivelPiso})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={editFormData.posicionEstante ?? ''}
+                  onChange={e => setEditFormData({ ...editFormData, posicionEstante: e.target.value })}
+                  placeholder="Ej: A1-P1, PAS-Z1, DSP-Z1, OFI"
+                  className="form-control"
+                />
+              )}
             </div>
           </div>
 

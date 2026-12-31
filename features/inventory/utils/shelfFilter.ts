@@ -1,5 +1,28 @@
-import { Paquete } from '@/types';
-import { normalizeWarehouseLocation, parseWarehouseLocation } from '@/lib/validations/locations';
+import { EstanteriaPosicion, Paquete } from '@/types';
+import {
+  formatWarehouseLocationLabel,
+  isLevelLessLocation,
+  normalizeWarehouseLocation,
+  parseWarehouseLocation,
+  resolveLocationWithCatalog,
+  type WarehouseLocationCatalog,
+  type WarehouseLocationCatalogEntry,
+} from '@/lib/validations/locations';
+
+function getCatalogEntriesForEstante(
+  catalog: WarehouseLocationCatalog | undefined,
+  shelfKey: string
+): WarehouseLocationCatalogEntry[] {
+  if (!catalog || catalog.size === 0) return [];
+  const upper = shelfKey.trim().toUpperCase();
+  const entries: WarehouseLocationCatalogEntry[] = [];
+  for (const entry of catalog.values()) {
+    if (entry.codigoEstante === upper || entry.codigoPosicion === upper) {
+      entries.push(entry);
+    }
+  }
+  return entries;
+}
 
 export type ShelfFilterValue = string | string[] | null | undefined;
 
@@ -26,39 +49,51 @@ export function serializeShelfFilter(value: ShelfFilterValue): string {
 }
 
 export function getPackageShelfKey(
-  pkg: Pick<Paquete, 'anaquel' | 'piso' | 'posicionEstante'>
+  pkg: Pick<Paquete, 'anaquel' | 'piso' | 'posicionEstante'>,
+  catalog?: WarehouseLocationCatalog
 ): string {
   const raw =
     pkg.posicionEstante ||
     (pkg.anaquel && pkg.piso ? `${pkg.anaquel}-${pkg.piso}` : pkg.anaquel || '');
-  const parsed = parseWarehouseLocation(raw);
+  if (catalog && catalog.size > 0) {
+    const resolved = resolveLocationWithCatalog(raw, catalog);
+    if (resolved.anaquel) return resolved.anaquel;
+  }
+  const parsed = parseWarehouseLocation(raw, catalog);
   if (parsed.anaquel) return parsed.anaquel;
-  if (pkg.anaquel) return normalizeWarehouseLocation(pkg.anaquel);
+  if (pkg.anaquel) return normalizeWarehouseLocation(pkg.anaquel, catalog);
   return 'OFI';
 }
 
 export function matchesShelfFilter(
   pkg: Pick<Paquete, 'anaquel' | 'piso' | 'posicionEstante'>,
-  selectedShelves: string[]
+  selectedShelves: string[],
+  catalog?: WarehouseLocationCatalog
 ): boolean {
   if (!selectedShelves || selectedShelves.length === 0) return true;
 
-  const selectedSet = new Set(selectedShelves.map(s => s.trim()).filter(Boolean));
+  const selectedSet = new Set(selectedShelves.map(s => s.trim().toUpperCase()).filter(Boolean));
   if (selectedSet.size === 0 || selectedSet.has('ALL')) return true;
 
-  const canonicalShelf = getPackageShelfKey(pkg);
+  const canonicalShelf = getPackageShelfKey(pkg, catalog).toUpperCase();
   if (selectedSet.has(canonicalShelf)) return true;
 
   if (pkg.anaquel) {
-    const rawAnaquel = pkg.anaquel.trim();
-    if (selectedSet.has(rawAnaquel) || selectedSet.has(normalizeWarehouseLocation(rawAnaquel))) {
+    const rawAnaquel = pkg.anaquel.trim().toUpperCase();
+    if (
+      selectedSet.has(rawAnaquel) ||
+      selectedSet.has(normalizeWarehouseLocation(rawAnaquel, catalog).toUpperCase())
+    ) {
       return true;
     }
   }
 
   if (pkg.posicionEstante) {
-    const rawPos = pkg.posicionEstante.trim();
-    if (selectedSet.has(rawPos) || selectedSet.has(normalizeWarehouseLocation(rawPos))) {
+    const rawPos = pkg.posicionEstante.trim().toUpperCase();
+    if (
+      selectedSet.has(rawPos) ||
+      selectedSet.has(normalizeWarehouseLocation(rawPos, catalog).toUpperCase())
+    ) {
       return true;
     }
   }
@@ -66,49 +101,64 @@ export function matchesShelfFilter(
   return false;
 }
 
-export function formatShelfLabel(shelfKey: string): string {
-  if (shelfKey === 'OFI') return 'Oficina (OFI)';
-  if (shelfKey === 'DSP-Z1') return 'Despacho Zona 1 (DSP-Z1)';
-  if (shelfKey === 'DSP-Z2') return 'Despacho Zona 2 (DSP-Z2)';
-  if (shelfKey === 'PAS-Z1') return 'Pasadizo Zona 1 (PAS-Z1)';
-  if (shelfKey === 'PAS-Z2') return 'Pasadizo Zona 2 (PAS-Z2)';
-  if (shelfKey.startsWith('PAS')) return `Pasadizo (${shelfKey})`;
-  if (shelfKey.startsWith('DSP')) return `Despacho (${shelfKey})`;
-  if (shelfKey.startsWith('A') || shelfKey.startsWith('E')) return `Anaquel ${shelfKey}`;
-  return `Ubicación ${shelfKey}`;
+export function formatShelfLabel(
+  shelfKey: string,
+  catalog?: WarehouseLocationCatalog,
+  positions?: EstanteriaPosicion[]
+): string {
+  return formatWarehouseLocationLabel(shelfKey, catalog, positions);
 }
 
-export function formatShelfShortLabel(shelfKey: string): string {
-  if (
-    shelfKey === 'OFI' ||
-    shelfKey.startsWith('DSP') ||
-    shelfKey.startsWith('PAS')
-  ) {
-    return shelfKey;
+export function formatShelfShortLabel(
+  shelfKey: string,
+  catalog?: WarehouseLocationCatalog
+): string {
+  const upper = shelfKey.trim().toUpperCase();
+  const catalogEntries = getCatalogEntriesForEstante(catalog, upper);
+  if (catalogEntries.length > 0) {
+    if (catalogEntries.some(e => e.isLevelLess)) {
+      return upper;
+    }
+    return `Anaquel ${upper}`;
   }
-  if (shelfKey.startsWith('A') || shelfKey.startsWith('E')) {
-    return `Anaquel ${shelfKey}`;
+  if (
+    upper === 'OFI' ||
+    upper.startsWith('DSP') ||
+    upper.startsWith('PAS')
+  ) {
+    return upper;
+  }
+  if (/^[A-Z]+\d+$/.test(upper)) {
+    return `Anaquel ${upper}`;
   }
   return shelfKey;
 }
 
-export function classifyShelfGroup(shelfKey: string): 'anaqueles' | 'zonas' {
-  if (
-    shelfKey === 'OFI' ||
-    shelfKey === 'REC' ||
-    shelfKey === 'TRANSITO' ||
-    shelfKey.startsWith('DSP') ||
-    shelfKey.startsWith('PAS')
-  ) {
+export function classifyShelfGroup(
+  shelfKey: string,
+  catalog?: WarehouseLocationCatalog
+): 'anaqueles' | 'zonas' {
+  const upper = shelfKey.trim().toUpperCase();
+  const catalogEntries = getCatalogEntriesForEstante(catalog, upper);
+  if (catalogEntries.length > 0) {
+    return catalogEntries.some(e => e.isLevelLess) ? 'zonas' : 'anaqueles';
+  }
+  if (isLevelLessLocation(upper, catalog)) {
     return 'zonas';
   }
-  return 'anaqueles';
+  if (/^[A-Z]+\d+$/.test(upper)) {
+    return 'anaqueles';
+  }
+  return 'zonas';
 }
 
-export function sortShelfKeys(keys: string[]): string[] {
+export function sortShelfKeys(
+  keys: string[],
+  catalog?: WarehouseLocationCatalog
+): string[] {
   return [...keys].sort((a, b) => {
-    const groupA = classifyShelfGroup(a);
-    const groupB = classifyShelfGroup(b);
+    const groupA = classifyShelfGroup(a, catalog);
+    const groupB = classifyShelfGroup(b, catalog);
     if (groupA !== groupB) {
       return groupA === 'anaqueles' ? -1 : 1;
     }
@@ -116,15 +166,19 @@ export function sortShelfKeys(keys: string[]): string[] {
   });
 }
 
-export function getShelfSelectionSummary(selectedShelves: string[]): string {
+export function getShelfSelectionSummary(
+  selectedShelves: string[],
+  catalog?: WarehouseLocationCatalog,
+  positions?: EstanteriaPosicion[]
+): string {
   if (!selectedShelves || selectedShelves.length === 0) {
     return 'Todas las Ubicaciones';
   }
   if (selectedShelves.length === 1) {
-    return formatShelfLabel(selectedShelves[0]);
+    return formatShelfLabel(selectedShelves[0], catalog, positions);
   }
   if (selectedShelves.length === 2) {
-    return selectedShelves.map(formatShelfShortLabel).join(', ');
+    return selectedShelves.map(s => formatShelfShortLabel(s, catalog)).join(', ');
   }
   return `${selectedShelves.length} ubicaciones`;
 }

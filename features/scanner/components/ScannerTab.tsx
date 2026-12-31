@@ -43,6 +43,8 @@ import { supabase } from '@/lib/supabase/client';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { saveScannerQueueStorage } from '@/lib/storage/scannerQueueStorage';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
+import { isLevelLessLocation } from '@/lib/validations/locations';
 
 const MobileScannerModal = dynamic(
   () => import('@/components/scanner/MobileScannerModal'),
@@ -95,6 +97,7 @@ export default function ScannerTab({
   activeSubmodule = 'slotting',
   onChangeSubmodule
 }: ScannerTabProps) {
+  const { catalog: warehouseCatalog, directZones, rackGroups } = useWarehouseLocations();
   // Estado local para permitir navegación interna o externa por submódulos
   const [internalSubmodule, setInternalSubmodule] = useState<'slotting' | 'lookup' | 'delivery' | 'relocate' | 'masivo'>(activeSubmodule);
 
@@ -287,10 +290,13 @@ export default function ScannerTab({
     e.preventDefault();
     if (!editingLog) return;
 
-    const isNoFloor = editingLog.anaquel === 'OFI' || editingLog.anaquel === 'DSP-Z1' || editingLog.anaquel === 'DSP-Z2' || editingLog.anaquel === 'PAS-Z1' || editingLog.anaquel === 'PAS-Z2';
-    const loc = isNoFloor ? (editingLog.anaquel as string) : `${editingLog.anaquel || 'A1'}-${editingLog.piso || 'P1'}`;
+    const shelfUpper = (editingLog.anaquel || 'A1').toUpperCase();
+    const isNoFloor = isLevelLessLocation(shelfUpper, warehouseCatalog);
+    const loc = isNoFloor ? shelfUpper : `${shelfUpper}-${editingLog.piso || 'P1'}`;
     const updatedLog: ScannedLog = {
       ...editingLog,
+      anaquel: shelfUpper,
+      piso: isNoFloor ? '' : (editingLog.piso || 'P1'),
       location: loc
     };
 
@@ -1851,7 +1857,18 @@ export default function ScannerTab({
               </div>
 
               {(() => {
-                const isNoFloor = editingLog.anaquel === 'OFI' || editingLog.anaquel?.startsWith('DSP');
+                const currentShelf = (editingLog.anaquel || 'A1').toUpperCase();
+                const isNoFloor = isLevelLessLocation(currentShelf, warehouseCatalog);
+                const selectedZone = directZones.find(z => z.codigoEstante === currentShelf);
+                const selectedRack = rackGroups.find(r => r.shelfCode === currentShelf);
+                const floorsForRack =
+                  selectedRack && selectedRack.floors.length > 0
+                    ? selectedRack.floors
+                    : ['P1', 'P2', 'P3', 'P4'];
+                const hasShelfInCatalog =
+                  directZones.some(z => z.codigoEstante === currentShelf) ||
+                  rackGroups.some(r => r.shelfCode === currentShelf);
+
                 return (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: isNoFloor ? '1fr' : '1fr 1fr', gap: '12px' }}>
@@ -1860,25 +1877,58 @@ export default function ScannerTab({
                           {isNoFloor ? 'Zona / Ubicación Destino' : 'Anaquel Físico'}
                         </label>
                         <select
-                          value={editingLog.anaquel || 'A1'}
+                          value={currentShelf}
                           onChange={e => {
-                            const val = e.target.value;
-                            const noFloor = val === 'OFI' || val.startsWith('DSP') || val.startsWith('PAS');
+                            const val = e.target.value.toUpperCase();
+                            const noFloor = isLevelLessLocation(val, warehouseCatalog);
+                            const nextRack = rackGroups.find(r => r.shelfCode === val);
+                            const nextPiso = noFloor
+                              ? ''
+                              : nextRack?.floors.includes(editingLog.piso || '')
+                              ? (editingLog.piso as string)
+                              : (nextRack?.floors[0] || 'P1');
                             setEditingLog({
                               ...editingLog,
                               anaquel: val,
-                              piso: noFloor ? '' : (editingLog.piso || 'P1')
+                              piso: nextPiso
                             });
                           }}
                           className="form-control"
                         >
-                          <option value="A1">Anaquel 1 (A1)</option>
-                          <option value="A2">Anaquel 2 (A2)</option>
-                          <option value="OFI">🏢 Oficina (OFI)</option>
-                          <option value="DSP-Z1">📦 Despacho Zona 1 (DSP-Z1)</option>
-                          <option value="DSP-Z2">📦 Despacho Zona 2 (DSP-Z2)</option>
-                          <option value="PAS-Z1">🚪 Pasadizo Zona 1 (PAS-Z1)</option>
-                          <option value="PAS-Z2">🚪 Pasadizo Zona 2 (PAS-Z2)</option>
+                          {!hasShelfInCatalog && currentShelf && (
+                            <option value={currentShelf}>{currentShelf}</option>
+                          )}
+                          {directZones.length > 0 ? (
+                            <optgroup label="📍 Zonas Directas (Sin Piso)">
+                              {directZones.map(z => (
+                                <option key={z.id ?? z.codigoPosicion} value={z.codigoEstante}>
+                                  {z.descripcion ? `${z.descripcion} (${z.codigoEstante})` : z.codigoEstante}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : (
+                            <optgroup label="📍 Zonas Directas (Sin Piso)">
+                              <option value="OFI">🏢 Oficina (OFI)</option>
+                              <option value="DSP-Z1">📦 Despacho Zona 1 (DSP-Z1)</option>
+                              <option value="DSP-Z2">📦 Despacho Zona 2 (DSP-Z2)</option>
+                              <option value="PAS-Z1">🚪 Pasadizo Zona 1 (PAS-Z1)</option>
+                              <option value="PAS-Z2">🚪 Pasadizo Zona 2 (PAS-Z2)</option>
+                            </optgroup>
+                          )}
+                          {rackGroups.length > 0 ? (
+                            <optgroup label="🗄️ Anaqueles con Pisos">
+                              {rackGroups.map(r => (
+                                <option key={r.shelfCode} value={r.shelfCode}>
+                                  Anaquel {r.shelfCode} ({r.floors.length} pisos)
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : (
+                            <optgroup label="🗄️ Anaqueles con Pisos">
+                              <option value="A1">Anaquel 1 (A1)</option>
+                              <option value="A2">Anaquel 2 (A2)</option>
+                            </optgroup>
+                          )}
                         </select>
                       </div>
 
@@ -1886,14 +1936,15 @@ export default function ScannerTab({
                         <div className="form-group" style={{ margin: 0 }}>
                           <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Piso / Nivel</label>
                           <select
-                            value={editingLog.piso || 'P1'}
+                            value={floorsForRack.includes(editingLog.piso || '') ? editingLog.piso : (floorsForRack[0] || 'P1')}
                             onChange={e => setEditingLog({ ...editingLog, piso: e.target.value })}
                             className="form-control"
                           >
-                            <option value="P1">P1 (Piso 1 · Inferior)</option>
-                            <option value="P2">P2 (Piso 2 · Medio)</option>
-                            <option value="P3">P3 (Piso 3 · Medio Alto)</option>
-                            <option value="P4">P4 (Piso 4 · Superior)</option>
+                            {floorsForRack.map(f => (
+                              <option key={f} value={f}>
+                                {f.startsWith('P') ? `Piso ${f.slice(1)} (${f})` : f}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       )}
@@ -1913,9 +1964,8 @@ export default function ScannerTab({
                         }}
                       >
                         <span style={{ fontSize: '11.5px', color: 'var(--amex-brand, #1e40af)', fontWeight: 700 }}>
-                          {editingLog.anaquel?.startsWith('DSP')
-                            ? '🚚 Zona de Despacho en piso: No tiene niveles ni estantería.'
-                            : '🏢 Oficina / Custodia interna (sin niveles de estantería).'}
+                          📍 Zona directa sin niveles ({currentShelf}
+                          {selectedZone?.descripcion ? ` — ${selectedZone.descripcion}` : ''}).
                         </span>
                       </div>
                     )}

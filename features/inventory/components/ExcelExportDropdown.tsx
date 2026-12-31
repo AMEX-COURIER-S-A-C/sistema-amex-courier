@@ -11,12 +11,17 @@ import {
   Truck,
   CheckCircle2,
   CheckSquare,
-  BarChart3,
+  MapPin,
   Loader2
 } from 'lucide-react';
 import { Paquete } from '@/types';
 import { exportPaquetesToExcel } from '@/lib/excelExport';
-import { exportEnAlmacenPivotReport } from '@/lib/excelPivotReport';
+import {
+  exportEnAlmacenPivotReport,
+  filterEnAlmacenByLocation,
+  formatWarehouseLocationTag,
+  hasActiveWarehouseLocationFilter,
+} from '@/lib/excelPivotReport';
 import { alertDialog } from '@/lib/dialog';
 import { inventoryService } from '../services/inventory.service';
 
@@ -24,12 +29,18 @@ export interface ExcelExportDropdownProps {
   paquetes: Paquete[];
   filteredPaquetes: Paquete[];
   selectedIds: string[];
+  locationFilter?: string;
+  shelfFilter?: string[];
+  floorFilter?: string;
 }
 
 export default function ExcelExportDropdown({
   paquetes,
   filteredPaquetes,
-  selectedIds
+  selectedIds,
+  locationFilter = 'ALL',
+  shelfFilter = [],
+  floorFilter = 'ALL',
 }: ExcelExportDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGeneratingPivot, setIsGeneratingPivot] = useState(false);
@@ -45,6 +56,13 @@ export default function ExcelExportDropdown({
   const enAlmacenCount = paquetes.filter(p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo').length;
   const enRutaCount = paquetes.filter(p => p.estadoAmex === 'en_ruta').length;
   const entregadoCount = paquetes.filter(p => p.estadoAmex === 'entregado').length;
+
+  const locationFilterState = { shelfFilter, floorFilter, locationFilter };
+  const hasLocationFilters = hasActiveWarehouseLocationFilter(locationFilterState);
+  const locationTag = formatWarehouseLocationTag(locationFilterState);
+  const enAlmacenLocationCount = hasLocationFilters
+    ? filterEnAlmacenByLocation(paquetes, locationFilterState).length
+    : enAlmacenCount;
 
   // Cerrar al hacer clic fuera
   useEffect(() => {
@@ -67,6 +85,32 @@ export default function ExcelExportDropdown({
 
     try {
       switch (type) {
+        case 'pivot_en_almacen_location': {
+          setExportingLabel(`Consultando almacén (${locationTag.displayLabel})...`);
+          setIsGeneratingPivot(true);
+          let dataAlmacen: Paquete[] = [];
+          try {
+            dataAlmacen = await inventoryService.getPaquetesEnAlmacen();
+          } catch (e) {
+            console.warn('Fallback local para reporte analítico por ubicación:', e);
+            dataAlmacen = paquetes.filter(
+              p => p.estadoAmex === 'en_almacen' || p.estadoAmex === 'recibido' || p.estadoAmex === 'listo_recojo'
+            );
+          }
+
+          const filteredByLoc = filterEnAlmacenByLocation(dataAlmacen, locationFilterState);
+          if (filteredByLoc.length === 0) {
+            alertDialog({
+              title: 'Exportación vacía',
+              message: `No hay paquetes en estado "En Almacén" para la ubicación seleccionada (${locationTag.displayLabel}).`,
+              variant: 'warning'
+            });
+            break;
+          }
+          await exportEnAlmacenPivotReport(filteredByLoc, { locationTag: locationTag.fileTag });
+          break;
+        }
+
         case 'pivot_en_almacen': {
           setExportingLabel('Consultando paquetes en almacén...');
           setIsGeneratingPivot(true);
@@ -222,7 +266,7 @@ export default function ExcelExportDropdown({
             position: 'absolute',
             left: 0,
             top: 'calc(100% + 6px)',
-            width: '280px',
+            width: '308px',
             maxWidth: 'calc(100vw - 32px)',
             background: 'var(--amex-surface, #ffffff)',
             borderRadius: '10px',
@@ -392,13 +436,56 @@ export default function ExcelExportDropdown({
             Reportes de Almacén
           </div>
 
-          {/* 9. Reporte Clientes en Almacén */}
+          {/* 9. Reporte Clientes en Almacén (con soporte de filtros por ubicación) */}
+          {hasLocationFilters && (
+            <button
+              type="button"
+              onClick={() => void handleExport('pivot_en_almacen_location')}
+              disabled={isGeneratingPivot}
+              style={{
+                ...dropdownItemStyle,
+                gap: '8px',
+                opacity: isGeneratingPivot ? 0.7 : 1,
+                cursor: isGeneratingPivot ? 'wait' : 'pointer'
+              }}
+              onMouseEnter={e => {
+                if (!isGeneratingPivot) e.currentTarget.style.background = 'var(--amex-ok-bg, #f0fdf4)';
+              }}
+              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+              title={`Descargar reporte de clientes solo para: ${locationTag.displayLabel}`}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                {isGeneratingPivot ? (
+                  <Loader2 className="w-4 h-4 text-emerald-600 animate-spin shrink-0" />
+                ) : (
+                  <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                )}
+                <span
+                  style={{
+                    fontWeight: 700,
+                    color: 'var(--amex-ok, #15803d)',
+                    fontSize: '12px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {isGeneratingPivot ? 'Generando...' : `Reporte Clientes · ${locationTag.displayLabel}`}
+                </span>
+              </div>
+              <span style={{ ...badgeStyle('#dcfce7', '#15803d'), flexShrink: 0 }}>
+                {enAlmacenLocationCount}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void handleExport('pivot_en_almacen')}
             disabled={isGeneratingPivot}
             style={{
               ...dropdownItemStyle,
+              gap: '8px',
               opacity: isGeneratingPivot ? 0.7 : 1,
               cursor: isGeneratingPivot ? 'wait' : 'pointer'
             }}
@@ -406,19 +493,41 @@ export default function ExcelExportDropdown({
               if (!isGeneratingPivot) e.currentTarget.style.background = 'var(--amex-ok-bg, #f0fdf4)';
             }}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-            title="Descargar reporte con clientes, cantidades de paquetes y lista de guías en almacén"
+            title="Descargar reporte con clientes, cantidades de paquetes y lista de guías de todo el almacén"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
               {isGeneratingPivot ? (
-                <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
+                <Loader2 className="w-4 h-4 text-emerald-600 animate-spin shrink-0" />
               ) : (
-                <Package className="w-4 h-4 text-emerald-600" />
+                <Package className="w-4 h-4 text-emerald-600 shrink-0" />
               )}
-              <span style={{ fontWeight: 700, color: 'var(--amex-ok, #15803d)', fontSize: '12px' }}>
-                {isGeneratingPivot ? 'Generando...' : 'Reporte Clientes en Almacén'}
+              <span
+                style={{
+                  fontWeight: hasLocationFilters ? 600 : 700,
+                  color: hasLocationFilters
+                    ? 'var(--amex-ink-secondary, #334155)'
+                    : 'var(--amex-ok, #15803d)',
+                  fontSize: '12px',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {isGeneratingPivot
+                  ? 'Generando...'
+                  : hasLocationFilters
+                    ? 'Reporte Clientes (Todo el Almacén)'
+                    : 'Reporte Clientes en Almacén'}
               </span>
             </div>
-            <span style={badgeStyle('#dcfce7', '#15803d')}>{enAlmacenCount}</span>
+            <span
+              style={{
+                ...badgeStyle(hasLocationFilters ? '#f1f5f9' : '#dcfce7', hasLocationFilters ? '#475569' : '#15803d'),
+                flexShrink: 0,
+              }}
+            >
+              {enAlmacenCount}
+            </span>
           </button>
         </div>
       )}

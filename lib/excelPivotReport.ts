@@ -1,6 +1,117 @@
 import writeXlsxFile from 'write-excel-file/universal';
 import { saveAs } from 'file-saver';
 import { Paquete } from '@/types';
+import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { matchesShelfFilter } from '@/features/inventory/utils/shelfFilter';
+
+export interface WarehouseLocationReportFilter {
+  shelfFilter?: string[];
+  floorFilter?: string;
+  locationFilter?: string;
+}
+
+export function isEnAlmacenStatus(estadoAmex?: string | null): boolean {
+  const norm = (estadoAmex || '').trim().toLowerCase();
+  return norm === 'en_almacen' || norm === 'recibido' || norm === 'listo_recojo';
+}
+
+export function hasActiveWarehouseLocationFilter(
+  filter?: WarehouseLocationReportFilter
+): boolean {
+  if (!filter) return false;
+  const hasShelves = Array.isArray(filter.shelfFilter) && filter.shelfFilter.length > 0;
+  const hasFloor = Boolean(filter.floorFilter && filter.floorFilter !== 'ALL');
+  const hasSede = Boolean(filter.locationFilter && filter.locationFilter !== 'ALL');
+  return hasShelves || hasFloor || hasSede;
+}
+
+/**
+ * Filtra paquetes en estado "En Almacén" aplicando únicamente filtros de ubicación
+ * (Ubicación multi-selección, Piso y Sede), ignorando búsqueda de texto o Estado AMEX.
+ */
+export function filterEnAlmacenByLocation(
+  paquetes: Paquete[],
+  filter?: WarehouseLocationReportFilter
+): Paquete[] {
+  if (!Array.isArray(paquetes)) return [];
+
+  const shelves = Array.isArray(filter?.shelfFilter) ? filter.shelfFilter.filter(Boolean) : [];
+  const floor = filter?.floorFilter && filter.floorFilter !== 'ALL' ? filter.floorFilter : '';
+  const sede = filter?.locationFilter && filter.locationFilter !== 'ALL' ? filter.locationFilter : '';
+
+  return paquetes.filter((p) => {
+    if (p.eliminadoEn) return false;
+    if (!isEnAlmacenStatus(p.estadoAmex)) return false;
+
+    if (sede) {
+      if (sede === 'AmexLince' && p.ubicacionActual === 'Entregado') return false;
+      if (sede === 'Entregado' && p.ubicacionActual !== 'Entregado') return false;
+      if (sede !== 'AmexLince' && sede !== 'Entregado' && p.ubicacionActual !== sede) {
+        return false;
+      }
+    }
+
+    if (floor) {
+      const parsedLoc = parseWarehouseLocation(
+        p.posicionEstante || (p.anaquel && p.piso ? `${p.anaquel}-${p.piso}` : p.anaquel || '')
+      );
+      const pFloor = p.piso || parsedLoc.piso;
+      if (pFloor !== floor) return false;
+    }
+
+    if (shelves.length > 0 && !matchesShelfFilter(p, shelves)) {
+      return false;
+    }
+
+    return true;
+  });
+}
+
+export function formatWarehouseLocationTag(
+  filter?: WarehouseLocationReportFilter
+): { displayLabel: string; fileTag: string } {
+  if (!hasActiveWarehouseLocationFilter(filter)) {
+    return { displayLabel: 'Todo el Almacén', fileTag: '' };
+  }
+
+  const parts: string[] = [];
+  const fileParts: string[] = [];
+
+  const shelves = Array.isArray(filter?.shelfFilter)
+    ? filter.shelfFilter.map((s) => s.trim()).filter(Boolean)
+    : [];
+
+  if (shelves.length > 0) {
+    if (shelves.length <= 2) {
+      parts.push(shelves.join(', '));
+      fileParts.push(shelves.join('-'));
+    } else {
+      parts.push(`${shelves[0]} +${shelves.length - 1}`);
+      fileParts.push(`${shelves[0]}-${shelves[1]}-y-${shelves.length - 2}-mas`);
+    }
+  }
+
+  if (filter?.floorFilter && filter.floorFilter !== 'ALL') {
+    parts.push(filter.floorFilter);
+    fileParts.push(filter.floorFilter);
+  }
+
+  if (filter?.locationFilter && filter.locationFilter !== 'ALL') {
+    parts.push(filter.locationFilter);
+    fileParts.push(filter.locationFilter);
+  }
+
+  const rawFileTag = fileParts
+    .join('_')
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  return {
+    displayLabel: parts.join(' · '),
+    fileTag: rawFileTag,
+  };
+}
 
 export interface EnAlmacenRow {
   cliente: string;
@@ -30,10 +141,7 @@ export function selectEnAlmacen(paquetes: Paquete[]): EnAlmacenRow[] {
   if (!Array.isArray(paquetes)) return [];
 
   return paquetes
-    .filter(p => {
-      const norm = (p.estadoAmex || '').trim().toLowerCase();
-      return norm === 'en_almacen' || norm === 'recibido' || norm === 'listo_recojo';
-    })
+    .filter(p => !p.eliminadoEn && isEnAlmacenStatus(p.estadoAmex))
     .map(p => {
       const rawCliente = (p.nombreConsignatario || '').trim();
       const rawWr = (p.numeroReciboBodega || '').trim();
@@ -436,9 +544,19 @@ export async function buildEnAlmacenReport(paquetes: Paquete[]): Promise<Blob> {
 /**
  * Exporta el reporte de personas y paquetes en almacén directamente a descarga (.xlsx)
  */
-export async function exportEnAlmacenPivotReport(paquetes: Paquete[]): Promise<void> {
+export async function exportEnAlmacenPivotReport(
+  paquetes: Paquete[],
+  options?: { locationTag?: string }
+): Promise<void> {
   const blob = await buildEnAlmacenReport(paquetes);
   const dateStr = new Date().toISOString().slice(0, 10);
-  const filename = `Reporte_Clientes_En_Almacen_AMEX_${dateStr}.xlsx`;
+  const safeTag = (options?.locationTag || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  const filename = safeTag
+    ? `Reporte_Clientes_En_Almacen_${safeTag}_${dateStr}.xlsx`
+    : `Reporte_Clientes_En_Almacen_AMEX_${dateStr}.xlsx`;
   saveAs(blob, filename);
 }

@@ -154,6 +154,9 @@ export default function InventoryToolbar({
         onNewPackage={onNewPackage}
         statusAmexFilter={statusAmexFilter}
         setStatusAmexFilter={setStatusAmexFilter}
+        locationFilter={locationFilter}
+        shelfFilter={shelfFilter}
+        floorFilter={floorFilter}
         serverExistenciasActivas={serverExistenciasActivas}
         serverPesoTotalKg={serverPesoTotalKg}
       />

@@ -7,6 +7,8 @@ import { DateFilterState, DateFilterType, CrossStatusSearchMatches } from '../ty
 import { MONTH_NAMES, getDateFilterSummary, toLocalDateString } from '../utils/dateFilter';
 import { formatShelfLabel, formatShelfShortLabel } from '../utils/shelfFilter';
 import { formatPastedSearchText, splitSearchClauses } from '@/lib/fuzzySearch';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
+import { isLevelLessPisoValue } from '@/lib/validations/locations';
 import LocationMultiSelect from './LocationMultiSelect';
 
 export interface InventoryFilterBarProps {
@@ -71,7 +73,20 @@ export default function InventoryFilterBar({
   filteredCount,
   otherStatusSearchMatches
 }: InventoryFilterBarProps) {
+  const { positions: catalogPositions, catalog: warehouseCatalog } = useWarehouseLocations();
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const availableFloorOptions = useMemo(() => {
+    const floorSet = new Set<string>(['P1', 'P2', 'P3', 'P4']);
+    const sourcePositions = catalogPositions.length > 0 ? catalogPositions : Object.values(shelfGroups).flat();
+    for (const pos of sourcePositions) {
+      const nivel = (pos.nivelPiso || '').trim().toUpperCase();
+      if (nivel && !isLevelLessPisoValue(nivel)) {
+        floorSet.add(nivel);
+      }
+    }
+    return Array.from(floorSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [catalogPositions, shelfGroups]);
   const [localSearch, setLocalSearch] = useState(searchTerm);
   const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
   const [lastCommitted, setLastCommitted] = useState(searchTerm);
@@ -488,7 +503,7 @@ export default function InventoryFilterBar({
         {/* Badges visibles cuando el drawer está colapsado pero hay filtros activos */}
         {!showAdvanced && shelfFilter.length > 0 && (
           <span
-            title={shelfFilter.map(formatShelfLabel).join(', ')}
+            title={shelfFilter.map(k => formatShelfLabel(k, warehouseCatalog, catalogPositions)).join(', ')}
             style={{
               background: 'var(--amex-brand-subtle, #eff6ff)',
               border: '1px solid var(--amex-brand-border, #bfdbfe)',
@@ -505,7 +520,7 @@ export default function InventoryFilterBar({
             <MapPin className="w-3.5 h-3.5" />
             <span>
               {shelfFilter.length <= 2
-                ? shelfFilter.map(formatShelfShortLabel).join(', ')
+                ? shelfFilter.map(k => formatShelfShortLabel(k, warehouseCatalog)).join(', ')
                 : `${shelfFilter.length} ubicaciones`}
             </span>
             <button
@@ -1038,10 +1053,11 @@ export default function InventoryFilterBar({
                 }}
               >
                 <option value="ALL">Todos los Pisos</option>
-                <option value="P1">P1 (Piso 1 · Inferior)</option>
-                <option value="P2">P2 (Piso 2 · Medio)</option>
-                <option value="P3">P3 (Piso 3 · Medio Alto)</option>
-                <option value="P4">P4 (Piso 4 · Superior)</option>
+                {availableFloorOptions.map(floor => (
+                  <option key={floor} value={floor}>
+                    {floor.startsWith('P') ? `${floor} (Piso ${floor.slice(1)})` : floor}
+                  </option>
+                ))}
               </select>
             </div>
 

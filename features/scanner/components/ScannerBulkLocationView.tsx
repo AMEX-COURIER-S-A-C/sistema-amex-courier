@@ -23,6 +23,7 @@ import { Paquete } from '@/types';
 import * as XLSX from 'xlsx';
 import { alertDialog } from '@/lib/dialog';
 import { isValidWr, cleanWr, normalizeWr, WR_LENGTH, WR_PREFIX } from '@/lib/validations/wr';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
 
 export interface ScannerBulkLocationViewProps {
   paquetes?: Paquete[];
@@ -44,6 +45,8 @@ export default function ScannerBulkLocationView({
   currentUser,
   onRefreshData
 }: ScannerBulkLocationViewProps) {
+  const { positions: catalogPositions, directZones, rackGroups } = useWarehouseLocations();
+
   // 1. Entrada de texto
   const [rawText, setRawText] = useState('');
   const [isVerifyingDb, setIsVerifyingDb] = useState(false);
@@ -51,7 +54,7 @@ export default function ScannerBulkLocationView({
 
   // 2. Parámetros de Destino WMS
   const [targetUbicacion, setTargetUbicacion] = useState<'AmexLince' | 'Entregado'>('AmexLince');
-  const [targetTipo, setTargetTipo] = useState<'ANAQUEL' | 'OFI' | 'DSP_Z1' | 'DSP_Z2' | 'PAS_Z1' | 'PAS_Z2' | 'TRANSITO'>('ANAQUEL');
+  const [targetTipo, setTargetTipo] = useState<string>('ANAQUEL');
   const [targetAnaquel, setTargetAnaquel] = useState('A1');
   const [targetPiso, setTargetPiso] = useState('P1');
   const [targetEstadoAmex, setTargetEstadoAmex] = useState<'en_almacen' | 'mantener'>('en_almacen');
@@ -163,16 +166,40 @@ export default function ScannerBulkLocationView({
     return { matchedPackages: matched, missingCodes: missing };
   }, [uniqueCodes, combinedPackages]);
 
+  const dynamicDirectZones = useMemo(() => {
+    if (catalogPositions.length > 0) {
+      return directZones;
+    }
+    return [
+      { id: 'OFI', codigoEstante: 'OFI', codigoPosicion: 'OFI', zonaTipo: 'RECEPCION', descripcion: 'Oficina (OFI)' },
+      { id: 'DSP-Z1', codigoEstante: 'DSP-Z1', codigoPosicion: 'DSP-Z1', zonaTipo: 'DESPACHO', descripcion: 'Despacho Z1' },
+      { id: 'DSP-Z2', codigoEstante: 'DSP-Z2', codigoPosicion: 'DSP-Z2', zonaTipo: 'DESPACHO', descripcion: 'Despacho Z2' },
+      { id: 'PAS-Z1', codigoEstante: 'PAS-Z1', codigoPosicion: 'PAS-Z1', zonaTipo: 'PASADIZO', descripcion: 'Pasadizo Z1' },
+      { id: 'PAS-Z2', codigoEstante: 'PAS-Z2', codigoPosicion: 'PAS-Z2', zonaTipo: 'PASADIZO', descripcion: 'Pasadizo Z2' },
+    ];
+  }, [catalogPositions.length, directZones]);
+
+  const dynamicRacks = useMemo(() => {
+    if (catalogPositions.length > 0 && rackGroups.length > 0) {
+      return rackGroups;
+    }
+    return [
+      { shelfCode: 'A1', floors: ['P1', 'P2', 'P3', 'P4'], zonaTipo: 'ALMACENAJE', descripcion: '', positions: [] },
+      { shelfCode: 'A2', floors: ['P1', 'P2', 'P3', 'P4'], zonaTipo: 'ALMACENAJE', descripcion: '', positions: [] },
+    ];
+  }, [catalogPositions.length, rackGroups]);
+
+  const activeRackFloors = useMemo(() => {
+    const found = dynamicRacks.find(r => r.shelfCode === targetAnaquel);
+    return found && found.floors.length > 0 ? found.floors : ['P1', 'P2', 'P3', 'P4'];
+  }, [dynamicRacks, targetAnaquel]);
+
   // Ubicación final calculada
   const targetPosicionFinal = useMemo(() => {
-    if (targetTipo === 'OFI') return 'OFI';
-    if (targetTipo === 'DSP_Z1') return 'DSP-Z1';
-    if (targetTipo === 'DSP_Z2') return 'DSP-Z2';
-    if (targetTipo === 'PAS_Z1') return 'PAS-Z1';
-    if (targetTipo === 'PAS_Z2') return 'PAS-Z2';
-    if (targetTipo === 'TRANSITO') return 'TRANSITO';
-    return `${targetAnaquel}-${targetPiso}`;
-  }, [targetTipo, targetAnaquel, targetPiso]);
+    if (targetTipo !== 'ANAQUEL') return targetTipo;
+    const piso = activeRackFloors.includes(targetPiso) ? targetPiso : (activeRackFloors[0] || 'P1');
+    return `${targetAnaquel}-${piso}`;
+  }, [targetTipo, targetAnaquel, targetPiso, activeRackFloors]);
 
   // Función para pegar directamente desde el portapapeles
   const handlePasteClipboard = async () => {
@@ -253,21 +280,11 @@ export default function ScannerBulkLocationView({
           codes: payloadCodes,
           autoCreateMissing,
           targetUbicacion,
-          targetAnaquel:
+          targetAnaquel: targetTipo === 'ANAQUEL' ? targetAnaquel : targetTipo,
+          targetPiso:
             targetTipo === 'ANAQUEL'
-              ? targetAnaquel
-              : targetTipo === 'OFI'
-              ? 'OFI'
-              : targetTipo === 'DSP_Z1'
-              ? 'DSP-Z1'
-              : targetTipo === 'DSP_Z2'
-              ? 'DSP-Z2'
-              : targetTipo === 'PAS_Z1'
-              ? 'PAS-Z1'
-              : targetTipo === 'PAS_Z2'
-              ? 'PAS-Z2'
-              : 'TRANSITO',
-          targetPiso: targetTipo === 'ANAQUEL' ? targetPiso : null,
+              ? (activeRackFloors.includes(targetPiso) ? targetPiso : (activeRackFloors[0] || 'P1'))
+              : null,
           targetPosicion: targetPosicionFinal,
           targetEstadoAmex,
           motivo,
@@ -560,104 +577,47 @@ export default function ScannerBulkLocationView({
                     cursor: 'pointer'
                   }}
                 >
-                  Anaquel Físico
+                  🗄️ Anaquel Físico
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('OFI')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'OFI' ? '2px solid #0284c7' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'OFI' ? 'var(--amex-info-bg, #e0f2fe)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'OFI' ? 'var(--amex-info, #0369a1)' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  🏢 Oficina (OFI)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('DSP_Z1')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'DSP_Z1' ? '2px solid #7c3aed' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'DSP_Z1' ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'DSP_Z1' ? 'var(--amex-purple, #6d28d9)' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  📦 Despacho Z1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('DSP_Z2')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'DSP_Z2' ? '2px solid #7c3aed' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'DSP_Z2' ? 'var(--amex-purple-bg, #f5f3ff)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'DSP_Z2' ? 'var(--amex-purple, #6d28d9)' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  🚚 Despacho Z2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('PAS_Z1')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'PAS_Z1' ? '2px solid #0d9488' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'PAS_Z1' ? 'var(--amex-ok-bg, #f0fdfa)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'PAS_Z1' ? '#0f766e' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  🚪 Pasadizo Z1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('PAS_Z2')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'PAS_Z2' ? '2px solid #0d9488' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'PAS_Z2' ? 'var(--amex-ok-bg, #f0fdfa)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'PAS_Z2' ? '#0f766e' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  🚪 Pasadizo Z2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTargetTipo('TRANSITO')}
-                  style={{
-                    padding: '6px 4px',
-                    borderRadius: '6px',
-                    border: targetTipo === 'TRANSITO' ? '2px solid #d97706' : '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: targetTipo === 'TRANSITO' ? 'var(--amex-amber-bg, #fef3c7)' : 'var(--amex-surface, #ffffff)',
-                    color: targetTipo === 'TRANSITO' ? 'var(--amex-amber, #b45309)' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  En Tránsito
-                </button>
+                {dynamicDirectZones.map((zone) => {
+                  const isActive = targetTipo === zone.codigoEstante;
+                  const icon =
+                    zone.zonaTipo === 'DESPACHO'
+                      ? '📦'
+                      : zone.zonaTipo === 'PASADIZO'
+                      ? '🚪'
+                      : zone.zonaTipo === 'RECEPCION'
+                      ? '🏢'
+                      : zone.zonaTipo === 'DEVOLUCION'
+                      ? '⚠️'
+                      : '📍';
+                  const shortLabel = zone.descripcion
+                    ? `${zone.descripcion} (${zone.codigoEstante})`
+                    : zone.codigoEstante;
+                  return (
+                    <button
+                      key={zone.codigoEstante}
+                      type="button"
+                      onClick={() => setTargetTipo(zone.codigoEstante)}
+                      title={shortLabel}
+                      style={{
+                        padding: '6px 6px',
+                        borderRadius: '6px',
+                        border: isActive ? '2px solid #2563eb' : '1px solid var(--amex-border-strong, #cbd5e1)',
+                        background: isActive ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-surface, #ffffff)',
+                        color: isActive ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-secondary, #475569)',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {icon} {zone.codigoEstante}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -667,13 +627,20 @@ export default function ScannerBulkLocationView({
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Anaquel</label>
                   <select
-                    value={targetAnaquel}
-                    onChange={(e) => setTargetAnaquel(e.target.value)}
+                    value={dynamicRacks.some(r => r.shelfCode === targetAnaquel) ? targetAnaquel : (dynamicRacks[0]?.shelfCode || 'A1')}
+                    onChange={(e) => {
+                      const nextShelf = e.target.value;
+                      const nextRack = dynamicRacks.find(r => r.shelfCode === nextShelf);
+                      setTargetAnaquel(nextShelf);
+                      if (nextRack && !nextRack.floors.includes(targetPiso)) {
+                        setTargetPiso(nextRack.floors[0] || 'P1');
+                      }
+                    }}
                     style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
                   >
-                    {['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'D1', 'D2'].map((a) => (
-                      <option key={a} value={a}>
-                        Anaquel {a}
+                    {dynamicRacks.map((rack) => (
+                      <option key={rack.shelfCode} value={rack.shelfCode}>
+                        Anaquel {rack.shelfCode} ({rack.floors.length} pisos)
                       </option>
                     ))}
                   </select>
@@ -682,14 +649,15 @@ export default function ScannerBulkLocationView({
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Piso / Nivel</label>
                   <select
-                    value={targetPiso}
+                    value={activeRackFloors.includes(targetPiso) ? targetPiso : (activeRackFloors[0] || 'P1')}
                     onChange={(e) => setTargetPiso(e.target.value)}
                     style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--amex-border-strong, #cbd5e1)', fontSize: '12.5px', marginTop: '3px', fontWeight: 700 }}
                   >
-                    <option value="P1">P1 (Piso 1 · Inferior)</option>
-                    <option value="P2">P2 (Piso 2 · Medio)</option>
-                    <option value="P3">P3 (Piso 3 · Medio Alto)</option>
-                    <option value="P4">P4 (Piso 4 · Superior)</option>
+                    {activeRackFloors.map((floor) => (
+                      <option key={floor} value={floor}>
+                        {floor.startsWith('P') ? `Piso ${floor.slice(1)} (${floor})` : floor}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -716,11 +684,11 @@ export default function ScannerBulkLocationView({
                       ? '#047857'
                       : targetTipo === 'OFI'
                       ? '#0284c7'
-                      : targetTipo === 'DSP_Z1' || targetTipo === 'DSP_Z2'
+                      : targetTipo.startsWith('DSP')
                       ? '#7c3aed'
-                      : targetTipo === 'PAS_Z1' || targetTipo === 'PAS_Z2'
+                      : targetTipo.startsWith('PAS')
                       ? '#0d9488'
-                      : '#d97706',
+                      : '#2563eb',
                   color: '#ffffff',
                   padding: '4px 12px',
                   borderRadius: '6px',

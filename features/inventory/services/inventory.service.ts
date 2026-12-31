@@ -9,8 +9,15 @@ import {
   MovimientoKardex,
   AlmacenSede
 } from '@/types';
-import { BatchShelfData, SinglePositionData, TransferFormData } from '../types';
-import { parseWarehouseLocation } from '@/lib/validations/locations';
+import { BatchShelfData, DirectZoneData, SinglePositionData, TransferFormData } from '../types';
+import {
+  buildWarehouseLocationCatalog,
+  isLevelLessPisoValue,
+  parseWarehouseLocation,
+  resolveLocationWithCatalog,
+  sanitizeLocationCode,
+} from '@/lib/validations/locations';
+import { notifyWarehouseLocationsChanged } from '@/lib/warehouse/useWarehouseLocations';
 import { serializeShelfFilter } from '../utils/shelfFilter';
 import {
   detectPackageConflict,
@@ -60,8 +67,6 @@ export const inventoryService = {
       nivelPiso: p.nivel_piso,
       codigoPosicion: p.codigo_posicion,
       zonaTipo: p.zona_tipo || 'ALMACENAJE',
-      capacidadMaxPaquetes: p.capacidad_max_paquetes || 40,
-      pesoMaxKg: Number(p.peso_max_kg || 150),
       descripcion: p.descripcion || '',
       creadoEn: p.creado_en || ''
     }));
@@ -97,18 +102,21 @@ export const inventoryService = {
     paquetesList: Paquete[]
   ): Promise<{ updatedPackages: Paquete[] }> {
     const rawPos =
-      transferData.targetAnaquel === 'DSP-Z1' ||
-      transferData.targetAnaquel === 'DSP-Z2' ||
-      transferData.targetAnaquel === 'PAS-Z1' ||
-      transferData.targetAnaquel === 'PAS-Z2' ||
-      transferData.targetAnaquel === 'OFI' ||
-      transferData.targetAnaquel === 'TRANSITO' ||
-      transferData.targetAnaquel === 'DSP' ||
-      transferData.targetAnaquel?.includes('DESPACHO')
-        ? transferData.targetAnaquel
-        : `${transferData.targetAnaquel}-${transferData.targetPiso || 'P1'}`;
+      transferData.targetPiso && transferData.targetPiso.toUpperCase() !== 'N/A'
+        ? `${transferData.targetAnaquel}-${transferData.targetPiso}`
+        : transferData.targetAnaquel;
 
-    const parsed = parseWarehouseLocation(rawPos);
+    const { data: posRows } = await supabase
+      .from('estanterias_posiciones')
+      .select('codigo_estante, nivel_piso, codigo_posicion')
+      .is('eliminado_en', null);
+    const catalog = buildWarehouseLocationCatalog(posRows || []);
+    const parsed = resolveLocationWithCatalog(rawPos, catalog);
+    if (catalog.size > 0 && !parsed.isValid) {
+      throw new Error(
+        `La ubicación "${parsed.posicionEstante}" no está registrada en Configuración de Almacén.`
+      );
+    }
     const targetAnaquel = parsed.anaquel;
     const targetPiso = parsed.piso;
     const targetPos = parsed.posicionEstante;
@@ -700,6 +708,60 @@ export const inventoryService = {
     }
   },
 
+  // Crear Zona Directa sin pisos (nivel_piso = 'N/A')
+  async createDirectZone(
+    zoneData: DirectZoneData,
+    sedesList: AlmacenSede[]
+  ): Promise<EstanteriaPosicion> {
+    const code = sanitizeLocationCode(zoneData.codigoZona);
+    if (!code) {
+      throw new Error('Debes ingresar un código válido para la zona.');
+    }
+
+    const { data: existing } = await supabase
+      .from('estanterias_posiciones')
+      .select('id, codigo_posicion')
+      .is('eliminado_en', null)
+      .ilike('codigo_posicion', code)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      throw new Error(`Ya existe una ubicación activa con el código "${code}".`);
+    }
+
+    const sede = sedesList.find(s => s.codigo === zoneData.almacenCodigo);
+    const almacenId = sede ? sede.id : null;
+
+    const { data, error } = await supabase
+      .from('estanterias_posiciones')
+      .insert({
+        almacen_id: almacenId,
+        codigo_estante: code,
+        nivel_piso: 'N/A',
+        codigo_posicion: code,
+        zona_tipo: (zoneData.zonaTipo || 'PASADIZO').toUpperCase(),
+        descripcion: zoneData.descripcion?.trim() || code
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'No se pudo crear la zona directa.');
+    }
+
+    notifyWarehouseLocationsChanged();
+    return {
+      id: data.id,
+      almacenId: data.almacen_id || '',
+      codigoEstante: data.codigo_estante,
+      nivelPiso: data.nivel_piso,
+      codigoPosicion: data.codigo_posicion,
+      zonaTipo: data.zona_tipo || 'PASADIZO',
+      descripcion: data.descripcion || '',
+      creadoEn: data.creado_en || ''
+    };
+  },
+
   // Crear posición individual
   async createPosition(
     positionData: SinglePositionData,
@@ -707,24 +769,40 @@ export const inventoryService = {
   ): Promise<EstanteriaPosicion | null> {
     const sede = sedesList.find(s => s.codigo === positionData.almacenCodigo);
     const almacenId = sede ? sede.id : null;
-    const codigoPos = `${positionData.codigoEstante}-${positionData.nivelPiso}`;
+    const estanteClean = sanitizeLocationCode(positionData.codigoEstante);
+    const pisoClean = sanitizeLocationCode(positionData.nivelPiso) || 'P1';
+    const isFlat = isLevelLessPisoValue(pisoClean);
+    const codigoPos = isFlat ? estanteClean : `${estanteClean}-${pisoClean}`;
+
+    const { data: existing } = await supabase
+      .from('estanterias_posiciones')
+      .select('id')
+      .is('eliminado_en', null)
+      .ilike('codigo_posicion', codigoPos)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      throw new Error(`Ya existe una ubicación activa con el código "${codigoPos}".`);
+    }
 
     const { data, error } = await supabase
       .from('estanterias_posiciones')
       .insert({
         almacen_id: almacenId,
-        codigo_estante: positionData.codigoEstante.toUpperCase(),
-        nivel_piso: positionData.nivelPiso.toUpperCase(),
-        codigo_posicion: codigoPos.toUpperCase(),
+        codigo_estante: estanteClean,
+        nivel_piso: isFlat ? 'N/A' : pisoClean,
+        codigo_posicion: codigoPos,
         zona_tipo: positionData.zonaTipo,
-        capacidad_max_paquetes: Number(positionData.capacidadMaxPaquetes),
-        peso_max_kg: Number(positionData.pesoMaxKg),
         descripcion: positionData.descripcion
       })
       .select()
       .single();
 
-    if (error || !data) return null;
+    if (error || !data) {
+      if (error) throw new Error(error.message);
+      return null;
+    }
+    notifyWarehouseLocationsChanged();
     return {
       id: data.id,
       almacenId: data.almacen_id || '',
@@ -732,8 +810,6 @@ export const inventoryService = {
       nivelPiso: data.nivel_piso,
       codigoPosicion: data.codigo_posicion,
       zonaTipo: data.zona_tipo || 'ALMACENAJE',
-      capacidadMaxPaquetes: data.capacidad_max_paquetes || 40,
-      pesoMaxKg: Number(data.peso_max_kg || 150),
       descripcion: data.descripcion || '',
       creadoEn: data.creado_en || ''
     };
@@ -744,7 +820,7 @@ export const inventoryService = {
     batchData: BatchShelfData,
     sedesList: AlmacenSede[]
   ): Promise<EstanteriaPosicion[]> {
-    const codigoEstanteClean = batchData.codigoEstante.trim().toUpperCase();
+    const codigoEstanteClean = sanitizeLocationCode(batchData.codigoEstante);
     const sede = sedesList.find(s => s.codigo === batchData.almacenCodigo);
     const almacenId = sede ? sede.id : null;
 
@@ -758,10 +834,21 @@ export const inventoryService = {
         nivel_piso: nivelPiso,
         codigo_posicion: codigoPosicion,
         zona_tipo: batchData.zonaTipo,
-        capacidad_max_paquetes: Number(batchData.capacidadPorPiso),
-        peso_max_kg: Number(batchData.pesoPorPiso),
         descripcion: batchData.descripcion || `Anaquel ${codigoEstanteClean} - Piso ${i}`
       });
+    }
+
+    const candidateCodes = newPositionsToInsert.map(p => p.codigo_posicion);
+    const { data: existing } = await supabase
+      .from('estanterias_posiciones')
+      .select('codigo_posicion')
+      .is('eliminado_en', null)
+      .in('codigo_posicion', candidateCodes);
+
+    if (existing && existing.length > 0) {
+      throw new Error(
+        `Ya existen posiciones activas para: ${existing.map(e => e.codigo_posicion).join(', ')}.`
+      );
     }
 
     const { data, error } = await supabase
@@ -769,7 +856,11 @@ export const inventoryService = {
       .insert(newPositionsToInsert)
       .select();
 
-    if (error || !data) return [];
+    if (error || !data) {
+      if (error) throw new Error(error.message);
+      return [];
+    }
+    notifyWarehouseLocationsChanged();
     return data.map(p => ({
       id: p.id,
       almacenId: p.almacen_id || '',
@@ -777,37 +868,117 @@ export const inventoryService = {
       nivelPiso: p.nivel_piso,
       codigoPosicion: p.codigo_posicion,
       zonaTipo: p.zona_tipo || 'ALMACENAJE',
-      capacidadMaxPaquetes: p.capacidad_max_paquetes || 40,
-      pesoMaxKg: Number(p.peso_max_kg || 150),
       descripcion: p.descripcion || '',
       creadoEn: p.creado_en || ''
     }));
   },
 
-  // Actualizar posición
+  // Actualizar posición (y renombrar en cascada los paquetes activos si cambia el código)
   async updatePosition(
     id: string,
     updatedData: {
+      codigoEstante?: string;
+      nivelPiso?: string;
       zonaTipo: string;
-      capacidadMaxPaquetes: number;
-      pesoMaxKg: number;
       descripcion?: string;
+      operador?: string;
     }
-  ): Promise<void> {
-    const { error } = await supabase
+  ): Promise<{ paquetesActualizados: number; codigoNuevo: string }> {
+    const { data: currentPos } = await supabase
       .from('estanterias_posiciones')
-      .update({
-        zona_tipo: updatedData.zonaTipo,
-        capacidad_max_paquetes: updatedData.capacidadMaxPaquetes,
-        peso_max_kg: updatedData.pesoMaxKg,
-        descripcion: updatedData.descripcion
-      })
-      .eq('id', id);
+      .select('codigo_estante, nivel_piso')
+      .eq('id', id)
+      .single();
+
+    const estante = sanitizeLocationCode(updatedData.codigoEstante ?? currentPos?.codigo_estante);
+    const pisoRaw = String(updatedData.nivelPiso ?? currentPos?.nivel_piso ?? 'N/A').trim().toUpperCase();
+    const piso = isLevelLessPisoValue(pisoRaw) ? 'N/A' : sanitizeLocationCode(pisoRaw);
+
+    const { data, error } = await supabase.rpc('renombrar_ubicacion_wms', {
+      p_posicion_id: id,
+      p_nuevo_codigo_estante: estante,
+      p_nuevo_nivel_piso: piso,
+      p_nueva_zona_tipo: updatedData.zonaTipo,
+      p_descripcion: updatedData.descripcion || '',
+      p_operador: updatedData.operador || 'Administrador WMS'
+    });
+
     if (error) throw error;
+    const result = (data || {}) as {
+      success?: boolean;
+      error?: string;
+      paquetes_actualizados?: number;
+      codigo_nuevo?: string;
+    };
+    if (!result.success) {
+      throw new Error(result.error || 'No se pudo actualizar la posición.');
+    }
+
+    notifyWarehouseLocationsChanged();
+    return {
+      paquetesActualizados: Number(result.paquetes_actualizados || 0),
+      codigoNuevo: String(result.codigo_nuevo || estante)
+    };
   },
 
-  // Mover posición de estantería a la Papelera (Soft Delete)
+  // Cuenta paquetes activos vinculados a una posición antes de permitir eliminarla
+  async countActivePackagesInPosition(pos: EstanteriaPosicion): Promise<number> {
+    const targetCode = sanitizeLocationCode(pos.codigoPosicion);
+    const targetEstante = sanitizeLocationCode(pos.codigoEstante);
+    const isFlat = isLevelLessPisoValue(pos.nivelPiso);
+
+    let query = supabase
+      .from('paquetes')
+      .select('id', { count: 'exact', head: true })
+      .is('eliminado_en', null)
+      .neq('estado_amex', 'entregado')
+      .neq('ubicacion_actual', 'Entregado');
+
+    if (isFlat) {
+      query = query.or(`posicion_estante.ilike.${targetCode},anaquel.ilike.${targetCode}`);
+    } else {
+      query = query.or(
+        `posicion_estante.ilike.${targetCode},and(anaquel.ilike.${targetEstante},piso.ilike.${pos.nivelPiso})`
+      );
+    }
+
+    const { count, error } = await query;
+    if (error) {
+      throw new Error(`No se pudo verificar ocupación de ${targetCode}: ${error.message}`);
+    }
+    return count || 0;
+  },
+
+  // Mover posición de estantería a la Papelera (bloqueado si tiene paquetes activos)
   async deletePosition(id: string, operatorName?: string): Promise<void> {
+    const { data: posRow, error: fetchErr } = await supabase
+      .from('estanterias_posiciones')
+      .select('*')
+      .eq('id', id)
+      .is('eliminado_en', null)
+      .single();
+
+    if (fetchErr || !posRow) {
+      throw new Error('No se encontró la ubicación a eliminar.');
+    }
+
+    const activeCount = await this.countActivePackagesInPosition({
+      id: posRow.id,
+      almacenId: posRow.almacen_id || '',
+      codigoEstante: posRow.codigo_estante,
+      nivelPiso: posRow.nivel_piso,
+      codigoPosicion: posRow.codigo_posicion,
+      zonaTipo: posRow.zona_tipo || 'ALMACENAJE',
+      descripcion: posRow.descripcion || '',
+      creadoEn: posRow.creado_en || '',
+    });
+
+    if (activeCount > 0) {
+      throw new Error(
+        `No puedes eliminar "${posRow.codigo_posicion}" porque tiene ${activeCount} paquete(s) activos en almacén. Reubícalos primero a otra zona o anaquel.`
+      );
+    }
+
     let userId: string | null = null;
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -826,6 +997,7 @@ export const inventoryService = {
       .eq('id', id)
       .is('eliminado_en', null);
     if (error) throw error;
+    notifyWarehouseLocationsChanged();
   },
 
   // Consulta Server-Side de Paquetes en Almacén bajo demanda (sin límites de 1,000)

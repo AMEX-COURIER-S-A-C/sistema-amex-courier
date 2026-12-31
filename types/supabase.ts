@@ -746,7 +746,6 @@ export type Database = {
         Row: {
           actualizado_en: string | null
           almacen_id: string | null
-          capacidad_max_paquetes: number | null
           codigo_estante: string
           codigo_posicion: string
           creado_en: string | null
@@ -757,14 +756,12 @@ export type Database = {
           id: string
           motivo_eliminacion: string | null
           nivel_piso: string
-          peso_max_kg: number | null
           zona_tipo: string | null
         }
         ComputedFields: never
         Insert: {
           actualizado_en?: string | null
           almacen_id?: string | null
-          capacidad_max_paquetes?: number | null
           codigo_estante: string
           codigo_posicion: string
           creado_en?: string | null
@@ -775,13 +772,11 @@ export type Database = {
           id?: string
           motivo_eliminacion?: string | null
           nivel_piso: string
-          peso_max_kg?: number | null
           zona_tipo?: string | null
         }
         Update: {
           actualizado_en?: string | null
           almacen_id?: string | null
-          capacidad_max_paquetes?: number | null
           codigo_estante?: string
           codigo_posicion?: string
           creado_en?: string | null
@@ -792,7 +787,6 @@ export type Database = {
           id?: string
           motivo_eliminacion?: string | null
           nivel_piso?: string
-          peso_max_kg?: number | null
           zona_tipo?: string | null
         }
         Relationships: [

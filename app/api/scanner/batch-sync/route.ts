@@ -7,7 +7,10 @@ import { checkRateLimit, rateLimitExceededResponse } from '@/lib/security/rateLi
 import { withErrorHandler } from '@/lib/api/handler';
 import { logger } from '@/lib/logger';
 import { isValidWr, smartFormatWr } from '@/lib/validations/wr';
-import { parseWarehouseLocation } from '@/lib/validations/locations';
+import {
+  buildWarehouseLocationCatalog,
+  resolveLocationWithCatalog,
+} from '@/lib/validations/locations';
 
 const scannerLogger = logger.child('scanner-batch-sync');
 
@@ -82,13 +85,17 @@ async function handleBatchSync(req: NextRequest): Promise<NextResponse> {
 
   const admin = getSupabaseAdmin();
 
-  // 3. Búsqueda masiva indexada en paralelo (Técnica Módulo 6.5)
+  // 3. Consultar catálogo dinámico de ubicaciones y paquetes en paralelo
   const uniqueCodes = Array.from(new Set(items.map((it) => it.code.trim().toUpperCase())));
   if (uniqueCodes.length === 0) {
     return NextResponse.json({ error: 'No se encontraron códigos válidos en el lote.' }, { status: 400 });
   }
 
-  const [byWr, byTrk] = await Promise.all([
+  const [posRes, byWr, byTrk] = await Promise.all([
+    admin
+      .from('estanterias_posiciones')
+      .select('id, codigo_estante, nivel_piso, codigo_posicion, zona_tipo, descripcion')
+      .is('eliminado_en', null),
     admin
       .from('paquetes')
       .select('id, numero_recibo_bodega, tracking, nombre_consignatario, ubicacion_actual, posicion_estante, anaquel, piso, estado_amex')
@@ -98,6 +105,8 @@ async function handleBatchSync(req: NextRequest): Promise<NextResponse> {
       .select('id, numero_recibo_bodega, tracking, nombre_consignatario, ubicacion_actual, posicion_estante, anaquel, piso, estado_amex')
       .in('tracking', uniqueCodes),
   ]);
+
+  const locationCatalog = buildWarehouseLocationCatalog(posRes.data || []);
 
   if (byWr.error) {
     scannerLogger.error('Error buscando paquetes por numero_recibo_bodega en lote', byWr.error);
@@ -173,10 +182,26 @@ async function handleBatchSync(req: NextRequest): Promise<NextResponse> {
   // Deduplicación en el mismo lote para evitar insertar dos veces el mismo código nuevo
   const insertedInThisBatch = new Set<string>();
 
+  const invalidLocations = new Set<string>();
+  for (const log of items) {
+    const rawLoc = log.location || (log.anaquel && log.piso && log.piso.toUpperCase() !== 'N/A' ? `${log.anaquel}-${log.piso}` : log.anaquel || 'OFI');
+    const resolved = resolveLocationWithCatalog(rawLoc, locationCatalog);
+    if (locationCatalog.size > 0 && !resolved.isValid) {
+      invalidLocations.add(resolved.posicionEstante);
+    }
+  }
+  if (invalidLocations.size > 0) {
+    const list = Array.from(invalidLocations).join(', ');
+    return NextResponse.json(
+      { error: `Ubicación(es) no registradas en Configuración de Almacén: ${list}` },
+      { status: 400 }
+    );
+  }
+
   for (const log of items) {
     const upper = log.code.trim().toUpperCase();
-    const rawLoc = log.location || (log.anaquel && log.piso ? `${log.anaquel}-${log.piso}` : 'OFI');
-    const parsed = parseWarehouseLocation(rawLoc);
+    const rawLoc = log.location || (log.anaquel && log.piso && log.piso.toUpperCase() !== 'N/A' ? `${log.anaquel}-${log.piso}` : log.anaquel || 'OFI');
+    const parsed = resolveLocationWithCatalog(rawLoc, locationCatalog);
     const ana = parsed.anaquel;
     const finalPiso = parsed.piso;
     const finalPosicion = parsed.posicionEstante;

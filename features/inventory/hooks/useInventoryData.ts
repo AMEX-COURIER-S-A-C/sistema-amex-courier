@@ -22,9 +22,8 @@ import { confirmDialog, alertDialog, promptDialog } from '@/lib/dialog';
 import { toast } from '@/lib/toast';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { inventoryService } from '../services/inventory.service';
+import { useWarehouseLocationManager } from './useWarehouseLocationManager';
 import {
-  BatchShelfData,
-  SinglePositionData,
   TransferFormData,
   DateFilterState,
   CrossStatusSearchMatches,
@@ -32,7 +31,11 @@ import {
   InventorySortDirection
 } from '../types';
 import { initialDateFilter, isPackageInDateFilter, resolveDateFilterRange } from '../utils/dateFilter';
-import { parseWarehouseLocation } from '@/lib/validations/locations';
+import {
+  buildWarehouseLocationCatalog,
+  isLevelLessPisoValue,
+  parseWarehouseLocation,
+} from '@/lib/validations/locations';
 import { useUrlSubTab } from '@/lib/navigation/useUrlSubTab';
 
 const INVENTORY_SUB_TABS = ['existencias', 'movimientos', 'matriz', 'gestor'] as const;
@@ -136,8 +139,6 @@ export function useInventoryData({
   const [isKardexModalOpen, setIsKardexModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isNewPositionModalOpen, setIsNewPositionModalOpen] = useState(false);
-  const [editingPosition, setEditingPosition] = useState<EstanteriaPosicion | null>(null);
   const [isBatchStatusModalOpen, setIsBatchStatusModalOpen] = useState(false);
   const [isBulkWrModalOpen, setIsBulkWrModalOpen] = useState(false);
   const [batchTargetStatus, setBatchTargetStatus] = useState<TipoEstadoEntrega>('EnAlmacen');
@@ -150,16 +151,11 @@ export function useInventoryData({
   const [shelfZoneFilter, setShelfZoneFilter] = useState<string>('ALL');
   const [shelfOccupancyFilter, setShelfOccupancyFilter] = useState<string>('ALL');
 
-  // Modo de creación de anaquel: 'batch' | 'single'
-  const [newPositionMode, setNewPositionMode] = useState<'batch' | 'single'>('batch');
-  const [batchShelfData, setBatchShelfData] = useState<BatchShelfData>({
-    almacenCodigo: 'LIN',
-    codigoEstante: '',
-    cantidadPisos: 3,
-    capacidadPorPiso: 40,
-    pesoPorPiso: 150,
-    zonaTipo: 'ALMACENAJE',
-    descripcion: ''
+  // Gestor unificado de ubicaciones WMS (Anaqueles + Zonas Directas)
+  const locationManager = useWarehouseLocationManager({
+    posicionesList,
+    setPosicionesList,
+    sedesList,
   });
 
   // Formulario de Traslado / Reubicación
@@ -173,17 +169,6 @@ export function useInventoryData({
 
   // Formulario de Edición de Paquete
   const [editFormData, setEditFormData] = useState<Partial<Paquete>>({});
-
-  // Formulario de Nueva Posición Individual
-  const [newPositionData, setNewPositionData] = useState<SinglePositionData>({
-    almacenCodigo: 'LIN',
-    codigoEstante: 'A3',
-    nivelPiso: 'P1',
-    zonaTipo: 'ALMACENAJE',
-    capacidadMaxPaquetes: 40,
-    pesoMaxKg: 120,
-    descripcion: 'Nuevo anaquel de almacenamiento'
-  });
 
   // Carga de Kardex, Posiciones y Sedes desde Supabase
   const fetchData = useCallback(async () => {
@@ -239,9 +224,45 @@ export function useInventoryData({
       )
       .subscribe();
 
+    // Suscripción Realtime al catálogo dinámico de ubicaciones (estanterias_posiciones)
+    const refreshCatalogPositions = () => {
+      void inventoryService
+        .getPosiciones()
+        .then(posiciones => {
+          if (!cancelled) {
+            setPosicionesList(posiciones);
+          }
+        })
+        .catch(err => {
+          console.warn('Error refreshing estanterias_posiciones:', err);
+        });
+    };
+
+    const estanteriasChannel = supabase
+      .channel('estanterias_posiciones_realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'estanterias_posiciones' },
+        () => {
+          refreshCatalogPositions();
+        }
+      )
+      .subscribe();
+
+    const handleCatalogUpdated = () => {
+      refreshCatalogPositions();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('amex:warehouse-locations-updated', handleCatalogUpdated);
+    }
+
     return () => {
       cancelled = true;
       supabase.removeChannel(kardexChannel);
+      supabase.removeChannel(estanteriasChannel);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('amex:warehouse-locations-updated', handleCatalogUpdated);
+      }
     };
   }, [fetchData]);
 
@@ -663,19 +684,19 @@ export function useInventoryData({
       posicionesList.length > 0
         ? posicionesList
         : [
-            { id: '1', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P1', codigoPosicion: 'A1-P1', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 150 },
-            { id: '2', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P2', codigoPosicion: 'A1-P2', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 120 },
-            { id: '3', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P3', codigoPosicion: 'A1-P3', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 80 },
-            { id: '4', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P4', codigoPosicion: 'A1-P4', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 80 },
-            { id: '5', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P1', codigoPosicion: 'A2-P1', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 150 },
-            { id: '6', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P2', codigoPosicion: 'A2-P2', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 120 },
-            { id: '7', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P3', codigoPosicion: 'A2-P3', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 80 },
-            { id: '8', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P4', codigoPosicion: 'A2-P4', zonaTipo: 'ALMACENAJE', capacidadMaxPaquetes: 40, pesoMaxKg: 80 },
-            { id: '9', almacenId: 'LIN', codigoEstante: 'OFI', nivelPiso: 'N/A', codigoPosicion: 'OFI', zonaTipo: 'OFICINA', capacidadMaxPaquetes: 100, pesoMaxKg: 500, descripcion: 'Oficina (OFI)' },
-            { id: '10', almacenId: 'LIN', codigoEstante: 'DSP-Z1', nivelPiso: 'N/A', codigoPosicion: 'DSP-Z1', zonaTipo: 'DESPACHO', capacidadMaxPaquetes: 100, pesoMaxKg: 500, descripcion: 'Despacho Zona 1' },
-            { id: '11', almacenId: 'LIN', codigoEstante: 'DSP-Z2', nivelPiso: 'N/A', codigoPosicion: 'DSP-Z2', zonaTipo: 'DESPACHO', capacidadMaxPaquetes: 100, pesoMaxKg: 500, descripcion: 'Despacho Zona 2' },
-            { id: '12', almacenId: 'LIN', codigoEstante: 'PAS-Z1', nivelPiso: 'N/A', codigoPosicion: 'PAS-Z1', zonaTipo: 'PASADIZO', capacidadMaxPaquetes: 100, pesoMaxKg: 500, descripcion: 'Pasadizo Zona 1' },
-            { id: '13', almacenId: 'LIN', codigoEstante: 'PAS-Z2', nivelPiso: 'N/A', codigoPosicion: 'PAS-Z2', zonaTipo: 'PASADIZO', capacidadMaxPaquetes: 100, pesoMaxKg: 500, descripcion: 'Pasadizo Zona 2' }
+            { id: '1', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P1', codigoPosicion: 'A1-P1', zonaTipo: 'ALMACENAJE' },
+            { id: '2', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P2', codigoPosicion: 'A1-P2', zonaTipo: 'ALMACENAJE' },
+            { id: '3', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P3', codigoPosicion: 'A1-P3', zonaTipo: 'ALMACENAJE' },
+            { id: '4', almacenId: 'LIN', codigoEstante: 'A1', nivelPiso: 'P4', codigoPosicion: 'A1-P4', zonaTipo: 'ALMACENAJE' },
+            { id: '5', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P1', codigoPosicion: 'A2-P1', zonaTipo: 'ALMACENAJE' },
+            { id: '6', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P2', codigoPosicion: 'A2-P2', zonaTipo: 'ALMACENAJE' },
+            { id: '7', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P3', codigoPosicion: 'A2-P3', zonaTipo: 'ALMACENAJE' },
+            { id: '8', almacenId: 'LIN', codigoEstante: 'A2', nivelPiso: 'P4', codigoPosicion: 'A2-P4', zonaTipo: 'ALMACENAJE' },
+            { id: '9', almacenId: 'LIN', codigoEstante: 'OFI', nivelPiso: 'N/A', codigoPosicion: 'OFI', zonaTipo: 'RECEPCION', descripcion: 'Oficina (OFI)' },
+            { id: '10', almacenId: 'LIN', codigoEstante: 'DSP-Z1', nivelPiso: 'N/A', codigoPosicion: 'DSP-Z1', zonaTipo: 'DESPACHO', descripcion: 'Despacho Zona 1' },
+            { id: '11', almacenId: 'LIN', codigoEstante: 'DSP-Z2', nivelPiso: 'N/A', codigoPosicion: 'DSP-Z2', zonaTipo: 'DESPACHO', descripcion: 'Despacho Zona 2' },
+            { id: '12', almacenId: 'LIN', codigoEstante: 'PAS-Z1', nivelPiso: 'N/A', codigoPosicion: 'PAS-Z1', zonaTipo: 'PASADIZO', descripcion: 'Pasadizo Zona 1' },
+            { id: '13', almacenId: 'LIN', codigoEstante: 'PAS-Z2', nivelPiso: 'N/A', codigoPosicion: 'PAS-Z2', zonaTipo: 'PASADIZO', descripcion: 'Pasadizo Zona 2' }
           ];
 
     effectivePosiciones.forEach(pos => {
@@ -706,15 +727,13 @@ export function useInventoryData({
     if (singlePkg) {
       setSelectedPackageForAction(singlePkg);
       setSelectedIds([singlePkg.id]);
+      const catalog = buildWarehouseLocationCatalog(posicionesList);
       const parsedLoc = parseWarehouseLocation(
-        singlePkg.posicionEstante || (singlePkg.anaquel && singlePkg.piso ? `${singlePkg.anaquel}-${singlePkg.piso}` : singlePkg.anaquel || 'A1-P1')
+        singlePkg.posicionEstante || (singlePkg.anaquel && singlePkg.piso ? `${singlePkg.anaquel}-${singlePkg.piso}` : singlePkg.anaquel || 'A1-P1'),
+        catalog
       );
-      const initialAnaquel = singlePkg.anaquel || parsedLoc.anaquel || 'A1';
-      const isLevelLessInit =
-        initialAnaquel === 'OFI' ||
-        initialAnaquel === 'REC' ||
-        initialAnaquel.startsWith('DSP') ||
-        initialAnaquel.startsWith('PAS');
+      const initialAnaquel = parsedLoc.anaquel || 'A1';
+      const isLevelLessInit = parsedLoc.isLevelLess;
 
       setTransferData(prev => ({
         ...prev,
@@ -1296,90 +1315,6 @@ export function useInventoryData({
     }
   };
 
-  // Guardar Nueva Posición Individual
-  const handleCreatePosition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const created = await inventoryService.createPosition(newPositionData, sedesList);
-      if (created) {
-        setPosicionesList(prev => [...prev, created]);
-        setIsNewPositionModalOpen(false);
-      }
-    } catch (err) {
-      console.warn('Error creating shelf position:', err);
-    }
-  };
-
-  // Crear Anaquel Completo en Lote
-  const handleCreateBatchShelf = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const codigoEstanteClean = batchShelfData.codigoEstante.trim().toUpperCase();
-    if (!codigoEstanteClean) {
-      await alertDialog({
-        title: 'Campo requerido',
-        message: 'Por favor ingresa un código para el anaquel (ej: A3, B1).',
-        variant: 'warning'
-      });
-      return;
-    }
-
-    try {
-      const created = await inventoryService.createBatchShelf(batchShelfData, sedesList);
-      if (created.length > 0) {
-        setPosicionesList(prev => [...prev, ...created]);
-        setIsNewPositionModalOpen(false);
-        setBatchShelfData({
-          almacenCodigo: 'LIN',
-          codigoEstante: '',
-          cantidadPisos: 3,
-          capacidadPorPiso: 40,
-          pesoPorPiso: 150,
-          zonaTipo: 'ALMACENAJE',
-          descripcion: ''
-        });
-      }
-    } catch (err) {
-      console.error('Error creating batch shelf:', err);
-    }
-  };
-
-  // Guardar Edición de Posición / Capacidad
-  const handleUpdatePosition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingPosition) return;
-    try {
-      await inventoryService.updatePosition(editingPosition.id, {
-        zonaTipo: editingPosition.zonaTipo,
-        capacidadMaxPaquetes: editingPosition.capacidadMaxPaquetes,
-        pesoMaxKg: editingPosition.pesoMaxKg,
-        descripcion: editingPosition.descripcion || ''
-      });
-      setPosicionesList(prev =>
-        prev.map(p => (p.id === editingPosition.id ? editingPosition : p))
-      );
-      setEditingPosition(null);
-    } catch (err) {
-      console.error('Error updating shelf position:', err);
-    }
-  };
-
-  // Eliminar Posición de Estantería
-  const handleDeletePosition = async (posId: string) => {
-    const confirmed = await confirmDialog({
-      title: 'Eliminar posición',
-      message: '¿Estás seguro de eliminar esta posición de estantería?',
-      confirmText: 'Sí, eliminar',
-      variant: 'danger'
-    });
-    if (!confirmed) return;
-    try {
-      await inventoryService.deletePosition(posId);
-      setPosicionesList(prev => prev.filter(p => p.id !== posId));
-    } catch (err) {
-      console.warn('Error deleting shelf position:', err);
-    }
-  };
-
   // Exportar Existencias a Excel
   const handleExportExcel = () => {
     exportPaquetesToExcel(paginatedPaquetes.length > 0 ? paginatedPaquetes : paquetes, 'Inventario_AMEX_Lince');
@@ -1496,21 +1431,22 @@ export function useInventoryData({
     handleBulkStatusChangeDirect,
     handleBatchDelete,
 
-    isNewPositionModalOpen,
-    setIsNewPositionModalOpen,
-    newPositionMode,
-    setNewPositionMode,
-    batchShelfData,
-    setBatchShelfData,
-    newPositionData,
-    setNewPositionData,
-    handleCreatePosition,
-    handleCreateBatchShelf,
+    isNewPositionModalOpen: locationManager.isNewPositionModalOpen,
+    setIsNewPositionModalOpen: locationManager.setIsNewPositionModalOpen,
+    newPositionMode: locationManager.newPositionMode,
+    setNewPositionMode: locationManager.setNewPositionMode,
+    batchShelfData: locationManager.batchShelfData,
+    setBatchShelfData: locationManager.setBatchShelfData,
+    directZoneData: locationManager.directZoneData,
+    setDirectZoneData: locationManager.setDirectZoneData,
+    handleCreateBatchShelf: locationManager.handleCreateBatchShelf,
+    handleCreateDirectZone: locationManager.handleCreateDirectZone,
+    handleAddFloorToShelf: locationManager.handleAddFloorToShelf,
 
-    editingPosition,
-    setEditingPosition,
-    handleUpdatePosition,
-    handleDeletePosition,
+    editingPosition: locationManager.editingPosition,
+    setEditingPosition: locationManager.setEditingPosition,
+    handleUpdatePosition: locationManager.handleUpdatePosition,
+    handleDeletePosition: locationManager.handleDeletePosition,
 
     isGestorModalOpen,
     setIsGestorModalOpen,

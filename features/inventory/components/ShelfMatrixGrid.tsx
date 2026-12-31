@@ -3,6 +3,12 @@
 import React from 'react';
 import { Layers, Plus, Search, Edit3 } from 'lucide-react';
 import { Paquete, EstanteriaPosicion } from '@/types';
+import {
+  formatWarehouseLocationLabel,
+  isLevelLessLocation,
+  isLevelLessPisoValue,
+  WAREHOUSE_ZONE_CATEGORIES,
+} from '@/lib/validations/locations';
 
 export interface ShelfMatrixGridProps {
   shelfGroups: { [key: string]: EstanteriaPosicion[] };
@@ -67,12 +73,13 @@ export default function ShelfMatrixGrid({
             <Layers className="w-5 h-5 text-indigo-600" /> Mapa Visual de Anaqueles & Slotting (Almacén Lince)
           </h3>
           <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
-            Vista gráfica interactiva de estantes físicos, niveles de piso, capacidad en tiempo real y paquetes almacenados
+            Vista gráfica interactiva de estantes, zonas directas y carga real en tiempo real
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
+            type="button"
             onClick={onOpenNewPositionModal}
             className="btn btn-primary"
             style={{
@@ -85,7 +92,7 @@ export default function ShelfMatrixGrid({
               borderRadius: '8px'
             }}
           >
-            <Plus className="w-4 h-4" /> + Crear Nuevo Anaquel (Lote)
+            <Plus className="w-4 h-4" /> Nueva Ubicación
           </button>
         </div>
       </div>
@@ -145,17 +152,15 @@ export default function ShelfMatrixGrid({
               fontWeight: 600
             }}
           >
-            <option value="ALL">Todas las Zonas</option>
-            <option value="ALMACENAJE">📦 Almacenaje</option>
-            <option value="RECEPCION">📥 Recepción (REC)</option>
-            <option value="DESPACHO">🚚 Despacho (DSP)</option>
-            <option value="PASADIZO">🚪 Pasadizo (PAS)</option>
-            <option value="DEVOLUCION">⚠️ Devoluciones</option>
+            <option value="ALL">Todas las Categorías</option>
+            {WAREHOUSE_ZONE_CATEGORIES.map(cat => (
+              <option key={cat.value} value={cat.value}>{cat.label}</option>
+            ))}
           </select>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Ocupación:</span>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)' }}>Carga:</span>
           <select
             value={shelfOccupancyFilter}
             onChange={e => setShelfOccupancyFilter(e.target.value)}
@@ -168,10 +173,9 @@ export default function ShelfMatrixGrid({
               fontWeight: 600
             }}
           >
-            <option value="ALL">Todos los Estados</option>
-            <option value="DISPONIBLE">🟢 Disponible (&lt; 70%)</option>
-            <option value="CASI_LLENO">🟡 Casi Lleno (70% - 90%)</option>
-            <option value="LLENO">🔴 Lleno (&gt; 90%)</option>
+            <option value="ALL">Todas</option>
+            <option value="CON_CARGA">📦 Con carga</option>
+            <option value="VACIAS">⬜ Vacías</option>
           </select>
         </div>
 
@@ -218,18 +222,34 @@ export default function ShelfMatrixGrid({
               const hasZone = positions.some(p => p.zonaTipo === shelfZoneFilter);
               if (!hasZone) return false;
             }
+            if (shelfOccupancyFilter !== 'ALL') {
+              const shelfCount = paquetes.filter(
+                p =>
+                  p.estadoAmex !== 'entregado' &&
+                  p.ubicacionActual !== 'Entregado' &&
+                  (p.anaquel === shelfCode || (p.posicionEstante && p.posicionEstante.startsWith(shelfCode)))
+              ).length;
+              if (shelfOccupancyFilter === 'CON_CARGA' && shelfCount === 0) return false;
+              if (shelfOccupancyFilter === 'VACIAS' && shelfCount > 0) return false;
+            }
             return true;
           })
           .map(([shelfCode, positions]) => {
-            const totalInShelf = paquetes.filter(
+            const shelfPackages = paquetes.filter(
               p =>
                 p.estadoAmex !== 'entregado' &&
                 p.ubicacionActual !== 'Entregado' &&
                 (p.anaquel === shelfCode ||
                 (p.posicionEstante && p.posicionEstante.startsWith(shelfCode)))
-            ).length;
+            );
+            const totalInShelf = shelfPackages.length;
+            const totalWeightShelf = shelfPackages.reduce((acc, p) => acc + (Number(p.pesoKg) || 0), 0);
 
-            const isSpecialZone = shelfCode === 'OFI' || shelfCode === 'REC' || shelfCode.startsWith('DSP') || shelfCode.startsWith('PAS');
+            const isSpecialZone =
+              positions.length > 0
+                ? positions.every(p => isLevelLessPisoValue(p.nivelPiso))
+                : isLevelLessLocation(shelfCode);
+            const primaryZonaTipo = positions[0]?.zonaTipo || 'ALMACENAJE';
             const borderColor =
               shelfCode === 'A1'
                 ? '#3b82f6'
@@ -237,11 +257,17 @@ export default function ShelfMatrixGrid({
                 ? '#10b981'
                 : shelfCode === 'A3'
                 ? '#8b5cf6'
-                : shelfCode === 'OFI' || shelfCode === 'REC'
+                : primaryZonaTipo === 'RECEPCION' || shelfCode === 'OFI' || shelfCode === 'REC'
                 ? '#0284c7'
-                : shelfCode.startsWith('DSP')
+                : primaryZonaTipo === 'DESPACHO' || shelfCode.startsWith('DSP')
                 ? '#7c3aed'
-                : '#f59e0b';
+                : primaryZonaTipo === 'PASADIZO' || shelfCode.startsWith('PAS')
+                ? '#0d9488'
+                : primaryZonaTipo === 'DEVOLUCION' || primaryZonaTipo === 'CUARENTENA'
+                ? '#dc2626'
+                : isSpecialZone
+                ? '#d97706'
+                : '#4f46e5';
 
             return (
               <div
@@ -285,15 +311,7 @@ export default function ShelfMatrixGrid({
                     </span>
                     <div>
                       <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
-                        {shelfCode === 'OFI' || shelfCode === 'REC'
-                          ? 'Oficina (OFI)'
-                          : shelfCode === 'DSP-Z1'
-                          ? 'Despacho Zona 1 (DSP-Z1)'
-                          : shelfCode === 'DSP-Z2'
-                          ? 'Despacho Zona 2 (DSP-Z2)'
-                          : isSpecialZone
-                          ? 'Zona de Despacho'
-                          : `Anaquel ${shelfCode}`}
+                        {formatWarehouseLocationLabel(shelfCode, undefined, positions)}
                       </span>
                       <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)' }}>
                         {isSpecialZone ? 'Zona directa sin niveles' : `${positions.length} niveles configurados`}
@@ -312,7 +330,9 @@ export default function ShelfMatrixGrid({
                         borderRadius: '6px'
                       }}
                     >
-                      {totalInShelf} bultos
+                      {totalInShelf > 0
+                        ? `${totalInShelf} ${totalInShelf === 1 ? 'bulto' : 'bultos'} · ${totalWeightShelf.toFixed(1)} kg`
+                        : '0 bultos'}
                     </span>
 
                     <button
@@ -345,17 +365,13 @@ export default function ShelfMatrixGrid({
                         (p.posicionEstante === posCode ||
                         (p.anaquel === shelfCode && p.piso === posItem.nivelPiso))
                     );
-                    const isNoFloor = posItem.nivelPiso === 'N/A' || !posItem.nivelPiso || posItem.codigoPosicion === 'OFI' || posItem.codigoPosicion.startsWith('DSP');
+                    const isNoFloor =
+                      isLevelLessPisoValue(posItem.nivelPiso) ||
+                      isLevelLessLocation(posItem.codigoPosicion);
                     const floorLabel = isNoFloor
                       ? posItem.descripcion || posItem.codigoPosicion
-                      : posItem.nivelPiso === 'P4'
-                      ? 'Piso 4 (Superior)'
-                      : posItem.nivelPiso === 'P3'
-                      ? 'Piso 3 (Medio Alto)'
-                      : posItem.nivelPiso === 'P2'
-                      ? 'Piso 2 (Medio)'
-                      : posItem.nivelPiso === 'P1'
-                      ? 'Piso 1 (Inferior)'
+                      : /^P\d+$/i.test(posItem.nivelPiso)
+                      ? `Piso ${posItem.nivelPiso.slice(1)} (${posItem.nivelPiso})`
                       : `Nivel ${posItem.nivelPiso}`;
 
                     return (
@@ -395,7 +411,7 @@ export default function ShelfMatrixGrid({
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <button
-                              title="Editar capacidad / peso de este piso"
+                              title="Editar ubicación"
                               onClick={() => onEditPosition(posItem)}
                               style={{
                                 background: 'var(--amex-surface, #ffffff)',
@@ -424,7 +440,11 @@ export default function ShelfMatrixGrid({
                                 borderRadius: '6px'
                               }}
                             >
-                              {pkgsInFloor.length} {pkgsInFloor.length === 1 ? 'paquete' : 'paquetes'}
+                              {pkgsInFloor.length > 0
+                                ? `${pkgsInFloor.length} ${pkgsInFloor.length === 1 ? 'bulto' : 'bultos'} · ${pkgsInFloor
+                                    .reduce((acc, p) => acc + (Number(p.pesoKg) || 0), 0)
+                                    .toFixed(1)} kg`
+                                : 'Vacío'}
                             </span>
                           </div>
                         </div>

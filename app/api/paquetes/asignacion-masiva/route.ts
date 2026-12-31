@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { authorizeUser, getUserDisplayName } from '@/lib/auth/guards';
-import { parseWarehouseLocation } from '@/lib/validations/locations';
+import {
+  buildWarehouseLocationCatalog,
+  resolveLocationWithCatalog,
+} from '@/lib/validations/locations';
 import { isValidWr, normalizeWr } from '@/lib/validations/wr';
 
 export const dynamic = 'force-dynamic';
@@ -196,23 +199,39 @@ export async function POST(req: NextRequest) {
       }, { status: 404 });
     }
 
+    // Consultar catálogo dinámico de Configuración (`estanterias_posiciones`)
+    const { data: posRows, error: posErr } = await admin
+      .from('estanterias_posiciones')
+      .select('id, codigo_estante, nivel_piso, codigo_posicion, zona_tipo, descripcion')
+      .is('eliminado_en', null);
+
+    if (posErr) {
+      return NextResponse.json(
+        { error: `Error consultando catálogo de ubicaciones: ${posErr.message}` },
+        { status: 500 }
+      );
+    }
+
+    const locationCatalog = buildWarehouseLocationCatalog(posRows || []);
     const rawTarget =
       targetPosicion ||
-      (targetAnaquel === 'OFI' ||
-      targetAnaquel === 'DSP-Z1' ||
-      targetAnaquel === 'DSP-Z2' ||
-      targetAnaquel === 'PAS-Z1' ||
-      targetAnaquel === 'PAS-Z2' ||
-      targetAnaquel === 'TRANSITO' ||
-      targetAnaquel === 'DSP' ||
-      targetAnaquel?.includes('DESPACHO')
-        ? targetAnaquel
-        : `${targetAnaquel}-${targetPiso || 'P1'}`);
+      (targetPiso && String(targetPiso).toUpperCase() !== 'N/A'
+        ? `${targetAnaquel}-${targetPiso}`
+        : targetAnaquel);
 
-    const parsedTarget = parseWarehouseLocation(rawTarget);
-    const resolvedAnaquel = parsedTarget.anaquel;
-    const resolvedPiso = parsedTarget.piso;
-    const finalPosicion = parsedTarget.posicionEstante;
+    const resolvedTarget = resolveLocationWithCatalog(rawTarget, locationCatalog);
+    if (locationCatalog.size > 0 && !resolvedTarget.isValid) {
+      return NextResponse.json(
+        {
+          error: `La ubicación "${resolvedTarget.posicionEstante}" no existe en Configuración de Almacén. Créala primero en Configuración antes de asignar.`
+        },
+        { status: 400 }
+      );
+    }
+
+    const resolvedAnaquel = resolvedTarget.anaquel;
+    const resolvedPiso = resolvedTarget.piso;
+    const finalPosicion = resolvedTarget.posicionEstante;
 
     const nowIso = new Date().toISOString();
     let totalActualizados = 0;

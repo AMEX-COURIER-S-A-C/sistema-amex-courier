@@ -167,7 +167,7 @@ export function getZoneFilterOptions(paquetes: Paquete[]): {
 
   const rackBuckets = new Map<string, LocationPackageGroup[]>();
   for (const g of groups) {
-    const rackMatch = g.location.match(/^(A\d+)-P\d+$/i);
+    const rackMatch = g.location.match(/^([A-Z0-9]+)-P\d+$/i);
     if (rackMatch) {
       const rack = rackMatch[1].toUpperCase();
       const arr = rackBuckets.get(rack) || [];
@@ -180,7 +180,7 @@ export function getZoneFilterOptions(paquetes: Paquete[]): {
   const zones: ZoneFilterOption[] = [];
 
   for (const g of groups) {
-    const rackMatch = g.location.match(/^(A\d+)-P\d+$/i);
+    const rackMatch = g.location.match(/^([A-Z0-9]+)-P\d+$/i);
     if (rackMatch) {
       const rack = rackMatch[1].toUpperCase();
       const siblings = rackBuckets.get(rack) || [];

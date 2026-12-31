@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ArrowRightLeft } from 'lucide-react';
 import { Paquete, TipoUbicacion, EstanteriaPosicion } from '@/types';
 import { TransferFormData } from '../types';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
+import { buildWarehouseLocationCatalog, isLevelLessLocation } from '@/lib/validations/locations';
 
 export interface TransferModalProps {
   isOpen: boolean;
@@ -26,6 +28,113 @@ export default function TransferModal({
   shelfGroups,
   onConfirmTransfer
 }: TransferModalProps) {
+  const { positions: catalogPositions } = useWarehouseLocations();
+
+  const {
+    mergedCatalog,
+    isLevelLess,
+    availableDirectZones,
+    availableRacks,
+    availableFloors,
+    getShelfDisplayName,
+    selectedZoneEntry,
+  } = useMemo(() => {
+    const propPositions = Object.values(shelfGroups).flat();
+    const activePositions = catalogPositions.length > 0 ? catalogPositions : propPositions;
+    const cat = buildWarehouseLocationCatalog(activePositions);
+
+    const directMap = new Map<string, EstanteriaPosicion>();
+    const rackMap = new Map<string, string[]>();
+
+    for (const entry of cat.values()) {
+      if (entry.isLevelLess) {
+        if (!directMap.has(entry.codigoEstante)) {
+          directMap.set(entry.codigoEstante, {
+            id: entry.id || entry.codigoEstante,
+            almacenId: '',
+            codigoEstante: entry.codigoEstante,
+            nivelPiso: 'N/A',
+            codigoPosicion: entry.codigoPosicion,
+            zonaTipo: entry.zonaTipo,
+            descripcion: entry.descripcion,
+            creadoEn: '',
+          });
+        }
+      } else {
+        const list = rackMap.get(entry.codigoEstante) ?? [];
+        if (entry.nivelPiso && !list.includes(entry.nivelPiso)) {
+          list.push(entry.nivelPiso);
+        }
+        rackMap.set(entry.codigoEstante, list);
+      }
+    }
+
+    if (cat.size === 0) {
+      for (const z of ['OFI', 'DSP-Z1', 'DSP-Z2', 'PAS-Z1', 'PAS-Z2']) {
+        directMap.set(z, {
+          id: z,
+          almacenId: '',
+          codigoEstante: z,
+          nivelPiso: 'N/A',
+          codigoPosicion: z,
+          zonaTipo: z.startsWith('DSP') ? 'DESPACHO' : z.startsWith('PAS') ? 'PASADIZO' : 'RECEPCION',
+          descripcion: '',
+          creadoEn: '',
+        });
+      }
+      for (const r of ['A1', 'A2']) {
+        rackMap.set(r, ['P1', 'P2', 'P3', 'P4']);
+      }
+    }
+
+    const sortedRacks = Array.from(rackMap.entries())
+      .map(([code, floors]) => ({
+        code,
+        floors: [...floors].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+      }))
+      .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+
+    const sortedDirects = Array.from(directMap.values()).sort((a, b) =>
+      a.codigoEstante.localeCompare(b.codigoEstante, undefined, { numeric: true })
+    );
+
+    const flat = isLevelLessLocation(transferData.targetAnaquel, cat);
+    const currentRack = sortedRacks.find(r => r.code === transferData.targetAnaquel.toUpperCase());
+    const floorsForRack =
+      currentRack?.floors && currentRack.floors.length > 0
+        ? currentRack.floors
+        : ['P1', 'P2', 'P3', 'P4'];
+
+    const displayName = (key: string) => {
+      const upper = key.toUpperCase();
+      const zone = directMap.get(upper);
+      if (zone) {
+        const icon =
+          zone.zonaTipo === 'DESPACHO'
+            ? '📦'
+            : zone.zonaTipo === 'PASADIZO'
+            ? '🚪'
+            : zone.zonaTipo === 'RECEPCION'
+            ? '🏢'
+            : zone.zonaTipo === 'DEVOLUCION'
+            ? '⚠️'
+            : '📍';
+        return `${icon} ${zone.descripcion ? `${zone.descripcion} (${upper})` : upper}`;
+      }
+      return `🗄️ Anaquel ${upper}`;
+    };
+
+    return {
+      mergedCatalog: cat,
+      isLevelLess: flat,
+      availableDirectZones: sortedDirects,
+      availableRacks: sortedRacks,
+      availableFloors: floorsForRack,
+      getShelfDisplayName: displayName,
+      selectedZoneEntry: directMap.get(transferData.targetAnaquel.toUpperCase()),
+    };
+  }, [catalogPositions, shelfGroups, transferData.targetAnaquel]);
+
   if (!isOpen) return null;
 
   return (
@@ -67,60 +176,35 @@ export default function TransferModal({
           </div>
 
           {/* Selector de Anaquel / Zona y Piso / Nivel */}
-          {(() => {
-            const isLevelLess =
-              transferData.targetAnaquel === 'DSP-Z1' ||
-              transferData.targetAnaquel === 'DSP-Z2' ||
-              transferData.targetAnaquel === 'PAS-Z1' ||
-              transferData.targetAnaquel === 'PAS-Z2' ||
-              transferData.targetAnaquel === 'OFI' ||
-              transferData.targetAnaquel === 'TRANSITO';
-
-            const availableShelves = (() => {
-              const rawList = Object.keys(shelfGroups);
-              const set = new Set<string>();
-              rawList.forEach(k => {
-                if (k === 'DSP' || k === 'DESPACHO') set.add('DSP-Z1');
-                else if (k === 'REC') set.add('OFI');
-                else set.add(k);
-              });
-              set.add('OFI');
-              set.add('DSP-Z1');
-              set.add('DSP-Z2');
-              set.add('PAS-Z1');
-              set.add('PAS-Z2');
-              return Array.from(set);
-            })();
-
-            const getShelfDisplayName = (key: string) => {
-              if (key === 'DSP-Z1') return '📦 Despacho Zona 1 (DSP-Z1)';
-              if (key === 'DSP-Z2') return '📦 Despacho Zona 2 (DSP-Z2)';
-              if (key === 'PAS-Z1') return '🚪 Pasadizo Zona 1 (PAS-Z1)';
-              if (key === 'PAS-Z2') return '🚪 Pasadizo Zona 2 (PAS-Z2)';
-              if (key === 'OFI') return '🏢 Oficina (OFI)';
-              if (key.startsWith('DSP')) return `📦 Despacho (${key})`;
-              return `🗄️ Anaquel ${key}`;
-            };
-
+          {transferData.targetUbicacion === 'AmexLince' && (() => {
             const handleAnaquelChange = (rawAnaquel: string) => {
-              let newAnaquel = rawAnaquel;
-              if (newAnaquel === 'DSP' || newAnaquel === 'DESPACHO') newAnaquel = 'DSP-Z1';
-              if (newAnaquel === 'REC') newAnaquel = 'OFI';
+              const upper = rawAnaquel.toUpperCase();
+              const newAnaquel =
+                upper === 'DSP' || upper === 'DESPACHO'
+                  ? 'DSP-Z1'
+                  : upper === 'REC'
+                  ? 'OFI'
+                  : upper;
 
-              const noLevel =
-                newAnaquel === 'DSP-Z1' ||
-                newAnaquel === 'DSP-Z2' ||
-                newAnaquel === 'PAS-Z1' ||
-                newAnaquel === 'PAS-Z2' ||
-                newAnaquel === 'OFI' ||
-                newAnaquel === 'TRANSITO';
+              const noLevel = isLevelLessLocation(newAnaquel, mergedCatalog);
+              const nextRack = availableRacks.find(r => r.code === newAnaquel);
+              const nextPiso = noLevel
+                ? ''
+                : nextRack?.floors.includes(transferData.targetPiso)
+                ? transferData.targetPiso
+                : (nextRack?.floors[0] || 'P1');
 
               setTransferData({
                 ...transferData,
                 targetAnaquel: newAnaquel,
-                targetPiso: noLevel ? '' : (transferData.targetPiso || 'P1')
+                targetPiso: nextPiso,
               });
             };
+
+            const currentShelfUpper = (transferData.targetAnaquel || '').toUpperCase();
+            const hasShelfInList =
+              availableDirectZones.some(z => z.codigoEstante === currentShelfUpper) ||
+              availableRacks.some(r => r.code === currentShelfUpper);
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -135,11 +219,29 @@ export default function TransferModal({
                       className="form-control"
                       required
                     >
-                      {availableShelves.map(shelfKey => (
-                        <option key={shelfKey} value={shelfKey}>
-                          {getShelfDisplayName(shelfKey)}
+                      {!hasShelfInList && currentShelfUpper && (
+                        <option value={currentShelfUpper}>
+                          {getShelfDisplayName(currentShelfUpper)}
                         </option>
-                      ))}
+                      )}
+                      {availableDirectZones.length > 0 && (
+                        <optgroup label="📍 Zonas Directas (Sin Piso)">
+                          {availableDirectZones.map(z => (
+                            <option key={z.codigoEstante} value={z.codigoEstante}>
+                              {getShelfDisplayName(z.codigoEstante)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {availableRacks.length > 0 && (
+                        <optgroup label="🗄️ Anaqueles con Pisos">
+                          {availableRacks.map(r => (
+                            <option key={r.code} value={r.code}>
+                              {getShelfDisplayName(r.code)} ({r.floors.length} pisos)
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
 
@@ -147,15 +249,16 @@ export default function TransferModal({
                     <div className="form-group" style={{ margin: 0 }}>
                       <label style={{ fontSize: '12px', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>Piso / Nivel</label>
                       <select
-                        value={transferData.targetPiso || 'P1'}
+                        value={availableFloors.includes(transferData.targetPiso) ? transferData.targetPiso : (availableFloors[0] || 'P1')}
                         onChange={e => setTransferData({ ...transferData, targetPiso: e.target.value })}
                         className="form-control"
                         required
                       >
-                        <option value="P1">Piso 1 (Inferior)</option>
-                        <option value="P2">Piso 2 (Medio)</option>
-                        <option value="P3">Piso 3 (Medio Alto)</option>
-                        <option value="P4">Piso 4 (Superior)</option>
+                        {availableFloors.map(f => (
+                          <option key={f} value={f}>
+                            {f.startsWith('P') ? `Piso ${f.slice(1)} (${f})` : f}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   )}
@@ -175,11 +278,8 @@ export default function TransferModal({
                     }}
                   >
                     <span style={{ fontSize: '11.5px', color: 'var(--amex-brand, #1e40af)', fontWeight: 700 }}>
-                      {transferData.targetAnaquel.startsWith('DSP')
-                        ? '🚚 Zona de Despacho en piso: No tiene niveles ni estantería.'
-                        : transferData.targetAnaquel === 'OFI'
-                        ? '🏢 Oficina / Custodia interna (sin niveles de estante).'
-                        : '📥 Recepción general / Sin niveles de estante.'}
+                      📍 Zona directa sin niveles ({currentShelfUpper}
+                      {selectedZoneEntry?.descripcion ? ` — ${selectedZoneEntry.descripcion}` : ''}).
                     </span>
                   </div>
                 )}

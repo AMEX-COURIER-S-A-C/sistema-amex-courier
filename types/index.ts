@@ -122,12 +122,10 @@ export interface AlmacenSede {
 export interface EstanteriaPosicion {
   id: string;
   almacenId: string;
-  codigoEstante: string;             // A1, A2, A3, REC, DSP
-  nivelPiso: string;                 // P1, P2, P3, P4
-  codigoPosicion: string;            // A1-P1, A1-P2, A2-P1...
-  zonaTipo: string;                  // ALMACENAJE, RECEPCION, DESPACHO, DEVOLUCION
-  capacidadMaxPaquetes: number;
-  pesoMaxKg: number;
+  codigoEstante: string;             // A1, A2, A3, OFI, DSP-Z1, PAS-Z1...
+  nivelPiso: string;                 // P1..P10 o N/A para zonas directas
+  codigoPosicion: string;            // A1-P1, PAS-Z1, DSP-Z1, OFI...
+  zonaTipo: string;                  // ALMACENAJE, RECEPCION, DESPACHO, PASADIZO...
   descripcion?: string;
   creadoEn?: string;
 }

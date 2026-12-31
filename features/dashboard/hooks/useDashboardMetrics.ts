@@ -1,8 +1,14 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Paquete, Cliente, OrdenEntrega, CobroVoucher } from '@/types';
+import { Paquete, Cliente, OrdenEntrega, CobroVoucher, EstanteriaPosicion } from '@/types';
 import { getLimaDateString, getLimaParts } from '@/lib/utils/limaDate';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
+import {
+  buildWarehouseLocationCatalog,
+  parseWarehouseLocation,
+  resolveLocationWithCatalog,
+} from '@/lib/validations/locations';
 import {
   TimeFilter,
   PackageStatusFilter,
@@ -22,6 +28,7 @@ interface UseDashboardMetricsProps {
   clientes: Cliente[];
   entregas?: OrdenEntrega[];
   cobros?: CobroVoucher[];
+  positions?: EstanteriaPosicion[];
 }
 
 export function isPaqueteEntregado(pkg: Paquete): boolean {
@@ -93,6 +100,17 @@ interface ShelfBucketConfig {
   color: string;
 }
 
+const ZONA_TIPO_COLOR: Record<string, { color: string; defaultZone: string }> = {
+  DESPACHO: { color: '#1e40af', defaultZone: 'Salida y entrega rápida' },
+  RECEPCION: { color: '#0369a1', defaultZone: 'Custodia administrativa' },
+  ALMACENAJE: { color: '#4f46e5', defaultZone: 'Almacenaje en estante' },
+  PASADIZO: { color: '#0d9488', defaultZone: 'Zona de pasadizo' },
+  TRANSITO: { color: '#64748b', defaultZone: 'Tránsito interno' },
+  DEVOLUCION: { color: '#dc2626', defaultZone: 'Devoluciones / Incidencias' },
+  CUARENTENA: { color: '#b45309', defaultZone: 'Control / Revisión' },
+  OTRO: { color: '#475569', defaultZone: 'Ubicación de almacén' },
+};
+
 const CANONICAL_SHELVES: ReadonlyArray<ShelfBucketConfig> = [
   { code: 'DSP-Z2', name: 'Despacho Zona 2', zone: 'Salida y entrega rápida', color: '#1e40af' },
   { code: 'OFI', name: 'Oficina Central', zone: 'Custodia administrativa', color: '#0369a1' },
@@ -103,22 +121,96 @@ const CANONICAL_SHELVES: ReadonlyArray<ShelfBucketConfig> = [
   { code: 'PAS-Z2', name: 'Pasadizo Zona 2', zone: 'Tránsito interno', color: '#64748b' },
 ];
 
-function resolveShelfCode(pkg: Paquete): string {
-  const raw = (pkg.anaquel || pkg.posicionEstante || '').trim().toUpperCase();
+function buildDynamicShelfConfigs(positions: EstanteriaPosicion[]): ShelfBucketConfig[] {
+  if (!positions || positions.length === 0) {
+    return [...CANONICAL_SHELVES];
+  }
+
+  const canonicalByCode = new Map(CANONICAL_SHELVES.map(c => [c.code, c]));
+  const grouped = new Map<
+    string,
+    { zonaTipo: string; descripcion: string; floors: string[]; esSinNivel: boolean }
+  >();
+
+  for (const pos of positions) {
+    const code = (pos.codigoEstante || pos.codigoPosicion || '').trim().toUpperCase();
+    if (!code) continue;
+    const isFlat = !pos.nivelPiso || pos.nivelPiso.toUpperCase() === 'N/A';
+    const existing = grouped.get(code) ?? {
+      zonaTipo: (pos.zonaTipo || 'ALMACENAJE').toUpperCase(),
+      descripcion: pos.descripcion || '',
+      floors: [],
+      esSinNivel: isFlat,
+    };
+    if (!isFlat && pos.nivelPiso && !existing.floors.includes(pos.nivelPiso.toUpperCase())) {
+      existing.floors.push(pos.nivelPiso.toUpperCase());
+    }
+    if (!existing.descripcion && pos.descripcion) {
+      existing.descripcion = pos.descripcion;
+    }
+    grouped.set(code, existing);
+  }
+
+  const result: ShelfBucketConfig[] = [];
+  for (const [code, meta] of grouped.entries()) {
+    const preset = canonicalByCode.get(code);
+    const palette = ZONA_TIPO_COLOR[meta.zonaTipo] ?? ZONA_TIPO_COLOR.OTRO;
+    const sortedFloors = [...meta.floors].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
+    );
+    const name = meta.esSinNivel
+      ? meta.descripcion || preset?.name || code
+      : `Anaquel ${code}${
+          sortedFloors.length > 0
+            ? ` (${sortedFloors[0]}–${sortedFloors[sortedFloors.length - 1]})`
+            : ''
+        }`;
+
+    result.push({
+      code,
+      name,
+      zone: preset?.zone || palette.defaultZone,
+      color: preset?.color || palette.color,
+    });
+  }
+
+  return result;
+}
+
+function resolveShelfCode(
+  pkg: Paquete,
+  positions: EstanteriaPosicion[],
+  shelfConfigCodes: Set<string>,
+  catalog: ReturnType<typeof buildWarehouseLocationCatalog>
+): string {
+  const raw = (pkg.posicionEstante || pkg.anaquel || '').trim().toUpperCase();
+  if (!raw || raw === 'REC-P1' || raw === 'SIN_ASIGNAR' || raw.includes('ALMACEN LINCE')) {
+    return 'OTROS';
+  }
+  if (raw === 'REC' || raw.includes('OFICINA') || raw.includes('RECEPCION')) {
+    return 'OFI';
+  }
+
+  if (positions.length > 0) {
+    const resolved = resolveLocationWithCatalog(raw, catalog);
+    if (resolved.anaquel && shelfConfigCodes.has(resolved.anaquel)) {
+      return resolved.anaquel;
+    }
+    return 'OTROS';
+  }
+
+  const canonical = new Set(CANONICAL_SHELVES.map(c => c.code));
+  const parsed = parseWarehouseLocation(raw);
+  if (canonical.has(parsed.anaquel)) {
+    return parsed.anaquel;
+  }
   if (raw.startsWith('DSP-Z2')) return 'DSP-Z2';
   if (raw.startsWith('DSP-Z1')) return 'DSP-Z1';
   if (raw.startsWith('PAS-Z1')) return 'PAS-Z1';
   if (raw.startsWith('PAS-Z2')) return 'PAS-Z2';
   if (raw.startsWith('A1')) return 'A1';
   if (raw.startsWith('A2')) return 'A2';
-  if (
-    raw.startsWith('OFI') ||
-    raw.startsWith('REC') ||
-    raw.includes('OFICINA') ||
-    raw.includes('RECEPCION')
-  ) {
-    return 'OFI';
-  }
+  if (raw.startsWith('OFI')) return 'OFI';
   return 'OTROS';
 }
 
@@ -136,7 +228,8 @@ export function computeDashboardMetrics(
   paquetes: Paquete[],
   clientes: Cliente[],
   timeFilter: TimeFilter,
-  now: Date = new Date()
+  now: Date = new Date(),
+  positions: EstanteriaPosicion[] = []
 ) {
   const nowMs = now.getTime();
 
@@ -229,14 +322,17 @@ export function computeDashboardMetrics(
     });
   }
 
-  // 4. Ocupación real WMS · Lince (% de carga total y peso real en kg, sin topes inventados)
+  // 4. Ocupación real WMS · Lince (% de carga total y peso real en kg, dinámico desde estanterias_posiciones)
+  const dynamicCatalog = buildWarehouseLocationCatalog(positions);
+  const shelfConfigs = buildDynamicShelfConfigs(positions);
+  const shelfConfigCodes = new Set(shelfConfigs.map(c => c.code));
   const shelfTotals = new Map<string, { count: number; weightKg: number }>();
-  for (const cfg of CANONICAL_SHELVES) {
+  for (const cfg of shelfConfigs) {
     shelfTotals.set(cfg.code, { count: 0, weightKg: 0 });
   }
 
   for (const pkg of paquetesLince) {
-    const code = resolveShelfCode(pkg);
+    const code = resolveShelfCode(pkg, positions, shelfConfigCodes, dynamicCatalog);
     const current = shelfTotals.get(code) ?? { count: 0, weightKg: 0 };
     current.count += 1;
     current.weightKg += Number(pkg.pesoKg) || 0;
@@ -244,7 +340,7 @@ export function computeDashboardMetrics(
   }
 
   const linceTotalDenom = paquetesLince.length || 1;
-  const shelfStats: ShelfCapacityStat[] = CANONICAL_SHELVES.map((cfg) => {
+  const shelfStats: ShelfCapacityStat[] = shelfConfigs.map((cfg) => {
     const bucket = shelfTotals.get(cfg.code) ?? { count: 0, weightKg: 0 };
     return {
       code: cfg.code,
@@ -476,15 +572,24 @@ export function computeDashboardMetrics(
 export function useDashboardMetrics({
   paquetes = [],
   clientes = [],
+  positions,
 }: UseDashboardMetricsProps) {
+  const { positions: catalogPositions } = useWarehouseLocations(positions);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('ALL');
   const [packageFilter, setPackageFilter] = useState<PackageStatusFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [referenceNowMs] = useState<number>(() => Date.now());
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(paquetes, clientes, timeFilter, new Date(referenceNowMs)),
-    [paquetes, clientes, timeFilter, referenceNowMs]
+    () =>
+      computeDashboardMetrics(
+        paquetes,
+        clientes,
+        timeFilter,
+        new Date(referenceNowMs),
+        catalogPositions
+      ),
+    [paquetes, clientes, timeFilter, referenceNowMs, catalogPositions]
   );
 
   const filteredPaquetes = useMemo(() => {

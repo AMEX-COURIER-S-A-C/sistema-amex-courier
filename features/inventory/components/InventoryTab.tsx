@@ -130,10 +130,10 @@ export default function InventoryTab({
     setNewPositionMode,
     batchShelfData,
     setBatchShelfData,
-    newPositionData,
-    setNewPositionData,
-    handleCreatePosition,
+    directZoneData,
+    setDirectZoneData,
     handleCreateBatchShelf,
+    handleCreateDirectZone,
 
     editingPosition,
     setEditingPosition,
@@ -388,10 +388,10 @@ export default function InventoryTab({
         setNewPositionMode={setNewPositionMode}
         batchShelfData={batchShelfData}
         setBatchShelfData={setBatchShelfData}
-        newPositionData={newPositionData}
-        setNewPositionData={setNewPositionData}
+        directZoneData={directZoneData}
+        setDirectZoneData={setDirectZoneData}
         onCreateBatchShelf={handleCreateBatchShelf}
-        onCreatePosition={handleCreatePosition}
+        onCreateDirectZone={handleCreateDirectZone}
       />
 
       <EditPositionModal

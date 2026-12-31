@@ -27,6 +27,8 @@ import { Paquete, Cliente, ScanConfirmExtra } from '@/types';
 import { supabase } from '@/lib/supabase/client';
 import { soundEffects } from '@/lib/audio/soundEffects';
 import { alertDialog } from '@/lib/dialog';
+import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
+import { formatWarehouseLocationLabel, isLevelLessLocation } from '@/lib/validations/locations';
 import {
   DESIRED_BARCODE_FORMATS,
   isIOSPlatform,
@@ -132,9 +134,13 @@ export default function MobileScannerModal({
     }
   }, [activeWorkflowMode]);
 
+  const { catalog: warehouseCatalog, directZones, rackGroups, positions: catalogPositions } = useWarehouseLocations();
+  const warehouseCatalogRef = useRef(warehouseCatalog);
+  warehouseCatalogRef.current = warehouseCatalog;
+
   // 📍 Selector Fijo de Anaqueles y Zonas
-  const [selectedAnaquel, setSelectedAnaquel] = useState<'A1' | 'A2' | 'OFI' | 'DSP-Z1' | 'DSP-Z2' | 'PAS-Z1' | 'PAS-Z2'>('A1');
-  const [selectedPiso, setSelectedPiso] = useState<'P1' | 'P2' | 'P3' | 'P4'>('P1');
+  const [selectedAnaquel, setSelectedAnaquel] = useState<string>('A1');
+  const [selectedPiso, setSelectedPiso] = useState<string>('P1');
 
   // Refs de Estado en Tiempo Real (Resuelven el Stale Closure en el bucle de cámara)
   const selectedAnaquelRef = useRef(selectedAnaquel);
@@ -167,8 +173,8 @@ export default function MobileScannerModal({
     format: string;
     workflow: 'slotting' | 'lookup' | 'delivery' | 'relocate' | 'general';
     location: string;
-    anaquel: 'A1' | 'A2' | 'OFI' | 'DSP-Z1' | 'DSP-Z2' | 'PAS-Z1' | 'PAS-Z2';
-    piso: 'P1' | 'P2' | 'P3' | 'P4';
+    anaquel: string;
+    piso: string;
     pkg?: Paquete;
     cli?: Cliente;
     detectedAt: number;
@@ -230,8 +236,13 @@ export default function MobileScannerModal({
   const lastCodeTimeRef = useRef<{ code: string; timestamp: number }>({ code: '', timestamp: 0 });
   const isMountedRef = useRef(true);
 
-  const isLevelLessCurrent = selectedAnaquel === 'OFI' || selectedAnaquel === 'DSP-Z1' || selectedAnaquel === 'DSP-Z2' || selectedAnaquel === 'PAS-Z1' || selectedAnaquel === 'PAS-Z2';
+  const isLevelLessCurrent = isLevelLessLocation(selectedAnaquel, warehouseCatalog);
   const currentShelfLocation = isLevelLessCurrent ? selectedAnaquel : `${selectedAnaquel}-${selectedPiso}`;
+  const selectedRackObj = rackGroups.find(r => r.shelfCode === selectedAnaquel.toUpperCase());
+  const availableFloorsCurrent =
+    selectedRackObj && selectedRackObj.floors.length > 0
+      ? selectedRackObj.floors
+      : ['P1', 'P2', 'P3', 'P4'];
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -343,7 +354,7 @@ export default function MobileScannerModal({
     const activeWorkflow = workflowModeRef.current;
     const activeAnaquel = selectedAnaquelRef.current;
     const activePiso = selectedPisoRef.current;
-    const isLevelLess = activeAnaquel === 'OFI' || activeAnaquel === 'DSP-Z1' || activeAnaquel === 'DSP-Z2' || activeAnaquel === 'PAS-Z1' || activeAnaquel === 'PAS-Z2';
+    const isLevelLess = isLevelLessLocation(activeAnaquel, warehouseCatalogRef.current);
     const activeLocation = isLevelLess ? activeAnaquel : `${activeAnaquel}-${activePiso}`;
 
     // Buscar paquete y cliente en el sistema para enriquecer la confirmación
@@ -401,7 +412,7 @@ export default function MobileScannerModal({
       anaquel = 'OFI';
     }
 
-    const isLevelLess = anaquel === 'OFI' || anaquel === 'DSP-Z1' || anaquel === 'DSP-Z2' || anaquel === 'PAS-Z1' || anaquel === 'PAS-Z2';
+    const isLevelLess = isLevelLessLocation(anaquel, warehouseCatalogRef.current);
     const targetLocation = isLevelLess ? anaquel : `${anaquel}-${piso}`;
 
     if (workflow === 'slotting') {
@@ -1328,9 +1339,17 @@ export default function MobileScannerModal({
               <select
                 value={selectedAnaquel}
                 onChange={e => {
-                  const val = e.target.value as 'A1' | 'A2' | 'OFI' | 'DSP-Z1' | 'DSP-Z2' | 'PAS-Z1' | 'PAS-Z2';
+                  const val = e.target.value.toUpperCase();
                   setSelectedAnaquel(val);
                   selectedAnaquelRef.current = val;
+                  if (!isLevelLessLocation(val, warehouseCatalog)) {
+                    const rack = rackGroups.find(r => r.shelfCode === val);
+                    if (rack && !rack.floors.includes(selectedPiso)) {
+                      const nextFloor = rack.floors[0] || 'P1';
+                      setSelectedPiso(nextFloor);
+                      selectedPisoRef.current = nextFloor;
+                    }
+                  }
                 }}
                 style={{
                   width: '100%',
@@ -1345,25 +1364,54 @@ export default function MobileScannerModal({
                   outline: 'none'
                 }}
               >
-                <option value="A1">🟦 Anaquel 1 (A1)</option>
-                <option value="A2">🟩 Anaquel 2 (A2)</option>
-                <option value="OFI">🏢 Oficina (OFI)</option>
-                <option value="DSP-Z1">📦 Despacho Zona 1 (DSP-Z1)</option>
-                <option value="DSP-Z2">🚚 Despacho Zona 2 (DSP-Z2)</option>
-                <option value="PAS-Z1">🚪 Pasadizo Zona 1 (PAS-Z1)</option>
-                <option value="PAS-Z2">🚪 Pasadizo Zona 2 (PAS-Z2)</option>
+                {catalogPositions.length > 0 ? (
+                  <>
+                    {!directZones.some(z => z.codigoEstante === selectedAnaquel.toUpperCase()) &&
+                      !rackGroups.some(r => r.shelfCode === selectedAnaquel.toUpperCase()) && (
+                        <option value={selectedAnaquel}>{selectedAnaquel}</option>
+                      )}
+                    {rackGroups.length > 0 && (
+                      <optgroup label="🗄️ Anaqueles con Pisos">
+                        {rackGroups.map(r => (
+                          <option key={r.shelfCode} value={r.shelfCode}>
+                            🗄️ Anaquel {r.shelfCode} ({r.floors.length} pisos)
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {directZones.length > 0 && (
+                      <optgroup label="📍 Zonas Directas (Sin Piso)">
+                        {directZones.map(z => (
+                          <option key={z.id ?? z.codigoPosicion} value={z.codigoEstante}>
+                            {z.descripcion ? `${z.descripcion} (${z.codigoEstante})` : z.codigoEstante}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <option value="A1">🟦 Anaquel 1 (A1)</option>
+                    <option value="A2">🟩 Anaquel 2 (A2)</option>
+                    <option value="OFI">🏢 Oficina (OFI)</option>
+                    <option value="DSP-Z1">📦 Despacho Zona 1 (DSP-Z1)</option>
+                    <option value="DSP-Z2">🚚 Despacho Zona 2 (DSP-Z2)</option>
+                    <option value="PAS-Z1">🚪 Pasadizo Zona 1 (PAS-Z1)</option>
+                    <option value="PAS-Z2">🚪 Pasadizo Zona 2 (PAS-Z2)</option>
+                  </>
+                )}
               </select>
             </div>
 
             <div>
               <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#3b82f6', display: 'block', marginBottom: '2px' }}>
-                {isLevelLessCurrent ? 'Piso / Nivel (N/A):' : 'Piso (4 Niveles):'}
+                {isLevelLessCurrent ? 'Piso / Nivel (N/A):' : `Piso (${availableFloorsCurrent.length} Niveles):`}
               </label>
               <select
-                value={selectedPiso}
+                value={availableFloorsCurrent.includes(selectedPiso) ? selectedPiso : (availableFloorsCurrent[0] || 'P1')}
                 disabled={isLevelLessCurrent}
                 onChange={e => {
-                  const val = e.target.value as 'P1' | 'P2' | 'P3' | 'P4';
+                  const val = e.target.value;
                   setSelectedPiso(val);
                   selectedPisoRef.current = val;
                 }}
@@ -1384,12 +1432,11 @@ export default function MobileScannerModal({
                 {isLevelLessCurrent ? (
                   <option value="P1">— Sin pisos —</option>
                 ) : (
-                  <>
-                    <option value="P1">⬇️ Piso 1 (Inferior)</option>
-                    <option value="P2">↔️ Piso 2 (Medio)</option>
-                    <option value="P3">↗️ Piso 3 (Medio Alto)</option>
-                    <option value="P4">⬆️ Piso 4 (Superior)</option>
-                  </>
+                  availableFloorsCurrent.map(f => (
+                    <option key={f} value={f}>
+                      {f.startsWith('P') ? `Piso ${f.slice(1)} (${f})` : f}
+                    </option>
+                  ))
                 )}
               </select>
             </div>
@@ -1895,26 +1942,45 @@ export default function MobileScannerModal({
                 )}
 
                 {/* Selector de Destino en Modo Asignar Anaquel (Slotting) */}
-                {(pendingConfirmation.workflow === 'slotting' || pendingConfirmation.workflow === 'relocate') && (
+                {(pendingConfirmation.workflow === 'slotting' || pendingConfirmation.workflow === 'relocate') && (() => {
+                  const confShelf = (pendingConfirmation.anaquel || 'A1').toUpperCase();
+                  const confIsNoFloor = isLevelLessLocation(confShelf, warehouseCatalog);
+                  const confRack = rackGroups.find(r => r.shelfCode === confShelf);
+                  const confFloors = confRack && confRack.floors.length > 0 ? confRack.floors : ['P1', 'P2', 'P3', 'P4'];
+                  return (
                   <div style={{ background: 'var(--amex-ok-bg, #f0fdf4)', border: '1.5px solid var(--amex-ok-border, #86efac)', borderRadius: '8px', padding: '7px 9px', flexShrink: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
                       <label style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--amex-ok, #166534)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Layers className="w-3.5 h-3.5 text-green-600" /> Asignar a Anaquel y Piso:
                       </label>
                       <span style={{ fontFamily: 'JetBrains Mono', fontSize: '11px', fontWeight: 900, color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '1px 6px', borderRadius: '4px' }}>
-                        {pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2'
-                          ? pendingConfirmation.anaquel
-                          : `${pendingConfirmation.anaquel}-${pendingConfirmation.piso}`}
+                        {confIsNoFloor
+                          ? confShelf
+                          : `${confShelf}-${pendingConfirmation.piso}`}
                       </span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '6px' }}>
                       <select
-                        value={pendingConfirmation.anaquel}
+                        value={confShelf}
                         onChange={e => {
-                          const val = e.target.value as any;
-                          const isNoFloor = val === 'OFI' || val === 'DSP-Z1' || val === 'DSP-Z2' || val === 'PAS-Z1' || val === 'PAS-Z2';
-                          setPendingConfirmation(prev => prev ? { ...prev, anaquel: val, location: isNoFloor ? val : `${val}-${prev.piso}` } : null);
+                          const val = e.target.value.toUpperCase();
+                          const isNoFloor = isLevelLessLocation(val, warehouseCatalog);
+                          const nextRack = rackGroups.find(r => r.shelfCode === val);
+                          setPendingConfirmation(prev => {
+                            if (!prev) return null;
+                            const nextPiso = isNoFloor
+                              ? prev.piso
+                              : nextRack?.floors.includes(prev.piso)
+                              ? prev.piso
+                              : (nextRack?.floors[0] || 'P1');
+                            return {
+                              ...prev,
+                              anaquel: val,
+                              piso: nextPiso,
+                              location: isNoFloor ? val : `${val}-${nextPiso}`,
+                            };
+                          });
                         }}
                         style={{
                           height: '32px',
@@ -1928,27 +1994,56 @@ export default function MobileScannerModal({
                           outline: 'none'
                         }}
                       >
-                        <option value="A1">🟦 Anaquel 1 (A1)</option>
-                        <option value="A2">🟩 Anaquel 2 (A2)</option>
-                        <option value="OFI">🏢 Oficina (OFI)</option>
-                        <option value="DSP-Z1">📦 Despacho Z1</option>
-                        <option value="DSP-Z2">🚚 Despacho Z2</option>
-                        <option value="PAS-Z1">🚪 Pasadizo Z1</option>
-                        <option value="PAS-Z2">🚪 Pasadizo Z2</option>
+                        {catalogPositions.length > 0 ? (
+                          <>
+                            {!directZones.some(z => z.codigoEstante === confShelf) &&
+                              !rackGroups.some(r => r.shelfCode === confShelf) && (
+                                <option value={confShelf}>{confShelf}</option>
+                              )}
+                            {rackGroups.length > 0 && (
+                              <optgroup label="🗄️ Anaqueles">
+                                {rackGroups.map(r => (
+                                  <option key={r.shelfCode} value={r.shelfCode}>
+                                    🗄️ Anaquel {r.shelfCode}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {directZones.length > 0 && (
+                              <optgroup label="📍 Zonas Directas">
+                                {directZones.map(z => (
+                                  <option key={z.id ?? z.codigoPosicion} value={z.codigoEstante}>
+                                    {z.descripcion ? `${z.descripcion} (${z.codigoEstante})` : z.codigoEstante}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <option value="A1">🟦 Anaquel 1 (A1)</option>
+                            <option value="A2">🟩 Anaquel 2 (A2)</option>
+                            <option value="OFI">🏢 Oficina (OFI)</option>
+                            <option value="DSP-Z1">📦 Despacho Z1</option>
+                            <option value="DSP-Z2">🚚 Despacho Z2</option>
+                            <option value="PAS-Z1">🚪 Pasadizo Z1</option>
+                            <option value="PAS-Z2">🚪 Pasadizo Z2</option>
+                          </>
+                        )}
                       </select>
 
                       <select
-                        value={pendingConfirmation.piso}
-                        disabled={pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2'}
+                        value={confFloors.includes(pendingConfirmation.piso) ? pendingConfirmation.piso : (confFloors[0] || 'P1')}
+                        disabled={confIsNoFloor}
                         onChange={e => {
-                          const val = e.target.value as 'P1' | 'P2' | 'P3' | 'P4';
+                          const val = e.target.value;
                           setPendingConfirmation(prev => prev ? { ...prev, piso: val, location: `${prev.anaquel}-${val}` } : null);
                         }}
                         style={{
                           height: '32px',
                           borderRadius: '6px',
                           border: '1.5px solid var(--amex-ok-border, #86efac)',
-                          background: pendingConfirmation.anaquel === 'OFI' || pendingConfirmation.anaquel === 'DSP-Z1' || pendingConfirmation.anaquel === 'DSP-Z2' || pendingConfirmation.anaquel === 'PAS-Z1' || pendingConfirmation.anaquel === 'PAS-Z2' ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-surface, #ffffff)',
+                          background: confIsNoFloor ? 'var(--amex-surface-subtle, #f1f5f9)' : 'var(--amex-surface, #ffffff)',
                           fontWeight: 800,
                           fontSize: '11.5px',
                           color: 'var(--amex-ok, #14532d)',
@@ -1956,14 +2051,16 @@ export default function MobileScannerModal({
                           outline: 'none'
                         }}
                       >
-                        <option value="P1">Piso 1</option>
-                        <option value="P2">Piso 2</option>
-                        <option value="P3">Piso 3</option>
-                        <option value="P4">Piso 4</option>
+                        {confFloors.map(f => (
+                          <option key={f} value={f}>
+                            {f.startsWith('P') ? `Piso ${f.slice(1)}` : f}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* Alerta de bloqueo para reubicación de paquetes inexistentes */}
                 {pendingConfirmation.workflow === 'relocate' && !pendingConfirmation.pkg && (
@@ -2144,7 +2241,11 @@ export default function MobileScannerModal({
                         {lookupResult.pkg.posicionEstante || (lookupResult.pkg.anaquel ? `${lookupResult.pkg.anaquel}-${lookupResult.pkg.piso || 'P1'}` : 'MESA RECEPCIÓN')}
                       </div>
                       <div style={{ fontSize: '10.5px', color: '#bfdbfe', marginTop: '2px' }}>
-                        {lookupResult.pkg.posicionEstante?.startsWith('A1') ? 'Anaquel 1 (Izquierdo)' : lookupResult.pkg.posicionEstante?.startsWith('A2') ? 'Anaquel 2 (Derecho)' : 'Recepción Central'}
+                        {formatWarehouseLocationLabel(
+                          lookupResult.pkg.posicionEstante || lookupResult.pkg.anaquel || 'OFI',
+                          warehouseCatalog,
+                          catalogPositions
+                        )}
                       </div>
                     </div>
 
@@ -2231,7 +2332,7 @@ export default function MobileScannerModal({
                           code,
                           format: 'CODE_128',
                           workflow: 'slotting',
-                          location: `${selectedAnaquel}-${selectedPiso}`,
+                          location: currentShelfLocation,
                           anaquel: selectedAnaquel,
                           piso: selectedPiso,
                           pkg: lookupResult.pkg,
@@ -2288,7 +2389,7 @@ export default function MobileScannerModal({
                           code: raw,
                           format: 'CODE_128',
                           workflow: 'slotting',
-                          location: `${selectedAnaquel}-${selectedPiso}`,
+                          location: currentShelfLocation,
                           anaquel: selectedAnaquel,
                           piso: selectedPiso,
                           detectedAt: Date.now()
@@ -2307,7 +2408,7 @@ export default function MobileScannerModal({
                         gap: '6px'
                       }}
                     >
-                      <Plus className="w-3.5 h-3.5" /> Asignar en {selectedAnaquel}-{selectedPiso}
+                      <Plus className="w-3.5 h-3.5" /> Asignar en {currentShelfLocation}
                     </button>
                     <button
                       type="button"

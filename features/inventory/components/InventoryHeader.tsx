@@ -24,6 +24,9 @@ export interface InventoryHeaderProps {
   onNewPackage: () => void;
   statusAmexFilter?: string;
   setStatusAmexFilter?: (status: string) => void;
+  locationFilter?: string;
+  shelfFilter?: string[];
+  floorFilter?: string;
   serverExistenciasActivas?: number;
   serverPesoTotalKg?: number;
   children?: React.ReactNode;
@@ -42,6 +45,9 @@ export default function InventoryHeader({
   onNewPackage,
   statusAmexFilter,
   setStatusAmexFilter,
+  locationFilter,
+  shelfFilter,
+  floorFilter,
   serverExistenciasActivas,
   serverPesoTotalKg,
   children
@@ -140,6 +146,9 @@ export default function InventoryHeader({
             paquetes={paquetes}
             filteredPaquetes={filteredPaquetes}
             selectedIds={selectedIds}
+            locationFilter={locationFilter}
+            shelfFilter={shelfFilter}
+            floorFilter={floorFilter}
           />
 
           <PhysicalInventoryPdfButton paquetes={paquetes} />

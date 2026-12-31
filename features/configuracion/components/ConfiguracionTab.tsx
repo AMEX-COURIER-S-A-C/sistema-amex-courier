@@ -3,13 +3,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, ShieldCheck, Box, Sliders, Warehouse, RefreshCw, Layers } from 'lucide-react';
 import { Paquete, EstanteriaPosicion, AlmacenSede } from '@/types';
-import { BatchShelfData, SinglePositionData } from '@/features/inventory/types';
 import { inventoryService } from '@/features/inventory/services/inventory.service';
+import { useWarehouseLocationManager } from '@/features/inventory/hooks/useWarehouseLocationManager';
 import GestorAlmacenView from '@/features/inventory/components/GestorAlmacenView';
 import ShelfPositionModal from '@/features/inventory/modals/ShelfPositionModal';
 import EditPositionModal from '@/features/inventory/modals/EditPositionModal';
 import { supabase } from '@/lib/supabase/client';
-import { confirmDialog, alertDialog } from '@/lib/dialog';
 import { useMobileOverlayLock } from '@/lib/ui/useMobileOverlayLock';
 import { subscribeModuleResync } from '@/lib/sync/dataSyncBus';
 import { useModuleBackgroundSync } from '@/lib/sync/useModuleBackgroundSync';
@@ -37,34 +36,6 @@ export default function ConfiguracionTab({
   const [isLoading, setIsLoading] = useState(false);
   useModuleBackgroundSync(isLoading && posicionesList.length > 0);
 
-  // Modales de Anaqueles y Posiciones
-  const [isNewPositionModalOpen, setIsNewPositionModalOpen] = useState(false);
-  const [newPositionMode, setNewPositionMode] = useState<'batch' | 'single'>('batch');
-  const [editingPosition, setEditingPosition] = useState<EstanteriaPosicion | null>(null);
-
-  useMobileOverlayLock(Boolean(isNewPositionModalOpen || editingPosition));
-
-  // Formularios de Creación
-  const [batchShelfData, setBatchShelfData] = useState<BatchShelfData>({
-    almacenCodigo: 'LINCE',
-    codigoEstante: '',
-    cantidadPisos: 4,
-    zonaTipo: 'ALMACENAJE',
-    capacidadPorPiso: 40,
-    pesoPorPiso: 150,
-    descripcion: ''
-  });
-
-  const [newPositionData, setNewPositionData] = useState<SinglePositionData>({
-    almacenCodigo: 'LINCE',
-    codigoEstante: '',
-    nivelPiso: 'P1',
-    zonaTipo: 'ALMACENAJE',
-    capacidadMaxPaquetes: 40,
-    pesoMaxKg: 150,
-    descripcion: ''
-  });
-
   // Carga de datos de infraestructura
   const fetchInfraData = useCallback(async () => {
     setIsLoading(true);
@@ -81,6 +52,16 @@ export default function ConfiguracionTab({
       setIsLoading(false);
     }
   }, []);
+
+  const locationManager = useWarehouseLocationManager({
+    posicionesList,
+    setPosicionesList,
+    sedesList,
+    operatorName: currentUser?.nombre || currentUser?.email || 'Administrador WMS',
+    onAfterMutation: fetchInfraData,
+  });
+
+  useMobileOverlayLock(Boolean(locationManager.isNewPositionModalOpen || locationManager.editingPosition));
 
   useEffect(() => {
     fetchInfraData();
@@ -108,141 +89,6 @@ export default function ConfiguracionTab({
       void fetchInfraData();
     });
   }, [fetchInfraData]);
-
-  // Handlers para Crear en Lote
-  const handleCreateBatchShelf = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!batchShelfData.codigoEstante.trim()) {
-      await alertDialog({
-        title: 'Campo requerido',
-        message: 'Debes ingresar un código para el anaquel.',
-        variant: 'warning'
-      });
-      return;
-    }
-    try {
-      const created = await inventoryService.createBatchShelf(batchShelfData, sedesList);
-      if (created.length > 0) {
-        setIsNewPositionModalOpen(false);
-        setBatchShelfData({
-          almacenCodigo: 'LINCE',
-          codigoEstante: '',
-          cantidadPisos: 4,
-          zonaTipo: 'ALMACENAJE',
-          capacidadPorPiso: 40,
-          pesoPorPiso: 150,
-          descripcion: ''
-        });
-        await fetchInfraData();
-      } else {
-        await alertDialog({
-          title: 'Error de creación',
-          message: 'No se pudieron crear las posiciones. Revisa la consola.',
-          variant: 'danger'
-        });
-      }
-    } catch (err) {
-      console.error('Error creando anaquel en lote:', err);
-      await alertDialog({
-        title: 'Error',
-        message: 'Error creando anaquel en lote.',
-        variant: 'danger'
-      });
-    }
-  };
-
-  // Handler para Crear Individual
-  const handleCreatePosition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPositionData.codigoEstante.trim() || !newPositionData.nivelPiso.trim()) {
-      await alertDialog({
-        title: 'Campos requeridos',
-        message: 'Debes ingresar el anaquel y nivel de piso.',
-        variant: 'warning'
-      });
-      return;
-    }
-    try {
-      const pos = await inventoryService.createPosition(newPositionData, sedesList);
-      if (pos) {
-        setIsNewPositionModalOpen(false);
-        setNewPositionData({
-          almacenCodigo: 'LINCE',
-          codigoEstante: '',
-          nivelPiso: 'P1',
-          zonaTipo: 'ALMACENAJE',
-          capacidadMaxPaquetes: 40,
-          pesoMaxKg: 150,
-          descripcion: ''
-        });
-        await fetchInfraData();
-      } else {
-        await alertDialog({
-          title: 'Error de creación',
-          message: 'No se pudo crear la posición.',
-          variant: 'danger'
-        });
-      }
-    } catch (err) {
-      console.error('Error creando posición individual:', err);
-      await alertDialog({
-        title: 'Error',
-        message: 'Error creando posición.',
-        variant: 'danger'
-      });
-    }
-  };
-
-  // Handler para Actualizar Posición
-  const handleUpdatePosition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingPosition) return;
-    try {
-      await inventoryService.updatePosition(editingPosition.id, {
-        zonaTipo: editingPosition.zonaTipo,
-        capacidadMaxPaquetes: Number(editingPosition.capacidadMaxPaquetes),
-        pesoMaxKg: Number(editingPosition.pesoMaxKg),
-        descripcion: editingPosition.descripcion
-      });
-      setEditingPosition(null);
-      await fetchInfraData();
-    } catch (err) {
-      console.error('Error actualizando posición:', err);
-      await alertDialog({
-        title: 'Error de actualización',
-        message: 'Error actualizando posición.',
-        variant: 'danger'
-      });
-    }
-  };
-
-  // Handler para Eliminar Posición
-  const handleDeletePosition = async (posId: string) => {
-    const pos = posicionesList.find(p => p.id === posId);
-    if (!pos) return;
-
-    const confirmed = await confirmDialog({
-      title: 'Eliminar posición física',
-      message: `¿Estás seguro de eliminar la posición física ${pos.codigoPosicion}?`,
-      confirmText: 'Sí, eliminar posición',
-      variant: 'danger'
-    });
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await inventoryService.deletePosition(posId);
-      await fetchInfraData();
-    } catch (err) {
-      console.error('Error eliminando posición:', err);
-      await alertDialog({
-        title: 'Error al eliminar',
-        message: 'Error al eliminar posición.',
-        variant: 'danger'
-      });
-    }
-  };
 
   return (
     <div className="configuracion-shell amex-page-canvas">
@@ -275,7 +121,7 @@ export default function ConfiguracionTab({
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>18</span>
           </h1>
           <span style={{ fontSize: 12, color: 'var(--amex-ink-muted, #64748b)' }}>
-            Infraestructura de almacenes, capacidades WMS y parámetros
+            Ubicaciones, zonas de almacén WMS y parámetros del sistema
           </span>
         </div>
 
@@ -319,7 +165,7 @@ export default function ConfiguracionTab({
           }}
         >
           <Warehouse className="w-4 h-4" />
-          <span>1. Anaqueles, Pisos & Capacidad WMS</span>
+          <span>1. Anaqueles y Zonas WMS</span>
           <span
             style={{
               background: activeSection === 'almacen' ? 'rgba(255,255,255,0.25)' : 'var(--amex-surface-subtle, #f1f5f9)',
@@ -358,26 +204,20 @@ export default function ConfiguracionTab({
         </button>
       </div>
 
-      {/* SECCIÓN 1: Gestión de Anaqueles y Capacidad WMS */}
+      {/* SECCIÓN 1: Gestión de Ubicaciones WMS */}
       {activeSection === 'almacen' && (
         <GestorAlmacenView
           posicionesList={posicionesList}
           paquetes={paquetes}
-          onOpenBatchShelfModal={() => {
-            setNewPositionMode('batch');
-            setIsNewPositionModalOpen(true);
-          }}
-          onOpenSinglePositionModal={() => {
-            setNewPositionMode('single');
-            setIsNewPositionModalOpen(true);
-          }}
-          onEditPosition={pos => setEditingPosition(pos)}
-          onFilterShelf={(shelfCode, floorLevel) => {
+          onOpenCreateModal={() => locationManager.openCreateModal('batch')}
+          onAddFloorToShelf={locationManager.handleAddFloorToShelf}
+          onEditPosition={pos => locationManager.setEditingPosition(pos)}
+          onFilterShelf={() => {
             if (onNavigateTab) {
               onNavigateTab('mm-lince');
             }
           }}
-          onDeletePosition={handleDeletePosition}
+          onDeletePosition={locationManager.handleDeletePosition}
         />
       )}
 
@@ -446,7 +286,7 @@ export default function ConfiguracionTab({
               </div>
             </div>
             <p style={{ fontSize: '12.5px', color: 'var(--amex-ink-secondary, #475569)', lineHeight: 1.5, margin: 0 }}>
-              Almacén principal ubicado en Lima (Lince). Los paquetes se organizan físicamente en estantes con control de pisos y capacidad de carga en kilogramos.
+              Almacén principal ubicado en Lima (Lince). Los paquetes se organizan en anaqueles con pisos y zonas directas configurables dinámicamente, sin límites fijos de bultos ni peso.
             </p>
             <div style={{ marginTop: '14px', padding: '10px 12px', background: 'var(--amex-canvas, #f8fafc)', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)', fontSize: '12px', color: 'var(--amex-ink-secondary, #334155)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
@@ -506,25 +346,25 @@ export default function ConfiguracionTab({
         </div>
       )}
 
-      {/* Modal para Crear Posición (Lote o Individual) */}
+      {/* Modal para Crear Ubicación (Anaquel con Pisos o Zona Directa) */}
       <ShelfPositionModal
-        isOpen={isNewPositionModalOpen}
-        onClose={() => setIsNewPositionModalOpen(false)}
-        newPositionMode={newPositionMode}
-        setNewPositionMode={setNewPositionMode}
-        batchShelfData={batchShelfData}
-        setBatchShelfData={setBatchShelfData}
-        newPositionData={newPositionData}
-        setNewPositionData={setNewPositionData}
-        onCreateBatchShelf={handleCreateBatchShelf}
-        onCreatePosition={handleCreatePosition}
+        isOpen={locationManager.isNewPositionModalOpen}
+        onClose={() => locationManager.setIsNewPositionModalOpen(false)}
+        newPositionMode={locationManager.newPositionMode}
+        setNewPositionMode={locationManager.setNewPositionMode}
+        batchShelfData={locationManager.batchShelfData}
+        setBatchShelfData={locationManager.setBatchShelfData}
+        directZoneData={locationManager.directZoneData}
+        setDirectZoneData={locationManager.setDirectZoneData}
+        onCreateBatchShelf={locationManager.handleCreateBatchShelf}
+        onCreateDirectZone={locationManager.handleCreateDirectZone}
       />
 
       {/* Modal para Editar Posición */}
       <EditPositionModal
-        editingPosition={editingPosition}
-        setEditingPosition={setEditingPosition}
-        onSave={handleUpdatePosition}
+        editingPosition={locationManager.editingPosition}
+        setEditingPosition={locationManager.setEditingPosition}
+        onSave={locationManager.handleUpdatePosition}
       />
     </div>
   );

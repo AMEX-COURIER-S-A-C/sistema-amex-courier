@@ -3,7 +3,10 @@ import * as XLSX from 'xlsx';
 import {
   selectEnAlmacen,
   buildClientSummary,
-  buildEnAlmacenReport
+  buildEnAlmacenReport,
+  filterEnAlmacenByLocation,
+  formatWarehouseLocationTag,
+  hasActiveWarehouseLocationFilter,
 } from '@/lib/excelPivotReport';
 import { Paquete } from '@/types';
 
@@ -136,6 +139,73 @@ describe('excelPivotReport - Merged Cells and Clean Border Tests', () => {
       // Client BETA (row 4)
       expect(sheet1['B4'].v).toBe('CLIENTE BETA');
       expect(sheet1['E4'].v).toBe('WR1002');
+    });
+  });
+
+  describe('filterEnAlmacenByLocation & formatWarehouseLocationTag', () => {
+    it('filters active warehouse packages by shelfFilter, floorFilter and locationFilter while excluding delivered/deleted', () => {
+      const paquetes: Paquete[] = [
+        createMockPaquete({
+          id: 'p1',
+          estadoAmex: 'en_almacen',
+          ubicacionActual: 'AmexLince',
+          anaquel: 'PAS-Z1',
+          piso: '',
+          posicionEstante: 'PAS-Z1',
+        }),
+        createMockPaquete({
+          id: 'p2',
+          estadoAmex: 'en_almacen',
+          ubicacionActual: 'AmexLince',
+          anaquel: 'A1',
+          piso: 'P1',
+          posicionEstante: 'A1-P1',
+        }),
+        createMockPaquete({
+          id: 'p3',
+          estadoAmex: 'en_almacen',
+          ubicacionActual: 'AmexLince',
+          anaquel: 'A1',
+          piso: 'P2',
+          posicionEstante: 'A1-P2',
+        }),
+        createMockPaquete({
+          id: 'p4',
+          estadoAmex: 'entregado',
+          ubicacionActual: 'Entregado',
+          anaquel: 'PAS-Z1',
+          posicionEstante: 'PAS-Z1',
+        }),
+        createMockPaquete({
+          id: 'p5',
+          estadoAmex: 'en_almacen',
+          ubicacionActual: 'AmexLince',
+          anaquel: 'PAS-Z1',
+          posicionEstante: 'PAS-Z1',
+          eliminadoEn: '2026-12-30T00:00:00Z',
+        }),
+      ];
+
+      expect(hasActiveWarehouseLocationFilter({ shelfFilter: [], floorFilter: 'ALL', locationFilter: 'ALL' })).toBe(false);
+      expect(hasActiveWarehouseLocationFilter({ shelfFilter: ['PAS-Z1'] })).toBe(true);
+
+      const onlyPasZ1 = filterEnAlmacenByLocation(paquetes, { shelfFilter: ['PAS-Z1'] });
+      expect(onlyPasZ1.map((p) => p.id)).toEqual(['p1']);
+
+      const pasZ1AndA1 = filterEnAlmacenByLocation(paquetes, { shelfFilter: ['PAS-Z1', 'A1'] });
+      expect(pasZ1AndA1.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+
+      const onlyA1P2 = filterEnAlmacenByLocation(paquetes, { shelfFilter: ['A1'], floorFilter: 'P2' });
+      expect(onlyA1P2.map((p) => p.id)).toEqual(['p3']);
+
+      expect(formatWarehouseLocationTag({ shelfFilter: ['PAS-Z1'] })).toEqual({
+        displayLabel: 'PAS-Z1',
+        fileTag: 'PAS-Z1',
+      });
+      expect(formatWarehouseLocationTag({ shelfFilter: ['PAS-Z1', 'A1', 'DSP-Z2'], floorFilter: 'P1' })).toEqual({
+        displayLabel: 'PAS-Z1 +2 · P1',
+        fileTag: 'PAS-Z1-A1-y-1-mas_P1',
+      });
     });
   });
 });
