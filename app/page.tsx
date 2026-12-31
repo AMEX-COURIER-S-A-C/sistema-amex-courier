@@ -156,7 +156,9 @@ export default function DashboardPage() {
 
   const {
     handleUpdatePackage,
+    handleBatchUpdatePackages,
     handleDeletePackage,
+    handleBatchDeletePackages,
     handleAssignPackageLocation,
     handleSaveClient,
     handleSavePackage,
@@ -288,7 +290,9 @@ export default function DashboardPage() {
             onViewPdf={setSelectedPdfUrl}
             onRefreshData={fetchSupabaseData}
             onUpdatePackage={handleUpdatePackage}
+            onBatchUpdatePackages={handleBatchUpdatePackages}
             onDeletePackage={handleDeletePackage}
+            onBatchDeletePackages={handleBatchDeletePackages}
             onNavigateToClientes360={handleNavigateToClientes360}
             onNavigateToCobros={handleNavigateToCobros}
             onOpenNewClientModal={openNewClientModal}

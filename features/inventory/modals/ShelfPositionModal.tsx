@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Layers, MapPin, Plus } from 'lucide-react';
+import { AlertCircle, Layers, Loader2, MapPin, Plus } from 'lucide-react';
 import { BatchShelfData, DirectZoneData } from '../types';
 import { NewLocationMode } from '../hooks/useWarehouseLocationManager';
 import { sanitizeLocationCode, WAREHOUSE_ZONE_CATEGORIES } from '@/lib/validations/locations';
@@ -17,6 +17,9 @@ export interface ShelfPositionModalProps {
   setDirectZoneData: React.Dispatch<React.SetStateAction<DirectZoneData>>;
   onCreateBatchShelf: (e: React.FormEvent) => Promise<void> | void;
   onCreateDirectZone: (e: React.FormEvent) => Promise<void> | void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onClearError?: () => void;
 }
 
 export default function ShelfPositionModal({
@@ -30,6 +33,9 @@ export default function ShelfPositionModal({
   setDirectZoneData,
   onCreateBatchShelf,
   onCreateDirectZone,
+  isSubmitting = false,
+  errorMessage = null,
+  onClearError,
 }: ShelfPositionModalProps) {
   if (!isOpen) return null;
 
@@ -45,13 +51,17 @@ export default function ShelfPositionModal({
           </span>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (!isSubmitting) onClose();
+            }}
+            disabled={isSubmitting}
             aria-label="Cerrar"
             style={{
               background: 'none',
               border: 'none',
               fontSize: '18px',
-              cursor: 'pointer',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.45 : 1,
               color: 'var(--amex-ink-muted, #64748b)',
             }}
           >
@@ -63,6 +73,7 @@ export default function ShelfPositionModal({
         <div style={{ padding: '14px 20px 0 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={() => setNewPositionMode('batch')}
             style={{
               padding: '10px 12px',
@@ -72,7 +83,8 @@ export default function ShelfPositionModal({
               color: newPositionMode === 'batch' ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-muted, #64748b)',
               fontWeight: 800,
               fontSize: '12.5px',
-              cursor: 'pointer',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.65 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -84,6 +96,7 @@ export default function ShelfPositionModal({
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={() => setNewPositionMode('zone')}
             style={{
               padding: '10px 12px',
@@ -93,7 +106,8 @@ export default function ShelfPositionModal({
               color: newPositionMode === 'zone' ? 'var(--amex-ok, #166534)' : 'var(--amex-ink-muted, #64748b)',
               fontWeight: 800,
               fontSize: '12.5px',
-              cursor: 'pointer',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.65 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -120,13 +134,38 @@ export default function ShelfPositionModal({
               Genera automáticamente los pisos (P1 a P{batchShelfData.cantidadPisos}) del anaquel y lo habilita al instante en Inventario, Escáner, Reportes y Dashboard.
             </div>
 
+            {errorMessage && (
+              <div
+                role="alert"
+                style={{
+                  background: 'var(--amex-danger-bg, #fee2e2)',
+                  border: '1px solid var(--amex-danger-border, #fca5a5)',
+                  color: 'var(--amex-danger, #dc2626)',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
             <div className="wms-modal-grid-2">
               <div className="form-group">
                 <label>Código de Anaquel</label>
                 <input
                   type="text"
+                  disabled={isSubmitting}
                   value={batchShelfData.codigoEstante}
-                  onChange={(e) => setBatchShelfData({ ...batchShelfData, codigoEstante: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    onClearError?.();
+                    setBatchShelfData({ ...batchShelfData, codigoEstante: e.target.value.toUpperCase() });
+                  }}
                   placeholder="Ej: A3, B1, C2"
                   className="form-control"
                   style={{ fontWeight: 800, fontFamily: 'monospace' }}
@@ -137,8 +176,12 @@ export default function ShelfPositionModal({
               <div className="form-group">
                 <label>Cantidad de Pisos</label>
                 <select
+                  disabled={isSubmitting}
                   value={batchShelfData.cantidadPisos}
-                  onChange={(e) => setBatchShelfData({ ...batchShelfData, cantidadPisos: Number(e.target.value) })}
+                  onChange={(e) => {
+                    onClearError?.();
+                    setBatchShelfData({ ...batchShelfData, cantidadPisos: Number(e.target.value) });
+                  }}
                   className="form-control"
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -153,6 +196,7 @@ export default function ShelfPositionModal({
             <div className="form-group">
               <label>Categoría</label>
               <select
+                disabled={isSubmitting}
                 value={batchShelfData.zonaTipo}
                 onChange={(e) => setBatchShelfData({ ...batchShelfData, zonaTipo: e.target.value })}
                 className="form-control"
@@ -169,6 +213,7 @@ export default function ShelfPositionModal({
               <label>Descripción / Referencia (opcional)</label>
               <input
                 type="text"
+                disabled={isSubmitting}
                 value={batchShelfData.descripcion}
                 onChange={(e) => setBatchShelfData({ ...batchShelfData, descripcion: e.target.value })}
                 placeholder="Ej: Pasillo central lado izquierdo"
@@ -200,11 +245,22 @@ export default function ShelfPositionModal({
             )}
 
             <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-              <button type="button" onClick={onClose} className="btn btn-secondary">
+              <button type="button" onClick={onClose} disabled={isSubmitting} className="btn btn-secondary">
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>
-                ✓ Crear Anaquel ({batchShelfData.cantidadPisos} {batchShelfData.cantidadPisos === 1 ? 'Piso' : 'Pisos'})
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn btn-primary"
+                style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Creando anaquel...
+                  </>
+                ) : (
+                  `✓ Crear Anaquel (${batchShelfData.cantidadPisos} ${batchShelfData.cantidadPisos === 1 ? 'Piso' : 'Pisos'})`
+                )}
               </button>
             </div>
           </form>
@@ -224,13 +280,38 @@ export default function ShelfPositionModal({
               Ideal para pasadizos, despachos, bolsas o áreas abiertas sin niveles (ej. <code>PAS-Z3</code>, <code>DSP-Z3</code>, <code>BODEGA-2</code>). Sin límite de paquetes ni kilos.
             </div>
 
+            {errorMessage && (
+              <div
+                role="alert"
+                style={{
+                  background: 'var(--amex-danger-bg, #fee2e2)',
+                  border: '1px solid var(--amex-danger-border, #fca5a5)',
+                  color: 'var(--amex-danger, #dc2626)',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
             <div className="wms-modal-grid-2">
               <div className="form-group">
                 <label>Código de Zona</label>
                 <input
                   type="text"
+                  disabled={isSubmitting}
                   value={directZoneData.codigoZona}
-                  onChange={(e) => setDirectZoneData({ ...directZoneData, codigoZona: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    onClearError?.();
+                    setDirectZoneData({ ...directZoneData, codigoZona: e.target.value.toUpperCase() });
+                  }}
                   placeholder="Ej: PAS-Z3, BODEGA-2"
                   className="form-control"
                   style={{ fontWeight: 800, fontFamily: 'monospace' }}
@@ -241,6 +322,7 @@ export default function ShelfPositionModal({
               <div className="form-group">
                 <label>Categoría</label>
                 <select
+                  disabled={isSubmitting}
                   value={directZoneData.zonaTipo}
                   onChange={(e) => setDirectZoneData({ ...directZoneData, zonaTipo: e.target.value })}
                   className="form-control"
@@ -258,6 +340,7 @@ export default function ShelfPositionModal({
               <label>Nombre Visible / Descripción (opcional)</label>
               <input
                 type="text"
+                disabled={isSubmitting}
                 value={directZoneData.descripcion}
                 onChange={(e) => setDirectZoneData({ ...directZoneData, descripcion: e.target.value })}
                 placeholder="Ej: Pasadizo Zona 3"
@@ -287,11 +370,22 @@ export default function ShelfPositionModal({
             )}
 
             <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-              <button type="button" onClick={onClose} className="btn btn-secondary">
+              <button type="button" onClick={onClose} disabled={isSubmitting} className="btn btn-secondary">
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>
-                ✓ Crear Zona Directa
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn btn-primary"
+                style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Creando zona...
+                  </>
+                ) : (
+                  '✓ Crear Zona Directa'
+                )}
               </button>
             </div>
           </form>

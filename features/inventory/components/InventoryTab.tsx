@@ -26,7 +26,9 @@ export interface InventoryTabProps {
   onNewPackage: () => void;
   onViewPdf: (url: string) => void;
   onUpdatePackage?: (updated: Paquete) => void;
+  onBatchUpdatePackages?: (updatedList: Paquete[]) => void;
   onDeletePackage?: (id: string) => void;
+  onBatchDeletePackages?: (ids: string[]) => void;
   onRefreshData?: () => Promise<void> | void;
 }
 
@@ -35,7 +37,9 @@ export default function InventoryTab({
   onNewPackage,
   onViewPdf,
   onUpdatePackage,
+  onBatchUpdatePackages,
   onDeletePackage,
+  onBatchDeletePackages,
   onRefreshData
 }: InventoryTabProps) {
   const {
@@ -100,6 +104,8 @@ export default function InventoryTab({
     // Modales & Formularios
     isTransferModalOpen,
     setIsTransferModalOpen,
+    isTransferring,
+    transferError,
     openTransferModal,
     transferData,
     setTransferData,
@@ -134,6 +140,9 @@ export default function InventoryTab({
     setDirectZoneData,
     handleCreateBatchShelf,
     handleCreateDirectZone,
+    isSubmittingLocation,
+    locationFormError,
+    clearLocationFormError,
 
     editingPosition,
     setEditingPosition,
@@ -158,7 +167,9 @@ export default function InventoryTab({
   } = useInventoryData({
     paquetes,
     onUpdatePackage,
+    onBatchUpdatePackages,
     onDeletePackage,
+    onBatchDeletePackages,
     onRefreshData
   });
 
@@ -343,13 +354,17 @@ export default function InventoryTab({
       {/* Modales de Gestión de Inventario */}
       <TransferModal
         isOpen={isTransferModalOpen}
-        onClose={() => setIsTransferModalOpen(false)}
+        onClose={() => {
+          if (!isTransferring) setIsTransferModalOpen(false);
+        }}
         selectedPackageForAction={selectedPackageForAction}
         selectedIds={selectedIds}
         transferData={transferData}
         setTransferData={setTransferData}
         shelfGroups={shelfGroups}
         onConfirmTransfer={handleExecuteTransfer}
+        isSubmitting={isTransferring}
+        errorMessage={transferError}
       />
 
       <EditPackageModal
@@ -383,7 +398,9 @@ export default function InventoryTab({
 
       <ShelfPositionModal
         isOpen={isNewPositionModalOpen}
-        onClose={() => setIsNewPositionModalOpen(false)}
+        onClose={() => {
+          if (!isSubmittingLocation) setIsNewPositionModalOpen(false);
+        }}
         newPositionMode={newPositionMode}
         setNewPositionMode={setNewPositionMode}
         batchShelfData={batchShelfData}
@@ -392,12 +409,18 @@ export default function InventoryTab({
         setDirectZoneData={setDirectZoneData}
         onCreateBatchShelf={handleCreateBatchShelf}
         onCreateDirectZone={handleCreateDirectZone}
+        isSubmitting={isSubmittingLocation}
+        errorMessage={locationFormError}
+        onClearError={clearLocationFormError}
       />
 
       <EditPositionModal
         editingPosition={editingPosition}
         setEditingPosition={setEditingPosition}
         onSave={handleUpdatePosition}
+        isSubmitting={isSubmittingLocation}
+        errorMessage={locationFormError}
+        onClearError={clearLocationFormError}
       />
 
       {/* Modal Pop-up: Rótulo Térmico 4x6 */}

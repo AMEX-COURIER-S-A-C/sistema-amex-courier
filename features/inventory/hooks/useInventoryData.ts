@@ -33,7 +33,6 @@ import {
 import { initialDateFilter, isPackageInDateFilter, resolveDateFilterRange } from '../utils/dateFilter';
 import {
   buildWarehouseLocationCatalog,
-  isLevelLessPisoValue,
   parseWarehouseLocation,
 } from '@/lib/validations/locations';
 import { useUrlSubTab } from '@/lib/navigation/useUrlSubTab';
@@ -51,15 +50,42 @@ import { getPackageShelfKey, matchesShelfFilter } from '../utils/shelfFilter';
 export interface UseInventoryDataProps {
   paquetes: Paquete[];
   onUpdatePackage?: (updated: Paquete) => void;
+  onBatchUpdatePackages?: (updatedList: Paquete[]) => void;
   onDeletePackage?: (id: string) => void;
+  onBatchDeletePackages?: (ids: string[]) => void;
   onRefreshData?: () => Promise<void> | void;
 }
 
 export function useInventoryData({
   paquetes,
   onUpdatePackage,
-  onDeletePackage
+  onBatchUpdatePackages,
+  onDeletePackage,
+  onBatchDeletePackages
 }: UseInventoryDataProps) {
+  const applyBatchUpdatePackages = useCallback(
+    (updatedList: Paquete[]) => {
+      if (updatedList.length === 0) return;
+      if (onBatchUpdatePackages) {
+        onBatchUpdatePackages(updatedList);
+      } else if (onUpdatePackage) {
+        updatedList.forEach(p => onUpdatePackage(p));
+      }
+    },
+    [onBatchUpdatePackages, onUpdatePackage]
+  );
+
+  const applyBatchDeletePackages = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      if (onBatchDeletePackages) {
+        onBatchDeletePackages(ids);
+      } else if (onDeletePackage) {
+        ids.forEach(id => onDeletePackage(id));
+      }
+    },
+    [onBatchDeletePackages, onDeletePackage]
+  );
   // Sub-pestañas: 'existencias' | 'movimientos' | 'matriz' | 'gestor' (sincronizadas con ?tab=...)
   const [activeSubTab, setActiveSubTab] = useUrlSubTab<InventorySubTab>({
     moduleTab: 'mm-lince',
@@ -138,6 +164,9 @@ export function useInventoryData({
   const [isMatrizModalOpen, setIsMatrizModalOpen] = useState(false);
   const [isKardexModalOpen, setIsKardexModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isTransferring, setIsTransferring] = useState(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const isTransferringRef = useRef(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isBatchStatusModalOpen, setIsBatchStatusModalOpen] = useState(false);
   const [isBulkWrModalOpen, setIsBulkWrModalOpen] = useState(false);
@@ -224,18 +253,22 @@ export function useInventoryData({
       )
       .subscribe();
 
-    // Suscripción Realtime al catálogo dinámico de ubicaciones (estanterias_posiciones)
+    // Suscripción Realtime al catálogo dinámico de ubicaciones (con debounce para evitar ráfagas al crear anaqueles en lote)
+    let positionsRefreshTimer: ReturnType<typeof setTimeout> | null = null;
     const refreshCatalogPositions = () => {
-      void inventoryService
-        .getPosiciones()
-        .then(posiciones => {
-          if (!cancelled) {
-            setPosicionesList(posiciones);
-          }
-        })
-        .catch(err => {
-          console.warn('Error refreshing estanterias_posiciones:', err);
-        });
+      if (positionsRefreshTimer) clearTimeout(positionsRefreshTimer);
+      positionsRefreshTimer = setTimeout(() => {
+        void inventoryService
+          .getPosiciones()
+          .then(posiciones => {
+            if (!cancelled) {
+              setPosicionesList(posiciones);
+            }
+          })
+          .catch(err => {
+            console.warn('Error refreshing estanterias_posiciones:', err);
+          });
+      }, 300);
     };
 
     const estanteriasChannel = supabase
@@ -258,6 +291,7 @@ export function useInventoryData({
 
     return () => {
       cancelled = true;
+      if (positionsRefreshTimer) clearTimeout(positionsRefreshTimer);
       supabase.removeChannel(kardexChannel);
       supabase.removeChannel(estanteriasChannel);
       if (typeof window !== 'undefined') {
@@ -724,6 +758,7 @@ export function useInventoryData({
 
   // Abrir Modal de Traslado
   const openTransferModal = (singlePkg?: Paquete) => {
+    setTransferError(null);
     if (singlePkg) {
       setSelectedPackageForAction(singlePkg);
       setSelectedIds([singlePkg.id]);
@@ -749,74 +784,132 @@ export function useInventoryData({
 
   // Sincroniza en memoria los registros frescos recibidos tras un conflicto optimista
   const applyConflictFreshPackages = (conflicts: PackageConflictDetails[]) => {
+    const deletedIds: string[] = [];
+    const freshList: Paquete[] = [];
     for (const conflict of conflicts) {
       if (conflict.deleted) {
-        if (onDeletePackage) onDeletePackage(conflict.packageId);
-        setServerPaquetes((prev) => prev.filter((p) => p.id !== conflict.packageId));
+        deletedIds.push(conflict.packageId);
       } else if (conflict.freshPackage) {
-        const fresh = conflict.freshPackage;
-        if (onUpdatePackage) onUpdatePackage(fresh);
-        setServerPaquetes((prev) => prev.map((p) => (p.id === fresh.id ? fresh : p)));
+        freshList.push(conflict.freshPackage);
       }
+    }
+    if (deletedIds.length > 0) {
+      applyBatchDeletePackages(deletedIds);
+      const delSet = new Set(deletedIds);
+      setServerPaquetes((prev) => prev.filter((p) => !delSet.has(p.id)));
+    }
+    if (freshList.length > 0) {
+      applyBatchUpdatePackages(freshList);
+      const freshById = new Map(freshList.map((f) => [f.id, f]));
+      setServerPaquetes((prev) => prev.map((p) => freshById.get(p.id) ?? p));
     }
   };
 
-  // Ejecutar Traslado
+  // Ejecutar Traslado (con bloqueo anti-doble-clic, actualización en 1 solo render y resincronización limpia)
   const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isTransferringRef.current) return;
+
     const idsToMove = selectedPackageForAction ? [selectedPackageForAction.id] : selectedIds;
     if (idsToMove.length === 0) return;
 
-    const expectedPackages = selectedPackageForAction
-      ? [selectedPackageForAction]
-      : idsToMove
-          .map((id) => paquetes.find((p) => p.id === id) || serverPaquetes.find((p) => p.id === id))
-          .filter((p): p is Paquete => Boolean(p));
-
-    const freshness = await inventoryService.verifyPackagesFreshness(expectedPackages);
-    if (!freshness.ok) {
-      applyConflictFreshPackages(freshness.conflicts);
-      soundEffects.playNotFound();
-      setIsTransferModalOpen(false);
-      setSelectedPackageForAction(null);
-      await alertDialog({
-        title: '⚠️ Conflicto de Edición — Traslado Cancelado',
-        message: formatConflictDialogMessage(freshness.conflicts),
-        confirmText: 'Entendido',
-        variant: 'warning',
-      });
-      return;
-    }
+    isTransferringRef.current = true;
+    setIsTransferring(true);
+    setTransferError(null);
 
     try {
-      const { updatedPackages } = await inventoryService.executeTransfer(
+      // Combinar paquetes en memoria + resultados server-side para no perder ningún bulto seleccionado
+      const combinedById = new Map<string, Paquete>();
+      for (const p of paquetes) combinedById.set(p.id, p);
+      for (const p of serverPaquetes) combinedById.set(p.id, p);
+      if (selectedPackageForAction) {
+        combinedById.set(selectedPackageForAction.id, selectedPackageForAction);
+      }
+      const combinedList = Array.from(combinedById.values());
+
+      const expectedPackages = idsToMove
+        .map((id) => combinedById.get(id))
+        .filter((p): p is Paquete => Boolean(p));
+
+      const freshness = await inventoryService.verifyPackagesFreshness(expectedPackages);
+      if (!freshness.ok) {
+        applyConflictFreshPackages(freshness.conflicts);
+        soundEffects.playNotFound();
+        setIsTransferModalOpen(false);
+        setSelectedPackageForAction(null);
+        await alertDialog({
+          title: '⚠️ Conflicto de Edición — Traslado Cancelado',
+          message: formatConflictDialogMessage(freshness.conflicts),
+          confirmText: 'Entendido',
+          variant: 'warning',
+        });
+        return;
+      }
+
+      const { updatedPackages, kardexWarning } = await inventoryService.executeTransfer(
         idsToMove,
         transferData,
-        paquetes
+        combinedList,
+        posicionesList
       );
-      if (onUpdatePackage) {
-        updatedPackages.forEach(p => onUpdatePackage(p));
-      }
-      setServerPaquetes(prev =>
-        prev.map(p => {
-          const found = updatedPackages.find(u => u.id === p.id);
-          return found || p;
-        })
-      );
-      const targetPos = updatedPackages[0]?.posicionEstante || transferData.targetAnaquel;
-      soundEffects.playSuccess();
-      toast.success(
-        'Reubicación completada',
-        `Se trasladó ${idsToMove.length} bulto(s) a la ubicación ${targetPos}`
-      );
-    } catch (err) {
-      console.warn('Error executing transfer:', err);
-      toast.error('Error al trasladar', 'No se pudo completar la reubicación en base de datos.');
-    }
 
-    setIsTransferModalOpen(false);
-    setSelectedIds([]);
-    setSelectedPackageForAction(null);
+      // 1 solo render en estado global (evita congelamiento al mover 50-100+ bultos)
+      applyBatchUpdatePackages(updatedPackages);
+
+      const updatedById = new Map(updatedPackages.map((u) => [u.id, u]));
+      const activeCatalog = buildWarehouseLocationCatalog(posicionesList);
+      setServerPaquetes((prev) =>
+        prev
+          .map((p) => updatedById.get(p.id) ?? p)
+          .filter((p) => {
+            // Si el usuario tiene filtro de ubicación o estado activo, sacar de inmediato los bultos que salieron del filtro
+            if (!updatedById.has(p.id)) return true;
+            if (shelfFilter.length > 0 && !matchesShelfFilter(p, shelfFilter, activeCatalog)) {
+              return false;
+            }
+            if (locationFilter !== 'ALL' && p.ubicacionActual !== locationFilter) {
+              return false;
+            }
+            if (statusAmexFilter === 'en_almacen' && p.estadoAmex === 'entregado') {
+              return false;
+            }
+            return true;
+          })
+      );
+
+      const targetPos = updatedPackages[0]?.posicionEstante || transferData.targetAnaquel;
+      const movedCount = updatedPackages.length || idsToMove.length;
+      soundEffects.playSuccess();
+
+      if (kardexWarning) {
+        toast.warning(
+          'Reubicación completada con aviso',
+          `Se trasladaron ${movedCount} bulto(s) a ${targetPos}. ${kardexWarning}`
+        );
+      } else {
+        toast.success(
+          'Reubicación completada',
+          `Se trasladó ${movedCount} bulto(s) a la ubicación ${targetPos}`
+        );
+      }
+
+      setIsTransferModalOpen(false);
+      setSelectedIds([]);
+      setSelectedPackageForAction(null);
+      // Refrescar silenciosamente contadores de servidor y totales de ubicación
+      void fetchServerPaquetes();
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'No se pudo completar la reubicación en base de datos.';
+      console.warn('Error executing transfer:', err);
+      setTransferError(msg);
+      toast.error('Error al trasladar', msg);
+    } finally {
+      isTransferringRef.current = false;
+      setIsTransferring(false);
+    }
   };
 
   // Abrir Modal de Edición de Paquete
@@ -1126,15 +1219,12 @@ export function useInventoryData({
         tipoEntrega,
         detalleEntrega
       );
-      if (onUpdatePackage) {
-        updatedList.forEach(p => onUpdatePackage(p));
-      }
+      applyBatchUpdatePackages(updatedList);
+      const updatedMap = new Map(updatedList.map(u => [u.id, u]));
       setServerPaquetes(prev =>
-        prev.map(p => {
-          const found = updatedList.find(u => u.id === p.id);
-          return found || p;
-        })
+        prev.map(p => updatedMap.get(p.id) ?? p)
       );
+      void fetchServerPaquetes();
       soundEffects.playSuccess();
       const statusLabel =
         targetStatusAmex === 'entregado'
@@ -1206,15 +1296,12 @@ export function useInventoryData({
         tipoEntrega,
         detalleEntrega
       );
-      if (onUpdatePackage) {
-        updatedList.forEach(p => onUpdatePackage(p));
-      }
+      applyBatchUpdatePackages(updatedList);
+      const updatedMap = new Map(updatedList.map(u => [u.id, u]));
       setServerPaquetes(prev =>
-        prev.map(p => {
-          const found = updatedList.find(u => u.id === p.id);
-          return found || p;
-        })
+        prev.map(p => updatedMap.get(p.id) ?? p)
       );
+      void fetchServerPaquetes();
       setSelectedIds([]);
       soundEffects.playSuccess();
       const statusLabel =
@@ -1302,13 +1389,13 @@ export function useInventoryData({
 
     try {
       await inventoryService.batchDelete(selectedIds);
-      if (onDeletePackage) {
-        selectedIds.forEach(id => onDeletePackage(id));
-      }
-      setServerPaquetes(prev => prev.filter(p => !selectedIds.includes(p.id)));
+      const deletedSet = new Set(selectedIds);
+      applyBatchDeletePackages(selectedIds);
+      setServerPaquetes(prev => prev.filter(p => !deletedSet.has(p.id)));
       setServerTotal(prev => Math.max(0, prev - selectedIds.length));
       setSelectedIds([]);
       toast.success('Eliminación masiva exitosa', `Se enviaron ${count} paquetes a la papelera (Soft Delete).`);
+      void fetchServerPaquetes();
     } catch (err) {
       console.error('Error eliminando en lote:', err);
       toast.error('Error masivo', 'Error al procesar la eliminación en lote.');
@@ -1407,6 +1494,8 @@ export function useInventoryData({
     // Modales & Formularios
     isTransferModalOpen,
     setIsTransferModalOpen,
+    isTransferring,
+    transferError,
     openTransferModal,
     transferData,
     setTransferData,
@@ -1442,6 +1531,9 @@ export function useInventoryData({
     handleCreateBatchShelf: locationManager.handleCreateBatchShelf,
     handleCreateDirectZone: locationManager.handleCreateDirectZone,
     handleAddFloorToShelf: locationManager.handleAddFloorToShelf,
+    isSubmittingLocation: locationManager.isSubmitting,
+    locationFormError: locationManager.formError,
+    clearLocationFormError: locationManager.clearFormError,
 
     editingPosition: locationManager.editingPosition,
     setEditingPosition: locationManager.setEditingPosition,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { AlmacenSede, EstanteriaPosicion } from '@/types';
 import { BatchShelfData, DirectZoneData } from '../types';
 import { inventoryService } from '../services/inventory.service';
@@ -15,7 +15,6 @@ export interface UseWarehouseLocationManagerOptions {
   setPosicionesList: React.Dispatch<React.SetStateAction<EstanteriaPosicion[]>>;
   sedesList: AlmacenSede[];
   operatorName?: string;
-  onAfterMutation?: () => Promise<void> | void;
 }
 
 const DEFAULT_BATCH_SHELF: BatchShelfData = {
@@ -33,36 +32,76 @@ const DEFAULT_DIRECT_ZONE: DirectZoneData = {
   descripcion: '',
 };
 
+function mergeAndSortPositions(
+  current: EstanteriaPosicion[],
+  incoming: EstanteriaPosicion[]
+): EstanteriaPosicion[] {
+  const byId = new Map<string, EstanteriaPosicion>();
+  for (const item of current) byId.set(item.id, item);
+  for (const item of incoming) byId.set(item.id, item);
+  return Array.from(byId.values()).sort((a, b) =>
+    a.codigoPosicion.localeCompare(b.codigoPosicion, 'es', { numeric: true, sensitivity: 'base' })
+  );
+}
+
 export function useWarehouseLocationManager({
   posicionesList,
   setPosicionesList,
   sedesList,
   operatorName,
-  onAfterMutation,
 }: UseWarehouseLocationManagerOptions) {
   const [isNewPositionModalOpen, setIsNewPositionModalOpen] = useState(false);
-  const [newPositionMode, setNewPositionMode] = useState<NewLocationMode>('batch');
-  const [editingPosition, setEditingPosition] = useState<EstanteriaPosicion | null>(null);
+  const [newPositionMode, setNewPositionModeState] = useState<NewLocationMode>('batch');
+  const [editingPosition, setEditingPositionState] = useState<EstanteriaPosicion | null>(null);
   const [batchShelfData, setBatchShelfData] = useState<BatchShelfData>(DEFAULT_BATCH_SHELF);
   const [directZoneData, setDirectZoneData] = useState<DirectZoneData>(DEFAULT_DIRECT_ZONE);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addingFloorShelf, setAddingFloorShelf] = useState<string | null>(null);
+  const [deletingPositionId, setDeletingPositionId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const submittingRef = useRef(false);
+  const addingFloorRef = useRef<string | null>(null);
+  const deletingRef = useRef<string | null>(null);
+
+  const clearFormError = useCallback(() => {
+    setFormError(null);
+  }, []);
+
+  const setNewPositionMode = useCallback((mode: NewLocationMode) => {
+    setFormError(null);
+    setNewPositionModeState(mode);
+  }, []);
+
+  const setEditingPosition: React.Dispatch<React.SetStateAction<EstanteriaPosicion | null>> = useCallback(
+    (next) => {
+      setFormError(null);
+      setEditingPositionState(next);
+    },
+    []
+  );
+
   const openCreateModal = useCallback((mode: NewLocationMode = 'batch') => {
-    setNewPositionMode(mode);
+    setFormError(null);
+    setNewPositionModeState(mode);
     setIsNewPositionModalOpen(true);
   }, []);
 
   const handleCreateBatchShelf = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (submittingRef.current) return;
+
       const codigoClean = sanitizeLocationCode(batchShelfData.codigoEstante);
       if (!codigoClean) {
-        await alertDialog({
-          title: 'Campo requerido',
-          message: 'Debes ingresar un código para el anaquel (ej: A3, B1, C2).',
-          variant: 'warning',
-        });
+        setFormError('Debes ingresar un código para el anaquel (ej: A3, B1, C2).');
         return;
       }
+
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      setFormError(null);
 
       try {
         const created = await inventoryService.createBatchShelf(
@@ -70,83 +109,88 @@ export function useWarehouseLocationManager({
           sedesList
         );
         if (created.length > 0) {
-          setPosicionesList((prev) => [...prev, ...created]);
+          setPosicionesList((prev) => mergeAndSortPositions(prev, created));
           setIsNewPositionModalOpen(false);
           setBatchShelfData(DEFAULT_BATCH_SHELF);
           toast.success(
             'Anaquel creado',
             `Se creó ${codigoClean} con ${created.length} piso(s) y ya está disponible en todo el sistema.`
           );
-          if (onAfterMutation) await onAfterMutation();
         } else {
-          await alertDialog({
-            title: 'Error de creación',
-            message: 'No se pudieron crear las posiciones.',
-            variant: 'danger',
-          });
+          setFormError('No se pudieron crear las posiciones del anaquel.');
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Error creando anaquel.';
-        await alertDialog({ title: 'Error', message: msg, variant: 'danger' });
+        setFormError(msg);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
       }
     },
-    [batchShelfData, sedesList, setPosicionesList, onAfterMutation]
+    [batchShelfData, sedesList, setPosicionesList]
   );
 
   const handleCreateDirectZone = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (submittingRef.current) return;
+
       const codigoClean = sanitizeLocationCode(directZoneData.codigoZona);
       if (!codigoClean) {
-        await alertDialog({
-          title: 'Campo requerido',
-          message: 'Debes ingresar un código para la zona (ej: PAS-Z3, DSP-Z3, BODEGA-2).',
-          variant: 'warning',
-        });
+        setFormError('Debes ingresar un código para la zona (ej: PAS-Z3, DSP-Z3, BODEGA-2).');
         return;
       }
+
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      setFormError(null);
 
       try {
         const created = await inventoryService.createDirectZone(
           { ...directZoneData, codigoZona: codigoClean },
           sedesList
         );
-        setPosicionesList((prev) => [...prev, created]);
+        setPosicionesList((prev) => mergeAndSortPositions(prev, [created]));
         setIsNewPositionModalOpen(false);
         setDirectZoneData(DEFAULT_DIRECT_ZONE);
         toast.success(
           'Zona directa creada',
           `La zona ${created.codigoPosicion} ya está disponible en todos los módulos.`
         );
-        if (onAfterMutation) await onAfterMutation();
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Error creando zona directa.';
-        await alertDialog({ title: 'Error al crear zona', message: msg, variant: 'danger' });
+        setFormError(msg);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
       }
     },
-    [directZoneData, sedesList, setPosicionesList, onAfterMutation]
+    [directZoneData, sedesList, setPosicionesList]
   );
 
   const handleAddFloorToShelf = useCallback(
     async (codigoEstante: string) => {
       const shelfCode = sanitizeLocationCode(codigoEstante);
-      if (!shelfCode) return;
+      if (!shelfCode || addingFloorRef.current === shelfCode) return;
 
-      const shelfPositions = posicionesList.filter(
-        (p) => sanitizeLocationCode(p.codigoEstante) === shelfCode && !isLevelLessPisoValue(p.nivelPiso)
-      );
-      let maxFloor = 0;
-      for (const p of shelfPositions) {
-        const m = String(p.nivelPiso || '').trim().toUpperCase().match(/^P(\d+)$/);
-        if (m) {
-          maxFloor = Math.max(maxFloor, Number(m[1]));
-        }
-      }
-      const nextFloorNum = maxFloor + 1;
-      const nextFloorCode = `P${nextFloorNum}`;
-      const zonaTipo = shelfPositions[0]?.zonaTipo || 'ALMACENAJE';
+      addingFloorRef.current = shelfCode;
+      setAddingFloorShelf(shelfCode);
 
       try {
+        const shelfPositions = posicionesList.filter(
+          (p) => sanitizeLocationCode(p.codigoEstante) === shelfCode && !isLevelLessPisoValue(p.nivelPiso)
+        );
+        let maxFloor = 0;
+        for (const p of shelfPositions) {
+          const m = String(p.nivelPiso || '').trim().toUpperCase().match(/^P(\d+)$/);
+          if (m) {
+            maxFloor = Math.max(maxFloor, Number(m[1]));
+          }
+        }
+        const nextFloorNum = maxFloor + 1;
+        const nextFloorCode = `P${nextFloorNum}`;
+        const zonaTipo = shelfPositions[0]?.zonaTipo || 'ALMACENAJE';
+
         const created = await inventoryService.createPosition(
           {
             almacenCodigo: 'LIN',
@@ -158,28 +202,41 @@ export function useWarehouseLocationManager({
           sedesList
         );
         if (created) {
-          setPosicionesList((prev) => [...prev, created]);
+          setPosicionesList((prev) => mergeAndSortPositions(prev, [created]));
           toast.success(
             'Piso agregado',
             `Se agregó ${created.codigoPosicion} al anaquel ${shelfCode}.`
           );
-          if (onAfterMutation) await onAfterMutation();
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'No se pudo agregar el piso.';
-        await alertDialog({ title: 'Error al agregar piso', message: msg, variant: 'danger' });
+        toast.error('Error al agregar piso', msg);
+      } finally {
+        addingFloorRef.current = null;
+        setAddingFloorShelf(null);
       }
     },
-    [posicionesList, sedesList, setPosicionesList, onAfterMutation]
+    [posicionesList, sedesList, setPosicionesList]
   );
 
   const handleUpdatePosition = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!editingPosition) return;
+      if (!editingPosition || submittingRef.current) return;
+
+      const codigoEstanteClean = sanitizeLocationCode(editingPosition.codigoEstante);
+      if (!codigoEstanteClean) {
+        setFormError('El código de ubicación es obligatorio.');
+        return;
+      }
+
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      setFormError(null);
+
       try {
         const res = await inventoryService.updatePosition(editingPosition.id, {
-          codigoEstante: editingPosition.codigoEstante,
+          codigoEstante: codigoEstanteClean,
           nivelPiso: editingPosition.nivelPiso,
           zonaTipo: editingPosition.zonaTipo,
           descripcion: editingPosition.descripcion || '',
@@ -188,17 +245,15 @@ export function useWarehouseLocationManager({
 
         const updatedNormalized: EstanteriaPosicion = {
           ...editingPosition,
-          codigoEstante: sanitizeLocationCode(editingPosition.codigoEstante),
+          codigoEstante: codigoEstanteClean,
           nivelPiso: isLevelLessPisoValue(editingPosition.nivelPiso)
             ? 'N/A'
             : sanitizeLocationCode(editingPosition.nivelPiso),
           codigoPosicion: res.codigoNuevo,
         };
 
-        setPosicionesList((prev) =>
-          prev.map((p) => (p.id === editingPosition.id ? updatedNormalized : p))
-        );
-        setEditingPosition(null);
+        setPosicionesList((prev) => mergeAndSortPositions(prev, [updatedNormalized]));
+        setEditingPositionState(null);
 
         if (res.paquetesActualizados > 0) {
           toast.success(
@@ -208,18 +263,20 @@ export function useWarehouseLocationManager({
         } else {
           toast.success('Ubicación actualizada', `Se guardaron los cambios de ${res.codigoNuevo}.`);
         }
-
-        if (onAfterMutation) await onAfterMutation();
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Error actualizando posición.';
-        await alertDialog({ title: 'Error de actualización', message: msg, variant: 'danger' });
+        setFormError(msg);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
       }
     },
-    [editingPosition, operatorName, setPosicionesList, onAfterMutation]
+    [editingPosition, operatorName, setPosicionesList]
   );
 
   const handleDeletePosition = useCallback(
     async (posId: string) => {
+      if (deletingRef.current === posId) return;
       const pos = posicionesList.find((p) => p.id === posId);
       if (!pos) return;
 
@@ -231,17 +288,22 @@ export function useWarehouseLocationManager({
       });
       if (!confirmed) return;
 
+      deletingRef.current = posId;
+      setDeletingPositionId(posId);
+
       try {
         await inventoryService.deletePosition(posId, operatorName);
         setPosicionesList((prev) => prev.filter((p) => p.id !== posId));
         toast.success('Ubicación eliminada', `${pos.codigoPosicion} fue movida a la papelera.`);
-        if (onAfterMutation) await onAfterMutation();
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'No se pudo eliminar la ubicación.';
         await alertDialog({ title: 'No se puede eliminar', message: msg, variant: 'warning' });
+      } finally {
+        deletingRef.current = null;
+        setDeletingPositionId(null);
       }
     },
-    [posicionesList, operatorName, setPosicionesList, onAfterMutation]
+    [posicionesList, operatorName, setPosicionesList]
   );
 
   return {
@@ -255,6 +317,11 @@ export function useWarehouseLocationManager({
     setBatchShelfData,
     directZoneData,
     setDirectZoneData,
+    isSubmitting,
+    addingFloorShelf,
+    deletingPositionId,
+    formError,
+    clearFormError,
     openCreateModal,
     handleCreateBatchShelf,
     handleCreateDirectZone,

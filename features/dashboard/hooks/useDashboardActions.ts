@@ -59,8 +59,25 @@ export function useDashboardActions({
     markDataMutated(['paquetes']);
   }, [setPaquetes]);
 
+  const handleBatchUpdatePackages = useCallback((updatedList: Paquete[]) => {
+    if (updatedList.length === 0) return;
+    const byId = new Map<string, Paquete>();
+    for (const item of updatedList) {
+      byId.set(item.id, item);
+    }
+    setPaquetes((previous) => previous.map((item) => byId.get(item.id) ?? item));
+    markDataMutated(['paquetes']);
+  }, [setPaquetes]);
+
   const handleDeletePackage = useCallback((id: string) => {
     setPaquetes((previous) => previous.filter((item) => item.id !== id));
+    markDataMutated(['paquetes']);
+  }, [setPaquetes]);
+
+  const handleBatchDeletePackages = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    setPaquetes((previous) => previous.filter((item) => !idSet.has(item.id)));
     markDataMutated(['paquetes']);
   }, [setPaquetes]);
 
@@ -296,7 +313,9 @@ export function useDashboardActions({
 
   return {
     handleUpdatePackage,
+    handleBatchUpdatePackages,
     handleDeletePackage,
+    handleBatchDeletePackages,
     handleAssignPackageLocation,
     handleSaveClient,
     handleSavePackage,

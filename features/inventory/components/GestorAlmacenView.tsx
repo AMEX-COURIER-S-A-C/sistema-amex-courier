@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Settings, Plus, Edit3, Boxes, Trash2, Layers } from 'lucide-react';
+import { Settings, Plus, Edit3, Boxes, Trash2, Layers, Loader2 } from 'lucide-react';
 import { Paquete, EstanteriaPosicion } from '@/types';
 import { isLevelLessPisoValue } from '@/lib/validations/locations';
 
@@ -13,6 +13,8 @@ export interface GestorAlmacenViewProps {
   onEditPosition: (pos: EstanteriaPosicion) => void;
   onFilterShelf: (shelfCode: string, floorLevel: string) => void;
   onDeletePosition: (posId: string) => void;
+  addingFloorShelf?: string | null;
+  deletingPositionId?: string | null;
 }
 
 export default function GestorAlmacenView({
@@ -23,6 +25,8 @@ export default function GestorAlmacenView({
   onEditPosition,
   onFilterShelf,
   onDeletePosition,
+  addingFloorShelf = null,
+  deletingPositionId = null,
 }: GestorAlmacenViewProps) {
   // Identificar cuál es la última fila de piso de cada anaquel para mostrar ahí el botón rápido "+ Piso"
   const lastFloorIdByShelf = useMemo(() => {
@@ -240,9 +244,12 @@ export default function GestorAlmacenView({
                       </td>
                       <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                          {showAddFloorBtn && onAddFloorToShelf && (
+                          {showAddFloorBtn && onAddFloorToShelf && (() => {
+                            const isAddingThis = addingFloorShelf === pos.codigoEstante.toUpperCase();
+                            return (
                             <button
                               type="button"
+                              disabled={isAddingThis}
                               title={`Agregar siguiente piso al Anaquel ${pos.codigoEstante}`}
                               onClick={() => onAddFloorToShelf(pos.codigoEstante)}
                               style={{
@@ -252,7 +259,8 @@ export default function GestorAlmacenView({
                                 height: '28px',
                                 padding: '0 8px',
                                 borderRadius: '6px',
-                                cursor: 'pointer',
+                                cursor: isAddingThis ? 'wait' : 'pointer',
+                                opacity: isAddingThis ? 0.7 : 1,
                                 fontSize: '11px',
                                 fontWeight: 800,
                                 display: 'inline-flex',
@@ -260,9 +268,15 @@ export default function GestorAlmacenView({
                                 gap: '4px',
                               }}
                             >
-                              <Layers className="w-3 h-3" /> + Piso
+                              {isAddingThis ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Layers className="w-3 h-3" />
+                              )}
+                              {isAddingThis ? 'Agregando...' : '+ Piso'}
                             </button>
-                          )}
+                            );
+                          })()}
 
                           <button
                             type="button"
@@ -306,6 +320,7 @@ export default function GestorAlmacenView({
 
                           <button
                             type="button"
+                            disabled={deletingPositionId === pos.id}
                             title="Eliminar ubicación"
                             onClick={() => onDeletePosition(pos.id)}
                             style={{
@@ -315,13 +330,18 @@ export default function GestorAlmacenView({
                               width: '28px',
                               height: '28px',
                               borderRadius: '6px',
-                              cursor: 'pointer',
+                              cursor: deletingPositionId === pos.id ? 'wait' : 'pointer',
+                              opacity: deletingPositionId === pos.id ? 0.65 : 1,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                             }}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingPositionId === pos.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>

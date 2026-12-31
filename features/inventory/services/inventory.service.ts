@@ -99,18 +99,37 @@ export const inventoryService = {
   async executeTransfer(
     idsToMove: string[],
     transferData: TransferFormData,
-    paquetesList: Paquete[]
-  ): Promise<{ updatedPackages: Paquete[] }> {
+    paquetesList: Paquete[],
+    catalogPositions?: EstanteriaPosicion[]
+  ): Promise<{ updatedPackages: Paquete[]; kardexWarning?: string }> {
+    const uniqueIds = Array.from(new Set(idsToMove.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return { updatedPackages: [] };
+    }
+
     const rawPos =
       transferData.targetPiso && transferData.targetPiso.toUpperCase() !== 'N/A'
         ? `${transferData.targetAnaquel}-${transferData.targetPiso}`
         : transferData.targetAnaquel;
 
-    const { data: posRows } = await supabase
-      .from('estanterias_posiciones')
-      .select('codigo_estante, nivel_piso, codigo_posicion')
-      .is('eliminado_en', null);
-    const catalog = buildWarehouseLocationCatalog(posRows || []);
+    let posRowsForCatalog: Array<{
+      codigo_estante?: string;
+      nivel_piso?: string;
+      codigo_posicion?: string;
+      codigoEstante?: string;
+      nivelPiso?: string;
+      codigoPosicion?: string;
+    }> = catalogPositions && catalogPositions.length > 0 ? catalogPositions : [];
+
+    if (posRowsForCatalog.length === 0) {
+      const { data: posRows } = await supabase
+        .from('estanterias_posiciones')
+        .select('codigo_estante, nivel_piso, codigo_posicion')
+        .is('eliminado_en', null);
+      posRowsForCatalog = posRows || [];
+    }
+
+    const catalog = buildWarehouseLocationCatalog(posRowsForCatalog);
     const parsed = resolveLocationWithCatalog(rawPos, catalog);
     if (catalog.size > 0 && !parsed.isValid) {
       throw new Error(
@@ -122,26 +141,37 @@ export const inventoryService = {
     const targetPos = parsed.posicionEstante;
 
     const nowTransfer = new Date().toISOString();
-    for (let i = 0; i < idsToMove.length; i += 150) {
-      const chunk = idsToMove.slice(i, i + 150);
+    const isDeliveryTarget = transferData.targetUbicacion === 'Entregado';
+    const updatePayload: Record<string, unknown> = {
+      ubicacion_actual: transferData.targetUbicacion,
+      anaquel: targetAnaquel,
+      piso: targetPiso,
+      posicion_estante: targetPos,
+      actualizado_en: nowTransfer
+    };
+    if (isDeliveryTarget) {
+      updatePayload.estado_amex = 'entregado';
+    }
+
+    for (let i = 0; i < uniqueIds.length; i += 150) {
+      const chunk = uniqueIds.slice(i, i + 150);
       const { error: moveErr } = await supabase
         .from('paquetes')
-        .update({
-          ubicacion_actual: transferData.targetUbicacion,
-          anaquel: targetAnaquel,
-          piso: targetPiso,
-          posicion_estante: targetPos,
-          actualizado_en: nowTransfer
-        })
+        .update(updatePayload)
         .in('id', chunk);
-      if (moveErr) throw moveErr;
+      if (moveErr) throw new Error(moveErr.message || 'No se pudo actualizar la ubicación en base de datos.');
+    }
+
+    const pkgById = new Map<string, Paquete>();
+    for (const p of paquetesList) {
+      pkgById.set(p.id, p);
     }
 
     const kardexInserts = [];
     const updatedPackages: Paquete[] = [];
 
-    for (const id of idsToMove) {
-      const pkg = paquetesList.find(p => p.id === id);
+    for (const id of uniqueIds) {
+      const pkg = pkgById.get(id);
       if (pkg) {
         const origenStr = `${pkg.ubicacionActual} (${pkg.posicionEstante || 'OFI'})`;
         const destinoStr = `${transferData.targetUbicacion} (${targetPos})`;
@@ -160,6 +190,7 @@ export const inventoryService = {
         updatedPackages.push({
           ...pkg,
           ubicacionActual: transferData.targetUbicacion,
+          estadoAmex: isDeliveryTarget ? 'entregado' : pkg.estadoAmex,
           anaquel: targetAnaquel,
           piso: targetPiso || undefined,
           posicionEstante: targetPos,
@@ -168,12 +199,24 @@ export const inventoryService = {
       }
     }
 
+    // Registrar historial en Kardex en chunks de 150 sin revertir ni reportar falso error si los paquetes YA se movieron
+    let kardexWarning: string | undefined;
     if (kardexInserts.length > 0) {
-      const { error: kardexErr } = await supabase.from('movimientos_kardex').insert(kardexInserts);
-      if (kardexErr) throw kardexErr;
+      try {
+        for (let i = 0; i < kardexInserts.length; i += 150) {
+          const chunk = kardexInserts.slice(i, i + 150);
+          const { error: kardexErr } = await supabase.from('movimientos_kardex').insert(chunk);
+          if (kardexErr) {
+            throw kardexErr;
+          }
+        }
+      } catch (kErr) {
+        console.warn('[executeTransfer] Paquetes trasladados pero falló registro en Kardex:', kErr);
+        kardexWarning = 'Los paquetes sí se trasladaron, pero hubo un problema al guardar el registro en Kardex.';
+      }
     }
 
-    return { updatedPackages };
+    return { updatedPackages, kardexWarning };
   },
 
   // Guardar edición de paquete

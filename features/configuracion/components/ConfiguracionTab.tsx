@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, ShieldCheck, Box, Sliders, Warehouse, RefreshCw, Layers } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { ShieldCheck, Box, Sliders, Warehouse, RefreshCw, Layers } from 'lucide-react';
 import { Paquete, EstanteriaPosicion, AlmacenSede } from '@/types';
 import { inventoryService } from '@/features/inventory/services/inventory.service';
 import { useWarehouseLocationManager } from '@/features/inventory/hooks/useWarehouseLocationManager';
@@ -36,9 +36,11 @@ export default function ConfiguracionTab({
   const [isLoading, setIsLoading] = useState(false);
   useModuleBackgroundSync(isLoading && posicionesList.length > 0);
 
-  // Carga de datos de infraestructura
-  const fetchInfraData = useCallback(async () => {
-    setIsLoading(true);
+  const realtimeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Carga de datos de infraestructura (soporta refresco silencioso sin parpadeo)
+  const fetchInfraData = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [pos, sed] = await Promise.all([
         inventoryService.getPosiciones(),
@@ -49,7 +51,7 @@ export default function ConfiguracionTab({
     } catch (err) {
       console.error('Error fetching configuracion almacén:', err);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
@@ -58,27 +60,42 @@ export default function ConfiguracionTab({
     setPosicionesList,
     sedesList,
     operatorName: currentUser?.nombre || currentUser?.email || 'Administrador WMS',
-    onAfterMutation: fetchInfraData,
   });
 
   useMobileOverlayLock(Boolean(locationManager.isNewPositionModalOpen || locationManager.editingPosition));
 
   useEffect(() => {
-    fetchInfraData();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchInfraData(false);
+      }
+    });
 
-    // Suscripción Realtime a estanterías
+    // Suscripción Realtime a estanterías con debounce de 400ms para evitar ráfagas/parpadeo
     const channel = supabase
       .channel('configuracion_posiciones_realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'estanterias_posiciones' },
         () => {
-          fetchInfraData();
+          if (realtimeDebounceRef.current) {
+            clearTimeout(realtimeDebounceRef.current);
+          }
+          realtimeDebounceRef.current = setTimeout(() => {
+            if (!cancelled) {
+              void fetchInfraData(true);
+            }
+          }, 400);
         }
       )
       .subscribe();
 
     return () => {
+      cancelled = true;
+      if (realtimeDebounceRef.current) {
+        clearTimeout(realtimeDebounceRef.current);
+      }
       supabase.removeChannel(channel);
     };
   }, [fetchInfraData]);
@@ -86,7 +103,7 @@ export default function ConfiguracionTab({
   // Re-sincronización silenciosa tras recuperación de foco/red/Realtime
   useEffect(() => {
     return subscribeModuleResync(() => {
-      void fetchInfraData();
+      void fetchInfraData(true);
     });
   }, [fetchInfraData]);
 
@@ -133,7 +150,7 @@ export default function ConfiguracionTab({
 
           <button
             type="button"
-            onClick={fetchInfraData}
+            onClick={() => void fetchInfraData(false)}
             disabled={isLoading}
             className="amex-btn"
           >
@@ -218,6 +235,8 @@ export default function ConfiguracionTab({
             }
           }}
           onDeletePosition={locationManager.handleDeletePosition}
+          addingFloorShelf={locationManager.addingFloorShelf}
+          deletingPositionId={locationManager.deletingPositionId}
         />
       )}
 
@@ -358,6 +377,9 @@ export default function ConfiguracionTab({
         setDirectZoneData={locationManager.setDirectZoneData}
         onCreateBatchShelf={locationManager.handleCreateBatchShelf}
         onCreateDirectZone={locationManager.handleCreateDirectZone}
+        isSubmitting={locationManager.isSubmitting}
+        errorMessage={locationManager.formError}
+        onClearError={locationManager.clearFormError}
       />
 
       {/* Modal para Editar Posición */}
@@ -365,6 +387,9 @@ export default function ConfiguracionTab({
         editingPosition={locationManager.editingPosition}
         setEditingPosition={locationManager.setEditingPosition}
         onSave={locationManager.handleUpdatePosition}
+        isSubmitting={locationManager.isSubmitting}
+        errorMessage={locationManager.formError}
+        onClearError={locationManager.clearFormError}
       />
     </div>
   );

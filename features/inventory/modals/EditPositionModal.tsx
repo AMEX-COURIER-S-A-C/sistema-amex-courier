@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Edit3 } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle, AlertTriangle, Edit3, Loader2 } from 'lucide-react';
 import { EstanteriaPosicion } from '@/types';
 import {
   isLevelLessPisoValue,
@@ -13,23 +13,27 @@ export interface EditPositionModalProps {
   editingPosition: EstanteriaPosicion | null;
   setEditingPosition: React.Dispatch<React.SetStateAction<EstanteriaPosicion | null>>;
   onSave: (e: React.FormEvent) => Promise<void> | void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onClearError?: () => void;
 }
 
 export default function EditPositionModal({
   editingPosition,
   setEditingPosition,
   onSave,
+  isSubmitting = false,
+  errorMessage = null,
+  onClearError,
 }: EditPositionModalProps) {
+  const [trackedId, setTrackedId] = useState<string>('');
   const [originalCode, setOriginalCode] = useState<string>('');
 
-  useEffect(() => {
-    if (editingPosition?.id) {
-      setOriginalCode(editingPosition.codigoPosicion);
-    } else {
-      setOriginalCode('');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingPosition?.id]);
+  const currentId = editingPosition?.id ?? '';
+  if (currentId !== trackedId) {
+    setTrackedId(currentId);
+    setOriginalCode(editingPosition?.codigoPosicion ?? '');
+  }
 
   if (!editingPosition) return null;
 
@@ -49,22 +53,55 @@ export default function EditPositionModal({
           </span>
           <button
             type="button"
-            onClick={() => setEditingPosition(null)}
+            disabled={isSubmitting}
+            onClick={() => {
+              if (!isSubmitting) setEditingPosition(null);
+            }}
             aria-label="Cerrar"
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '18px',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.45 : 1,
+              color: 'var(--amex-ink-muted, #64748b)',
+            }}
           >
             ✕
           </button>
         </div>
 
         <form onSubmit={onSave} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {errorMessage && (
+            <div
+              role="alert"
+              style={{
+                background: 'var(--amex-danger-bg, #fee2e2)',
+                border: '1px solid var(--amex-danger-border, #fca5a5)',
+                color: 'var(--amex-danger, #dc2626)',
+                borderRadius: '8px',
+                padding: '10px 12px',
+                fontSize: '12px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '8px',
+              }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
           <div className="wms-modal-grid-2">
             <div className="form-group">
               <label>{isFlat ? 'Código de Zona' : 'Código de Anaquel'}</label>
               <input
                 type="text"
+                disabled={isSubmitting}
                 value={editingPosition.codigoEstante}
                 onChange={(e) => {
+                  onClearError?.();
                   const val = e.target.value.toUpperCase();
                   setEditingPosition({
                     ...editingPosition,
@@ -83,8 +120,9 @@ export default function EditPositionModal({
               <input
                 type="text"
                 value={isFlat ? 'Sin piso (Zona Directa)' : editingPosition.nivelPiso}
-                disabled={isFlat}
+                disabled={isFlat || isSubmitting}
                 onChange={(e) => {
+                  onClearError?.();
                   const val = e.target.value.toUpperCase();
                   setEditingPosition({
                     ...editingPosition,
@@ -122,6 +160,7 @@ export default function EditPositionModal({
           <div className="form-group">
             <label>Categoría</label>
             <select
+              disabled={isSubmitting}
               value={editingPosition.zonaTipo}
               onChange={(e) => setEditingPosition({ ...editingPosition, zonaTipo: e.target.value })}
               className="form-control"
@@ -141,6 +180,7 @@ export default function EditPositionModal({
             <label>Descripción / Nombre Visible</label>
             <input
               type="text"
+              disabled={isSubmitting}
               value={editingPosition.descripcion || ''}
               onChange={(e) => setEditingPosition({ ...editingPosition, descripcion: e.target.value })}
               className="form-control"
@@ -149,11 +189,27 @@ export default function EditPositionModal({
           </div>
 
           <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-            <button type="button" onClick={() => setEditingPosition(null)} className="btn btn-secondary">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setEditingPosition(null)}
+              className="btn btn-secondary"
+            >
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>
-              ✓ Guardar Cambios
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn btn-primary"
+              style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Guardando...
+                </>
+              ) : (
+                '✓ Guardar Cambios'
+              )}
             </button>
           </div>
         </form>

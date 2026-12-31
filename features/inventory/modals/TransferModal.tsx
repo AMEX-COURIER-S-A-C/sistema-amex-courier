@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ArrowRightLeft } from 'lucide-react';
+import { AlertCircle, ArrowRightLeft, Loader2 } from 'lucide-react';
 import { Paquete, TipoUbicacion, EstanteriaPosicion } from '@/types';
 import { TransferFormData } from '../types';
 import { useWarehouseLocations } from '@/lib/warehouse/useWarehouseLocations';
@@ -16,6 +16,8 @@ export interface TransferModalProps {
   setTransferData: React.Dispatch<React.SetStateAction<TransferFormData>>;
   shelfGroups: { [key: string]: EstanteriaPosicion[] };
   onConfirmTransfer: (e: React.FormEvent) => Promise<void> | void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
 }
 
 export default function TransferModal({
@@ -26,7 +28,9 @@ export default function TransferModal({
   transferData,
   setTransferData,
   shelfGroups,
-  onConfirmTransfer
+  onConfirmTransfer,
+  isSubmitting = false,
+  errorMessage = null,
 }: TransferModalProps) {
   const { positions: catalogPositions } = useWarehouseLocations();
 
@@ -146,8 +150,18 @@ export default function TransferModal({
           </span>
           <button
             type="button"
-            onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
+            onClick={() => {
+              if (!isSubmitting) onClose();
+            }}
+            disabled={isSubmitting}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '18px',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.45 : 1,
+              color: 'var(--amex-ink-muted, #64748b)'
+            }}
           >
             ✕
           </button>
@@ -314,17 +328,66 @@ export default function TransferModal({
             />
           </div>
 
+          {errorMessage && (
+            <div
+              role="alert"
+              style={{
+                background: 'var(--amex-danger-bg, #fee2e2)',
+                border: '1px solid var(--amex-danger-border, #fca5a5)',
+                color: 'var(--amex-danger, #dc2626)',
+                borderRadius: '8px',
+                padding: '10px 12px',
+                fontSize: '12px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '8px',
+              }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
           <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
             <button
               type="button"
               onClick={onClose}
+              disabled={isSubmitting}
               className="btn"
-              style={{ background: 'var(--amex-surface-subtle, #f1f5f9)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 700 }}
+              style={{
+                background: 'var(--amex-surface-subtle, #f1f5f9)',
+                color: 'var(--amex-ink-secondary, #475569)',
+                fontWeight: 700,
+                opacity: isSubmitting ? 0.6 : 1,
+                cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              }}
             >
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>
-              ✓ Confirmar Traslado
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn btn-primary"
+              style={{
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                opacity: isSubmitting ? 0.85 : 1,
+                cursor: isSubmitting ? 'wait' : 'pointer',
+              }}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {selectedPackageForAction
+                    ? 'Trasladando paquete...'
+                    : `Trasladando ${selectedIds.length} bultos...`}
+                </>
+              ) : (
+                '✓ Confirmar Traslado'
+              )}
             </button>
           </div>
         </form>

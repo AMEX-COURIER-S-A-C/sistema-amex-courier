@@ -53,7 +53,9 @@ interface DashboardTabContentProps {
   onViewPdf: (url: string) => void;
   onRefreshData: () => Promise<void>;
   onUpdatePackage: (pkg: Paquete) => void;
+  onBatchUpdatePackages?: (pkgs: Paquete[]) => void;
   onDeletePackage: (id: string) => void;
+  onBatchDeletePackages?: (ids: string[]) => void;
   onNavigateToClientes360: (clienteNombre?: string) => void;
   onNavigateToCobros: (clienteNombre?: string) => void;
   onOpenNewClientModal: () => void;
@@ -80,7 +82,9 @@ function DashboardTabContent({
   onViewPdf,
   onRefreshData,
   onUpdatePackage,
+  onBatchUpdatePackages,
   onDeletePackage,
+  onBatchDeletePackages,
   onNavigateToClientes360,
   onNavigateToCobros,
   onOpenNewClientModal,
@@ -138,7 +142,9 @@ function DashboardTabContent({
           onNewPackage={onNewPackage}
           onViewPdf={onViewPdf}
           onUpdatePackage={onUpdatePackage}
+          onBatchUpdatePackages={onBatchUpdatePackages}
           onDeletePackage={onDeletePackage}
+          onBatchDeletePackages={onBatchDeletePackages}
           onRefreshData={onRefreshData}
         />
       )}

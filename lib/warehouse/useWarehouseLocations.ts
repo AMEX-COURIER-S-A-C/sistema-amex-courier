@@ -122,8 +122,17 @@ export function useWarehouseLocations(initialPositions?: EstanteriaPosicion[]) {
   }, [initialPositions]);
 
   useEffect(() => {
+    let realtimeTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (realtimeTimer) clearTimeout(realtimeTimer);
+      realtimeTimer = setTimeout(() => {
+        sharedPositionsCache = null;
+        void fetchWarehousePositionsFromDb(true).then(setPositions);
+      }, 300);
+    };
+
     const handleLocalUpdate = () => {
-      void fetchWarehousePositionsFromDb(true).then(setPositions);
+      scheduleRefresh();
     };
 
     if (typeof window !== 'undefined') {
@@ -136,17 +145,17 @@ export function useWarehouseLocations(initialPositions?: EstanteriaPosicion[]) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'estanterias_posiciones' },
         () => {
-          sharedPositionsCache = null;
-          void fetchWarehousePositionsFromDb(true).then(setPositions);
+          scheduleRefresh();
         }
       )
       .subscribe();
 
     const unsubResync = subscribeModuleResync(() => {
-      void fetchWarehousePositionsFromDb(true).then(setPositions);
+      scheduleRefresh();
     });
 
     return () => {
+      if (realtimeTimer) clearTimeout(realtimeTimer);
       if (typeof window !== 'undefined') {
         window.removeEventListener(WAREHOUSE_CATALOG_UPDATED_EVENT, handleLocalUpdate);
       }
