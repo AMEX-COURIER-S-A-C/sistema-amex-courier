@@ -187,12 +187,12 @@ export async function POST(req: NextRequest) {
 
     // 4. Calcular KPIs Operativos
     const totalBultos = amexPackages.length;
-    let pesoTotalLbs = 0;
+    let pesoTotalKg = 0;
     let primeraRecepcion = '--:--';
     let ultimaRecepcion = '--:--';
 
     if (totalBultos > 0) {
-      pesoTotalLbs = amexPackages.reduce((acc, p) => acc + (p.weight || 0), 0);
+      pesoTotalKg = amexPackages.reduce((acc, p) => acc + (p.weight || 0), 0);
       primeraRecepcion = amexPackages[0].hora ? amexPackages[0].hora.slice(0, 5) : '--:--';
       ultimaRecepcion = amexPackages[amexPackages.length - 1].hora
         ? amexPackages[amexPackages.length - 1].hora.slice(0, 5)
@@ -205,7 +205,7 @@ export async function POST(req: NextRequest) {
       'Guía WR': p.wr,
       'Consignatario': p.nclient,
       'Tracking USA': p.tracking,
-      'Peso (lbs)': p.weight || '',
+      'Peso (kg)': p.weight || '',
       'Rack Miami': p.rack,
       'Tipo Empaque': p.container,
       'Fecha Registro': p.fecha,
@@ -294,7 +294,7 @@ export async function POST(req: NextRequest) {
                   <td width="50%" style="padding: 6px;">
                     <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px; text-align: center;">
                       <div style="font-size: 11px; font-weight: 700; color: #065f46; text-transform: uppercase;">Peso Total</div>
-                      <div style="font-size: 28px; font-weight: 900; color: #059669; margin-top: 4px;">⚖️ ${pesoTotalLbs.toFixed(1)} <span style="font-size: 16px;">lbs</span></div>
+                      <div style="font-size: 28px; font-weight: 900; color: #059669; margin-top: 4px;">⚖️ ${pesoTotalKg.toFixed(2)} <span style="font-size: 16px;">kg</span></div>
                       <div style="font-size: 11px; color: #34d399; margin-top: 2px;">acumulado del día</div>
                     </div>
                   </td>
@@ -363,7 +363,7 @@ Fecha consultada: ${targetDate}
 
 INDICADORES OPERATIVOS:
 - Total Bultos AMEX: ${totalBultos} paquetes
-- Peso Total: ${pesoTotalLbs.toFixed(1)} lbs
+- Peso Total: ${pesoTotalKg.toFixed(2)} kg
 - Apertura Miami: ${primeraRecepcion}
 - Cierre de Bodega Miami: ${ultimaRecepcion}
 
@@ -377,7 +377,7 @@ Generado el ${horaEnvioLima}
     // 7. Enviar a través de Resend con el archivo Excel adjunto
     const emailResult = await sendEmail({
       to: customRecipients,
-      subject: `📊 Reporte Miami AMEX (${targetDate}) — ${totalBultos} bultos (${pesoTotalLbs.toFixed(1)} lbs) [Excel Adjunto]`,
+      subject: `📊 Reporte Miami AMEX (${targetDate}) — ${totalBultos} bultos (${pesoTotalKg.toFixed(2)} kg) [Excel Adjunto]`,
       html: htmlContent,
       text: textContent,
       attachments: [
@@ -403,7 +403,7 @@ Generado el ${horaEnvioLima}
       id: emailResult.id,
       kpis: {
         totalBultos,
-        pesoTotalLbs,
+        pesoTotalKg,
         primeraRecepcion,
         ultimaRecepcion,
         fecha: targetDate,

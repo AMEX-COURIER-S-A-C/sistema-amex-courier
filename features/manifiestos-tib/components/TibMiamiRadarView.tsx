@@ -159,7 +159,7 @@ export default function TibMiamiRadarView() {
       'Guía WR': p.wr,
       'Consignatario': p.cliente,
       'Tracking USA': p.tracking,
-      'Peso (lbs)': p.peso,
+      'Peso (kg)': p.peso,
       'Tipo de Empaque': p.tipoEmpaque,
       'Rack / Ubicación Miami': p.rackMiami,
       'Postal / Carrier': p.postal,
@@ -194,7 +194,7 @@ export default function TibMiamiRadarView() {
       }
       alertDialog({
         title: 'Reporte enviado',
-        message: `El reporte matutino de Miami con Excel adjunto (${result.kpis.totalBultos} bultos, ${result.kpis.pesoTotalLbs.toFixed(1)} lbs) fue enviado a:\n• sistemaamexcourier@gmail.com\n• maldonado4250@gmail.com`,
+        message: `El reporte matutino de Miami con Excel adjunto (${result.kpis.totalBultos} bultos, ${Number(result.kpis.pesoTotalKg ?? result.kpis.pesoTotalLbs ?? 0).toFixed(2)} kg) fue enviado a:\n• sistemaamexcourier@gmail.com\n• maldonado4250@gmail.com`,
         variant: 'info',
       });
     } catch (err: unknown) {
@@ -397,8 +397,8 @@ export default function TibMiamiRadarView() {
             <span className="mtib-kpi-label">Peso total estimado</span>
             <span className="mtib-kpi-icon mtib-kpi-icon--brand"><Weight size={14} /></span>
           </div>
-          <div className="mtib-kpi-value amex-mono">{isLoading ? '—' : `${data?.metricas.totalPeso ?? 0} lbs`}</div>
-          <div className="mtib-kpi-meta amex-mono">Promedio: {avgWeight} lbs/bulto</div>
+          <div className="mtib-kpi-value amex-mono">{isLoading ? '—' : `${data?.metricas.totalPeso ?? 0} kg`}</div>
+          <div className="mtib-kpi-meta amex-mono">Promedio: {avgWeight} kg/bulto</div>
         </div>
 
         <div className="mtib-kpi">
@@ -536,7 +536,7 @@ export default function TibMiamiRadarView() {
                         </div>
                       </td>
                       <td className="amex-mono" style={{ textAlign: 'right', fontWeight: 600 }}>
-                        {p.peso > 0 ? `${p.peso} lbs` : '—'}
+                        {p.peso > 0 ? `${p.peso} kg` : '—'}
                       </td>
                       <td>
                         <span className="amex-status-tag">{p.tipoEmpaque || 'CAJA'}</span>
