@@ -1,51 +1,684 @@
 /* ============================================================================
- * MÓDULO 17 — MANIFIESTOS TIB (17.1–17.3) (ZERO-DIFF DESKTOP)
- * Submódulos táctiles, carga en 1 columna y tablas con scroll sticky.
+ * MÓDULO 17 — MANIFIESTOS TIB (17.1–17.3)
+ * Sistema de estilos corporativo unificado (AMEX Corporate Precision / Dark Pro)
+ * + reglas responsivas táctiles para tablet y móvil.
  * ============================================================================ */
 
+.mtib-card {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+}
+
+.mtib-card--subtle {
+  background: var(--amex-surface-subtle);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+}
+
+.mtib-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 12px;
+}
+
+.mtib-kpi {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  transition: border-color 0.14s ease;
+}
+
+.mtib-kpi:hover {
+  border-color: var(--amex-border-strong);
+}
+
+.mtib-kpi--ok {
+  background: var(--amex-ok-bg);
+  border-color: var(--amex-ok-border);
+}
+
+.mtib-kpi--amber {
+  background: var(--amex-amber-bg);
+  border-color: var(--amex-amber-border);
+}
+
+.mtib-kpi--danger {
+  background: var(--amex-danger-bg);
+  border-color: var(--amex-danger-border);
+}
+
+.mtib-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mtib-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amex-ink-muted);
+}
+
+.mtib-kpi-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--amex-radius-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.mtib-kpi-icon--brand {
+  background: var(--amex-brand-subtle);
+  border-color: var(--amex-brand-border);
+  color: var(--amex-brand);
+}
+
+.mtib-kpi-icon--info {
+  background: var(--amex-info-bg);
+  border-color: var(--amex-info-border);
+  color: var(--amex-info);
+}
+
+.mtib-kpi-icon--purple {
+  background: var(--amex-purple-bg);
+  border-color: var(--amex-purple-border);
+  color: var(--amex-purple);
+}
+
+.mtib-kpi-icon--ok {
+  background: var(--amex-ok-bg);
+  border-color: var(--amex-ok-border);
+  color: var(--amex-ok);
+}
+
+.mtib-kpi-icon--amber {
+  background: var(--amex-amber-bg);
+  border-color: var(--amex-amber-border);
+  color: var(--amex-amber);
+}
+
+.mtib-kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--amex-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mtib-kpi-meta {
+  font-size: 12px;
+  color: var(--amex-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Dropzone de carga (17.1 y modal adjuntar) */
+.mtib-dropzone {
+  background: var(--amex-surface);
+  border: 1.5px dashed var(--amex-border-strong);
+  border-radius: var(--amex-radius-modal);
+  padding: 40px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.mtib-dropzone:hover,
+.mtib-dropzone.is-dragging {
+  border-color: var(--amex-brand);
+  background: var(--amex-brand-subtle);
+}
+
+.mtib-dropzone-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--amex-brand-subtle);
+  border: 1px solid var(--amex-brand-border);
+  color: var(--amex-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mtib-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--amex-radius-control);
+  background: var(--amex-surface-subtle);
+  border: 1px solid var(--amex-border-strong);
+  font-size: 12.5px;
+  color: var(--amex-ink);
+}
+
+/* Barra de filtros y búsqueda */
+.mtib-toolbar {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.mtib-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  max-width: 360px;
+}
+
+.mtib-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--amex-ink-faint);
+  pointer-events: none;
+}
+
+.mtib-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 32px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border-strong);
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink);
+  font-size: 12.5px;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.mtib-search-input::placeholder {
+  color: var(--amex-ink-faint);
+}
+
+.mtib-search-input:focus {
+  outline: none;
+  background: var(--amex-surface);
+  border-color: var(--amex-brand);
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.mtib-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--amex-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mtib-search-clear:hover {
+  background: var(--amex-surface-hover);
+  color: var(--amex-ink);
+}
+
+.mtib-select {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border-strong);
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mtib-select:focus {
+  outline: none;
+  border-color: var(--amex-brand);
+  box-shadow: var(--amex-shadow-focus);
+}
+
+.mtib-date-input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border-strong);
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--amex-font-mono);
+}
+
+.mtib-date-input:focus {
+  outline: none;
+  border-color: var(--amex-brand);
+  box-shadow: var(--amex-shadow-focus);
+}
+
+/* Pills de filtro */
+.mtib-filter-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border);
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.mtib-filter-pill:hover {
+  background: var(--amex-surface-hover);
+  color: var(--amex-ink);
+}
+
+.mtib-filter-pill.is-active {
+  background: var(--amex-brand);
+  border-color: var(--amex-brand);
+  color: #ffffff;
+}
+
+.mtib-filter-pill.is-purple.is-active {
+  background: var(--amex-purple);
+  border-color: var(--amex-purple);
+  color: #ffffff;
+}
+
+.mtib-filter-pill.is-danger.is-active {
+  background: var(--amex-danger);
+  border-color: var(--amex-danger);
+  color: #ffffff;
+}
+
+.mtib-filter-pill.is-amber {
+  border-color: var(--amex-amber-border);
+  background: var(--amex-amber-bg);
+  color: var(--amex-amber);
+}
+
+.mtib-filter-pill.is-amber.is-active {
+  background: var(--amex-amber);
+  border-color: var(--amex-amber);
+  color: #ffffff;
+}
+
+/* Tablas unificadas */
+.mtib-table-card {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  overflow: hidden;
+}
+
+.mtib-table-head-bar {
+  padding: 10px 14px;
+  background: var(--amex-surface-subtle);
+  border-bottom: 1px solid var(--amex-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mtib-table-scroll {
+  overflow: auto;
+  max-height: 620px;
+}
+
+.mtib-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.mtib-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--amex-surface-subtle);
+  border-bottom: 1px solid var(--amex-border);
+  padding: 9px 12px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amex-ink-muted);
+  white-space: nowrap;
+}
+
+.mtib-table tbody tr {
+  border-bottom: 1px solid var(--amex-border-subtle);
+  background: var(--amex-surface);
+  transition: background-color 0.1s ease;
+}
+
+.mtib-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.mtib-table tbody tr:hover {
+  background: var(--amex-surface-hover);
+}
+
+.mtib-table tbody tr.is-multi {
+  background: var(--amex-purple-bg);
+}
+
+.mtib-table tbody tr.is-empty {
+  background: var(--amex-danger-bg);
+}
+
+.mtib-table tbody td {
+  padding: 9px 12px;
+  color: var(--amex-ink);
+  vertical-align: middle;
+}
+
+/* Chips WR interactivos */
+.mtib-wr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--amex-radius-badge);
+  font-family: var(--amex-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--amex-brand-subtle);
+  border: 1px solid var(--amex-brand-border);
+  color: var(--amex-brand);
+  cursor: pointer;
+  transition: opacity 0.12s ease, border-color 0.12s ease;
+}
+
+.mtib-wr-chip:hover {
+  border-color: var(--amex-brand);
+}
+
+.mtib-wr-chip.is-dup {
+  background: var(--amex-danger-bg);
+  border-color: var(--amex-danger-border);
+  color: var(--amex-danger);
+}
+
+.mtib-wr-chip.is-suspect {
+  background: var(--amex-amber-bg);
+  border-color: var(--amex-amber-border);
+  color: var(--amex-amber);
+}
+
+/* Telemetría y pasos de progreso */
+.mtib-progress-card {
+  width: 100%;
+  max-width: 720px;
+  padding: 16px;
+  background: var(--amex-surface-subtle);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  text-align: left;
+}
+
+.mtib-step-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mtib-step-pill {
+  padding: 7px 10px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border);
+  background: var(--amex-surface);
+  color: var(--amex-ink-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mtib-step-pill.is-active {
+  border-color: var(--amex-brand-border);
+  background: var(--amex-brand-subtle);
+  color: var(--amex-brand);
+}
+
+.mtib-step-pill.is-done {
+  border-color: var(--amex-ok-border);
+  background: var(--amex-ok-bg);
+  color: var(--amex-ok);
+}
+
+.mtib-step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--amex-border-strong);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mtib-step-pill.is-active .mtib-step-num {
+  background: var(--amex-brand);
+}
+
+.mtib-step-pill.is-done .mtib-step-num {
+  background: var(--amex-ok);
+}
+
+.mtib-progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--amex-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mtib-progress-bar {
+  height: 100%;
+  background: var(--amex-brand);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Cabecera de Radar Miami (integrada con el sistema) */
+.mtib-radar-header {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+/* Modales unificados */
+.mtib-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.mtib-modal-panel {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border-strong);
+  border-radius: var(--amex-radius-modal);
+  width: 100%;
+  max-width: 1120px;
+  max-height: 92vh;
+  height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--amex-shadow-overlay);
+}
+
+.mtib-modal-panel--compact {
+  max-width: 540px;
+  height: auto;
+  max-height: 90vh;
+}
+
+.mtib-modal-header {
+  background: var(--amex-surface-subtle);
+  border-bottom: 1px solid var(--amex-border);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mtib-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.mtib-modal-footer {
+  background: var(--amex-surface-subtle);
+  border-top: 1px solid var(--amex-border);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Estado vacío y skeleton */
+.mtib-empty {
+  padding: 48px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--amex-ink-muted);
+}
+
+.mtib-skeleton-row {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--amex-surface-hover);
+  animation: mtibPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mtibPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtib-skeleton-row {
+    animation: none;
+  }
+  .mtib-progress-bar {
+    transition: none;
+  }
+}
+
+/* ============================================================================
+ * RESPONSIVE (Tablet & Móvil)
+ * ============================================================================ */
 @media (max-width: 1024px) {
   .manifiestos-tib-shell {
     padding: 14px 12px 36px !important;
-    gap: 16px !important;
+    gap: 14px !important;
   }
 }
 
 @media (max-width: 768px) {
   .manifiestos-tib-shell {
     padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
-    gap: 14px !important;
+    gap: 12px !important;
     max-width: 100% !important;
     overflow-x: clip !important;
   }
 
-  .manifiestos-tib-shell > div:first-child {
-    padding: 16px 14px !important;
-    border-radius: 14px !important;
-  }
-
   .manifiestos-tib-shell h1 {
-    font-size: 17px !important;
+    font-size: 16px !important;
     line-height: 1.25 !important;
   }
 
-  .manifiestos-tib-shell button {
-    min-height: 44px;
+  .manifiestos-tib-shell button,
+  .mtib-btn-touch {
+    min-height: 40px;
     touch-action: manipulation;
   }
 
   .manifiestos-tib-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .manifiestos-tib-shell select,
   .manifiestos-tib-shell textarea {
-    min-height: 44px;
+    min-height: 40px;
     font-size: 16px !important;
   }
 
-  /* Colapsar layouts de 2-4 columnas en móvil */
-  .manifiestos-tib-shell [style*="grid-template-columns"] {
-    grid-template-columns: 1fr !important;
+  .mtib-step-grid {
+    grid-template-columns: 1fr;
   }
 
-  /* Tablas con desplazamiento horizontal táctil + 1ra columna fija */
+  .mtib-modal-panel {
+    height: 96vh;
+    max-height: 96vh;
+  }
+
   .manifiestos-tib-shell table {
     min-width: 680px;
   }
@@ -55,9 +688,11 @@
     position: sticky;
     left: 0;
     z-index: 2;
+    background: var(--amex-surface);
   }
 
   .manifiestos-tib-shell table thead th:first-child {
-    z-index: 3;
+    z-index: 5;
+    background: var(--amex-surface-subtle);
   }
 }

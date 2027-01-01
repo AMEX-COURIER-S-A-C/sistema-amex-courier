@@ -11,8 +11,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   X,
-  Calendar,
-  Layers,
   UserCheck,
   FileText,
   Boxes,
@@ -20,6 +18,7 @@ import {
   Check,
   ExternalLink,
   Upload,
+  Package,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import PdfViewerModal from '@/components/modals/PdfViewerModal';
@@ -84,16 +83,35 @@ export default function ManifiestosTibHistorial({
   const [detailSearchTerm, setDetailSearchTerm] = useState('');
   const [detailFilterType, setDetailFilterType] = useState<'ALL' | 'MULTI' | 'EMPTY'>('ALL');
 
-  // Estados de retroalimentación
+  // Feedback
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
 
-  // Visor de PDF Popup y Modal
+  // Visor PDF y vinculación de escaneo
   const [selectedPdfManifest, setSelectedPdfManifest] = useState<SavedManifest | null>(null);
-
-  // Modal para vincular escaneo original si falta en la nube
   const [manifestToAttachScan, setManifestToAttachScan] = useState<SavedManifest | null>(null);
   const [isUploadingScanFile, setIsUploadingScanFile] = useState(false);
+  const [isUploadingScan, setIsUploadingScan] = useState(false);
+  const [isAttachDragging, setIsAttachDragging] = useState(false);
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedManifestId(null);
+    setManifestDetail(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedManifestId && !manifestToAttachScan) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (manifestToAttachScan && !isUploadingScanFile) {
+        setManifestToAttachScan(null);
+      } else if (selectedManifestId && !manifestToAttachScan) {
+        handleCloseDetail();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedManifestId, manifestToAttachScan, isUploadingScanFile, handleCloseDetail]);
 
   const handleOpenPdf = (m: SavedManifest) => {
     if (!m.archivo_url) {
@@ -108,8 +126,7 @@ export default function ManifiestosTibHistorial({
       setManifestToAttachScan(m);
       return;
     }
-    const targetUrl = getR2ViewUrl(m.archivo_url);
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    window.open(getR2ViewUrl(m.archivo_url), '_blank', 'noopener,noreferrer');
   };
 
   const uploadAttachPdfRequest = async (manifestId: string, fileToUpload: File) => {
@@ -161,50 +178,37 @@ export default function ManifiestosTibHistorial({
     setIsUploadingScanFile(true);
     try {
       const data = await uploadAttachPdfRequest(manifestToAttachScan.id, fileToUpload);
-
       const updatedManifest: SavedManifest = {
         ...manifestToAttachScan,
         archivo_url: data.archivo_url || null,
         archivo_nombre: data.archivo_nombre || fileToUpload.name,
       };
-
-      // Actualizar estado local
       setManifiestos((prev) =>
         prev.map((item) => (item.id === manifestToAttachScan.id ? updatedManifest : item))
       );
-
       if (manifestDetail && manifestDetail.manifiesto.id === manifestToAttachScan.id) {
         setManifestDetail((prev) => (prev ? { ...prev, manifiesto: updatedManifest } : null));
       }
-
       setManifestToAttachScan(null);
-      // Abrir inmediatamente el visor con el PDF físico escaneado
       setSelectedPdfManifest(updatedManifest);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al subir archivo';
-      await alertDialog({
-        title: 'Error de carga',
-        message: `Error: ${msg}`,
-        variant: 'danger'
-      });
+      await alertDialog({ title: 'Error de carga', message: msg, variant: 'danger' });
     } finally {
       setIsUploadingScanFile(false);
     }
   };
 
-  const [isUploadingScan, setIsUploadingScan] = useState(false);
-
   const handleUploadScanFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!manifestDetail || !e.target.files || !e.target.files[0]) return;
+    if (!manifestDetail || !e.target.files?.[0]) return;
     const fileToUpload = e.target.files[0];
     setIsUploadingScan(true);
     try {
       const data = await uploadAttachPdfRequest(manifestDetail.manifiesto.id, fileToUpload);
-
       await alertDialog({
         title: 'Archivo adjuntado',
-        message: '¡Archivo PDF original adjuntado con éxito!',
-        variant: 'success'
+        message: 'Archivo PDF original adjuntado con éxito.',
+        variant: 'success',
       });
       await fetchHistorial();
       setManifestDetail((prev) =>
@@ -221,11 +225,7 @@ export default function ManifiestosTibHistorial({
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al subir';
-      await alertDialog({
-        title: 'Error al subir',
-        message: `Error: ${msg}`,
-        variant: 'danger'
-      });
+      await alertDialog({ title: 'Error al subir', message: msg, variant: 'danger' });
     } finally {
       setIsUploadingScan(false);
       e.target.value = '';
@@ -260,7 +260,6 @@ export default function ManifiestosTibHistorial({
     fetchHistorial();
   }, [fetchHistorial]);
 
-  // Cargar detalle de un manifiesto al abrir el modal
   const handleOpenDetail = async (id: string) => {
     setSelectedManifestId(id);
     setIsLoadingDetail(true);
@@ -281,7 +280,7 @@ export default function ManifiestosTibHistorial({
         await alertDialog({
           title: 'Error de detalle',
           message: data.error || 'No se pudo cargar el detalle del manifiesto',
-          variant: 'danger'
+          variant: 'danger',
         });
         setSelectedManifestId(null);
       }
@@ -290,7 +289,7 @@ export default function ManifiestosTibHistorial({
       await alertDialog({
         title: 'Error de conexión',
         message: 'Error de conexión al cargar detalle.',
-        variant: 'danger'
+        variant: 'danger',
       });
       setSelectedManifestId(null);
     } finally {
@@ -298,12 +297,6 @@ export default function ManifiestosTibHistorial({
     }
   };
 
-  const handleCloseDetail = () => {
-    setSelectedManifestId(null);
-    setManifestDetail(null);
-  };
-
-  // Exportar manifiesto a Excel
   const handleExportSingleExcel = async (manifest: SavedManifest) => {
     try {
       const res = await fetch(`/api/manifiestos-tib/detalle?id=${manifest.id}`);
@@ -313,84 +306,65 @@ export default function ManifiestosTibHistorial({
       }
 
       const filas: ManifestDetailRow[] = data.filas || [];
-      const exportRows: any[] = [];
-
-      filas.forEach((f, idx) => {
-        exportRows.push({
-          '# Fila': idx + 1,
-          'Guía AMX': f.guia,
-          'Cantidad Bultos': (f.wrs || []).length,
-          'Códigos WR': (f.wrs || []).join(' / '),
-          'Observación': f.observacion || '',
-          'Vuelo': manifest.fecha_vuelo,
-          'Modalidad': manifest.modalidad,
-          'Fecha Guardado': new Date(manifest.creado_en).toLocaleString('es-PE'),
-        });
-      });
+      const exportRows = filas.map((f, idx) => ({
+        '# Fila': idx + 1,
+        'Guía AMX': f.guia,
+        'Cantidad Bultos': (f.wrs || []).length,
+        'Códigos WR': (f.wrs || []).join(' / '),
+        'Observación': f.observacion || '',
+        'Vuelo': manifest.fecha_vuelo,
+        'Modalidad': manifest.modalidad,
+        'Fecha Guardado': new Date(manifest.creado_en).toLocaleString('es-PE'),
+      }));
 
       const ws = XLSX.utils.json_to_sheet(exportRows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Manifiesto');
-      const filename = `Manifiesto_TIB_${manifest.fecha_vuelo}_${manifest.modalidad}.xlsx`;
-      XLSX.writeFile(wb, filename);
+      XLSX.writeFile(wb, `Manifiesto_TIB_${manifest.fecha_vuelo}_${manifest.modalidad}.xlsx`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al exportar';
-      await alertDialog({
-        title: 'Error al exportar',
-        message: msg,
-        variant: 'danger'
-      });
+      await alertDialog({ title: 'Error al exportar', message: msg, variant: 'danger' });
     }
   };
 
-  // Eliminar manifiesto
   const handleDeleteManifest = async (id: string, vuelo: string) => {
     const confirm = await confirmDialog({
       title: 'Eliminar manifiesto',
-      message: `¿Estás seguro de que deseas eliminar permanentemente el manifiesto del Vuelo ${vuelo}? Esta acción eliminará también sus filas de detalle.`,
+      message: `¿Estás seguro de que deseas eliminar permanentemente el manifiesto del vuelo ${vuelo}? Esta acción eliminará también sus filas de detalle.`,
       confirmText: 'Sí, eliminar manifiesto',
-      variant: 'danger'
+      variant: 'danger',
     });
     if (!confirm) return;
 
     setIsDeletingId(id);
     try {
-      const res = await fetch(`/api/manifiestos-tib/eliminar?id=${id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/manifiestos-tib/eliminar?id=${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Error al eliminar');
       }
-
-      // Actualizar lista local
       setManifiestos((prev) => prev.filter((m) => m.id !== id));
-      if (selectedManifestId === id) {
-        handleCloseDetail();
-      }
-      if (onRefreshParent) {
-        await onRefreshParent();
-      }
+      if (selectedManifestId === id) handleCloseDetail();
+      if (onRefreshParent) await onRefreshParent();
       await fetchHistorial();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error inesperado';
-      await alertDialog({
-        title: 'Error al eliminar',
-        message: `No se pudo eliminar: ${msg}`,
-        variant: 'danger'
-      });
+      await alertDialog({ title: 'Error al eliminar', message: `No se pudo eliminar: ${msg}`, variant: 'danger' });
     } finally {
       setIsDeletingId(null);
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCode(text);
-    setTimeout(() => setCopiedCode(null), 1800);
+  const copyToClipboard = async (text: string, key = text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(key);
+      setTimeout(() => setCopiedCode((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      /* noop */
+    }
   };
 
-  // Filas filtradas dentro del modal
   const modalFilteredRows = useMemo(() => {
     if (!manifestDetail) return [];
     return manifestDetail.filas.filter((f) => {
@@ -400,7 +374,7 @@ export default function ManifiestosTibHistorial({
 
       if (detailSearchTerm.trim()) {
         const term = detailSearchTerm.toLowerCase().trim();
-        const matchGuia = f.guia.toLowerCase().includes(term);
+        const matchGuia = (f.guia || '').toLowerCase().includes(term);
         const matchWr = wrs.some((w) => w.toLowerCase().includes(term));
         const matchObs = (f.observacion || '').toLowerCase().includes(term);
         return matchGuia || matchWr || matchObs;
@@ -409,239 +383,193 @@ export default function ManifiestosTibHistorial({
     });
   }, [manifestDetail, detailFilterType, detailSearchTerm]);
 
+  const hasActiveFilters = searchTerm.trim().length > 0 || filterModalidad !== 'TODAS' || filterCuadre !== 'TODOS';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* 1. KPIs Globales */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '16px',
-        }}
-      >
-        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Manifiestos Guardados</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #2563eb)' }}>
-              <FileSpreadsheet className="w-4 h-4" />
-            </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* KPIs globales */}
+      <div className="mtib-kpi-grid">
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Manifiestos guardados</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--brand"><FileSpreadsheet size={14} /></span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', margin: '8px 0 2px 0' }}>
-            {stats.totalManifiestos}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Documentos registrados en base de datos</div>
+          <div className="mtib-kpi-value amex-mono">{stats.totalManifiestos}</div>
+          <div className="mtib-kpi-meta">Registros en base de datos</div>
         </div>
 
-        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Total Guías AMX</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-info-bg, #e0f2fe)', color: 'var(--amex-info, #0284c7)' }}>
-              <FileText className="w-4 h-4" />
-            </div>
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Total guías AMX</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--info"><FileText size={14} /></span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-info, #0284c7)', margin: '8px 0 2px 0' }}>
-            {stats.totalGuias}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Guías auditadas acumuladas</div>
+          <div className="mtib-kpi-value amex-mono">{stats.totalGuias}</div>
+          <div className="mtib-kpi-meta">Guías auditadas acumuladas</div>
         </div>
 
-        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Total Paquetes WR</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #7c3aed)' }}>
-              <Boxes className="w-4 h-4" />
-            </div>
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Total paquetes WR</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--purple"><Boxes size={14} /></span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)', margin: '8px 0 2px 0' }}>
-            {stats.totalPaquetes}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>Bultos y paquetes embarcados</div>
+          <div className="mtib-kpi-value amex-mono">{stats.totalPaquetes}</div>
+          <div className="mtib-kpi-meta">Bultos embarcados</div>
         </div>
 
-        <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Tasa Cuadre Perfecto</span>
-            <div style={{ padding: '6px', borderRadius: '8px', background: 'var(--amex-ok-bg, #ecfdf5)', color: '#059669' }}>
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Tasa cuadre perfecto</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--ok"><CheckCircle2 size={14} /></span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', margin: '8px 0 2px 0' }}>
+          <div className="mtib-kpi-value amex-mono" style={{ color: 'var(--amex-ok)' }}>
             {stats.tasaCuadre}%
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)' }}>
+          <div className="mtib-kpi-meta">
             {stats.totalCuadrePerfecto} de {stats.totalManifiestos} sin discrepancias
           </div>
         </div>
       </div>
 
-      {/* 2. Barra de Búsqueda y Filtros */}
-      <div
-        style={{
-          background: 'var(--amex-surface, #ffffff)',
-          padding: '16px 20px',
-          borderRadius: '12px',
-          border: '1px solid var(--amex-border, #e2e8f0)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '280px' }}>
-          <div style={{ position: 'relative', width: '100%', maxWidth: '380px' }}>
-            <Search
-              className="w-4 h-4 text-slate-400"
-              style={{ position: 'absolute', left: '12px', top: '11px' }}
-            />
+      {/* Barra de búsqueda y filtros */}
+      <div className="mtib-toolbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 300px', flexWrap: 'wrap' }}>
+          <div className="mtib-search-wrap">
+            <Search size={14} className="mtib-search-icon" />
             <input
               type="text"
-              placeholder="Buscar por Vuelo, Guía AMX, Código WR, Archivo..."
+              className="mtib-search-input"
+              placeholder="Buscar vuelo, guía AMX, WR o archivo..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px 9px 36px',
-                borderRadius: '8px',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                fontSize: '13px',
-                outline: 'none',
-              }}
+              aria-label="Buscar en historial de manifiestos"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                className="mtib-search-clear"
+                onClick={() => setSearchTerm('')}
+                aria-label="Limpiar búsqueda"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           <button
             type="button"
             onClick={fetchHistorial}
             disabled={isLoading}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '8px',
-              background: 'var(--amex-canvas, #f8fafc)',
-              border: '1px solid var(--amex-border-strong, #cbd5e1)',
-              color: 'var(--amex-ink-secondary, #334155)',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: isLoading ? 'wait' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
+            className="amex-btn"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Actualizar
+            <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+            <span>Actualizar</span>
           </button>
         </div>
 
-        {/* Filtros Modalidad y Cuadre */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Modalidad:</span>
-            <select
-              value={filterModalidad}
-              onChange={(e) => setFilterModalidad(e.target.value)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                fontSize: '12px',
-                fontWeight: 700,
-                color: 'var(--amex-ink, #1e293b)',
-                background: 'var(--amex-surface, #ffffff)',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="TODAS">Todas</option>
-              <option value="OFICINA">OFICINA</option>
-              <option value="DOMICILIO">DOMICILIO</option>
-              <option value="PROVINCIA">PROVINCIA</option>
-            </select>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <select
+            className="mtib-select"
+            value={filterModalidad}
+            onChange={(e) => setFilterModalidad(e.target.value)}
+            aria-label="Filtrar por modalidad"
+          >
+            <option value="TODAS">Modalidad: Todas</option>
+            <option value="OFICINA">Oficina</option>
+            <option value="DOMICILIO">Domicilio</option>
+            <option value="PROVINCIA">Provincia</option>
+          </select>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ink-muted, #64748b)' }}>Cuadre:</span>
-            <select
-              value={filterCuadre}
-              onChange={(e) => setFilterCuadre(e.target.value)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                fontSize: '12px',
-                fontWeight: 700,
-                color: 'var(--amex-ink, #1e293b)',
-                background: 'var(--amex-surface, #ffffff)',
-                cursor: 'pointer',
+          <select
+            className="mtib-select"
+            value={filterCuadre}
+            onChange={(e) => setFilterCuadre(e.target.value)}
+            aria-label="Filtrar por estado de cuadre"
+          >
+            <option value="TODOS">Cuadre: Todos</option>
+            <option value="PERFECTO">Cuadre perfecto</option>
+            <option value="DESCUADRE">Con descuadre</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setFilterModalidad('TODAS');
+                setFilterCuadre('TODOS');
               }}
+              className="amex-btn amex-btn--ghost"
+              style={{ fontSize: 12 }}
             >
-              <option value="TODOS">Todos</option>
-              <option value="PERFECTO">Cuadre Perfecto</option>
-              <option value="DESCUADRE">Con Descuadre</option>
-            </select>
-          </div>
+              <X size={13} />
+              <span>Limpiar</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 3. Tabla Principal de Manifiestos */}
-      <div
-        style={{
-          background: 'var(--amex-surface, #ffffff)',
-          borderRadius: '12px',
-          border: '1px solid var(--amex-border, #e2e8f0)',
-          overflow: 'hidden',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-        }}
-      >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-            <thead>
-              <tr
-                style={{
-                  background: 'var(--amex-canvas, #f8fafc)',
-                  borderBottom: '1px solid var(--amex-border, #e2e8f0)',
-                  color: 'var(--amex-ink-secondary, #475569)',
-                  fontWeight: 800,
-                  fontSize: '12px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
+      {/* Tabla de manifiestos */}
+      <div className="mtib-table-card">
+        <div className="mtib-table-head-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--amex-ink)' }}>
+            <span>Historial de manifiestos</span>
+            <span className="amex-status-tag amex-mono">{manifiestos.length}</span>
+          </div>
+          <span style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+            Haz clic en el nombre del archivo para ver o vincular el PDF
+          </span>
+        </div>
+
+        {isLoading && manifiestos.length === 0 ? (
+          <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="mtib-skeleton-row" style={{ width: `${94 - i * 5}%` }} />
+            ))}
+          </div>
+        ) : manifiestos.length === 0 ? (
+          <div className="mtib-empty">
+            <FileSpreadsheet size={26} style={{ color: 'var(--amex-ink-faint)' }} />
+            <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--amex-ink)' }}>
+              No se encontraron manifiestos guardados
+            </div>
+            <div style={{ fontSize: 12.5 }}>
+              {hasActiveFilters
+                ? 'No hay registros que coincidan con los filtros aplicados.'
+                : 'Digitaliza y guarda tu primer manifiesto desde la pestaña 17.1 Digitalizador.'}
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setFilterModalidad('TODAS');
+                  setFilterCuadre('TODOS');
                 }}
+                className="amex-btn"
+                style={{ marginTop: 4 }}
               >
-                <th style={{ padding: '14px 16px' }}>Vuelo / Fecha</th>
-                <th style={{ padding: '14px 16px' }}>Modalidad</th>
-                <th style={{ padding: '14px 16px' }}>Archivo Original</th>
-                <th style={{ padding: '14px 16px', textAlign: 'center' }}>Guías AMX</th>
-                <th style={{ padding: '14px 16px', textAlign: 'center' }}>Paquetes WR</th>
-                <th style={{ padding: '14px 16px' }}>Auditoría Matemática</th>
-                <th style={{ padding: '14px 16px' }}>Registrado Por</th>
-                <th style={{ padding: '14px 16px' }}>Fecha Registro</th>
-                <th style={{ padding: '14px 16px', textAlign: 'right' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading && manifiestos.length === 0 ? (
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="mtib-table-scroll">
+            <table className="mtib-table">
+              <thead>
                 <tr>
-                  <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
-                    <RefreshCw className="w-6 h-6 animate-spin" style={{ margin: '0 auto 8px auto', color: 'var(--amex-brand, #2563eb)' }} />
-                    Cargando historial de manifiestos...
-                  </td>
+                  <th>Vuelo</th>
+                  <th>Modalidad</th>
+                  <th>Archivo original</th>
+                  <th style={{ textAlign: 'center' }}>Guías AMX</th>
+                  <th style={{ textAlign: 'center' }}>Paquetes WR</th>
+                  <th>Auditoría</th>
+                  <th>Registrado por</th>
+                  <th>Fecha</th>
+                  <th style={{ textAlign: 'right' }}>Acciones</th>
                 </tr>
-              ) : manifiestos.length === 0 ? (
-                <tr>
-                  <td colSpan={9} style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
-                    <FileSpreadsheet className="w-10 h-10" style={{ margin: '0 auto 10px auto', color: '#cbd5e1' }} />
-                    <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '15px', color: 'var(--amex-ink, #0f172a)' }}>
-                      No se encontraron manifiestos guardados
-                    </p>
-                    <p style={{ margin: 0, fontSize: '13px' }}>
-                      {searchTerm
-                        ? 'No hay registros que coincidan con los filtros aplicados.'
-                        : 'Aún no has guardado ningún manifiesto. Digitaliza uno desde la pestaña Extractor.'}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                manifiestos.map((m) => {
+              </thead>
+              <tbody>
+                {manifiestos.map((m) => {
                   const fechaObj = new Date(m.creado_en);
                   const fechaFormateada = fechaObj.toLocaleDateString('es-PE', {
                     day: '2-digit',
@@ -652,72 +580,29 @@ export default function ManifiestosTibHistorial({
                     hour: '2-digit',
                     minute: '2-digit',
                   });
+                  const modalidadTag =
+                    m.modalidad === 'OFICINA'
+                      ? 'amex-status-tag--ok'
+                      : m.modalidad === 'DOMICILIO'
+                      ? 'amex-status-tag--info'
+                      : 'amex-status-tag--amber';
 
                   return (
-                    <tr
-                      key={m.id}
-                      style={{
-                        borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
-                        transition: 'background 0.15s ease',
-                      }}
-                      className="hover:bg-slate-50/80"
-                    >
-                      {/* Vuelo */}
-                      <td style={{ padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span
-                            style={{
-                              background: 'var(--amex-brand-subtle, #eff6ff)',
-                              color: 'var(--amex-brand, #1d4ed8)',
-                              fontWeight: 900,
-                              fontSize: '13.5px',
-                              padding: '4px 10px',
-                              borderRadius: '6px',
-                              border: '1px solid #dbeafe',
-                              fontFamily: 'monospace',
-                            }}
-                          >
-                            {m.fecha_vuelo}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Modalidad */}
-                      <td style={{ padding: '12px 16px' }}>
-                        <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: '6px',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            background: m.modalidad === 'OFICINA'
-                                ? 'var(--amex-ok-bg, #ecfdf5)'
-                                : m.modalidad === 'DOMICILIO'
-                                ? 'var(--amex-brand-subtle, #eff6ff)'
-                                : 'var(--amex-amber-bg, #fef3c7)',
-                            color:
-                              m.modalidad === 'OFICINA'
-                                ? 'var(--amex-ok, #059669)'
-                                : m.modalidad === 'DOMICILIO'
-                                ? 'var(--amex-brand, #2563eb)'
-                                : 'var(--amex-amber, #b45309)',
-                            border: m.modalidad === 'OFICINA'
-                                ? '1px solid var(--amex-ok-border, #a7f3d0)'
-                                : m.modalidad === 'DOMICILIO'
-                                ? '1px solid var(--amex-brand-border, #bfdbfe)'
-                                : '1px solid var(--amex-amber-border, #fde68a)',
-                          }}
-                        >
-                          {m.modalidad}
+                    <tr key={m.id}>
+                      <td>
+                        <span className="amex-status-tag amex-status-tag--info amex-mono" style={{ fontSize: 12, fontWeight: 700 }}>
+                          {m.fecha_vuelo}
                         </span>
                       </td>
-
-                      {/* Archivo */}
-                      <td style={{ padding: '12px 16px', maxWidth: '230px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <td>
+                        <span className={`amex-status-tag ${modalidadTag}`}>{m.modalidad}</span>
+                      </td>
+                      <td style={{ maxWidth: 230 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                           <button
                             type="button"
                             onClick={() => handleOpenPdf(m)}
+                            title={m.archivo_url ? `Abrir PDF: ${m.archivo_nombre}` : `Vincular escaneo: ${m.archivo_nombre}`}
                             style={{
                               background: 'transparent',
                               border: 'none',
@@ -725,139 +610,74 @@ export default function ManifiestosTibHistorial({
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '6px',
+                              gap: 5,
                               maxWidth: '100%',
                               textAlign: 'left',
+                              color: m.archivo_url ? 'var(--amex-ink)' : 'var(--amex-amber)',
+                              fontWeight: 600,
+                              fontSize: 12,
                             }}
-                            title={m.archivo_url ? `Visualizar PDF Escaneado: ${m.archivo_nombre}` : `Haz clic para vincular el escaneo original: ${m.archivo_nombre}`}
-                            className="group"
                           >
-                            <FileText className={`w-3.5 h-3.5 ${m.archivo_url ? 'text-red-500' : 'text-amber-500'} shrink-0 group-hover:scale-110 transition-transform`} />
-                            <span
-                              style={{
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                color: m.archivo_url ? 'var(--amex-ink, #1e293b)' : 'var(--amex-amber, #b45309)',
-                                fontWeight: 600,
-                                fontSize: '12.5px',
-                              }}
-                              className="group-hover:text-blue-600 group-hover:underline"
-                            >
+                            <FileText size={13} style={{ flexShrink: 0, color: m.archivo_url ? 'var(--amex-danger)' : 'var(--amex-amber)' }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {m.archivo_nombre || 'manifiesto.pdf'}
                             </span>
                           </button>
-                          <div>
-                            {m.archivo_url ? (
-                              <span style={{ fontSize: '10px', color: '#059669', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                                ✓ Escaneo en nube
-                              </span>
-                            ) : (
-                              <span style={{ fontSize: '10px', color: 'var(--amex-amber, #d97706)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                                ⚠ Falta vincular scan
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Guías AMX */}
-                      <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: 'var(--amex-info, #0284c7)' }}>
-                          <span>{m.guias_extraidas}</span>
-                          <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>
-                            /{m.guias_declaradas}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Paquetes WR */}
-                      <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: 'var(--amex-purple, #7c3aed)' }}>
-                          <span>{m.paquetes_extraidos}</span>
-                          <span style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>
-                            /{m.paquetes_declarados}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Auditoría / Cuadre */}
-                      <td style={{ padding: '12px 16px' }}>
-                        {m.es_cuadre_perfecto ? (
                           <span
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              background: 'var(--amex-ok-bg, #ecfdf5)',
-                              color: 'var(--amex-ok, #065f46)',
-                              padding: '4px 9px',
-                              borderRadius: '6px',
-                              fontSize: '11.5px',
-                              fontWeight: 800,
-                              border: '1px solid var(--amex-ok-border, #a7f3d0)',
+                              fontSize: 10.5,
+                              color: m.archivo_url ? 'var(--amex-ok)' : 'var(--amex-amber)',
+                              fontWeight: 600,
                             }}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            Cuadre Perfecto
+                            {m.archivo_url ? 'En nube R2' : 'Falta vincular scan'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }} className="amex-mono">
+                        <span style={{ fontWeight: 700, color: 'var(--amex-info)' }}>{m.guias_extraidas}</span>
+                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 11 }}>/{m.guias_declaradas}</span>
+                      </td>
+                      <td style={{ textAlign: 'center' }} className="amex-mono">
+                        <span style={{ fontWeight: 700, color: 'var(--amex-purple)' }}>{m.paquetes_extraidos}</span>
+                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 11 }}>/{m.paquetes_declarados}</span>
+                      </td>
+                      <td>
+                        {m.es_cuadre_perfecto ? (
+                          <span className="amex-status-tag amex-status-tag--ok">
+                            <CheckCircle2 size={12} />
+                            Cuadre perfecto
                           </span>
                         ) : (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              background: 'var(--amex-danger-bg, #fff1f2)',
-                              color: 'var(--amex-danger, #9f1239)',
-                              padding: '4px 9px',
-                              borderRadius: '6px',
-                              fontSize: '11.5px',
-                              fontWeight: 800,
-                              border: '1px solid var(--amex-danger-border, #fecdd3)',
-                            }}
-                          >
-                            <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                          <span className="amex-status-tag amex-status-tag--danger">
+                            <AlertTriangle size={12} />
                             Descuadre
                           </span>
                         )}
                       </td>
-
-                      {/* Operador */}
-                      <td style={{ padding: '12px 16px', color: 'var(--amex-ink-secondary, #475569)', fontSize: '12.5px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                      <td style={{ color: 'var(--amex-ink-secondary)', fontSize: 12 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <UserCheck size={13} style={{ color: 'var(--amex-ink-faint)' }} />
                           <span>{m.creado_por || 'Sistema'}</span>
+                        </span>
+                      </td>
+                      <td style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)', whiteSpace: 'nowrap' }}>
+                        <div>{fechaFormateada}</div>
+                        <div className="amex-mono" style={{ fontSize: 10.5, color: 'var(--amex-ink-faint)' }}>
+                          {horaFormateada}
                         </div>
                       </td>
-
-                      {/* Fecha de Registro */}
-                      <td style={{ padding: '12px 16px', color: 'var(--amex-ink-muted, #64748b)', fontSize: '12px' }}>
-                        <div>{fechaFormateada}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--amex-ink-faint, #94a3b8)' }}>{horaFormateada}</div>
-                      </td>
-
-                      {/* Acciones */}
-                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                           <button
                             type="button"
                             onClick={() => handleOpenDetail(m.id)}
-                            title="Ver Detalle y Auditoría"
-                            style={{
-                              background: 'var(--amex-brand-subtle, #eff6ff)',
-                              border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                              color: 'var(--amex-brand, #1d4ed8)',
-                              padding: '6px 10px',
-                              borderRadius: '6px',
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
+                            className="amex-btn"
+                            style={{ height: 28, fontSize: 11.5, padding: '0 9px' }}
+                            title="Ver detalle y auditoría"
                           >
-                            <Eye className="w-3.5 h-3.5" /> Ver Detalle
+                            <Eye size={13} />
+                            <span>Detalle</span>
                           </button>
 
                           {m.archivo_url ? (
@@ -865,843 +685,520 @@ export default function ManifiestosTibHistorial({
                               <button
                                 type="button"
                                 onClick={() => handleOpenPdf(m)}
-                                title="Visualizar escaneo físico original dentro del sistema"
-                                style={{
-                                  background: 'var(--amex-danger-bg, #fef2f2)',
-                                  border: '1px solid var(--amex-danger-border, #fecaca)',
-                                  color: 'var(--amex-danger, #dc2626)',
-                                  padding: '6px 10px',
-                                  borderRadius: '6px',
-                                  fontSize: '12px',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  transition: 'all 0.15s ease',
-                                }}
-                                className="hover:bg-red-100 hover:border-red-300"
+                                className="amex-btn"
+                                style={{ height: 28, fontSize: 11.5, padding: '0 9px' }}
+                                title="Ver PDF escaneado"
                               >
-                                <FileText className="w-3.5 h-3.5 text-red-600" /> Ver Scan PDF
+                                <FileText size={13} style={{ color: 'var(--amex-danger)' }} />
+                                <span>PDF</span>
                               </button>
-
                               <button
                                 type="button"
                                 onClick={() => handleOpenPdfInNewTab(m)}
-                                title="Abrir PDF escaneado original directamente en nueva pestaña del navegador"
-                                style={{
-                                  background: 'var(--amex-canvas, #f8fafc)',
-                                  border: '1px solid var(--amex-border, #e2e8f0)',
-                                  color: 'var(--amex-ink-muted, #64748b)',
-                                  padding: '6px 8px',
-                                  borderRadius: '6px',
-                                  fontSize: '12px',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transition: 'all 0.15s ease',
-                                }}
-                                className="hover:bg-slate-100 hover:text-slate-900"
+                                className="amex-btn amex-btn--icon"
+                                style={{ height: 28, width: 28 }}
+                                title="Abrir PDF en nueva pestaña"
+                                aria-label="Abrir PDF en nueva pestaña"
                               >
-                                <ExternalLink className="w-3.5 h-3.5" />
+                                <ExternalLink size={13} />
                               </button>
                             </>
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleOpenPdf(m)}
-                              title="Subir archivo escaneado original para este manifiesto"
+                              className="amex-btn"
                               style={{
-                                background: 'var(--amex-amber-bg, #fffbeb)',
-                                border: '1px solid var(--amex-amber-border, #fde68a)',
-                                color: 'var(--amex-amber, #b45309)',
-                                padding: '6px 10px',
-                                borderRadius: '6px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                transition: 'all 0.15s ease',
+                                height: 28,
+                                fontSize: 11.5,
+                                padding: '0 9px',
+                                background: 'var(--amex-amber-bg)',
+                                borderColor: 'var(--amex-amber-border)',
+                                color: 'var(--amex-amber)',
                               }}
-                              className="hover:bg-amber-100 hover:border-amber-300"
+                              title="Subir PDF escaneado original"
                             >
-                              <Upload className="w-3.5 h-3.5 text-amber-600" /> Vincular Scan
+                              <Upload size={13} />
+                              <span>Vincular</span>
                             </button>
                           )}
 
                           <button
                             type="button"
                             onClick={() => handleExportSingleExcel(m)}
+                            className="amex-btn amex-btn--icon"
+                            style={{ height: 28, width: 28 }}
                             title="Descargar Excel"
-                            style={{
-                              background: 'var(--amex-ok-bg, #f0fdf4)',
-                              border: '1px solid var(--amex-ok-border, #bbf7d0)',
-                              color: 'var(--amex-ok, #15803d)',
-                              padding: '6px 8px',
-                              borderRadius: '6px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
+                            aria-label="Descargar Excel"
                           >
-                            <Download className="w-3.5 h-3.5" />
+                            <Download size={13} />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleDeleteManifest(m.id, m.fecha_vuelo)}
                             disabled={isDeletingId === m.id}
-                            title="Eliminar Manifiesto"
-                            style={{
-                              background: 'var(--amex-danger-bg, #fff1f2)',
-                              border: '1px solid var(--amex-danger-border, #fecdd3)',
-                              color: '#e11d48',
-                              padding: '6px 8px',
-                              borderRadius: '6px',
-                              cursor: isDeletingId === m.id ? 'wait' : 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
+                            className="amex-btn amex-btn--danger-ghost amex-btn--icon"
+                            style={{ height: 28, width: 28 }}
+                            title="Eliminar manifiesto"
+                            aria-label="Eliminar manifiesto"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* 4. MODAL PROFESIONAL DE DETALLE & AUDITORÍA */}
+      {/* Modal de detalle y auditoría */}
       {selectedManifestId && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.75)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '20px',
-          }}
+          className="mtib-modal-backdrop"
+          onClick={handleCloseDetail}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detalle y auditoría del manifiesto"
         >
-          <div
-            style={{
-              background: 'var(--amex-surface, #ffffff)',
-              borderRadius: '16px',
-              width: '100%',
-              maxWidth: '1100px',
-              maxHeight: '92vh',
-              height: '92vh',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Modal Header */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-                padding: '20px 24px',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: 'rgba(59, 130, 246, 0.25)',
-                    border: '1px solid rgba(96, 165, 250, 0.4)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#60a5fa',
-                  }}
-                >
-                  <FileSpreadsheet className="w-5 h-5" />
+          <div className="mtib-modal-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="mtib-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                <div className="mtib-kpi-icon mtib-kpi-icon--brand" style={{ width: 36, height: 36, borderRadius: 8 }}>
+                  <FileSpreadsheet size={17} />
                 </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>
-                      Auditoría Manifiesto TIB — Vuelo {manifestDetail?.manifiesto.fecha_vuelo || '...'}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: 15.5, fontWeight: 700, color: 'var(--amex-ink)' }}>
+                      Vuelo {manifestDetail?.manifiesto.fecha_vuelo || '...'}
                     </h2>
-                    {manifestDetail?.manifiesto.es_cuadre_perfecto ? (
-                      <span
-                        style={{
-                          background: '#059669',
-                          color: '#ffffff',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                        }}
-                      >
-                        ✓ Cuadre Perfecto
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          background: '#dc2626',
-                          color: '#ffffff',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                        }}
-                      >
-                        Descuadre
-                      </span>
+                    {manifestDetail && (
+                      manifestDetail.manifiesto.es_cuadre_perfecto ? (
+                        <span className="amex-status-tag amex-status-tag--ok">Cuadre perfecto</span>
+                      ) : (
+                        <span className="amex-status-tag amex-status-tag--danger">Descuadre</span>
+                      )
                     )}
                   </div>
-                  <p style={{ margin: '3px 0 0 0', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12.5px' }}>
-                    Modalidad: <strong>{manifestDetail?.manifiesto.modalidad}</strong> • Registrado por:{' '}
-                    <strong>{manifestDetail?.manifiesto.creado_por}</strong> • Archivo:{' '}
-                    <strong>{manifestDetail?.manifiesto.archivo_nombre}</strong>
+                  <p style={{ margin: '2px 0 0 0', fontSize: 12, color: 'var(--amex-ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {manifestDetail?.manifiesto.modalidad} · {manifestDetail?.manifiesto.creado_por || 'Sistema'} · {manifestDetail?.manifiesto.archivo_nombre}
                   </p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 {manifestDetail && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPdf(manifestDetail.manifiesto)}
-                    style={{
-                      background: '#dc2626',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '7px 14px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      fontSize: '12.5px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                    className="hover:bg-red-700"
-                    title="Visualizar PDF dentro del sistema o popup"
-                  >
-                    <FileText className="w-4 h-4" /> Ver PDF
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPdf(manifestDetail.manifiesto)}
+                      className="amex-btn"
+                    >
+                      <FileText size={13} style={{ color: 'var(--amex-danger)' }} />
+                      <span>Ver PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPdfInNewTab(manifestDetail.manifiesto)}
+                      className="amex-btn amex-btn--icon"
+                      title="Abrir PDF en nueva pestaña"
+                      aria-label="Abrir PDF en nueva pestaña"
+                    >
+                      <ExternalLink size={13} />
+                    </button>
+                    {!manifestDetail.manifiesto.archivo_url && (
+                      <label className="amex-btn" style={{ cursor: isUploadingScan ? 'wait' : 'pointer' }}>
+                        <Upload size={13} />
+                        <span>{isUploadingScan ? 'Subiendo...' : 'Adjuntar scan'}</span>
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          disabled={isUploadingScan}
+                          style={{ display: 'none' }}
+                          onChange={handleUploadScanFile}
+                        />
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleExportSingleExcel(manifestDetail.manifiesto)}
+                      className="amex-btn amex-btn--primary"
+                    >
+                      <Download size={13} />
+                      <span>Exportar Excel</span>
+                    </button>
+                  </>
                 )}
-
-                {manifestDetail && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPdfInNewTab(manifestDetail.manifiesto)}
-                    style={{
-                      background: '#1e293b',
-                      color: '#cbd5e1',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      padding: '7px 12px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      fontSize: '12.5px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                    className="hover:bg-slate-700 hover:text-white"
-                    title="Abrir PDF directamente en nueva pestaña del navegador"
-                  >
-                    <ExternalLink className="w-4 h-4" /> Pestaña
-                  </button>
-                )}
-
-                {manifestDetail && !manifestDetail.manifiesto.archivo_url && (
-                  <label
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      border: '1px dashed rgba(255, 255, 255, 0.3)',
-                      color: 'var(--amex-ink-faint, #94a3b8)',
-                      padding: '7px 12px',
-                      borderRadius: '8px',
-                      fontWeight: 600,
-                      fontSize: '12px',
-                      cursor: isUploadingScan ? 'wait' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                    className="hover:text-white hover:border-white/60"
-                    title="Subir archivo PDF original escaneado a la nube"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isUploadingScan ? 'Subiendo...' : 'Adjuntar Scan'}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      disabled={isUploadingScan}
-                      style={{ display: 'none' }}
-                      onChange={handleUploadScanFile}
-                    />
-                  </label>
-                )}
-
-                {manifestDetail && (
-                  <button
-                    type="button"
-                    onClick={() => handleExportSingleExcel(manifestDetail.manifiesto)}
-                    style={{
-                      background: '#15803d',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '7px 14px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      fontSize: '12.5px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <Download className="w-4 h-4" /> Exportar Excel
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={handleCloseDetail}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    border: 'none',
-                    color: 'var(--amex-ink-faint, #94a3b8)',
-                    padding: '8px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  className="hover:text-white hover:bg-slate-700"
+                  className="amex-btn amex-btn--ghost amex-btn--icon"
+                  aria-label="Cerrar visor"
                 >
-                  <X className="w-5 h-5" />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            {/* Modal Body */}
-            <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, minHeight: 0 }}>
+            <div className="mtib-modal-body">
               {isLoadingDetail ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
-                  <RefreshCw className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--amex-brand, #2563eb)' }} />
-                  Cargando desglose completo de filas y paquetes WR...
+                <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="mtib-skeleton-row" style={{ width: `${94 - i * 4}%` }} />
+                  ))}
                 </div>
               ) : manifestDetail ? (
                 <>
-                  {/* Tarjetas resumen del manifiesto */}
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                      gap: '12px',
-                    }}
-                  >
-                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías AMX</div>
+                  <div className="mtib-kpi-grid">
+                    <div className="mtib-kpi">
+                      <span className="mtib-kpi-label">Guías AMX</span>
                       {manifestDetail.sinGuias ||
                       (manifestDetail.manifiesto.guias_declaradas === 0 &&
                         manifestDetail.filas.every((f) => !f.guia)) ? (
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--amex-ink-secondary, #475569)', margin: '6px 0' }}>
-                          Solo WRs
-                        </div>
+                        <div className="mtib-kpi-value" style={{ fontSize: 17 }}>Solo WRs</div>
                       ) : (
-                        <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-info, #0284c7)', margin: '4px 0' }}>
+                        <div className="mtib-kpi-value amex-mono">
                           {manifestDetail.filas.length}{' '}
-                          <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
+                          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--amex-ink-muted)' }}>
                             / {manifestDetail.manifiesto.guias_declaradas}
                           </span>
                         </div>
                       )}
                     </div>
-
-                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Paquetes WR Total</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)', margin: '4px 0' }}>
+                    <div className="mtib-kpi">
+                      <span className="mtib-kpi-label">Paquetes WR</span>
+                      <div className="mtib-kpi-value amex-mono">
                         {manifestDetail.totalDetalles}{' '}
-                        <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--amex-ink-muted)' }}>
                           / {manifestDetail.manifiesto.paquetes_declarados}
                         </span>
                       </div>
                     </div>
-
-                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías Multi-Bulto</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#9333ea', margin: '4px 0' }}>
+                    <div className="mtib-kpi">
+                      <span className="mtib-kpi-label">Guías multi-bulto</span>
+                      <div className="mtib-kpi-value amex-mono" style={{ color: 'var(--amex-purple)' }}>
                         {manifestDetail.filas.filter((f) => (f.wrs || []).length > 1).length}
                       </div>
                     </div>
-
-                    <div style={{ background: 'var(--amex-canvas, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>Guías Sin WR</div>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-danger, #dc2626)', margin: '4px 0' }}>
+                    <div className="mtib-kpi">
+                      <span className="mtib-kpi-label">Guías sin WR</span>
+                      <div className="mtib-kpi-value amex-mono" style={{ color: 'var(--amex-danger)' }}>
                         {manifestDetail.filas.filter((f) => (f.wrs || []).length === 0).length}
                       </div>
                     </div>
                   </div>
 
-                  {/* Barra de Filtros Internos del Detalle */}
-                  <div
-                    style={{
-                      background: 'var(--amex-canvas, #f8fafc)',
-                      padding: '12px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid var(--amex-border, #e2e8f0)',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                    }}
-                  >
-                    <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
-                      <Search className="w-4 h-4 text-slate-400" style={{ position: 'absolute', left: '10px', top: '9px' }} />
-                      <input
-                        type="text"
-                        placeholder="Buscar por Guía AMX o WR..."
-                        value={detailSearchTerm}
-                        onChange={(e) => setDetailSearchTerm(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '7px 10px 7px 32px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                          fontSize: '12.5px',
-                        }}
-                      />
+                  <div className="mtib-toolbar">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 280px', flexWrap: 'wrap' }}>
+                      <div className="mtib-search-wrap">
+                        <Search size={14} className="mtib-search-icon" />
+                        <input
+                          type="text"
+                          className="mtib-search-input"
+                          placeholder="Buscar guía AMX o WR..."
+                          value={detailSearchTerm}
+                          onChange={(e) => setDetailSearchTerm(e.target.value)}
+                        />
+                        {detailSearchTerm && (
+                          <button
+                            type="button"
+                            className="mtib-search-clear"
+                            onClick={() => setDetailSearchTerm('')}
+                            aria-label="Limpiar búsqueda"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => setDetailFilterType('ALL')}
+                          className={`mtib-filter-pill ${detailFilterType === 'ALL' ? 'is-active' : ''}`}
+                        >
+                          Todas ({manifestDetail.filas.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailFilterType('MULTI')}
+                          className={`mtib-filter-pill is-purple ${detailFilterType === 'MULTI' ? 'is-active' : ''}`}
+                        >
+                          Multi-WR ({manifestDetail.filas.filter((f) => (f.wrs || []).length > 1).length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailFilterType('EMPTY')}
+                          className={`mtib-filter-pill is-danger ${detailFilterType === 'EMPTY' ? 'is-active' : ''}`}
+                        >
+                          Sin WR ({manifestDetail.filas.filter((f) => (f.wrs || []).length === 0).length})
+                        </button>
+                      </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button
-                        type="button"
-                        onClick={() => setDetailFilterType('ALL')}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                          background: detailFilterType === 'ALL' ? '#0f172a' : 'var(--amex-surface, #ffffff)',
-                          color: detailFilterType === 'ALL' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Todas ({manifestDetail.filas.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDetailFilterType('MULTI')}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                          background: detailFilterType === 'MULTI' ? '#7c3aed' : 'var(--amex-surface, #ffffff)',
-                          color: detailFilterType === 'MULTI' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Múltiples WRs ({manifestDetail.filas.filter((f) => (f.wrs || []).length > 1).length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDetailFilterType('EMPTY')}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                          background: detailFilterType === 'EMPTY' ? '#dc2626' : 'var(--amex-surface, #ffffff)',
-                          color: detailFilterType === 'EMPTY' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Sin WR ({manifestDetail.filas.filter((f) => (f.wrs || []).length === 0).length})
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const wrList = modalFilteredRows.flatMap((r) => r.wrs || []);
+                        if (wrList.length > 0) copyToClipboard(wrList.join('\n'), '__MODAL_WRS__');
+                      }}
+                      disabled={modalFilteredRows.every((r) => (r.wrs || []).length === 0)}
+                      className="amex-btn"
+                    >
+                      {copiedCode === '__MODAL_WRS__' ? <Check size={13} style={{ color: 'var(--amex-ok)' }} /> : <Copy size={13} />}
+                      <span>{copiedCode === '__MODAL_WRS__' ? 'WRs copiados' : 'Copiar WRs'}</span>
+                    </button>
                   </div>
 
-                  {/* Tabla de Filas Guardadas */}
-                  <div
-                    style={{
-                      border: '1px solid var(--amex-border, #e2e8f0)',
-                      borderRadius: '8px',
-                      overflowY: 'auto',
-                      overflowX: 'auto',
-                      flex: 1,
-                      minHeight: '260px',
-                      maxHeight: '480px',
-                      background: 'var(--amex-surface, #ffffff)',
-                    }}
-                  >
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
-                      <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-                        <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '2px solid var(--amex-border-strong, #cbd5e1)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
-                          <th style={{ padding: '10px 14px', width: '50px', background: 'var(--amex-canvas, #f8fafc)' }}>#</th>
-                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Guía AMX</th>
-                          <th style={{ padding: '10px 14px', width: '80px', textAlign: 'center', background: 'var(--amex-canvas, #f8fafc)' }}>Bultos</th>
-                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Paquetes WR Asociados</th>
-                          <th style={{ padding: '10px 14px', background: 'var(--amex-canvas, #f8fafc)' }}>Observación</th>
-                          <th style={{ padding: '10px 14px', width: '100px', background: 'var(--amex-canvas, #f8fafc)' }}>Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {modalFilteredRows.map((row, idx) => {
-                          const wrCount = (row.wrs || []).length;
-                          return (
-                            <tr
-                              key={`${row.guia}-${idx}`}
-                              style={{
-                                borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
-                                background: wrCount > 1 ? 'var(--amex-purple-bg, #faf5ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fff1f2)' : 'var(--amex-surface, #ffffff)',
-                              }}
-                            >
-                              <td style={{ padding: '8px 14px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
-                                {row.fila_index || idx + 1}
-                              </td>
-
-                              <td style={{ padding: '8px 14px' }}>
-                                {row.guia ? (
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>
-                                      {row.guia}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => copyToClipboard(row.guia)}
-                                      title="Copiar guía"
-                                      style={{
-                                        border: 'none',
-                                        background: 'transparent',
-                                        cursor: 'pointer',
-                                        color: 'var(--amex-ink-faint, #94a3b8)',
-                                        padding: '2px',
-                                      }}
-                                    >
-                                      {copiedCode === row.guia ? (
-                                        <Check className="w-3 h-3 text-emerald-600" />
-                                      ) : (
-                                        <Copy className="w-3 h-3 hover:text-slate-600" />
-                                      )}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '12px' }}>—</span>
-                                )}
-                              </td>
-
-                              <td style={{ padding: '8px 14px', textAlign: 'center' }}>
-                                <span
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    width: '22px',
-                                    height: '22px',
-                                    borderRadius: '5px',
-                                    background: wrCount > 1 ? 'var(--amex-purple-bg, #f3e8ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface-subtle, #f1f5f9)',
-                                    color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-secondary, #475569)',
-                                    fontWeight: 900,
-                                    fontSize: '11px',
-                                  }}
-                                >
-                                  {wrCount}
-                                </span>
-                              </td>
-
-                              <td style={{ padding: '8px 14px' }}>
-                                {wrCount > 0 ? (
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                                    {row.wrs.map((wr, wIdx) => (
-                                      <div
-                                        key={wIdx}
+                  <div className="mtib-table-card" style={{ flex: 1, minHeight: 240, display: 'flex', flexDirection: 'column' }}>
+                    {modalFilteredRows.length === 0 ? (
+                      <div className="mtib-empty">
+                        <Search size={22} style={{ color: 'var(--amex-ink-faint)' }} />
+                        <div style={{ fontWeight: 600, color: 'var(--amex-ink)' }}>
+                          Ninguna fila coincide con el filtro
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDetailFilterType('ALL');
+                            setDetailSearchTerm('');
+                          }}
+                          className="amex-btn"
+                        >
+                          Limpiar filtros
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mtib-table-scroll" style={{ flex: 1, maxHeight: 'none' }}>
+                        <table className="mtib-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 52 }}>#</th>
+                              <th style={{ width: 155 }}>Guía AMX</th>
+                              <th style={{ width: 72, textAlign: 'center' }}>Bultos</th>
+                              <th>Códigos WR asociados</th>
+                              <th>Observación</th>
+                              <th style={{ width: 112 }}>Estado</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {modalFilteredRows.map((row, idx) => {
+                              const wrCount = (row.wrs || []).length;
+                              const rowClass = wrCount > 1 ? 'is-multi' : wrCount === 0 ? 'is-empty' : '';
+                              return (
+                                <tr key={`${row.guia}-${idx}`} className={rowClass}>
+                                  <td className="amex-mono" style={{ color: 'var(--amex-ink-faint)', fontSize: 11.5 }}>
+                                    {row.fila_index || idx + 1}
+                                  </td>
+                                  <td>
+                                    {row.guia ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => copyToClipboard(row.guia)}
+                                        className="amex-mono"
+                                        title="Copiar guía"
                                         style={{
+                                          border: 'none',
+                                          background: 'transparent',
+                                          padding: 0,
                                           display: 'inline-flex',
                                           alignItems: 'center',
-                                          gap: '4px',
-                                          background: 'var(--amex-brand-subtle, #eff6ff)',
-                                          color: 'var(--amex-brand, #1d4ed8)',
-                                          border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                                          padding: '2px 6px',
-                                          borderRadius: '5px',
-                                          fontFamily: 'monospace',
-                                          fontSize: '11.5px',
-                                          fontWeight: 700,
+                                          gap: 5,
+                                          cursor: 'pointer',
+                                          color: 'var(--amex-ink)',
+                                          fontWeight: 600,
                                         }}
                                       >
-                                        <span>{wr}</span>
-                                        <button
-                                          type="button"
-                                          onClick={() => copyToClipboard(wr)}
-                                          title="Copiar WR"
-                                          style={{
-                                            border: 'none',
-                                            background: 'transparent',
-                                            cursor: 'pointer',
-                                            color: '#60a5fa',
-                                            padding: 0,
-                                            display: 'flex',
-                                          }}
-                                        >
-                                          {copiedCode === wr ? (
-                                            <Check className="w-2.5 h-2.5 text-emerald-600" />
-                                          ) : (
-                                            <Copy className="w-2.5 h-2.5 hover:text-blue-800" />
-                                          )}
-                                        </button>
+                                        <span>{row.guia}</span>
+                                        {copiedCode === row.guia ? (
+                                          <Check size={12} style={{ color: 'var(--amex-ok)' }} />
+                                        ) : (
+                                          <Copy size={11} style={{ color: 'var(--amex-ink-faint)' }} />
+                                        )}
+                                      </button>
+                                    ) : (
+                                      <span style={{ color: 'var(--amex-ink-faint)' }}>—</span>
+                                    )}
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>
+                                    <span
+                                      className={`amex-status-tag amex-mono ${wrCount === 0 ? 'amex-status-tag--danger' : ''}`}
+                                      style={
+                                        wrCount > 1
+                                          ? {
+                                              background: 'var(--amex-purple-bg)',
+                                              borderColor: 'var(--amex-purple-border)',
+                                              color: 'var(--amex-purple)',
+                                            }
+                                          : undefined
+                                      }
+                                    >
+                                      {wrCount}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {wrCount > 0 ? (
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                        {row.wrs.map((wr, wIdx) => (
+                                          <button
+                                            key={wIdx}
+                                            type="button"
+                                            onClick={() => copyToClipboard(wr)}
+                                            className="mtib-wr-chip"
+                                            title="Copiar WR"
+                                          >
+                                            <span>{wr}</span>
+                                            {copiedCode === wr && <Check size={11} style={{ color: 'var(--amex-ok)' }} />}
+                                          </button>
+                                        ))}
                                       </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <span style={{ color: 'var(--amex-danger, #dc2626)', fontWeight: 700, fontStyle: 'italic', fontSize: '11px' }}>
-                                    Sin código WR
-                                  </span>
-                                )}
-                              </td>
-
-                              <td style={{ padding: '8px 14px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                                {row.observacion || '—'}
-                              </td>
-
-                              <td style={{ padding: '8px 14px' }}>
-                                {wrCount > 1 ? (
-                                  <span style={{ color: '#7e22ce', background: 'var(--amex-purple-bg, #f3e8ff)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
-                                    📦 {wrCount} Bultos
-                                  </span>
-                                ) : wrCount === 1 ? (
-                                  <span style={{ color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
-                                    ✓ 1 Bulto
-                                  </span>
-                                ) : (
-                                  <span style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fee2e2)', padding: '2px 6px', borderRadius: '5px', fontSize: '10.5px', fontWeight: 800 }}>
-                                    Pendiente
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Barra de conteo de filas y desplazamiento */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: '12px',
-                      color: 'var(--amex-ink-muted, #64748b)',
-                      padding: '2px 4px',
-                    }}
-                  >
-                    <span>
-                      Mostrando <strong>{modalFilteredRows.length}</strong> de <strong>{manifestDetail.filas.length}</strong> guías (<strong>{modalFilteredRows.reduce((acc, r) => acc + (r.wrs || []).length, 0)}</strong> paquetes WR)
-                    </span>
-                    <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                      ↕ Desplaza hacia abajo con el ratón para revisar todas las filas
-                    </span>
+                                    ) : (
+                                      <span style={{ color: 'var(--amex-danger)', fontWeight: 600, fontSize: 12 }}>
+                                        Sin código WR
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td style={{ color: 'var(--amex-ink-muted)', fontSize: 12 }}>
+                                    {row.observacion || '—'}
+                                  </td>
+                                  <td>
+                                    {wrCount > 1 ? (
+                                      <span
+                                        className="amex-status-tag"
+                                        style={{
+                                          background: 'var(--amex-purple-bg)',
+                                          borderColor: 'var(--amex-purple-border)',
+                                          color: 'var(--amex-purple)',
+                                        }}
+                                      >
+                                        <Package size={11} />
+                                        {wrCount} bultos
+                                      </span>
+                                    ) : wrCount === 1 ? (
+                                      <span className="amex-status-tag amex-status-tag--ok">
+                                        <Check size={11} />
+                                        1 bulto
+                                      </span>
+                                    ) : (
+                                      <span className="amex-status-tag amex-status-tag--danger">Pendiente</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
                 </>
               ) : null}
             </div>
 
-            {/* Modal Footer */}
-            <div
-              style={{
-                background: 'var(--amex-canvas, #f8fafc)',
-                padding: '14px 24px',
-                borderTop: '1px solid var(--amex-border, #e2e8f0)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ fontSize: '12px', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 600 }}>
-                Total auditado en BD:{' '}
-                {manifestDetail?.sinGuias ? (
-                  <>
-                    <strong>{manifestDetail.filas.length}</strong> filas (Solo WRs) /{' '}
-                    <strong>{manifestDetail.totalDetalles}</strong> paquetes WR
-                  </>
-                ) : (
-                  <>
-                    <strong>{manifestDetail?.filas.length}</strong> guías /{' '}
-                    <strong>{manifestDetail?.totalDetalles}</strong> paquetes WR
-                  </>
-                )}
+            <div className="mtib-modal-footer">
+              <div style={{ fontSize: 12, color: 'var(--amex-ink-muted)' }}>
+                Mostrando <strong className="amex-mono" style={{ color: 'var(--amex-ink)' }}>{modalFilteredRows.length}</strong> de{' '}
+                <strong className="amex-mono" style={{ color: 'var(--amex-ink)' }}>{manifestDetail?.filas.length ?? 0}</strong>{' '}
+                {manifestDetail?.sinGuias ? 'filas (solo WRs)' : 'guías'} ·{' '}
+                <strong className="amex-mono" style={{ color: 'var(--amex-ink)' }}>
+                  {modalFilteredRows.reduce((acc, r) => acc + (r.wrs || []).length, 0)}
+                </strong>{' '}
+                paquetes WR
               </div>
-              <button
-                type="button"
-                onClick={handleCloseDetail}
-                style={{
-                  background: '#0f172a',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '8px 18px',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                }}
-              >
-                Cerrar Visor
+              <button type="button" onClick={handleCloseDetail} className="amex-btn">
+                Cerrar
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Visor de PDF Popup y Modal */}
+      {/* Visor PDF */}
       {selectedPdfManifest && (
         <PdfViewerModal
-          url={selectedPdfManifest.archivo_url ? getR2ViewUrl(selectedPdfManifest.archivo_url) : `/api/manifiestos-tib/pdf?id=${selectedPdfManifest.id}`}
-          title={`Escaneo Original TIB — Vuelo ${selectedPdfManifest.fecha_vuelo} (${selectedPdfManifest.archivo_nombre || 'manifiesto.pdf'})`}
+          url={
+            selectedPdfManifest.archivo_url
+              ? getR2ViewUrl(selectedPdfManifest.archivo_url)
+              : `/api/manifiestos-tib/pdf?id=${selectedPdfManifest.id}`
+          }
+          title={`Escaneo original TIB — Vuelo ${selectedPdfManifest.fecha_vuelo} (${selectedPdfManifest.archivo_nombre || 'manifiesto.pdf'})`}
           subtitle={`Modalidad: ${selectedPdfManifest.modalidad} • ${selectedPdfManifest.guias_extraidas} Guías AMX • ${selectedPdfManifest.paquetes_extraidos} Paquetes WR`}
           fileName={selectedPdfManifest.archivo_nombre || `manifiesto_vuelo_${selectedPdfManifest.fecha_vuelo}.pdf`}
           onClose={() => setSelectedPdfManifest(null)}
         />
       )}
 
-      {/* Modal para Vincular / Subir Escaneo Original de Registros Previos */}
+      {/* Modal para vincular escaneo original */}
       {manifestToAttachScan && (
         <div
-          className="modal-overlay active"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            background: 'rgba(15, 23, 42, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
+          className="mtib-modal-backdrop"
           onClick={() => !isUploadingScanFile && setManifestToAttachScan(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vincular escaneo físico original"
         >
           <div
-            className="modal-content"
-            style={{
-              width: '100%',
-              maxWidth: '560px',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              background: '#0f172a',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
-              color: '#ffffff',
-            }}
+            className="mtib-modal-panel mtib-modal-panel--compact"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Cabecera */}
-            <div
-              style={{
-                padding: '16px 20px',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '8px',
-                    background: '#dc2626',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <FileText className="w-5 h-5 text-white" />
+            <div className="mtib-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="mtib-kpi-icon mtib-kpi-icon--amber" style={{ width: 34, height: 34 }}>
+                  <FileText size={16} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
-                    Vincular Escaneo Físico Original
+                  <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--amex-ink)' }}>
+                    Vincular escaneo original
                   </h3>
-                  <span style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
-                    Vuelo: <strong>{manifestToAttachScan.fecha_vuelo}</strong> • Modalidad: <strong>{manifestToAttachScan.modalidad}</strong>
+                  <span style={{ fontSize: 12, color: 'var(--amex-ink-muted)' }}>
+                    Vuelo <strong>{manifestToAttachScan.fecha_vuelo}</strong> · {manifestToAttachScan.modalidad}
                   </span>
                 </div>
               </div>
-
               <button
                 type="button"
                 onClick={() => setManifestToAttachScan(null)}
                 disabled={isUploadingScanFile}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--amex-ink-faint, #94a3b8)',
-                  cursor: 'pointer',
-                }}
+                className="amex-btn amex-btn--ghost amex-btn--icon"
+                aria-label="Cerrar"
               >
-                <X className="w-5 h-5" />
+                <X size={16} />
               </button>
             </div>
 
-            {/* Cuerpo */}
-            <div style={{ padding: '20px' }}>
+            <div className="mtib-modal-body">
               <div
-                style={{
-                  background: 'rgba(30, 41, 59, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  marginBottom: '16px',
-                  fontSize: '12.5px',
-                  color: '#cbd5e1',
-                  lineHeight: '1.5',
-                }}
+                className="mtib-card--subtle"
+                style={{ padding: '10px 12px', fontSize: 12.5, color: 'var(--amex-ink-secondary)', lineHeight: 1.45 }}
               >
-                <p style={{ margin: 0 }}>
-                  Este manifiesto fue registrado previamente en base de datos. Para ver el <strong>documento físico escaneado original</strong> en el visor y navegador, selecciona el archivo desde tu equipo:
-                </p>
-                <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8', fontWeight: 700 }}>
-                  <FileText className="w-4 h-4" />
-                  <span>Archivo esperado: {manifestToAttachScan.archivo_nombre || 'manifiesto.pdf'}</span>
+                Este manifiesto no tiene PDF vinculado en la nube. Selecciona o arrastra el archivo original para guardarlo en Cloudflare R2 y abrirlo en el visor.
+                <div style={{ marginTop: 6, color: 'var(--amex-info)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <FileText size={13} />
+                  <span className="amex-mono" style={{ fontSize: 11.5 }}>
+                    {manifestToAttachScan.archivo_nombre || 'manifiesto.pdf'}
+                  </span>
                 </div>
               </div>
 
-              {/* Zona de Selección de Archivo */}
               <label
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '30px 20px',
-                  border: '2px dashed rgba(59, 130, 246, 0.5)',
-                  borderRadius: '12px',
-                  background: 'rgba(59, 130, 246, 0.05)',
-                  cursor: isUploadingScanFile ? 'wait' : 'pointer',
-                  transition: 'all 0.2s ease',
-                  textAlign: 'center',
+                className={`mtib-dropzone ${isAttachDragging ? 'is-dragging' : ''}`}
+                style={{ padding: '26px 16px', cursor: isUploadingScanFile ? 'wait' : 'pointer' }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!isUploadingScanFile) setIsAttachDragging(true);
                 }}
-                className="hover:bg-blue-500/10 hover:border-blue-400"
+                onDragLeave={() => setIsAttachDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsAttachDragging(false);
+                  if (isUploadingScanFile) return;
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) handleAttachScanForManifest(dropped);
+                }}
               >
                 <input
                   type="file"
@@ -1709,74 +1206,38 @@ export default function ManifiestosTibHistorial({
                   disabled={isUploadingScanFile}
                   style={{ display: 'none' }}
                   onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      handleAttachScanForManifest(e.target.files[0]);
-                    }
+                    if (e.target.files?.[0]) handleAttachScanForManifest(e.target.files[0]);
                   }}
                 />
-
                 {isUploadingScanFile ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-                    <RefreshCw className="w-8 h-8 text-blue-400 animate-spin" />
-                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#60a5fa' }}>
-                      Subiendo archivo escaneado a Cloudflare R2...
+                  <>
+                    <RefreshCw size={24} className="animate-spin" style={{ color: 'var(--amex-brand)' }} />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--amex-brand)' }}>
+                      Subiendo PDF a Cloudflare R2...
                     </span>
-                    <span style={{ fontSize: '11.5px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
-                      Guardando enlace permanente y abriendo visor...
-                    </span>
-                  </div>
+                  </>
                 ) : (
                   <>
-                    <div
-                      style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '50%',
-                        background: 'rgba(59, 130, 246, 0.2)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: '10px',
-                        color: '#60a5fa',
-                      }}
-                    >
-                      <Upload className="w-6 h-6" />
+                    <div className="mtib-dropzone-icon" style={{ width: 42, height: 42 }}>
+                      <Upload size={19} />
                     </div>
-                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff', marginBottom: '4px' }}>
-                      Haz clic para seleccionar el PDF escaneado
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--amex-ink)' }}>
+                      Haz clic o arrastra el PDF escaneado aquí
                     </span>
-                    <span style={{ fontSize: '12px', color: 'var(--amex-ink-faint, #94a3b8)' }}>
-                      (Ejemplo: desde A:\ o tu carpeta de escaneos)
+                    <span style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+                      Solo archivos PDF (hasta 50 MB)
                     </span>
                   </>
                 )}
               </label>
             </div>
 
-            {/* Pie */}
-            <div
-              style={{
-                padding: '12px 20px',
-                background: 'rgba(15, 23, 42, 0.9)',
-                borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-                display: 'flex',
-                justifyContent: 'flex-end',
-              }}
-            >
+            <div className="mtib-modal-footer" style={{ justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 onClick={() => setManifestToAttachScan(null)}
                 disabled={isUploadingScanFile}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                className="amex-btn"
               >
                 Cancelar
               </button>

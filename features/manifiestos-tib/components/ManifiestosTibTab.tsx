@@ -1,24 +1,27 @@
 'use client';
 
-import AppIcon from '@/components/ui/AppIcon';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   FileText,
   UploadCloud,
   CheckCircle2,
   AlertTriangle,
-  FileSpreadsheet,
-  Layers,
   RefreshCw,
   Search,
-  Filter,
-  Check,
   Download,
   Database,
   ArrowRight,
-  History,
+  Copy,
+  Check,
+  X,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Package,
+  Calendar,
+  Cpu,
   Sparkles,
-  Radio
+  Trash2,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import ManifiestosTibHistorial from './ManifiestosTibHistorial';
@@ -29,7 +32,7 @@ import { normalizeAndGroupManifestRows } from '@/lib/manifiestos-tib/reconcile';
 import {
   DIRECT_UPLOAD_FALLBACK_MAX_BYTES,
   parseApiResponseSafe,
-  uploadManifestFileDirectToR2
+  uploadManifestFileDirectToR2,
 } from '../services/manifestUpload';
 import '../styles/manifiestos-mobile.css';
 
@@ -56,9 +59,9 @@ interface ReconciliationData {
   };
   auditoria?: {
     total_guias_con_multiples_paquetes: number;
-    guias_multi_paquete: any[];
+    guias_multi_paquete: unknown[];
     total_guias_sin_paquete: number;
-    guias_sin_paquete: any[];
+    guias_sin_paquete: unknown[];
   };
 }
 
@@ -115,9 +118,24 @@ interface LiveJobProgressStats {
   wrsExtracted: number;
 }
 
+const ACCEPTED_MIME_OR_EXT = /\.(pdf|png|jpe?g)$/i;
+const MAX_MANIFEST_BYTES = 50 * 1024 * 1024;
+
+function formatSourceLabel(fuente: string): { label: string; tone: string } {
+  if (fuente === 'rescate_openai') {
+    return { label: 'OpenAI', tone: 'amex-status-tag--info' };
+  }
+  if (fuente === 'rescate_gemini') {
+    return { label: 'Gemini', tone: 'amex-status-tag--amber' };
+  }
+  return { label: 'OCR local', tone: 'amex-status-tag--ok' };
+}
+
 export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: () => Promise<void> }) {
   const [activeTab, setActiveTab] = useState<'extractor' | 'radar-miami' | 'historial'>('extractor');
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingStep, setProcessingStep] = useState<string>('');
   const [processingStage, setProcessingStage] = useState<1 | 2 | 3>(1);
@@ -126,12 +144,14 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
   const [cuadre, setCuadre] = useState<ReconciliationData | null>(null);
   const [filas, setFilas] = useState<ManifestRow[]>([]);
   const [telemetria, setTelemetria] = useState<ManifestTelemetry | null>(null);
+  const [showPageTelemetry, setShowPageTelemetry] = useState(false);
   const [liveStats, setLiveStats] = useState<LiveJobProgressStats | null>(null);
   const [filterType, setFilterType] = useState<'ALL' | 'MULTI' | 'EMPTY' | 'SUSPECT'>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [archivoUrl, setArchivoUrl] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
@@ -143,16 +163,69 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
     };
   }, []);
 
+  const resetExtraction = (clearFile = false) => {
+    if (clearFile) {
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+    setFileError(null);
+    setArchivoUrl(null);
+    setEncabezado(null);
+    setCuadre(null);
+    setFilas([]);
+    setTelemetria(null);
+    setShowPageTelemetry(false);
+    setLiveStats(null);
+    setSaveSuccessMsg(null);
+    setFilterType('ALL');
+    setSearchTerm('');
+  };
+
+  const applySelectedFile = (candidate: File | null | undefined) => {
+    if (!candidate) return;
+    if (!ACCEPTED_MIME_OR_EXT.test(candidate.name)) {
+      setFileError('Formato no compatible. Sube un archivo PDF, PNG o JPG.');
+      return;
+    }
+    if (candidate.size > MAX_MANIFEST_BYTES) {
+      setFileError('El archivo supera el límite de 50 MB.');
+      return;
+    }
+    resetExtraction(false);
+    setFile(candidate);
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-      setArchivoUrl(null);
-      setEncabezado(null);
-      setCuadre(null);
-      setFilas([]);
-      setTelemetria(null);
-      setLiveStats(null);
-      setSaveSuccessMsg(null);
+    applySelectedFile(e.target.files?.[0]);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isProcessing) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isProcessing) return;
+    applySelectedFile(e.dataTransfer.files?.[0]);
+  };
+
+  const handleCopy = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      /* noop */
     }
   };
 
@@ -162,18 +235,19 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
     setIsProcessing(true);
     setProcessingStage(1);
     setProcessingPercent(6);
-    setProcessingStep('Paso 1/3: Subiendo archivo directamente a la nube (0%)...');
+    setProcessingStep('Subiendo archivo a la nube (0%)...');
     setLiveStats(null);
     setTelemetria(null);
+    setShowPageTelemetry(false);
     setSaveSuccessMsg(null);
+    setFileError(null);
 
     try {
-      // 1. Subida directa navegador -> Cloudflare R2 (evita el límite de 4.5 MB de Vercel)
       let r2Uploaded: { key: string; contentType: string; archivoUrl: string } | null = null;
       try {
         r2Uploaded = await uploadManifestFileDirectToR2(file, (pct) => {
           setProcessingPercent(Math.max(6, Math.round(6 + pct * 0.14)));
-          setProcessingStep(`Paso 1/3: Subiendo archivo directamente a la nube (${pct}%)...`);
+          setProcessingStep(`Subiendo archivo a la nube (${pct}%)...`);
         });
       } catch (r2Err) {
         if (file.size > DIRECT_UPLOAD_FALLBACK_MAX_BYTES) {
@@ -184,7 +258,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
       setProcessingStage(1);
       setProcessingPercent(22);
-      setProcessingStep('Paso 1/3: Enviando orden directa R2 → VPS Híbrido v3...');
+      setProcessingStep('Enviando documento al motor OCR VPS v3...');
 
       let res: Response;
       if (r2Uploaded) {
@@ -223,11 +297,10 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
       const resolvedArchivoUrl = data.archivo_url || r2Uploaded?.archivoUrl || null;
 
-      // Modo asíncrono VPS v3: polling real página por página sin timeouts
       if (data.async && data.jobId) {
         const jobId = data.jobId;
         let consecutiveErrors = 0;
-        const maxPollDurationMs = 15 * 60 * 1000; // Hasta 15 min para PDFs masivos (50+ págs)
+        const maxPollDurationMs = 15 * 60 * 1000;
         const startedAt = Date.now();
 
         let finalResult: {
@@ -284,7 +357,6 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           const stageNum = pollData.stage === 3 ? 3 : pollData.stage === 2 ? 2 : 1;
           setProcessingStage(stageNum);
 
-          // Mapear 0..100 del VPS al rango 22..100 de la barra total
           const vpsPct = Math.max(0, Math.min(100, Number(pollData.percent || 0)));
           setProcessingPercent(Math.min(99, Math.round(22 + vpsPct * 0.77)));
           if (pollData.message) {
@@ -316,39 +388,34 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         if (!isMountedRef.current || !finalResult) return;
 
         setProcessingPercent(100);
-        setProcessingStep('✓ Extracción híbrida completada y conciliada.');
+        setProcessingStep('Extracción híbrida completada y conciliada.');
         const normalizedVpsRows = normalizeAndGroupManifestRows(finalResult.encabezado, finalResult.filas || []);
         setEncabezado(finalResult.encabezado);
         setCuadre(finalResult.cuadre);
         setFilas(normalizedVpsRows);
         setTelemetria(finalResult.telemetria || null);
-        if (resolvedArchivoUrl) {
-          setArchivoUrl(resolvedArchivoUrl);
-        }
+        if (resolvedArchivoUrl) setArchivoUrl(resolvedArchivoUrl);
         return;
       }
 
-      // Respuesta síncrona directa (Plan B contingencia o motor legacy)
       if (!data.encabezado || !data.cuadre) {
         throw new Error('La respuesta del servidor no incluyó encabezado ni cuadre.');
       }
 
       setProcessingPercent(100);
-      setProcessingStep('✓ Extracción completada y tabla conciliada.');
+      setProcessingStep('Extracción completada y tabla conciliada.');
       const normalizedSyncRows = normalizeAndGroupManifestRows(data.encabezado, data.filas || []);
       setEncabezado(data.encabezado);
       setCuadre(data.cuadre);
       setFilas(normalizedSyncRows);
       setTelemetria(data.telemetria || null);
-      if (resolvedArchivoUrl) {
-        setArchivoUrl(resolvedArchivoUrl);
-      }
+      if (resolvedArchivoUrl) setArchivoUrl(resolvedArchivoUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error inesperado';
       await alertDialog({
         title: 'Error al procesar',
         message: `Error al procesar manifiesto: ${msg}`,
-        variant: 'danger'
+        variant: 'danger',
       });
     } finally {
       if (isMountedRef.current) {
@@ -380,13 +447,13 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         throw new Error(errorMessage || 'Error al guardar');
       }
 
-      setSaveSuccessMsg(data.mensaje || '¡Manifiesto guardado correctamente!');
+      setSaveSuccessMsg(data.mensaje || 'Manifiesto guardado correctamente.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al guardar';
       await alertDialog({
         title: 'Error de guardado',
         message: `Error al guardar en base de datos: ${msg}`,
-        variant: 'danger'
+        variant: 'danger',
       });
     } finally {
       setIsSaving(false);
@@ -396,56 +463,62 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
   const handleExportExcel = () => {
     if (filas.length === 0) return;
 
-    const dataToExport: any[] = [];
-    filas.forEach((f, idx) => {
-      const wrsString = (f.wrs || []).map((w: string) => normalizeWr(w)).join(' / ');
-      dataToExport.push({
-        '# Item': idx + 1,
-        'Guía AMX': f.guia,
-        'Cantidad Paquetes': (f.wrs || []).length,
-        'Códigos WR': wrsString,
-        'Observación': f.observacion || '',
-        'Página': f.pagina || 1,
-      });
-    });
+    const dataToExport = filas.map((f, idx) => ({
+      '# Item': idx + 1,
+      'Guía AMX': f.guia,
+      'Cantidad Paquetes': (f.wrs || []).length,
+      'Códigos WR': (f.wrs || []).map((w: string) => normalizeWr(w)).join(' / '),
+      'Observación': f.observacion || '',
+      'Página': f.pagina || 1,
+    }));
 
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Manifiesto TIB');
-
-    const fileName = `Manifiesto_TIB_${encabezado?.fecha_vuelo || 'Extraido'}.xlsx`;
-    XLSX.writeFile(workbook, fileName);
+    XLSX.writeFile(workbook, `Manifiesto_TIB_${encabezado?.fecha_vuelo || 'Extraido'}.xlsx`);
   };
 
-  // Conjunto rápido de WRs duplicados para resaltado
-  const duplicateWrSet = new Set(
-    (telemetria?.wrs_duplicados || []).map((d) => d.wr)
+  const duplicateWrSet = useMemo(
+    () => new Set((telemetria?.wrs_duplicados || []).map((d) => d.wr)),
+    [telemetria]
   );
-  const suspectRowCount = filas.filter(
-    (f) => Boolean(f.dudoso) || (f.wrs || []).some((w) => duplicateWrSet.has(w))
-  ).length;
 
-  // Filtrado de filas
-  const filteredRows = filas.filter((f) => {
-    const wrs = f.wrs || [];
-    if (filterType === 'MULTI' && wrs.length <= 1) return false;
-    if (filterType === 'EMPTY' && wrs.length > 0) return false;
-    if (filterType === 'SUSPECT' && !f.dudoso && !wrs.some((w) => duplicateWrSet.has(w))) return false;
+  const multiRowCount = useMemo(() => filas.filter((f) => (f.wrs || []).length > 1).length, [filas]);
+  const emptyRowCount = useMemo(() => filas.filter((f) => (f.wrs || []).length === 0).length, [filas]);
+  const suspectRowCount = useMemo(
+    () => filas.filter((f) => Boolean(f.dudoso) || (f.wrs || []).some((w) => duplicateWrSet.has(w))).length,
+    [filas, duplicateWrSet]
+  );
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      const matchGuia = f.guia.toLowerCase().includes(term);
-      const matchWr = wrs.some((w) => w.toLowerCase().includes(term));
-      const matchObs = (f.observacion || '').toLowerCase().includes(term);
-      return matchGuia || matchWr || matchObs;
-    }
+  const filteredRows = useMemo(() => {
+    return filas.filter((f) => {
+      const wrs = f.wrs || [];
+      if (filterType === 'MULTI' && wrs.length <= 1) return false;
+      if (filterType === 'EMPTY' && wrs.length > 0) return false;
+      if (filterType === 'SUSPECT' && !f.dudoso && !wrs.some((w) => duplicateWrSet.has(w))) return false;
 
-    return true;
-  });
+      if (searchTerm.trim()) {
+        const term = searchTerm.toLowerCase().trim();
+        const matchGuia = (f.guia || '').toLowerCase().includes(term);
+        const matchWr = wrs.some((w) => w.toLowerCase().includes(term));
+        const matchObs = (f.observacion || '').toLowerCase().includes(term);
+        return matchGuia || matchWr || matchObs;
+      }
+      return true;
+    });
+  }, [filas, filterType, searchTerm, duplicateWrSet]);
+
+  const handleCopyFilteredWrs = () => {
+    const allWrs = filteredRows.flatMap((f) => f.wrs || []);
+    if (allWrs.length === 0) return;
+    handleCopy(allWrs.join('\n'), '__ALL_WRS__');
+  };
+
+  const hasActiveFilters = filterType !== 'ALL' || searchTerm.trim().length > 0;
 
   return (
     <div className="manifiestos-tib-shell amex-page-canvas">
-      {/* Cabecera plana corporativa */}
+      {/* Cabecera corporativa plana */}
       <header
         style={{
           display: 'flex',
@@ -454,7 +527,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           justifyContent: 'space-between',
           gap: '10px 16px',
           paddingBottom: 12,
-          borderBottom: '1px solid var(--amex-border, #e2e6ed)',
+          borderBottom: '1px solid var(--amex-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
@@ -464,7 +537,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               fontSize: 16,
               fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: 'var(--amex-ink, #0f172a)',
+              color: 'var(--amex-ink)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
@@ -473,8 +546,8 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             <span>Manifiestos TIB</span>
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>17</span>
           </h1>
-          <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontSize: 12 }}>
-            Digitalización OCR, recepción diaria Miami e historial
+          <span style={{ color: 'var(--amex-ink-muted)', fontSize: 12 }}>
+            Digitalización OCR, recepción diaria en Miami e historial de auditoría
           </span>
         </div>
 
@@ -488,7 +561,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'extractor' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'extractor' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.1</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'extractor' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.1</span>
               <span>Digitalizador</span>
             </button>
             <button
@@ -499,7 +572,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'radar-miami' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.2</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.2</span>
               <span>Recepción Miami</span>
             </button>
             <button
@@ -510,19 +583,15 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               className={`amex-segmented-btn ${activeTab === 'historial' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? 'var(--amex-brand, #1e40af)' : 'var(--amex-ink-faint, #94a3b8)' }}>17.3</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.3</span>
               <span>Historial</span>
             </button>
           </div>
 
           {activeTab === 'extractor' && cuadre && (
             <>
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                className="amex-btn"
-              >
-                <Download size={13} strokeWidth={1.75} />
+              <button type="button" onClick={handleExportExcel} className="amex-btn">
+                <Download size={13} strokeWidth={1.8} />
                 <span>Exportar Excel</span>
               </button>
               <button
@@ -531,7 +600,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
                 disabled={isSaving}
                 className="amex-btn amex-btn--primary"
               >
-                <Database size={13} strokeWidth={1.75} />
+                <Database size={13} strokeWidth={1.8} />
                 <span>{isSaving ? 'Guardando...' : 'Guardar manifiesto'}</span>
               </button>
             </>
@@ -541,46 +610,33 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
       {saveSuccessMsg && (
         <div
+          className="mtib-card"
           style={{
-            background: 'var(--amex-ok-bg, #ecfdf5)',
-            border: '1px solid #6ee7b7',
-            padding: '14px 20px',
-            borderRadius: '12px',
-            color: 'var(--amex-ok, #065f46)',
+            background: 'var(--amex-ok-bg)',
+            borderColor: 'var(--amex-ok-border)',
+            padding: '10px 14px',
+            color: 'var(--amex-ok)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '12px',
-            fontWeight: 700,
-            fontSize: '14px',
-            boxShadow: '0 2px 6px rgba(16, 185, 129, 0.1)',
+            gap: 10,
+            fontSize: 13,
+            fontWeight: 600,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CheckCircle2 size={16} />
             <span>{saveSuccessMsg}</span>
           </div>
-
           <button
             type="button"
             onClick={() => setActiveTab('historial')}
-            style={{
-              background: '#047857',
-              color: '#ffffff',
-              border: 'none',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontWeight: 800,
-              fontSize: '12.5px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 2px 4px rgba(4, 120, 87, 0.25)',
-            }}
+            className="amex-btn amex-btn--primary"
+            style={{ height: 28, fontSize: 12 }}
           >
-            Ver en Historial <ArrowRight className="w-4 h-4" />
+            <span>Ver en historial</span>
+            <ArrowRight size={13} />
           </button>
         </div>
       )}
@@ -591,652 +647,675 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
         <TibMiamiRadarView />
       ) : (
         <>
-          {/* Zona de Carga de Documento */}
+          {/* Zona de carga Drag & Drop */}
           {!cuadre && (
-        <div
-          style={{
-            background: 'var(--amex-surface, #ffffff)',
-            border: '2px dashed var(--amex-border-strong, #cbd5e1)',
-            borderRadius: '16px',
-            padding: '48px 24px',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '16px',
-            transition: 'border 0.2s ease'
-          }}
-        >
-          <div
-            style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              background: 'var(--amex-brand-subtle, #eff6ff)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--amex-brand, #2563eb)'
-            }}
-          >
-            <UploadCloud className="w-8 h-8" />
-          </div>
-
-          <div>
-            <h3 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
-              Arrastra o selecciona el PDF o fotos del Manifiesto TIB
-            </h3>
-            <p style={{ margin: 0, color: 'var(--amex-ink-muted, #64748b)', fontSize: '13.5px', maxWidth: '520px' }}>
-              Admite PDFs escaneados multipágina (hasta 50 MB) o fotografías de las hojas. El motor enderezará automáticamente la orientación y segmentará las columnas.
-            </p>
-          </div>
-
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileSelect}
-            accept=".pdf,image/png,image/jpeg,image/jpg"
-            style={{ display: 'none' }}
-          />
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                background: 'var(--amex-surface-subtle, #f1f5f9)',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontWeight: 700,
-                color: 'var(--amex-ink-secondary, #334155)',
-                cursor: 'pointer',
-                fontSize: '13px'
-              }}
-            >
-              Seleccionar Archivo...
-            </button>
-
-            {file && (
-              <button
-                type="button"
-                onClick={handleProcess}
-                disabled={isProcessing}
-                style={{
-                  background: '#2563eb',
-                  border: 'none',
-                  padding: '10px 22px',
-                  borderRadius: '8px',
-                  fontWeight: 800,
-                  color: '#ffffff',
-                  cursor: isProcessing ? 'wait' : 'pointer',
-                  fontSize: '13px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 6px -1px rgba(37, 99, 235, 0.3)'
-                }}
-              >
-                {isProcessing ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" /> Procesando con OpenCV...
-                  </>
-                ) : (
-                  <>
-                    Digitalizar & Extraer <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-
-          {file && (
-            <div style={{ fontSize: '13px', color: 'var(--amex-info, #0284c7)', fontWeight: 700 }}>
-              📄 Archivo seleccionado: <strong>{file.name}</strong> ({(file.size / 1024 / 1024).toFixed(2)} MB)
-            </div>
-          )}
-
-          {isProcessing && (
             <div
-              style={{
-                marginTop: '18px',
-                padding: '20px',
-                background: 'var(--amex-surface, #ffffff)',
-                border: '1px solid var(--amex-border, #e2e8f0)',
-                borderRadius: '12px',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-              }}
+              className={`mtib-dropzone ${isDragging ? 'is-dragging' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              role="region"
+              aria-label="Área de carga de manifiesto TIB"
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px' }}>
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: processingStage >= 1 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
-                    border: `1px solid ${processingStage >= 1 ? '#3b82f6' : 'var(--amex-border, #e2e8f0)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: processingStage >= 1 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-faint, #94a3b8)',
-                  }}
-                >
-                  <span style={{ background: processingStage >= 1 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>1</span>
-                  <span>1. Nube R2 → VPS</span>
-                </div>
-
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: processingStage >= 2 ? 'var(--amex-brand-subtle, #eff6ff)' : 'var(--amex-canvas, #f8fafc)',
-                    border: `1px solid ${processingStage >= 2 ? '#3b82f6' : 'var(--amex-border, #e2e8f0)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: processingStage >= 2 ? 'var(--amex-brand, #1d4ed8)' : 'var(--amex-ink-faint, #94a3b8)',
-                  }}
-                >
-                  <span style={{ background: processingStage >= 2 ? '#3b82f6' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>2</span>
-                  <span>2. OCR Local ($0) + Deskew</span>
-                </div>
-
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: processingStage >= 3 ? 'var(--amex-ok-bg, #f0fdf4)' : 'var(--amex-canvas, #f8fafc)',
-                    border: `1px solid ${processingStage >= 3 ? '#22c55e' : 'var(--amex-border, #e2e8f0)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: processingStage >= 3 ? 'var(--amex-ok, #15803d)' : 'var(--amex-ink-faint, #94a3b8)',
-                  }}
-                >
-                  <span style={{ background: processingStage >= 3 ? '#22c55e' : '#cbd5e1', color: '#fff', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px' }}>3</span>
-                  <span>3. Rescate Multi-IA & Cuadre</span>
-                </div>
+              <div className="mtib-dropzone-icon">
+                <UploadCloud size={26} strokeWidth={1.75} />
               </div>
 
-              <div style={{ width: '100%', height: '8px', background: 'var(--amex-surface-hover, #e2e8f0)', borderRadius: '999px', overflow: 'hidden' }}>
+              <div style={{ maxWidth: 520 }}>
+                <h2 style={{ margin: '0 0 4px 0', fontSize: 16, fontWeight: 700, color: 'var(--amex-ink)' }}>
+                  {isDragging ? 'Suelta el archivo para cargarlo' : 'Arrastra o selecciona el PDF o imagen del manifiesto'}
+                </h2>
+                <p style={{ margin: 0, color: 'var(--amex-ink-muted)', fontSize: 13, lineHeight: 1.45 }}>
+                  Admite PDFs escaneados multipágina (hasta 50 MB) y fotos PNG/JPG. El motor endereza la página, detecta los bordes de celda y concilia automáticamente.
+                </p>
+              </div>
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileSelect}
+                accept=".pdf,image/png,image/jpeg,image/jpg"
+                style={{ display: 'none' }}
+              />
+
+              {fileError && (
                 <div
-                  style={{
-                    width: `${processingPercent}%`,
-                    height: '100%',
-                    background: 'linear-gradient(90deg, #3b82f6 0%, #10b981 100%)',
-                    transition: 'width 0.4s ease-in-out',
-                  }}
-                />
-              </div>
+                  className="amex-status-tag amex-status-tag--danger"
+                  style={{ fontSize: 12, padding: '6px 10px' }}
+                >
+                  <AlertTriangle size={13} />
+                  <span>{fileError}</span>
+                </div>
+              )}
 
-              <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px', gap: '12px', flexWrap: 'wrap' }}>
-                <span style={{ color: 'var(--amex-ink, #0f172a)', fontWeight: 600 }}>
-                  <AppIcon className="fa-solid fa-spinner fa-spin" style={{ marginRight: '6px', color: '#3b82f6' }} />
-                  {processingStep}
-                </span>
-                <span style={{ fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)' }}>{processingPercent}%</span>
-              </div>
-
-              {liveStats && liveStats.totalPages > 0 && (
-                <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', fontSize: '11.5px', fontWeight: 700 }}>
-                  <span style={{ background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #1d4ed8)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-brand-border, #bfdbfe)' }}>
-                    📄 Página {liveStats.currentPage}/{liveStats.totalPages}
+              {file && (
+                <div className="mtib-file-chip">
+                  <FileText size={15} style={{ color: 'var(--amex-brand)', flexShrink: 0 }} />
+                  <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
+                    {file.name}
                   </span>
-                  <span style={{ background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #6d28d9)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-purple-border, #ddd6fe)' }}>
-                    📦 {liveStats.wrsExtracted} WRs extraídos
+                  <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
                   </span>
-                  <span style={{ background: 'var(--amex-ok-bg, #ecfdf5)', color: 'var(--amex-ok, #047857)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-ok-border, #a7f3d0)' }}>
-                    ⚡ {liveStats.ocrLocalPages} OCR local ($0)
-                  </span>
-                  {liveStats.aiRescuePages > 0 && (
-                    <span style={{ background: 'var(--amex-amber-bg, #fffbeb)', color: 'var(--amex-amber, #b45309)', padding: '4px 10px', borderRadius: '999px', border: '1px solid var(--amex-amber-border, #fde68a)' }}>
-                      🤖 {liveStats.aiRescuePages} Rescate IA
-                    </span>
+                  {!isProcessing && (
+                    <button
+                      type="button"
+                      onClick={() => resetExtraction(true)}
+                      aria-label="Quitar archivo seleccionado"
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--amex-ink-muted)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        padding: 2,
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
                   )}
                 </div>
               )}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* Resultados de Extracción & Cuadre Matemático */}
-      {cuadre && encabezado && (
-        <>
-          {/* Tarjetas de Métricas y Diagnóstico de Cuadre */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px'
-            }}
-          >
-            {/* Tarjeta 1: Fecha & Modalidad */}
-            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
-                Vuelo & Modalidad
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', margin: '6px 0 4px 0' }}>
-                {encabezado.fecha_vuelo || '04-10'}
-              </div>
-              <span
-                style={{
-                  display: 'inline-block',
-                  background: 'var(--amex-ok-bg, #f0fdf4)',
-                  color: 'var(--amex-ok, #15803d)',
-                  border: '1px solid var(--amex-ok-border, #bbf7d0)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 800
-                }}
-              >
-                MODALIDAD: {encabezado.modalidad || 'OFICINA'}
-              </span>
-            </div>
-
-            {/* Tarjeta 2: Guías Totales */}
-            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
-                Guías AMX
-              </div>
-              {cuadre.sin_guias || (cuadre.totales.guias_declaradas === 0 && cuadre.totales.guias_extraidas === 0) ? (
-                <>
-                  <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--amex-ink-secondary, #475569)', margin: '8px 0 4px 0' }}>
-                    Solo WRs
-                  </div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--amex-ok, #15803d)' }}>
-                    ✓ Manifiesto sin columna Guía
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
-                    <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-brand, #2563eb)' }}>
-                      {cuadre.totales.guias_extraidas}
-                    </span>
-                    <span style={{ fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                      de {cuadre.totales.guias_declaradas || cuadre.totales.guias_extraidas} declaradas
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_guias === 0 ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #dc2626)' }}>
-                    {cuadre.totales.diferencia_guias === 0 ? '✓ 100% Guías cuadradas' : `Diferencia: ${cuadre.totales.diferencia_guias}`}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Tarjeta 3: Paquetes WR Totales */}
-            <div style={{ background: 'var(--amex-surface, #ffffff)', padding: '18px', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 800, textTransform: 'uppercase' }}>
-                Paquetes WR Embarcados
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0 4px 0' }}>
-                <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-purple, #7c3aed)' }}>
-                  {cuadre.totales.paquetes_extraidos}
-                </span>
-                <span style={{ fontSize: '13px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                  de {cuadre.totales.paquetes_declarados || cuadre.totales.paquetes_extraidos} declarados
-                </span>
-              </div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: cuadre.totales.diferencia_paquetes === 0 ? 'var(--amex-ok, #15803d)' : 'var(--amex-danger, #dc2626)' }}>
-                {cuadre.totales.diferencia_paquetes === 0 ? '✓ 100% Paquetes cuadrados' : `Diferencia: ${cuadre.totales.diferencia_paquetes}`}
-              </div>
-            </div>
-
-            {/* Tarjeta 4: Estado de Cuadre */}
-            <div
-              style={{
-                background: cuadre.cuadre_perfecto ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-amber-bg, #fffbeb)',
-                padding: '18px',
-                borderRadius: '12px',
-                border: cuadre.cuadre_perfecto ? '1px solid #6ee7b7' : '1px solid var(--amex-amber-border, #fde68a)'
-              }}
-            >
-              <div style={{ fontSize: '11px', color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #047857)' : 'var(--amex-amber, #b45309)', fontWeight: 800, textTransform: 'uppercase' }}>
-                Auditoría Matemática
-              </div>
-              <div
-                style={{
-                  fontSize: '15px',
-                  fontWeight: 900,
-                  color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #065f46)' : 'var(--amex-amber, #92400e)',
-                  margin: '6px 0 4px 0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                {cuadre.cuadre_perfecto ? (
-                  <>
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" /> Cuadre Perfecto
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="w-5 h-5 text-amber-600" /> Descuadre Detectado
-                  </>
-                )}
-              </div>
-              <div style={{ fontSize: '12px', color: cuadre.cuadre_perfecto ? 'var(--amex-ok, #047857)' : 'var(--amex-amber, #b45309)' }}>
-                {cuadre.mensaje}
-              </div>
-            </div>
-          </div>
-
-          {/* Panel de Telemetría del Motor Híbrido VPS v3 */}
-          {telemetria && (
-            <div
-              style={{
-                background: 'var(--amex-canvas, #f8fafc)',
-                border: '1px solid var(--amex-border, #e2e8f0)',
-                borderRadius: '12px',
-                padding: '14px 18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink, #0f172a)' }}>
-                  <span>⚙️ Telemetría VPS Híbrido v3</span>
-                  <span style={{ color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-                    • {(telemetria.tiempo_ms / 1000).toFixed(1)}s • {telemetria.paginas_totales} pág.
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '11.5px', fontWeight: 800 }}>
-                  <span style={{ background: 'var(--amex-ok-bg, #dcfce7)', color: 'var(--amex-ok, #15803d)', padding: '3px 10px', borderRadius: '999px' }}>
-                    ⚡ OCR Local ($0): {telemetria.paginas_ocr_local}/{telemetria.paginas_totales} ({telemetria.ahorro_ia_pct}% ahorro IA)
-                  </span>
-                  {telemetria.paginas_rescate_openai > 0 && (
-                    <span style={{ background: 'var(--amex-brand-subtle, #dbeafe)', color: 'var(--amex-brand, #1d4ed8)', padding: '3px 10px', borderRadius: '999px' }}>
-                      🤖 Rescate OpenAI: {telemetria.paginas_rescate_openai} pág.
-                    </span>
-                  )}
-                  {telemetria.paginas_rescate_gemini > 0 && (
-                    <span style={{ background: 'var(--amex-purple-bg, #f3e8ff)', color: '#7e22ce', padding: '3px 10px', borderRadius: '999px' }}>
-                      ✨ Rescate Gemini: {telemetria.paginas_rescate_gemini} pág.
-                    </span>
-                  )}
-                  {(telemetria.wrs_duplicados?.length || 0) > 0 && (
-                    <span style={{ background: 'var(--amex-danger-bg, #fee2e2)', color: 'var(--amex-danger, #b91c1c)', padding: '3px 10px', borderRadius: '999px' }}>
-                      ⚠️ {telemetria.wrs_duplicados?.length} WR duplicado(s)
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {telemetria.alertas && telemetria.alertas.length > 0 && (
-                <div
-                  style={{
-                    background: 'var(--amex-amber-bg, #fffbeb)',
-                    border: '1px solid var(--amex-amber-border, #fde68a)',
-                    borderRadius: '8px',
-                    padding: '10px 12px',
-                    fontSize: '12px',
-                    color: 'var(--amex-amber, #92400e)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <strong style={{ fontSize: '11.5px', textTransform: 'uppercase' }}>Alertas & Trazabilidad por Página:</strong>
-                  {telemetria.alertas.map((alerta, idx) => (
-                    <div key={idx}>• {alerta}</div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Opciones y Barra de Filtros */}
-          <div
-            style={{
-              background: 'var(--amex-surface, #ffffff)',
-              padding: '16px',
-              borderRadius: '12px',
-              border: '1px solid var(--amex-border, #e2e8f0)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '260px' }}>
-              <div style={{ position: 'relative', width: '100%', maxWidth: '340px' }}>
-                <Search className="w-4 h-4 text-slate-400" style={{ position: 'absolute', left: '10px', top: '10px' }} />
-                <input
-                  type="text"
-                  placeholder="Buscar por Guía AMX o WR..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 34px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                    fontSize: '13px'
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => setFilterType('ALL')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: filterType === 'ALL' ? '#0f172a' : 'var(--amex-canvas, #f8fafc)',
-                    color: filterType === 'ALL' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isProcessing}
+                  className="amex-btn"
                 >
-                  Todas ({filas.length})
+                  <FileText size={13} />
+                  <span>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterType('MULTI')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: filterType === 'MULTI' ? '#7c3aed' : 'var(--amex-canvas, #f8fafc)',
-                    color: filterType === 'MULTI' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Múltiples WRs ({filas.filter((f) => (f.wrs || []).length > 1).length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterType('EMPTY')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                    background: filterType === 'EMPTY' ? '#dc2626' : 'var(--amex-canvas, #f8fafc)',
-                    color: filterType === 'EMPTY' ? '#ffffff' : 'var(--amex-ink-secondary, #475569)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Sin WR ({filas.filter((f) => (f.wrs || []).length === 0).length})
-                </button>
-                {suspectRowCount > 0 && (
+
+                {file && (
                   <button
                     type="button"
-                    onClick={() => setFilterType('SUSPECT')}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #fbbf24',
-                      background: filterType === 'SUSPECT' ? '#d97706' : 'var(--amex-amber-bg, #fffbeb)',
-                      color: filterType === 'SUSPECT' ? '#ffffff' : 'var(--amex-amber, #92400e)',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    onClick={handleProcess}
+                    disabled={isProcessing}
+                    className="amex-btn amex-btn--primary"
                   >
-                    Revisar ({suspectRowCount})
+                    {isProcessing ? (
+                      <>
+                        <RefreshCw size={13} className="animate-spin" />
+                        <span>Procesando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Digitalizar y extraer</span>
+                        <ArrowRight size={13} />
+                      </>
+                    )}
                   </button>
                 )}
               </div>
-            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setCuadre(null);
-                  setEncabezado(null);
-                  setFilas([]);
-                  setTelemetria(null);
-                  setLiveStats(null);
-                  setFile(null);
-                  setFilterType('ALL');
-                }}
-                style={{
-                  background: 'var(--amex-surface-subtle, #f1f5f9)',
-                  border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                  color: 'var(--amex-ink-secondary, #475569)',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                Cargar Otro Manifiesto
-              </button>
-            </div>
-          </div>
+              {isProcessing && (
+                <div className="mtib-progress-card">
+                  <div className="mtib-step-grid">
+                    <div className={`mtib-step-pill ${processingStage > 1 ? 'is-done' : 'is-active'}`}>
+                      <span className="mtib-step-num">{processingStage > 1 ? <Check size={11} /> : '1'}</span>
+                      <span>Subida R2 → VPS</span>
+                    </div>
+                    <div className={`mtib-step-pill ${processingStage > 2 ? 'is-done' : processingStage === 2 ? 'is-active' : ''}`}>
+                      <span className="mtib-step-num">{processingStage > 2 ? <Check size={11} /> : '2'}</span>
+                      <span>OCR local y deskew</span>
+                    </div>
+                    <div className={`mtib-step-pill ${processingStage === 3 ? 'is-active' : ''}`}>
+                      <span className="mtib-step-num">3</span>
+                      <span>Rescate IA y cuadre</span>
+                    </div>
+                  </div>
 
-          {/* Tabla de Resultados Extraídos */}
-          <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
-                <thead>
-                  <tr style={{ background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800 }}>
-                    <th style={{ padding: '12px 16px', width: '60px' }}>#</th>
-                    <th style={{ padding: '12px 16px' }}>Guía AMX</th>
-                    <th style={{ padding: '12px 16px', width: '90px' }}>Bultos</th>
-                    <th style={{ padding: '12px 16px' }}>Paquetes WR Asociados</th>
-                    <th style={{ padding: '12px 16px' }}>Observación</th>
-                    <th style={{ padding: '12px 16px', width: '120px' }}>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRows.map((row, idx) => {
-                    const wrCount = (row.wrs || []).length;
-                    return (
-                      <tr
-                        key={`${row.guia}-${idx}`}
+                  <div className="mtib-progress-track">
+                    <div className="mtib-progress-bar" style={{ width: `${processingPercent}%` }} />
+                  </div>
+
+                  <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, gap: 12, flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--amex-ink)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <RefreshCw size={12} className="animate-spin" style={{ color: 'var(--amex-brand)' }} />
+                      {processingStep}
+                    </span>
+                    <span className="amex-mono" style={{ fontWeight: 700, color: 'var(--amex-ink-muted)' }}>
+                      {processingPercent}%
+                    </span>
+                  </div>
+
+                  {liveStats && liveStats.totalPages > 0 && (
+                    <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      <span className="amex-status-tag amex-status-tag--info amex-mono">
+                        Pág. {liveStats.currentPage}/{liveStats.totalPages}
+                      </span>
+                      <span className="amex-status-tag amex-mono">
+                        {liveStats.wrsExtracted} WRs
+                      </span>
+                      <span className="amex-status-tag amex-status-tag--ok amex-mono">
+                        {liveStats.ocrLocalPages} OCR local
+                      </span>
+                      {liveStats.aiRescuePages > 0 && (
+                        <span className="amex-status-tag amex-status-tag--amber amex-mono">
+                          {liveStats.aiRescuePages} rescate IA
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Resultados de extracción y cuadre */}
+          {cuadre && encabezado && (
+            <>
+              <div className="mtib-kpi-grid">
+                <div className="mtib-kpi">
+                  <div className="mtib-kpi-head">
+                    <span className="mtib-kpi-label">Vuelo y modalidad</span>
+                    <span className="mtib-kpi-icon mtib-kpi-icon--brand"><Calendar size={14} /></span>
+                  </div>
+                  <div className="mtib-kpi-value amex-mono">{encabezado.fecha_vuelo || 'S/F'}</div>
+                  <div className="mtib-kpi-meta">
+                    <span className="amex-status-tag amex-status-tag--info">{encabezado.modalidad || 'OFICINA'}</span>
+                    {file?.name && (
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }} title={file.name}>
+                        {file.name}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mtib-kpi">
+                  <div className="mtib-kpi-head">
+                    <span className="mtib-kpi-label">Guías AMX</span>
+                    <span className="mtib-kpi-icon mtib-kpi-icon--info"><FileText size={14} /></span>
+                  </div>
+                  {cuadre.sin_guias || (cuadre.totales.guias_declaradas === 0 && cuadre.totales.guias_extraidas === 0) ? (
+                    <>
+                      <div className="mtib-kpi-value" style={{ fontSize: 18 }}>Solo WRs</div>
+                      <div className="mtib-kpi-meta" style={{ color: 'var(--amex-ok)', fontWeight: 600 }}>
+                        Manifiesto sin columna Guía
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mtib-kpi-value amex-mono" style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                        <span>{cuadre.totales.guias_extraidas}</span>
+                        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--amex-ink-muted)' }}>
+                          / {cuadre.totales.guias_declaradas || cuadre.totales.guias_extraidas}
+                        </span>
+                      </div>
+                      <div
+                        className="mtib-kpi-meta"
                         style={{
-                          borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
-                          background: wrCount > 1 ? 'var(--amex-purple-bg, #faf5ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fff1f2)' : 'var(--amex-surface, #ffffff)'
+                          fontWeight: 600,
+                          color: cuadre.totales.diferencia_guias === 0 ? 'var(--amex-ok)' : 'var(--amex-danger)',
                         }}
                       >
-                        <td style={{ padding: '10px 16px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
-                          <div>{idx + 1}</div>
-                          {row.pagina && (
-                            <div style={{ fontSize: '10px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 700 }}>
-                              Pág. {row.pagina}
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ padding: '10px 16px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--amex-ink, #0f172a)' }}>
-                          {row.guia || <span style={{ color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 600 }}>—</span>}
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '24px',
-                              height: '24px',
-                              borderRadius: '6px',
-                              background: wrCount > 1 ? 'var(--amex-purple-bg, #f3e8ff)' : wrCount === 0 ? 'var(--amex-danger-bg, #fee2e2)' : 'var(--amex-surface-subtle, #f1f5f9)',
-                              color: wrCount > 1 ? '#7e22ce' : wrCount === 0 ? 'var(--amex-danger, #b91c1c)' : 'var(--amex-ink-secondary, #475569)',
-                              fontWeight: 900,
-                              fontSize: '12px'
-                            }}
-                          >
-                            {wrCount}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          {wrCount > 0 ? (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                              {row.wrs.map((wr, wIdx) => {
-                                const isDup = duplicateWrSet.has(wr);
-                                return (
-                                  <span
-                                    key={wIdx}
-                                    title={isDup ? 'WR repetido en el manifiesto' : undefined}
+                        {cuadre.totales.diferencia_guias === 0
+                          ? 'Cuadre exacto de guías'
+                          : `Diferencia: ${cuadre.totales.diferencia_guias}`}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="mtib-kpi">
+                  <div className="mtib-kpi-head">
+                    <span className="mtib-kpi-label">Paquetes WR</span>
+                    <span className="mtib-kpi-icon mtib-kpi-icon--purple"><Package size={14} /></span>
+                  </div>
+                  <div className="mtib-kpi-value amex-mono" style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                    <span>{cuadre.totales.paquetes_extraidos}</span>
+                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--amex-ink-muted)' }}>
+                      / {cuadre.totales.paquetes_declarados || cuadre.totales.paquetes_extraidos}
+                    </span>
+                  </div>
+                  <div
+                    className="mtib-kpi-meta"
+                    style={{
+                      fontWeight: 600,
+                      color: cuadre.totales.diferencia_paquetes === 0 ? 'var(--amex-ok)' : 'var(--amex-danger)',
+                    }}
+                  >
+                    {cuadre.totales.diferencia_paquetes === 0
+                      ? 'Cuadre exacto de paquetes'
+                      : `Diferencia: ${cuadre.totales.diferencia_paquetes}`}
+                  </div>
+                </div>
+
+                <div className={`mtib-kpi ${cuadre.cuadre_perfecto ? 'mtib-kpi--ok' : 'mtib-kpi--amber'}`}>
+                  <div className="mtib-kpi-head">
+                    <span
+                      className="mtib-kpi-label"
+                      style={{ color: cuadre.cuadre_perfecto ? 'var(--amex-ok)' : 'var(--amex-amber)' }}
+                    >
+                      Auditoría matemática
+                    </span>
+                    {cuadre.cuadre_perfecto ? (
+                      <CheckCircle2 size={16} style={{ color: 'var(--amex-ok)' }} />
+                    ) : (
+                      <AlertTriangle size={16} style={{ color: 'var(--amex-amber)' }} />
+                    )}
+                  </div>
+                  <div
+                    className="mtib-kpi-value"
+                    style={{
+                      fontSize: 18,
+                      color: cuadre.cuadre_perfecto ? 'var(--amex-ok)' : 'var(--amex-amber)',
+                    }}
+                  >
+                    {cuadre.cuadre_perfecto ? 'Cuadre perfecto' : 'Descuadre detectado'}
+                  </div>
+                  <div
+                    className="mtib-kpi-meta"
+                    style={{ color: cuadre.cuadre_perfecto ? 'var(--amex-ok)' : 'var(--amex-amber)' }}
+                  >
+                    {cuadre.mensaje}
+                  </div>
+                </div>
+              </div>
+
+              {/* Telemetría expandible por página del motor VPS v3 */}
+              {telemetria && (
+                <div className="mtib-card" style={{ overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px 12px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--amex-ink)' }}>
+                      <Cpu size={14} style={{ color: 'var(--amex-brand)' }} />
+                      <span>Motor híbrido VPS v3</span>
+                      <span className="amex-mono" style={{ color: 'var(--amex-ink-muted)', fontWeight: 500 }}>
+                        {(telemetria.tiempo_ms / 1000).toFixed(1)}s · {telemetria.paginas_totales} pág.
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                      <span className="amex-status-tag amex-status-tag--ok amex-mono">
+                        OCR local: {telemetria.paginas_ocr_local}/{telemetria.paginas_totales} ({telemetria.ahorro_ia_pct}% ahorro)
+                      </span>
+                      {telemetria.paginas_rescate_openai > 0 && (
+                        <span className="amex-status-tag amex-status-tag--info amex-mono">
+                          OpenAI: {telemetria.paginas_rescate_openai} pág.
+                        </span>
+                      )}
+                      {telemetria.paginas_rescate_gemini > 0 && (
+                        <span className="amex-status-tag amex-status-tag--amber amex-mono">
+                          <Sparkles size={11} />
+                          Gemini: {telemetria.paginas_rescate_gemini} pág.
+                        </span>
+                      )}
+                      {(telemetria.wrs_duplicados?.length || 0) > 0 && (
+                        <span className="amex-status-tag amex-status-tag--danger amex-mono">
+                          {telemetria.wrs_duplicados?.length} duplicado(s)
+                        </span>
+                      )}
+                      {telemetria.paginas && telemetria.paginas.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPageTelemetry((prev) => !prev)}
+                          className="amex-btn amex-btn--ghost"
+                          style={{ height: 26, fontSize: 11.5, padding: '0 8px' }}
+                        >
+                          <span>{showPageTelemetry ? 'Ocultar páginas' : 'Ver detalle por página'}</span>
+                          {showPageTelemetry ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {telemetria.alertas && telemetria.alertas.length > 0 && (
+                    <div
+                      style={{
+                        borderTop: '1px solid var(--amex-amber-border)',
+                        background: 'var(--amex-amber-bg)',
+                        padding: '8px 14px',
+                        fontSize: 12,
+                        color: 'var(--amex-amber)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                      }}
+                    >
+                      <strong style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                        Alertas de extracción
+                      </strong>
+                      {telemetria.alertas.map((alerta, idx) => (
+                        <span key={idx}>• {alerta}</span>
+                      ))}
+                    </div>
+                  )}
+
+                  {showPageTelemetry && telemetria.paginas && telemetria.paginas.length > 0 && (
+                    <div style={{ borderTop: '1px solid var(--amex-border)', overflowX: 'auto' }}>
+                      <table className="mtib-table" style={{ fontSize: 12 }}>
+                        <thead>
+                          <tr>
+                            <th>Página</th>
+                            <th>Fuente</th>
+                            <th style={{ textAlign: 'right' }}>Filas</th>
+                            <th style={{ textAlign: 'right' }}>WRs</th>
+                            <th style={{ textAlign: 'right' }}>Confianza</th>
+                            <th style={{ textAlign: 'right' }}>Inclinación</th>
+                            <th style={{ textAlign: 'right' }}>Dudosos</th>
+                            <th>Observación</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {telemetria.paginas.map((pg) => {
+                            const src = formatSourceLabel(pg.fuente);
+                            return (
+                              <tr key={pg.pagina}>
+                                <td className="amex-mono" style={{ fontWeight: 600 }}>Pág. {pg.pagina}</td>
+                                <td>
+                                  <span className={`amex-status-tag ${src.tone}`}>{src.label}</span>
+                                </td>
+                                <td className="amex-mono" style={{ textAlign: 'right' }}>{pg.filas}</td>
+                                <td className="amex-mono" style={{ textAlign: 'right' }}>{pg.wrs}</td>
+                                <td className="amex-mono" style={{ textAlign: 'right' }}>
+                                  {(Number(pg.confianza_promedio || 0) * 100).toFixed(1)}%
+                                </td>
+                                <td className="amex-mono" style={{ textAlign: 'right', color: 'var(--amex-ink-muted)' }}>
+                                  {Number(pg.inclinacion_grados || 0).toFixed(2)}°
+                                </td>
+                                <td
+                                  className="amex-mono"
+                                  style={{
+                                    textAlign: 'right',
+                                    color: pg.dudosos > 0 ? 'var(--amex-amber)' : 'var(--amex-ink-muted)',
+                                    fontWeight: pg.dudosos > 0 ? 700 : 400,
+                                  }}
+                                >
+                                  {pg.dudosos}
+                                </td>
+                                <td style={{ color: 'var(--amex-ink-muted)', fontSize: 11.5 }}>
+                                  {pg.alerta || '—'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Barra de filtros */}
+              <div className="mtib-toolbar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 300px', flexWrap: 'wrap' }}>
+                  <div className="mtib-search-wrap">
+                    <Search size={14} className="mtib-search-icon" />
+                    <input
+                      type="text"
+                      className="mtib-search-input"
+                      placeholder="Buscar por guía AMX, WR u observación..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      aria-label="Buscar en resultados del manifiesto"
+                    />
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        className="mtib-search-clear"
+                        onClick={() => setSearchTerm('')}
+                        aria-label="Limpiar búsqueda"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setFilterType('ALL')}
+                      className={`mtib-filter-pill ${filterType === 'ALL' ? 'is-active' : ''}`}
+                    >
+                      <span>Todas</span>
+                      <span className="amex-mono" style={{ opacity: 0.85 }}>{filas.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterType('MULTI')}
+                      className={`mtib-filter-pill is-purple ${filterType === 'MULTI' ? 'is-active' : ''}`}
+                    >
+                      <span>Multi-WR</span>
+                      <span className="amex-mono" style={{ opacity: 0.85 }}>{multiRowCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterType('EMPTY')}
+                      className={`mtib-filter-pill is-danger ${filterType === 'EMPTY' ? 'is-active' : ''}`}
+                    >
+                      <span>Sin WR</span>
+                      <span className="amex-mono" style={{ opacity: 0.85 }}>{emptyRowCount}</span>
+                    </button>
+                    {suspectRowCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFilterType('SUSPECT')}
+                        className={`mtib-filter-pill is-amber ${filterType === 'SUSPECT' ? 'is-active' : ''}`}
+                      >
+                        <span>Revisar</span>
+                        <span className="amex-mono">{suspectRowCount}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleCopyFilteredWrs}
+                    disabled={filteredRows.every((f) => (f.wrs || []).length === 0)}
+                    className="amex-btn"
+                  >
+                    {copiedKey === '__ALL_WRS__' ? <Check size={13} style={{ color: 'var(--amex-ok)' }} /> : <Copy size={13} />}
+                    <span>{copiedKey === '__ALL_WRS__' ? 'WRs copiados' : 'Copiar WRs'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => resetExtraction(true)}
+                    className="amex-btn"
+                  >
+                    <Trash2 size={13} />
+                    <span>Cargar otro</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Tabla de resultados */}
+              <div className="mtib-table-card">
+                <div className="mtib-table-head-bar">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--amex-ink)' }}>
+                    <Layers size={14} style={{ color: 'var(--amex-ink-muted)' }} />
+                    <span>Filas extraídas</span>
+                    <span className="amex-status-tag amex-mono">
+                      {filteredRows.length} de {filas.length}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+                    Haz clic en un código para copiarlo
+                  </span>
+                </div>
+
+                {filteredRows.length === 0 ? (
+                  <div className="mtib-empty">
+                    <Search size={24} style={{ color: 'var(--amex-ink-faint)' }} />
+                    <div style={{ fontWeight: 600, color: 'var(--amex-ink)', fontSize: 13.5 }}>
+                      Ninguna fila coincide con los filtros actuales
+                    </div>
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterType('ALL');
+                          setSearchTerm('');
+                        }}
+                        className="amex-btn"
+                        style={{ marginTop: 4 }}
+                      >
+                        Limpiar filtros
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mtib-table-scroll">
+                    <table className="mtib-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 64 }}>#</th>
+                          <th style={{ width: 155 }}>Guía AMX</th>
+                          <th style={{ width: 72, textAlign: 'center' }}>Bultos</th>
+                          <th>Códigos WR asociados</th>
+                          <th>Observación</th>
+                          <th style={{ width: 118 }}>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRows.map((row, idx) => {
+                          const wrCount = (row.wrs || []).length;
+                          const rowClass = wrCount > 1 ? 'is-multi' : wrCount === 0 ? 'is-empty' : '';
+                          const guiaCopyKey = `g-${idx}-${row.guia}`;
+                          return (
+                            <tr key={`${row.guia}-${idx}`} className={rowClass}>
+                              <td className="amex-mono" style={{ color: 'var(--amex-ink-muted)', fontSize: 11.5 }}>
+                                <div style={{ fontWeight: 600 }}>{idx + 1}</div>
+                                {row.pagina && (
+                                  <div style={{ fontSize: 10, color: 'var(--amex-ink-faint)' }}>
+                                    P.{row.pagina}
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                {row.guia ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopy(row.guia, guiaCopyKey)}
+                                    title="Copiar guía AMX"
                                     style={{
-                                      fontFamily: 'monospace',
-                                      fontWeight: 700,
-                                      fontSize: '12px',
-                                      padding: '2px 8px',
-                                      borderRadius: '6px',
-                                      background: isDup ? 'var(--amex-danger-bg, #fef2f2)' : row.dudoso ? 'var(--amex-amber-bg, #fffbeb)' : 'var(--amex-brand-subtle, #eff6ff)',
-                                      color: isDup ? 'var(--amex-danger, #b91c1c)' : row.dudoso ? 'var(--amex-amber, #b45309)' : 'var(--amex-brand, #1d4ed8)',
-                                      border: `1px solid ${isDup ? 'var(--amex-danger-border, #fca5a5)' : row.dudoso ? 'var(--amex-amber-border, #fcd34d)' : 'var(--amex-brand-border, #bfdbfe)'}`
+                                      border: 'none',
+                                      background: 'transparent',
+                                      padding: 0,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 5,
+                                      cursor: 'pointer',
+                                      color: 'var(--amex-ink)',
+                                      fontWeight: 600,
+                                      fontSize: 12.5,
+                                    }}
+                                    className="amex-mono"
+                                  >
+                                    <span>{row.guia}</span>
+                                    {copiedKey === guiaCopyKey ? (
+                                      <Check size={12} style={{ color: 'var(--amex-ok)' }} />
+                                    ) : (
+                                      <Copy size={11} style={{ color: 'var(--amex-ink-faint)' }} />
+                                    )}
+                                  </button>
+                                ) : (
+                                  <span style={{ color: 'var(--amex-ink-faint)' }}>—</span>
+                                )}
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span
+                                  className={`amex-status-tag amex-mono ${
+                                    wrCount > 1
+                                      ? ''
+                                      : wrCount === 0
+                                      ? 'amex-status-tag--danger'
+                                      : ''
+                                  }`}
+                                  style={
+                                    wrCount > 1
+                                      ? {
+                                          background: 'var(--amex-purple-bg)',
+                                          borderColor: 'var(--amex-purple-border)',
+                                          color: 'var(--amex-purple)',
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {wrCount}
+                                </span>
+                              </td>
+                              <td>
+                                {wrCount > 0 ? (
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                    {row.wrs.map((wr, wIdx) => {
+                                      const isDup = duplicateWrSet.has(wr);
+                                      const wrKey = `w-${idx}-${wIdx}-${wr}`;
+                                      return (
+                                        <button
+                                          key={wrKey}
+                                          type="button"
+                                          onClick={() => handleCopy(wr, wrKey)}
+                                          title={isDup ? 'WR repetido en el manifiesto · clic para copiar' : 'Copiar WR'}
+                                          className={`mtib-wr-chip ${isDup ? 'is-dup' : row.dudoso ? 'is-suspect' : ''}`}
+                                        >
+                                          <span>{wr}</span>
+                                          {copiedKey === wrKey ? (
+                                            <Check size={11} style={{ color: 'var(--amex-ok)' }} />
+                                          ) : isDup ? (
+                                            <AlertTriangle size={11} />
+                                          ) : null}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <span style={{ color: 'var(--amex-danger)', fontWeight: 600, fontSize: 12 }}>
+                                    Sin código WR
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ color: 'var(--amex-ink-muted)', fontSize: 12 }}>
+                                {row.observacion || '—'}
+                              </td>
+                              <td>
+                                {wrCount > 1 ? (
+                                  <span
+                                    className="amex-status-tag"
+                                    style={{
+                                      background: 'var(--amex-purple-bg)',
+                                      borderColor: 'var(--amex-purple-border)',
+                                      color: 'var(--amex-purple)',
                                     }}
                                   >
-                                    {wr}{isDup ? ' ⚠️' : ''}
+                                    <Package size={11} />
+                                    {wrCount} bultos
                                   </span>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <span style={{ color: 'var(--amex-danger, #dc2626)', fontWeight: 700, fontStyle: 'italic' }}>
-                              Sin código WR registrado
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: '10px 16px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                          {row.observacion || '—'}
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          {wrCount > 1 ? (
-                            <span style={{ color: '#7e22ce', background: 'var(--amex-purple-bg, #f3e8ff)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
-                              📦 {wrCount} Bultos
-                            </span>
-                          ) : wrCount === 1 ? (
-                            <span style={{ color: 'var(--amex-ok, #15803d)', background: 'var(--amex-ok-bg, #dcfce7)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
-                              ✓ 1 Bulto
-                            </span>
-                          ) : (
-                            <span style={{ color: 'var(--amex-danger, #b91c1c)', background: 'var(--amex-danger-bg, #fee2e2)', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800 }}>
-                              Pendiente
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                                ) : wrCount === 1 ? (
+                                  <span className="amex-status-tag amex-status-tag--ok">
+                                    <Check size={11} />
+                                    1 bulto
+                                  </span>
+                                ) : (
+                                  <span className="amex-status-tag amex-status-tag--danger">
+                                    Pendiente
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
-    </>
-  )}
-</div>
+    </div>
   );
 }

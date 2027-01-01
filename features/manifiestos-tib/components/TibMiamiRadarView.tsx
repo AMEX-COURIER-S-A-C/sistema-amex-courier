@@ -13,14 +13,13 @@ import {
   Package,
   Weight,
   Clock,
-  ShieldCheck,
   AlertCircle,
-  FileSpreadsheet,
   Image as ImageIcon,
   FileText,
-  MapPin,
   Mail,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { alertDialog } from '@/lib/dialog';
@@ -68,22 +67,20 @@ interface TibResponse {
 }
 
 export default function TibMiamiRadarView() {
-  // Helpers de fecha en zona horaria America/Lima (UTC-5)
   const getYesterdayIso = () => getLimaYesterdayString();
-
   const getTodayIso = () => getLimaDateString();
 
   const [selectedDate, setSelectedDate] = useState<string>(getYesterdayIso());
-  const [clientFilter, setClientFilter] = useState('AMEX');
+  const [clientFilter] = useState('AMEX');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [data, setData] = useState<TibResponse | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [copiedWrs, setCopiedWrs] = useState(false);
-  const [copiedTracking, setCopiedTracking] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<{ urls: string[]; index: number; title: string } | null>(null);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
-  // Cargar datos desde la API
   const fetchTibData = useCallback(async (dateToQuery: string) => {
     setIsLoading(true);
     setErrorMsg(null);
@@ -91,9 +88,9 @@ export default function TibMiamiRadarView() {
       const res = await fetch(
         `/api/tib/recepcion-diaria?date=${encodeURIComponent(dateToQuery)}&client=${encodeURIComponent(clientFilter)}`
       );
-      const json: TibResponse = await res.json();
+      const json: TibResponse & { error?: string } = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error((json as any).error || 'Error al conectar con TIBCARGO');
+        throw new Error(json.error || 'Error al conectar con TIBCARGO');
       }
       setData(json);
     } catch (err: unknown) {
@@ -104,12 +101,27 @@ export default function TibMiamiRadarView() {
     }
   }, [clientFilter]);
 
-  // Carga inicial automática al montar (diseñado para las 7:30 AM)
   useEffect(() => {
     fetchTibData(selectedDate);
   }, [fetchTibData, selectedDate]);
 
-  // Filtrado reactivo en memoria con el buscador
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreviewImage(null);
+      } else if (e.key === 'ArrowRight' && previewImage.urls.length > 1) {
+        setPreviewImage((prev) => (prev ? { ...prev, index: (prev.index + 1) % prev.urls.length } : null));
+      } else if (e.key === 'ArrowLeft' && previewImage.urls.length > 1) {
+        setPreviewImage((prev) =>
+          prev ? { ...prev, index: (prev.index - 1 + prev.urls.length) % prev.urls.length } : null
+        );
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewImage]);
+
   const filteredPackages = useMemo(() => {
     if (!data?.paquetes) return [];
     if (!searchTerm.trim()) return data.paquetes;
@@ -126,23 +138,19 @@ export default function TibMiamiRadarView() {
     });
   }, [data?.paquetes, searchTerm]);
 
-  // Copiar todas las guías WR al portapapeles
   const handleCopyAllWrs = async () => {
-    if (!data?.paquetes || data.paquetes.length === 0) return;
-    const wrList = data.paquetes.map((p) => p.wr).join('\n');
-    await navigator.clipboard.writeText(wrList);
+    if (filteredPackages.length === 0) return;
+    await navigator.clipboard.writeText(filteredPackages.map((p) => p.wr).join('\n'));
     setCopiedWrs(true);
-    setTimeout(() => setCopiedWrs(false), 2200);
+    setTimeout(() => setCopiedWrs(false), 2000);
   };
 
-  // Copiar tracking individual
-  const handleCopyTracking = async (trk: string) => {
-    await navigator.clipboard.writeText(trk);
-    setCopiedTracking(trk);
-    setTimeout(() => setCopiedTracking(null), 2000);
+  const handleCopyValue = async (value: string, key: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
   };
 
-  // Exportar reporte formal a Excel
   const handleExportExcel = () => {
     if (!data?.paquetes || data.paquetes.length === 0) return;
 
@@ -165,14 +173,9 @@ export default function TibMiamiRadarView() {
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Recepcion_Miami');
-
-    const fileName = `Recepcion_Miami_AMEX_${data.fechaConsultada}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    XLSX.writeFile(wb, `Recepcion_Miami_AMEX_${data.fechaConsultada}.xlsx`);
   };
 
-  const [isSendingEmail, setIsSendingEmail] = useState(false);
-
-  // Enviar reporte diario con Excel adjunto a Gerencia
   const handleSendEmailReport = async () => {
     if (!data?.paquetes || data.paquetes.length === 0) return;
     setIsSendingEmail(true);
@@ -190,14 +193,14 @@ export default function TibMiamiRadarView() {
         throw new Error(result.error || 'Error al enviar el reporte por correo.');
       }
       alertDialog({
-        title: '¡Reporte Enviado al Correo!',
-        message: `El reporte matutino de Miami con archivo Excel adjunto (${result.kpis.totalBultos} bultos, ${result.kpis.pesoTotalLbs.toFixed(1)} lbs) fue enviado exitosamente a:\n• sistemaamexcourier@gmail.com\n• maldonado4250@gmail.com`,
+        title: 'Reporte enviado',
+        message: `El reporte matutino de Miami con Excel adjunto (${result.kpis.totalBultos} bultos, ${result.kpis.pesoTotalLbs.toFixed(1)} lbs) fue enviado a:\n• sistemaamexcourier@gmail.com\n• maldonado4250@gmail.com`,
         variant: 'info',
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error inesperado al enviar correo';
       alertDialog({
-        title: 'Error al Enviar Reporte',
+        title: 'Error al enviar reporte',
         message: msg,
         variant: 'danger',
       });
@@ -206,718 +209,507 @@ export default function TibMiamiRadarView() {
     }
   };
 
+  const yesterdayIso = getYesterdayIso();
+  const todayIso = getTodayIso();
+  const avgWeight =
+    data && data.metricas.totalPaquetes > 0
+      ? (data.metricas.totalPeso / data.metricas.totalPaquetes).toFixed(2)
+      : '0.00';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '1440px', margin: '0 auto' }}>
-      
-      {/* 1. Cabecera Hero */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #064e3b 100%)',
-          borderRadius: '16px',
-          padding: '22px 26px',
-          color: '#ffffff',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.4)',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '14px',
-              background: 'rgba(16, 185, 129, 0.2)',
-              border: '1.5px solid rgba(16, 185, 129, 0.4)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#34d399'
-            }}
-          >
-            <Radio className="w-7 h-7 animate-pulse" />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Cabecera integrada con el sistema */}
+      <div className="mtib-radar-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <div className="mtib-kpi-icon mtib-kpi-icon--ok" style={{ width: 40, height: 40, borderRadius: 10 }}>
+            <Radio size={18} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, letterSpacing: '-0.3px' }}>
-                17.2 📡 Recepción Diaria en Miami (TIB CARGO en Vivo)
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--amex-ink)' }}>
+                Recepción diaria en Miami
               </h2>
-              <span
-                style={{
-                  background: 'rgba(16, 185, 129, 0.25)',
-                  color: '#6ee7b7',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '6px'
-                }}
-              >
-                ● TIB Miami Online
+              <span className="amex-status-tag amex-status-tag--ok">
+                <span className="amex-dot" style={{ background: 'var(--amex-ok)' }} />
+                <span>TIB en vivo</span>
               </span>
             </div>
-            <p style={{ margin: '4px 0 0 0', color: 'var(--amex-ink-faint, #94a3b8)', fontSize: '13px', lineHeight: '1.4' }}>
-              Monitoreo matutino de paquetes ingresados en el almacén de Miami. Diseñado para consultar a las <strong>7:30 AM (Lima)</strong> el cierre completo del día anterior.
+            <p style={{ margin: '2px 0 0 0', fontSize: 12.5, color: 'var(--amex-ink-muted)' }}>
+              Paquetes AMEX ingresados en almacén Miami. Ideal para revisar a las <strong>7:30 AM (Lima)</strong> el cierre del día anterior.
             </p>
           </div>
         </div>
 
-        {/* Acciones principales del Hero */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={handleCopyAllWrs}
-            disabled={!data || data.paquetes.length === 0}
-            style={{
-              background: copiedWrs ? '#15803d' : 'rgba(255, 255, 255, 0.12)',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.25)',
-              padding: '9px 14px',
-              borderRadius: '8px',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              cursor: (!data || data.paquetes.length === 0) ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.15s ease'
-            }}
+            disabled={filteredPackages.length === 0}
+            className="amex-btn"
           >
-            {copiedWrs ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-            {copiedWrs ? '¡Guías Copiadas!' : 'Copiar WRs (Columna)'}
+            {copiedWrs ? <Check size={13} style={{ color: 'var(--amex-ok)' }} /> : <Copy size={13} />}
+            <span>{copiedWrs ? 'WRs copiados' : 'Copiar WRs'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportExcel}
             disabled={!data || data.paquetes.length === 0}
-            style={{
-              background: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              padding: '9px 16px',
-              borderRadius: '8px',
-              fontSize: '12.5px',
-              fontWeight: 900,
-              cursor: (!data || data.paquetes.length === 0) ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 12px rgba(5, 150, 105, 0.35)',
-              transition: 'all 0.15s ease'
-            }}
+            className="amex-btn"
           >
-            <Download className="w-4 h-4" /> Exportar a Excel
+            <Download size={13} />
+            <span>Exportar Excel</span>
           </button>
 
           <button
             type="button"
             onClick={handleSendEmailReport}
             disabled={!data || data.paquetes.length === 0 || isSendingEmail}
-            title="Enviar este reporte con archivo Excel adjunto a sistemaamexcourier@gmail.com y maldonado4250@gmail.com"
-            style={{
-              background: isSendingEmail ? '#475569' : '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              padding: '9px 16px',
-              borderRadius: '8px',
-              fontSize: '12.5px',
-              fontWeight: 900,
-              cursor: (!data || data.paquetes.length === 0 || isSendingEmail) ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
-              transition: 'all 0.15s ease'
-            }}
+            title="Enviar reporte con Excel adjunto a sistemaamexcourier@gmail.com y maldonado4250@gmail.com"
+            className="amex-btn amex-btn--primary"
           >
-            <Mail className={`w-4 h-4 ${isSendingEmail ? 'animate-spin' : ''}`} />
-            {isSendingEmail ? 'Enviando Reporte...' : '📧 Enviar Resumen al Correo'}
+            {isSendingEmail ? <RefreshCw size={13} className="animate-spin" /> : <Mail size={13} />}
+            <span>{isSendingEmail ? 'Enviando...' : 'Enviar al correo'}</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Barra de Control Matutino y Filtros Rápidos */}
-      <div
-        style={{
-          background: 'var(--amex-surface, #ffffff)',
-          borderRadius: '14px',
-          border: '1px solid var(--amex-border, #e2e8f0)',
-          padding: '16px 20px',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '14px'
-        }}
-      >
-        {/* Selector de Fechas Rápidas */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--amex-ink-secondary, #475569)', marginRight: '4px' }}>
-            Fecha de Recepción:
+      {/* Barra de fecha y búsqueda */}
+      <div className="mtib-toolbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--amex-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+            Fecha
           </span>
 
           <button
             type="button"
-            onClick={() => setSelectedDate(getYesterdayIso())}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '8px',
-              border: selectedDate === getYesterdayIso() ? '2px solid #059669' : '1px solid var(--amex-border-strong, #cbd5e1)',
-              background: selectedDate === getYesterdayIso() ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-canvas, #f8fafc)',
-              color: selectedDate === getYesterdayIso() ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #334155)',
-              fontWeight: 800,
-              fontSize: '12px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px'
-            }}
+            onClick={() => setSelectedDate(yesterdayIso)}
+            className={`mtib-filter-pill ${selectedDate === yesterdayIso ? 'is-active' : ''}`}
           >
-            <Clock className="w-3.5 h-3.5 text-emerald-600" /> 📅 Ayer (Recomendado 7:30 AM)
+            <Clock size={12} />
+            <span>Ayer (7:30 AM)</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setSelectedDate(getTodayIso())}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '8px',
-              border: selectedDate === getTodayIso() ? '2px solid #059669' : '1px solid var(--amex-border-strong, #cbd5e1)',
-              background: selectedDate === getTodayIso() ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-canvas, #f8fafc)',
-              color: selectedDate === getTodayIso() ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-secondary, #334155)',
-              fontWeight: 800,
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
+            onClick={() => setSelectedDate(todayIso)}
+            className={`mtib-filter-pill ${selectedDate === todayIso ? 'is-active' : ''}`}
           >
-            Hoy en Vivo
+            <span>Hoy</span>
           </button>
 
-          {/* Chips con fechas disponibles detectadas en TIB */}
           {data?.fechasDisponibles?.slice(0, 3).map((f) => {
-            const isSelected = selectedDate === f.date;
-            if (f.date === getYesterdayIso() || f.date === getTodayIso()) return null;
+            if (f.date === yesterdayIso || f.date === todayIso) return null;
             return (
               <button
                 key={f.date}
                 type="button"
                 onClick={() => setSelectedDate(f.date)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  border: isSelected ? '2px solid #059669' : '1px solid var(--amex-border, #e2e8f0)',
-                  background: isSelected ? 'var(--amex-ok-bg, #ecfdf5)' : 'var(--amex-surface, #ffffff)',
-                  color: isSelected ? 'var(--amex-ok, #065f46)' : 'var(--amex-ink-muted, #64748b)',
-                  fontWeight: 700,
-                  fontSize: '11.5px',
-                  cursor: 'pointer'
-                }}
+                className={`mtib-filter-pill amex-mono ${selectedDate === f.date ? 'is-active' : ''}`}
               >
-                {f.date} ({f.amexCount})
+                <span>{f.date}</span>
+                <span style={{ opacity: 0.75 }}>({f.amexCount})</span>
               </button>
             );
           })}
 
-          {/* Selector de Fecha Personalizado */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '4px' }}>
-            <Calendar className="w-4 h-4 text-slate-400" />
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Calendar size={14} style={{ color: 'var(--amex-ink-faint)' }} />
             <input
               type="date"
+              className="mtib-date-input"
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              style={{
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                padding: '5px 10px',
-                borderRadius: '6px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                color: 'var(--amex-ink, #0f172a)',
-                outline: 'none',
-                background: 'var(--amex-canvas, #f8fafc)'
-              }}
+              aria-label="Seleccionar fecha de recepción en Miami"
             />
           </div>
         </div>
 
-        {/* Buscador & Refrescar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{ position: 'relative', width: '240px' }}>
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 260px', justifyContent: 'flex-end' }}>
+          <div className="mtib-search-wrap">
+            <Search size={14} className="mtib-search-icon" />
             <input
               type="text"
-              placeholder="Buscar WR, cliente, tracking..."
+              className="mtib-search-input"
+              placeholder="Buscar WR, cliente, tracking, rack..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '6px 10px 6px 32px',
-                borderRadius: '8px',
-                border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                fontSize: '12.5px',
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
+              aria-label="Buscar paquetes en recepción Miami"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                className="mtib-search-clear"
+                onClick={() => setSearchTerm('')}
+                aria-label="Limpiar búsqueda"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           <button
             type="button"
             onClick={() => fetchTibData(selectedDate)}
             disabled={isLoading}
-            style={{
-              background: 'var(--amex-canvas, #f8fafc)',
-              border: '1px solid var(--amex-border-strong, #cbd5e1)',
-              color: 'var(--amex-ink-secondary, #334155)',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: isLoading ? 'wait' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className="amex-btn"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-600' : ''}`} />
-            {isLoading ? 'Consultando...' : 'Actualizar'}
+            <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+            <span>{isLoading ? 'Consultando...' : 'Actualizar'}</span>
           </button>
         </div>
       </div>
 
-      {/* 3. Mensaje de Error si falla la conexión */}
+      {/* Error */}
       {errorMsg && (
         <div
+          className="mtib-card"
           style={{
-            background: 'var(--amex-danger-bg, #fef2f2)',
-            border: '1.5px solid #f87171',
-            borderRadius: '12px',
-            padding: '14px 18px',
-            color: 'var(--amex-danger, #991b1b)',
+            background: 'var(--amex-danger-bg)',
+            borderColor: 'var(--amex-danger-border)',
+            padding: '10px 14px',
+            color: 'var(--amex-danger)',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
-            fontSize: '13px',
-            fontWeight: 700
+            gap: 8,
+            fontSize: 13,
+            fontWeight: 600,
           }}
         >
-          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-          <span>Error al consultar el servidor de TIBCARGO: {errorMsg}</span>
+          <AlertCircle size={16} style={{ flexShrink: 0 }} />
+          <span>No se pudo consultar TIBCARGO: {errorMsg}</span>
         </div>
       )}
 
-      {/* 4. Tarjetas KPI de Métricas Diarias */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-        
-        {/* KPI 1: Total Paquetes */}
-        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-ok-bg, #ecfdf5)', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Package className="w-6 h-6" />
+      {/* KPIs */}
+      <div className="mtib-kpi-grid">
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Paquetes recibidos</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--ok"><Package size={14} /></span>
           </div>
-          <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
-              Paquetes AMEX Recibidos
-            </span>
-            <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', letterSpacing: '-0.5px', marginTop: '2px' }}>
-              {isLoading ? '...' : data?.metricas.totalPaquetes ?? 0}
-            </div>
-            <span style={{ fontSize: '11px', color: '#059669', fontWeight: 700 }}>
-              Fecha: {selectedDate}
-            </span>
-          </div>
+          <div className="mtib-kpi-value amex-mono">{isLoading ? '—' : data?.metricas.totalPaquetes ?? 0}</div>
+          <div className="mtib-kpi-meta amex-mono">Fecha: {selectedDate}</div>
         </div>
 
-        {/* KPI 2: Peso Acumulado */}
-        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-brand-subtle, #eff6ff)', color: 'var(--amex-brand, #2563eb)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Weight className="w-6 h-6" />
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Peso total estimado</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--brand"><Weight size={14} /></span>
           </div>
-          <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
-              Peso Total Estimado
-            </span>
-            <div style={{ fontSize: '24px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', letterSpacing: '-0.5px', marginTop: '2px' }}>
-              {isLoading ? '...' : `${data?.metricas.totalPeso ?? 0} lbs`}
-            </div>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-              Promedio: {data && data.metricas.totalPaquetes > 0 ? (data.metricas.totalPeso / data.metricas.totalPaquetes).toFixed(2) : 0} por bulto
-            </span>
-          </div>
+          <div className="mtib-kpi-value amex-mono">{isLoading ? '—' : `${data?.metricas.totalPeso ?? 0} lbs`}</div>
+          <div className="mtib-kpi-meta amex-mono">Promedio: {avgWeight} lbs/bulto</div>
         </div>
 
-        {/* KPI 3: Hora de Corte Miami (El dato clave para el usuario) */}
-        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1.5px solid var(--amex-border-strong, #cbd5e1)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-amber-bg, #fef3c7)', color: 'var(--amex-amber, #d97706)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Clock className="w-6 h-6" />
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Última recepción</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--amber"><Clock size={14} /></span>
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-amber, #b45309)', textTransform: 'uppercase' }}>
-                🚨 Hora de Última Recepción
-              </span>
-            </div>
-            <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', fontFamily: 'monospace', marginTop: '2px' }}>
-              {isLoading ? '...' : data?.metricas.ultimaHora ?? 'Sin recepciones'}
-            </div>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-              Corte de turno de Miami
-            </span>
+          <div className="mtib-kpi-value amex-mono">
+            {isLoading ? '—' : data?.metricas.ultimaHora ?? 'Sin datos'}
           </div>
+          <div className="mtib-kpi-meta">Corte de turno Miami</div>
         </div>
 
-        {/* KPI 4: Primera Recepción */}
-        <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '12px', border: '1px solid var(--amex-border, #e2e8f0)', padding: '16px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '10px', background: 'var(--amex-purple-bg, #f5f3ff)', color: 'var(--amex-purple, #7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Clock className="w-6 h-6" />
+        <div className="mtib-kpi">
+          <div className="mtib-kpi-head">
+            <span className="mtib-kpi-label">Primera recepción</span>
+            <span className="mtib-kpi-icon mtib-kpi-icon--purple"><Clock size={14} /></span>
           </div>
-          <div>
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--amex-ink-muted, #64748b)', textTransform: 'uppercase' }}>
-              Primera Recepción
-            </span>
-            <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--amex-ink, #0f172a)', fontFamily: 'monospace', marginTop: '2px' }}>
-              {isLoading ? '...' : data?.metricas.primeraHora ?? 'Sin recepciones'}
-            </div>
-            <span style={{ fontSize: '11px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-              Apertura de recepción
-            </span>
+          <div className="mtib-kpi-value amex-mono">
+            {isLoading ? '—' : data?.metricas.primeraHora ?? 'Sin datos'}
           </div>
+          <div className="mtib-kpi-meta">Apertura de recepción</div>
         </div>
       </div>
 
-      {/* 5. Tabla Detallada de Paquetes Recibidos */}
-      <div style={{ background: 'var(--amex-surface, #ffffff)', borderRadius: '14px', border: '1px solid var(--amex-border, #e2e8f0)', overflow: 'hidden', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
-        
-        {/* Cabecera de la tabla */}
-        <div style={{ padding: '14px 20px', background: 'var(--amex-canvas, #f8fafc)', borderBottom: '1px solid var(--amex-border, #e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--amex-ink, #1e293b)' }}>
-              Listado de Bultos Recibidos en Miami
-            </span>
-            <span style={{ background: 'var(--amex-surface-hover, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+      {/* Tabla de paquetes */}
+      <div className="mtib-table-card">
+        <div className="mtib-table-head-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--amex-ink)' }}>
+            <span>Bultos recibidos en Miami</span>
+            <span className="amex-status-tag amex-mono">
               {filteredPackages.length} de {data?.metricas.totalPaquetes ?? 0}
             </span>
           </div>
-
-          <span style={{ fontSize: '12px', color: 'var(--amex-ink-muted, #64748b)', fontWeight: 600 }}>
-            Fecha consultada: <strong>{selectedDate}</strong>
+          <span className="amex-mono" style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+            {selectedDate}
           </span>
         </div>
 
-        {/* Cuerpo de la tabla */}
         {isLoading ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--amex-ink-muted, #64748b)' }}>
-            <RefreshCw className="w-8 h-8 animate-spin text-emerald-600" style={{ margin: '0 auto 12px auto' }} />
-            <p style={{ margin: 0, fontWeight: 800, fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>
-              Consultando servidor de TIBCARGO en Miami...
-            </p>
-            <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>
-              Filtrando paquetes con consignatario AMEX.
-            </p>
+          <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="mtib-skeleton-row" style={{ width: `${92 - i * 4}%` }} />
+            ))}
           </div>
         ) : filteredPackages.length === 0 ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--amex-ink-faint, #94a3b8)' }}>
-            <Package className="w-10 h-10 text-slate-300" style={{ margin: '0 auto 10px auto' }} />
-            <p style={{ margin: '0 0 4px 0', fontWeight: 800, fontSize: '14px', color: 'var(--amex-ink, #0f172a)' }}>
-              No se encontraron paquetes de AMEX para el {selectedDate}
-            </p>
-            <p style={{ margin: 0, fontSize: '12.5px' }}>
-              El almacén de Miami pudo estar cerrado o no se registró carga para AMEX en esta fecha.
-            </p>
+          <div className="mtib-empty">
+            <Package size={26} style={{ color: 'var(--amex-ink-faint)' }} />
+            <div style={{ fontWeight: 600, color: 'var(--amex-ink)', fontSize: 13.5 }}>
+              {searchTerm.trim()
+                ? 'Sin coincidencias para tu búsqueda'
+                : `No se encontraron paquetes AMEX el ${selectedDate}`}
+            </div>
+            <div style={{ fontSize: 12.5 }}>
+              {searchTerm.trim()
+                ? 'Prueba con otro WR, cliente o tracking.'
+                : 'El almacén de Miami pudo estar cerrado o no registró carga AMEX en esta fecha.'}
+            </div>
+            {searchTerm.trim() && (
+              <button type="button" onClick={() => setSearchTerm('')} className="amex-btn" style={{ marginTop: 4 }}>
+                Limpiar búsqueda
+              </button>
+            )}
           </div>
         ) : (
-          <div style={{ maxHeight: '540px', overflowY: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
-              <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--amex-canvas, #f8fafc)' }}>
-                <tr style={{ borderBottom: '1px solid var(--amex-border, #e2e8f0)', color: 'var(--amex-ink-secondary, #475569)', fontWeight: 800, fontSize: '11.5px', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px', width: '40px' }}>#</th>
-                  <th style={{ padding: '10px 14px' }}>Guía WR</th>
-                  <th style={{ padding: '10px 14px' }}>Consignatario AMEX</th>
-                  <th style={{ padding: '10px 14px' }}>Tracking USA</th>
-                  <th style={{ padding: '10px 14px' }}>Peso</th>
-                  <th style={{ padding: '10px 14px' }}>Empaque</th>
-                  <th style={{ padding: '10px 14px' }}>Rack Miami</th>
-                  <th style={{ padding: '10px 14px' }}>Hora Miami</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'center' }}>Foto / Ticket</th>
+          <div className="mtib-table-scroll" style={{ maxHeight: 540 }}>
+            <table className="mtib-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 48 }}>#</th>
+                  <th>Guía WR</th>
+                  <th>Consignatario</th>
+                  <th>Tracking USA</th>
+                  <th style={{ textAlign: 'right' }}>Peso</th>
+                  <th>Empaque</th>
+                  <th>Rack Miami</th>
+                  <th>Hora Miami</th>
+                  <th style={{ textAlign: 'center' }}>Foto / Ticket</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredPackages.map((p, idx) => (
-                  <tr
-                    key={p.id || idx}
-                    style={{
-                      borderBottom: '1px solid var(--amex-border-subtle, #f1f5f9)',
-                      background: idx % 2 === 0 ? 'var(--amex-surface, #ffffff)' : '#fcfdfe'
-                    }}
-                  >
-                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink-faint, #94a3b8)', fontWeight: 700 }}>
-                      {idx + 1}
-                    </td>
+                {filteredPackages.map((p, idx) => {
+                  const pkgFotos =
+                    Array.isArray(p.fotos) && p.fotos.length > 0
+                      ? p.fotos
+                      : splitPhotoUrls(p.fotoUrl);
+                  const photoList = pkgFotos.length === 0 && p.fotoUrl ? [p.fotoUrl] : pkgFotos;
+                  const displayTicket = resolveDisplayTicketUrl(p.ticketUrl, p.wr) || p.ticketUrl;
+                  const wrKey = `m-wr-${p.id || idx}`;
+                  const trkKey = `m-trk-${p.id || idx}`;
 
-                    {/* WR */}
-                    <td style={{ padding: '10px 14px' }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 900, color: 'var(--amex-brand, #1e40af)', fontSize: '12.5px' }}>
-                        {p.wr}
-                      </span>
-                    </td>
-
-                    {/* Cliente */}
-                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 700, maxWidth: '200px' }}>
-                      {p.cliente}
-                    </td>
-
-                    {/* Tracking */}
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span style={{ fontFamily: 'monospace', color: 'var(--amex-ink-secondary, #334155)', fontSize: '11.5px' }}>
-                          {p.tracking}
+                  return (
+                    <tr key={p.id || idx}>
+                      <td className="amex-mono" style={{ color: 'var(--amex-ink-faint)', fontSize: 11.5 }}>
+                        {idx + 1}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyValue(p.wr, wrKey)}
+                          className="mtib-wr-chip"
+                          title="Copiar WR"
+                        >
+                          <span>{p.wr}</span>
+                          {copiedKey === wrKey && <Check size={11} style={{ color: 'var(--amex-ok)' }} />}
+                        </button>
+                      </td>
+                      <td style={{ fontWeight: 600, maxWidth: 220 }}>{p.cliente}</td>
+                      <td>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span className="amex-mono" style={{ color: 'var(--amex-ink-secondary)', fontSize: 11.5 }}>
+                            {p.tracking || '—'}
+                          </span>
+                          {p.tracking && p.tracking !== '—' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyValue(p.tracking, trkKey)}
+                              title="Copiar tracking"
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                padding: 2,
+                                cursor: 'pointer',
+                                color: 'var(--amex-ink-faint)',
+                                display: 'inline-flex',
+                              }}
+                            >
+                              {copiedKey === trkKey ? (
+                                <Check size={12} style={{ color: 'var(--amex-ok)' }} />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className="amex-mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                        {p.peso > 0 ? `${p.peso} lbs` : '—'}
+                      </td>
+                      <td>
+                        <span className="amex-status-tag">{p.tipoEmpaque || 'CAJA'}</span>
+                      </td>
+                      <td>
+                        <span className="amex-status-tag amex-status-tag--ok amex-mono">
+                          {p.rackMiami || 'S/U'}
                         </span>
-                        {p.tracking && p.tracking !== '—' && (
-                          <button
-                            type="button"
-                            onClick={() => handleCopyTracking(p.tracking)}
-                            title="Copiar Tracking"
-                            style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: 'var(--amex-ink-muted, #64748b)' }}
-                          >
-                            {copiedTracking === p.tracking ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3 h-3 hover:text-slate-900" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                      </td>
+                      <td className="amex-mono" style={{ color: 'var(--amex-ink-secondary)', fontWeight: 600 }}>
+                        {p.horaRegistro}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {photoList.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewImage({
+                                  urls: photoList,
+                                  index: 0,
+                                  title: `${p.wr} · ${p.cliente}`,
+                                })
+                              }
+                              className="amex-btn"
+                              style={{ height: 26, fontSize: 11, padding: '0 8px' }}
+                            >
+                              <ImageIcon size={12} />
+                              <span>{photoList.length > 1 ? `Fotos (${photoList.length})` : 'Foto'}</span>
+                            </button>
+                          ) : (
+                            <span style={{ color: 'var(--amex-ink-faint)', fontSize: 11.5 }}>—</span>
+                          )}
 
-                    {/* Peso */}
-                    <td style={{ padding: '10px 14px', color: 'var(--amex-ink, #0f172a)', fontWeight: 800 }}>
-                      {p.peso > 0 ? `${p.peso} lbs` : '—'}
-                    </td>
-
-                    {/* Empaque */}
-                    <td style={{ padding: '10px 14px' }}>
-                      <span
-                        style={{
-                          background: 'var(--amex-surface-subtle, #f1f5f9)',
-                          color: 'var(--amex-ink-secondary, #475569)',
-                          border: '1px solid var(--amex-border-strong, #cbd5e1)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          fontSize: '10.5px',
-                          fontWeight: 700
-                        }}
-                      >
-                        {p.tipoEmpaque || 'CAJA'}
-                      </span>
-                    </td>
-
-                    {/* Rack */}
-                    <td style={{ padding: '10px 14px' }}>
-                      <span
-                        style={{
-                          background: 'var(--amex-ok-bg, #ecfdf5)',
-                          color: 'var(--amex-ok, #065f46)',
-                          border: '1px solid var(--amex-ok-border, #a7f3d0)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          fontFamily: 'monospace'
-                        }}
-                      >
-                        {p.rackMiami || 'S/U'}
-                      </span>
-                    </td>
-
-                    {/* Hora */}
-                    <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 800, color: 'var(--amex-ink-secondary, #334155)' }}>
-                      {p.horaRegistro}
-                    </td>
-
-                    {/* Foto / Ticket */}
-                    <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                      {(() => {
-                        const pkgFotos =
-                          Array.isArray(p.fotos) && p.fotos.length > 0
-                            ? p.fotos
-                            : splitPhotoUrls(p.fotoUrl);
-                        const fallbackSingle = pkgFotos.length === 0 && p.fotoUrl ? [p.fotoUrl] : pkgFotos;
-                        const displayTicket = resolveDisplayTicketUrl(p.ticketUrl, p.wr) || p.ticketUrl;
-                        return (
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            {fallbackSingle.length > 0 ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPreviewImage({
-                                    urls: fallbackSingle,
-                                    index: 0,
-                                    title: `Foto ${p.wr} - ${p.cliente}`,
-                                  })
-                                }
-                                style={{
-                                  background: 'var(--amex-brand-subtle, #eff6ff)',
-                                  border: '1px solid var(--amex-brand-border, #bfdbfe)',
-                                  color: 'var(--amex-brand, #1d4ed8)',
-                                  padding: '3px 6px',
-                                  borderRadius: '4px',
-                                  fontSize: '10.5px',
-                                  fontWeight: 800,
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}
-                              >
-                                <ImageIcon className="w-3 h-3" />{' '}
-                                {fallbackSingle.length > 1 ? `Fotos (${fallbackSingle.length})` : 'Foto'}
-                              </button>
-                            ) : (
-                              <span style={{ color: '#cbd5e1', fontSize: '10.5px' }}>—</span>
-                            )}
-
-                            {displayTicket && (
-                              <a
-                                href={displayTicket}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  background: 'var(--amex-amber-bg, #fef3c7)',
-                                  border: '1px solid var(--amex-amber-border, #fde68a)',
-                                  color: 'var(--amex-amber, #b45309)',
-                                  padding: '3px 6px',
-                                  borderRadius: '4px',
-                                  fontSize: '10.5px',
-                                  fontWeight: 800,
-                                  textDecoration: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}
-                              >
-                                <FileText className="w-3 h-3" /> PDF
-                              </a>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </td>
-                  </tr>
-                ))}
+                          {displayTicket && (
+                            <a
+                              href={displayTicket}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="amex-btn"
+                              style={{
+                                height: 26,
+                                fontSize: 11,
+                                padding: '0 8px',
+                                textDecoration: 'none',
+                                background: 'var(--amex-amber-bg)',
+                                borderColor: 'var(--amex-amber-border)',
+                                color: 'var(--amex-amber)',
+                              }}
+                            >
+                              <FileText size={12} />
+                              <span>PDF</span>
+                            </a>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      {/* 6. Modal de Vista Previa de Foto de Paquete (soporta múltiples fotos TIB v2) */}
+      {/* Modal de vista previa de fotos */}
       {previewImage && (
         <div
-          className="modal-backdrop"
+          className="mtib-modal-backdrop"
           onClick={() => setPreviewImage(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.85)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewImage.title}
         >
           <div
+            className="mtib-modal-panel mtib-modal-panel--compact"
+            style={{ maxWidth: 720 }}
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'var(--amex-surface, #ffffff)',
-              borderRadius: '16px',
-              maxWidth: '680px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
           >
-            <div style={{ padding: '14px 18px', background: '#0f172a', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '13px', fontWeight: 800 }}>
-                {previewImage.title}
-                {previewImage.urls.length > 1 ? ` (${previewImage.index + 1}/${previewImage.urls.length})` : ''}
-              </span>
+            <div className="mtib-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <ImageIcon size={15} style={{ color: 'var(--amex-brand)', flexShrink: 0 }} />
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--amex-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {previewImage.title}
+                </span>
+                {previewImage.urls.length > 1 && (
+                  <span className="amex-status-tag amex-mono">
+                    {previewImage.index + 1}/{previewImage.urls.length}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setPreviewImage(null)}
-                style={{ background: 'none', border: 'none', color: 'var(--amex-ink-faint, #94a3b8)', cursor: 'pointer', fontSize: '18px' }}
+                className="amex-btn amex-btn--ghost amex-btn--icon"
+                aria-label="Cerrar vista previa"
               >
-                <X className="w-5 h-5 hover:text-white" />
+                <X size={16} />
               </button>
             </div>
-            <div style={{ padding: '16px', background: 'var(--amex-canvas, #f8fafc)', textAlign: 'center' }}>
+
+            <div className="mtib-modal-body" style={{ alignItems: 'center', background: 'var(--amex-canvas)' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewImage.urls[previewImage.index] || previewImage.urls[0]}
-                alt="Foto Paquete TIB"
+                alt={`Foto ${previewImage.title}`}
                 style={{
                   maxWidth: '100%',
-                  maxHeight: '65vh',
-                  borderRadius: '8px',
+                  maxHeight: '62vh',
+                  borderRadius: 6,
                   objectFit: 'contain',
-                  boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+                  border: '1px solid var(--amex-border)',
                 }}
               />
+
               {previewImage.urls.length > 1 && (
-                <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewImage((prev) =>
+                        prev ? { ...prev, index: (prev.index - 1 + prev.urls.length) % prev.urls.length } : null
+                      )
+                    }
+                    className="amex-btn amex-btn--icon"
+                    aria-label="Foto anterior"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
                   {previewImage.urls.map((_, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => setPreviewImage((prev) => (prev ? { ...prev, index: i } : null))}
-                      style={{
-                        background: i === previewImage.index ? '#2563eb' : 'var(--amex-surface-hover, #e2e8f0)',
-                        color: i === previewImage.index ? '#ffffff' : 'var(--amex-ink-secondary, #334155)',
-                        border: 'none',
-                        borderRadius: '999px',
-                        padding: '4px 10px',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
+                      className={`mtib-filter-pill amex-mono ${i === previewImage.index ? 'is-active' : ''}`}
                     >
-                      Foto {i + 1}
+                      {i + 1}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewImage((prev) =>
+                        prev ? { ...prev, index: (prev.index + 1) % prev.urls.length } : null
+                      )
+                    }
+                    className="amex-btn amex-btn--icon"
+                    aria-label="Foto siguiente"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
                 </div>
               )}
             </div>
-            <div style={{ padding: '10px 18px', background: 'var(--amex-surface, #ffffff)', display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--amex-border, #e2e8f0)' }}>
+
+            <div className="mtib-modal-footer">
+              <span style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)' }}>
+                {previewImage.urls.length > 1 ? 'Usa las flechas ← → para cambiar de foto · Esc para cerrar' : 'Esc para cerrar'}
+              </span>
               <a
                 href={previewImage.urls[previewImage.index] || previewImage.urls[0]}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  background: '#2563eb',
-                  color: '#ffffff',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px'
-                }}
+                className="amex-btn amex-btn--primary"
+                style={{ textDecoration: 'none' }}
               >
-                Abrir imagen original <ExternalLink className="w-3.5 h-3.5" />
+                <span>Abrir imagen original</span>
+                <ExternalLink size={13} />
               </a>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
