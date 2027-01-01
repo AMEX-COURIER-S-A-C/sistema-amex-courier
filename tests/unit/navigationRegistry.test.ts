@@ -119,7 +119,10 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(pathToTab('/despacho-rutas')).toEqual({ tab: 'despacho-rutas' });
       expect(pathToTab('/rutas')).toEqual({ tab: 'despacho-rutas' });
       expect(pathToTab('/herramientas')).toEqual({ tab: 'herramientas' });
-      expect(pathToTab('/separador-wr')).toEqual({ tab: 'herramientas' });
+      expect(pathToTab('/herramientas/separador')).toEqual({ tab: 'herramientas-separador' });
+      expect(pathToTab('/herramientas/comparador')).toEqual({ tab: 'herramientas-comparador' });
+      expect(pathToTab('/separador-wr')).toEqual({ tab: 'herramientas-separador' });
+      expect(pathToTab('/comparador-wr')).toEqual({ tab: 'herramientas-comparador' });
     });
 
     it('pathToTab debe extraer dinámicamente el código de libro en rutas de Amex Excel', () => {
