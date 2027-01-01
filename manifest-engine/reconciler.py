@@ -63,7 +63,12 @@ def reconcile_manifest(encabezado: Dict[str, Any], filas: List[Dict[str, Any]]) 
 
     sin_guias = guias_declaradas == 0 and filas_con_guia == 0 and paquetes_declarados > 0
 
-    total_guias_extraidas = 0 if sin_guias else len(filas)
+    unique_guias = {
+        str(f.get("guia", "") or "").strip().upper()
+        for f in filas
+        if str(f.get("guia", "") or "").strip()
+    }
+    total_guias_extraidas = 0 if sin_guias else (len(unique_guias) if unique_guias else len(filas))
     dif_guias = 0 if sin_guias else (total_guias_extraidas - guias_declaradas)
     dif_paquetes = total_wrs_extraidos - paquetes_declarados
 

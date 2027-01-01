@@ -59,6 +59,13 @@ def get_env_float(name: str, default: float) -> float:
         return default
 
 
+def get_env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on", "si", "sí")
+
+
 ENGINE_VERSION = "3.0.0"
 
 # Seguridad del motor
@@ -76,6 +83,14 @@ GEMINI_FALLBACK_MODEL = get_env_str("GEMINI_FALLBACK_MODEL", "gemini-flash-lates
 
 # Rendimiento y control de recursos (VPS 1 vCPU / 3.8 GB RAM compartido)
 OCR_RENDER_DPI = max(150, min(300, get_env_int("OCR_RENDER_DPI", 200)))
+OCR_USE_CLS = get_env_bool("OCR_USE_CLS", False)
+OCR_THREADS = max(1, min(8, get_env_int("OCR_THREADS", 1)))
+OCR_DET_MODEL_PATH = get_env_str(
+    "OCR_DET_MODEL_PATH", "/opt/amex-ocr/models/ch_PP-OCRv5_det_mobile.onnx"
+)
+OCR_REC_MODEL_PATH = get_env_str(
+    "OCR_REC_MODEL_PATH", "/opt/amex-ocr/models/latin_PP-OCRv5_rec_mobile.onnx"
+)
 AI_RESCUE_DPI = max(180, min(260, get_env_int("AI_RESCUE_DPI", 210)))
 OCR_LOW_CONFIDENCE_THRESHOLD = get_env_float("OCR_LOW_CONFIDENCE_THRESHOLD", 0.84)
 MAX_AI_RESCUE_PAGES_PER_JOB = max(1, min(30, get_env_int("MAX_AI_RESCUE_PAGES_PER_JOB", 8)))

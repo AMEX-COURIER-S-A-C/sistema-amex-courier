@@ -1,18 +1,71 @@
+import logging
+import os
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
 
+from config import (
+    OCR_DET_MODEL_PATH,
+    OCR_REC_MODEL_PATH,
+    OCR_THREADS,
+    OCR_USE_CLS,
+)
+
+logger = logging.getLogger("amex-ocr.local")
+
 _OCR_LOCK = threading.Lock()
 _OCR_INSTANCE = None
+_OCR_INFO: Dict[str, Any] = {
+    "profile": "uninitialized",
+    "det_model": None,
+    "rec_model": None,
+    "use_cls": OCR_USE_CLS,
+    "threads": OCR_THREADS,
+}
+
+
+def get_local_ocr_info() -> Dict[str, Any]:
+    """Devuelve metadatos del perfil y modelos activos (o configurados) del motor OCR local."""
+    if _OCR_INSTANCE is not None:
+        return {**_OCR_INFO, "loaded": True}
+    custom_kwargs = _resolve_custom_model_kwargs()
+    use_v5_pair = "det_model_path" in custom_kwargs and "rec_model_path" in custom_kwargs
+    if use_v5_pair:
+        return {
+            "profile": "pp-ocrv5-latin-fp32",
+            "det_model": os.path.basename(custom_kwargs["det_model_path"]),
+            "rec_model": os.path.basename(custom_kwargs["rec_model_path"]),
+            "use_cls": OCR_USE_CLS,
+            "threads": OCR_THREADS,
+            "loaded": False,
+        }
+    return {
+        "profile": "pp-ocrv4-default-fallback",
+        "det_model": "ch_PP-OCRv4_det_infer.onnx",
+        "rec_model": "ch_PP-OCRv4_rec_infer.onnx",
+        "use_cls": OCR_USE_CLS,
+        "threads": OCR_THREADS,
+        "loaded": False,
+    }
+
+
+def _resolve_custom_model_kwargs() -> Dict[str, str]:
+    kwargs: Dict[str, str] = {}
+    if OCR_DET_MODEL_PATH and os.path.isfile(OCR_DET_MODEL_PATH):
+        kwargs["det_model_path"] = OCR_DET_MODEL_PATH
+    if OCR_REC_MODEL_PATH and os.path.isfile(OCR_REC_MODEL_PATH):
+        kwargs["rec_model_path"] = OCR_REC_MODEL_PATH
+    return kwargs
 
 
 def get_rapid_ocr():
     """
-    Inicializa RapidOCR (ONNX Runtime CPU) como singleton liviano afinado para 1 vCPU.
-    Evita sobrecargar otros servicios del VPS limitando hilos intra/inter op.
+    Inicializa RapidOCR (ONNX Runtime CPU) como singleton.
+    Usa PP-OCRv5 det_mobile + latin_PP-OCRv5 rec_mobile (FP32) cuando ambos modelos
+    existen en disco; en caso contrario cae de forma automática a PP-OCRv4 integrado.
     """
-    global _OCR_INSTANCE
+    global _OCR_INSTANCE, _OCR_INFO
     if _OCR_INSTANCE is not None:
         return _OCR_INSTANCE
 
@@ -22,16 +75,53 @@ def get_rapid_ocr():
         try:
             from rapidocr_onnxruntime import RapidOCR
 
+            custom_kwargs = _resolve_custom_model_kwargs()
+            use_v5_pair = "det_model_path" in custom_kwargs and "rec_model_path" in custom_kwargs
+            if use_v5_pair:
+                try:
+                    _OCR_INSTANCE = RapidOCR(
+                        intra_op_num_threads=OCR_THREADS,
+                        inter_op_num_threads=1,
+                        **custom_kwargs,
+                    )
+                    _OCR_INFO = {
+                        "profile": "pp-ocrv5-latin-fp32",
+                        "det_model": os.path.basename(custom_kwargs["det_model_path"]),
+                        "rec_model": os.path.basename(custom_kwargs["rec_model_path"]),
+                        "use_cls": OCR_USE_CLS,
+                        "threads": OCR_THREADS,
+                    }
+                    return _OCR_INSTANCE
+                except Exception as exc:
+                    logger.warning(
+                        "Fallo cargando modelos PP-OCRv5 (%s); usando fallback PP-OCRv4 integrado.",
+                        exc,
+                    )
+
             _OCR_INSTANCE = RapidOCR(
-                intra_op_num_threads=1,
+                intra_op_num_threads=OCR_THREADS,
                 inter_op_num_threads=1,
             )
+            _OCR_INFO = {
+                "profile": "pp-ocrv4-default-fallback",
+                "det_model": "ch_PP-OCRv4_det_infer.onnx",
+                "rec_model": "ch_PP-OCRv4_rec_infer.onnx",
+                "use_cls": OCR_USE_CLS,
+                "threads": OCR_THREADS,
+            }
             return _OCR_INSTANCE
         except ImportError:
             # Compatibilidad con paquete nuevo `rapidocr` (v2+) si rapidocr_onnxruntime no está instalado
             from rapidocr import RapidOCR
 
             _OCR_INSTANCE = RapidOCR()
+            _OCR_INFO = {
+                "profile": "rapidocr-v2-default",
+                "det_model": "default",
+                "rec_model": "default",
+                "use_cls": OCR_USE_CLS,
+                "threads": OCR_THREADS,
+            }
             return _OCR_INSTANCE
 
 
@@ -41,7 +131,10 @@ def run_local_ocr(img_bgr: np.ndarray) -> List[Dict[str, Any]]:
     a una lista uniforme de cajas {text, confidence, x_min, y_min, x_max, y_max, x_center, y_center}.
     """
     engine = get_rapid_ocr()
-    raw_output = engine(img_bgr)
+    try:
+        raw_output = engine(img_bgr, use_det=True, use_cls=OCR_USE_CLS, use_rec=True)
+    except TypeError:
+        raw_output = engine(img_bgr)
 
     # Soportar tanto rapidocr_onnxruntime (tupla (result, elapse)) como rapidocr v2+ (objeto con .boxes/.txts/.scores)
     boxes_out: List[Dict[str, Any]] = []

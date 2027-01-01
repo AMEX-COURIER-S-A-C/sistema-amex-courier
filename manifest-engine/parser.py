@@ -1,3 +1,4 @@
+from bisect import bisect_right
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -78,6 +79,28 @@ def canonical_amx(code: str) -> str:
     return f"AMX{digits}"
 
 
+def _stitch_inline_split_wrs(text: str) -> str:
+    """
+    Une un código WR partido por un espacio dentro de la misma línea (ej. 'WR000486352-WR0004865 23'
+    -> 'WR000486352-WR000486523') solo cuando la suma de dígitos completa exactamente 9 dígitos.
+    """
+    def _repl(m: re.Match) -> str:
+        prefix = m.group(1)
+        tail = m.group(2)
+        pref_digits = clean_numeric_segment(prefix[2:] if prefix.upper().startswith("WR") else prefix[1:])
+        tail_digits = clean_numeric_segment(tail)
+        if len(pref_digits) + len(tail_digits) == 9:
+            return f"{prefix}{tail}"
+        return m.group(0)
+
+    return re.sub(
+        r"((?:W?R)[0-9OQDIlL|SBZ]{6,8})\s+([0-9OQDIlL|SBZ]{1,3})(?=\s|$|[-/,])",
+        _repl,
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
 def extract_wrs_from_text(text: str) -> Tuple[List[str], bool]:
     """
     Extrae todos los códigos WR válidos de un texto de celda.
@@ -85,6 +108,8 @@ def extract_wrs_from_text(text: str) -> Tuple[List[str], bool]:
     """
     if not text or not text.strip():
         return [], False
+
+    text = _stitch_inline_split_wrs(text)
 
     found: List[str] = []
     seen = set()
@@ -197,6 +222,10 @@ def parse_header_from_boxes(
     guias_declaradas = 0
     paquetes_declarados = 0
     found_paquetes_label = False
+    guias_label_box: Optional[Dict[str, Any]] = None
+    paquetes_label_box: Optional[Dict[str, Any]] = None
+    inline_guias_val: Optional[int] = None
+    inline_paquetes_val: Optional[int] = None
 
     for b in header_boxes:
         txt_up = b["text"].upper().strip()
@@ -229,28 +258,84 @@ def parse_header_from_boxes(
         # 3. # GUIAS (puede venir en blanco en manifiestos Solo-WR)
         if "GUIA" in txt_compact and "PAQUETE" not in txt_compact and ("#" in txt_up or "GUIAS" in txt_compact or "GUÍAS" in txt_compact):
             if b["y_center"] < img_height * 0.28:
+                guias_label_box = b
                 val = _extract_first_int(txt_up)
                 if val is not None:
-                    guias_declaradas = val
-                else:
-                    right = _find_right_value(b, header_boxes, max_dx=right_max_dx)
-                    if right:
-                        r_val = _extract_first_int(right["text"])
-                        if r_val is not None:
-                            guias_declaradas = r_val
+                    inline_guias_val = val
 
         # 4. # PAQUETES EMBARCADOS o # PAQUETES ENTREGADOS
         if "PAQUETE" in txt_compact or "EMBARCADO" in txt_compact or "ENTREGADO" in txt_compact:
             found_paquetes_label = True
+            # Preferir la etiqueta que sí tenga número al costado (ej. EMBARCADOS sobre ENTREGADOS vacío)
+            if paquetes_label_box is None or "EMBARCADO" in txt_compact:
+                paquetes_label_box = b
             val = _extract_first_int(txt_up)
             if val is not None:
-                paquetes_declarados = val
-            else:
-                right = _find_right_value(b, header_boxes, max_dx=right_max_dx, max_dy_factor=2.0)
-                if right:
-                    r_val = _extract_first_int(right["text"])
-                    if r_val is not None:
-                        paquetes_declarados = r_val
+                inline_paquetes_val = val
+
+    # Emparejamiento 1-a-1 de valores numéricos a la derecha para evitar que '# GUIAS' robe '# PAQUETES'
+    numeric_candidates: List[Tuple[Dict[str, Any], int]] = []
+    for nb in header_boxes:
+        if nb is guias_label_box or nb is paquetes_label_box:
+            continue
+        raw_t = nb["text"].strip()
+        if not re.fullmatch(r"\d{1,5}(?:[.,]\d{3})*", raw_t):
+            continue
+        iv = _extract_first_int(raw_t)
+        if iv is not None:
+            numeric_candidates.append((nb, iv))
+
+    used_boxes = set()
+
+    def _match_label_to_num(label_box: Optional[Dict[str, Any]], other_label: Optional[Dict[str, Any]]) -> Optional[int]:
+        if label_box is None:
+            return None
+        lh = max(18.0, label_box["y_max"] - label_box["y_min"])
+        scored = []
+        for nb, iv in numeric_candidates:
+            if id(nb) in used_boxes:
+                continue
+            dx = nb["x_min"] - label_box["x_max"]
+            if dx < -12.0 or dx > right_max_dx:
+                continue
+            dy = abs(nb["y_center"] - label_box["y_center"])
+            if dy > lh * 1.9:
+                continue
+            # No robar un número que está claramente alineado con la otra etiqueta
+            if other_label is not None:
+                other_dy = abs(nb["y_center"] - other_label["y_center"])
+                if other_dy + 3.0 < dy:
+                    continue
+            scored.append((dy, dx, nb, iv))
+        if not scored:
+            return None
+        scored.sort(key=lambda item: (item[0] * 3.0 + max(0.0, item[1]) * 0.25))
+        chosen_nb, chosen_val = scored[0][2], scored[0][3]
+        used_boxes.add(id(chosen_nb))
+        return chosen_val
+
+    if inline_guias_val is not None:
+        guias_declaradas = inline_guias_val
+    else:
+        matched_g = _match_label_to_num(guias_label_box, paquetes_label_box)
+        if matched_g is not None:
+            guias_declaradas = matched_g
+
+    if inline_paquetes_val is not None:
+        paquetes_declarados = inline_paquetes_val
+    else:
+        matched_p = _match_label_to_num(paquetes_label_box, guias_label_box)
+        if matched_p is not None:
+            paquetes_declarados = matched_p
+        elif paquetes_label_box is not None:
+            # Fallback si no hubo candidato estricto en la primera etiqueta 'PAQUETE'
+            for fb in header_boxes:
+                tc = re.sub(r"\s+", "", fb["text"].upper())
+                if ("PAQUETE" in tc or "EMBARCADO" in tc or "ENTREGADO" in tc) and fb is not paquetes_label_box:
+                    matched_p = _match_label_to_num(fb, guias_label_box)
+                    if matched_p is not None:
+                        paquetes_declarados = matched_p
+                        break
 
     # Fallback de fecha si apareció suelta arriba sin asociar etiqueta
     if not fecha_vuelo:
@@ -351,6 +436,29 @@ def detect_table_layout(
     }
 
 
+def _cluster_boxes_by_y(
+    boxes: List[Dict[str, Any]],
+    row_tol: float,
+) -> List[List[Dict[str, Any]]]:
+    sorted_boxes = sorted(boxes, key=lambda b: (b["y_center"], b["x_min"]))
+    if not sorted_boxes:
+        return []
+    lines: List[List[Dict[str, Any]]] = []
+    current_line: List[Dict[str, Any]] = [sorted_boxes[0]]
+    current_y = sorted_boxes[0]["y_center"]
+
+    for b in sorted_boxes[1:]:
+        if abs(b["y_center"] - current_y) <= row_tol:
+            current_line.append(b)
+            current_y = sum(item["y_center"] for item in current_line) / len(current_line)
+        else:
+            lines.append(sorted(current_line, key=lambda item: (round(item["y_center"] / 12.0), item["x_min"])))
+            current_line = [b]
+            current_y = b["y_center"]
+    lines.append(sorted(current_line, key=lambda item: (round(item["y_center"] / 12.0), item["x_min"])))
+    return lines
+
+
 def parse_page_table_from_boxes(
     boxes: List[Dict[str, Any]],
     img_width: int,
@@ -359,6 +467,7 @@ def parse_page_table_from_boxes(
     is_first_page: bool,
     inherited_layout: Optional[Dict[str, float]] = None,
     visual_row_estimate: int = 0,
+    row_dividers: Optional[List[float]] = None,
 ) -> Dict[str, Any]:
     """
     Reconstruye las filas de la tabla TIB desde las cajas OCR ordenadas espacialmente.
@@ -393,22 +502,24 @@ def parse_page_table_from_boxes(
     median_h = heights[len(heights) // 2]
     row_tol = max(10.0, median_h * 0.62)
 
-    # Agrupar cajas por línea horizontal (clustering por y_center)
-    sorted_boxes = sorted(table_boxes, key=lambda b: (b["y_center"], b["x_min"]))
+    # Agrupar cajas por celda usando bordes horizontales reales de la tabla (si están disponibles),
+    # con fallback a clustering por y_center dentro de bandas sin borde detectado.
+    valid_dividers = sorted(y for y in (row_dividers or []) if y >= table_top_y - 12.0)
     raw_lines: List[List[Dict[str, Any]]] = []
-    current_line: List[Dict[str, Any]] = [sorted_boxes[0]]
-    current_y = sorted_boxes[0]["y_center"]
-
-    for b in sorted_boxes[1:]:
-        if abs(b["y_center"] - current_y) <= row_tol:
-            current_line.append(b)
-            # Actualizar promedio Y de la línea
-            current_y = sum(item["y_center"] for item in current_line) / len(current_line)
-        else:
-            raw_lines.append(sorted(current_line, key=lambda item: item["x_min"]))
-            current_line = [b]
-            current_y = b["y_center"]
-    raw_lines.append(sorted(current_line, key=lambda item: item["x_min"]))
+    if len(valid_dividers) >= 4:
+        bands: Dict[int, List[Dict[str, Any]]] = {}
+        for b in table_boxes:
+            idx = bisect_right(valid_dividers, b["y_center"])
+            bands.setdefault(idx, []).append(b)
+        for band_idx in sorted(bands.keys()):
+            band_boxes = sorted(bands[band_idx], key=lambda item: (item["y_center"], item["x_min"]))
+            amx_in_band = sum(1 for item in band_boxes if AMX_CANDIDATE_RE.search(item["text"]))
+            if amx_in_band <= 1:
+                raw_lines.append(band_boxes)
+            else:
+                raw_lines.extend(_cluster_boxes_by_y(band_boxes, row_tol))
+    else:
+        raw_lines = _cluster_boxes_by_y(table_boxes, row_tol)
 
     # Convertir líneas en filas estructuradas
     rows: List[Dict[str, Any]] = []
@@ -416,6 +527,8 @@ def parse_page_table_from_boxes(
     suspect_count = 0
     unparsed_wr_tokens = 0
     page_has_any_guia = False
+    pending_wrs: List[str] = []
+    pending_wr_confs: List[float] = []
 
     for line in raw_lines:
         guia_parts: List[str] = []
@@ -444,9 +557,52 @@ def parse_page_table_from_boxes(
                 obs_parts.append(txt)
 
         guia_code = extract_amx_from_text(" ".join(guia_parts))
-        wr_text = " ".join(wr_parts).strip()
+        wr_text = _stitch_inline_split_wrs(" ".join(wr_parts).strip())
         obs_text = " ".join(obs_parts).strip()
-        wrs, has_unparsed = extract_wrs_from_text(wr_text)
+        line_y = sum(b["y_center"] for b in line) / len(line)
+
+        # UnirWR partido en 2 líneas (ej. "WR000486571-WR0004864" + "60" en la siguiente línea)
+        compact_wr_digits = re.sub(r"[^0-9]", "", wr_text)
+        if (
+            not guia_code
+            and rows
+            and rows[-1].get("_partial_wr_prefix")
+            and wr_text
+            and re.fullmatch(r"[0-9OQDIlL|SBZ]{1,4}", re.sub(r"\s+", "", wr_text).upper())
+            and (line_y - rows[-1].get("_y_center", -9999.0)) <= median_h * 2.1
+        ):
+            stitched = canonical_wr(f"{rows[-1]['_partial_wr_prefix']}{compact_wr_digits}")
+            if stitched:
+                if stitched not in rows[-1]["wrs"]:
+                    rows[-1]["wrs"].append(stitched)
+                rows[-1]["_partial_wr_prefix"] = ""
+                rows[-1]["_y_center"] = line_y
+                if line_wr_confs:
+                    rows[-1]["confianza"] = round(min(rows[-1]["confianza"], min(line_wr_confs)), 3)
+                # Recalcular estado dudoso al completar el WR partido
+                if rows[-1]["confianza"] >= OCR_LOW_CONFIDENCE_THRESHOLD and rows[-1]["wrs"]:
+                    rows[-1]["dudoso"] = False
+                continue
+
+        # Detectar si al final de esta línea quedó un WR truncado (ej. "...-WR0004864" esperando "60")
+        m_partial = re.search(r"((?:W?R)[0-9OQDIlL|SBZ]{6,8})$", re.sub(r"\s+", "", wr_text).upper())
+        partial_wr_prefix = ""
+        if m_partial:
+            raw_tail = m_partial.group(1)
+            tail_digits = clean_numeric_segment(raw_tail[2:] if raw_tail.startswith("WR") else raw_tail[1:])
+            if len(tail_digits) in (6, 7, 8):
+                # Si la siguiente línea tiene 1-3 dígitos, se unirá en lugar de emitir WR truncado
+                if wr_text.strip().upper().endswith(raw_tail) and len(tail_digits) < 9:
+                    # Solo marcar como parcial si el prefijo tiene longitud truncada típica (7 u 8 dígitos)
+                    if len(tail_digits) in (7, 8) and ("-" in wr_text or "/" in wr_text):
+                        partial_wr_prefix = raw_tail
+
+        wr_text_for_extract = wr_text
+        if partial_wr_prefix:
+            # Quitar el fragmento truncado del parseo inmediato para no crear basura "WR000004865"
+            wr_text_for_extract = re.sub(re.escape(partial_wr_prefix) + r"\s*$", "", wr_text, flags=re.IGNORECASE).strip(" -/")
+
+        wrs, has_unparsed = extract_wrs_from_text(wr_text_for_extract)
 
         if has_unparsed:
             unparsed_wr_tokens += 1
@@ -463,16 +619,44 @@ def parse_page_table_from_boxes(
                 suspect_count += 1
             continue
 
-        row_conf = min(line_wr_confs) if line_wr_confs else 0.95
+        row_conf = min(line_wr_confs) if line_wr_confs else (0.50 if guia_code and not wrs else 0.95)
         if wrs and line_wr_confs:
             wr_confidences.extend(line_wr_confs)
 
-        is_low_conf = bool(line_wr_confs and row_conf < OCR_LOW_CONFIDENCE_THRESHOLD) or has_unparsed
+        # Fila con guía AMX pero SIN ningún WR extraído DEBE marcarse dudosa para disparar rescate IA
+        missing_wr_on_guia = bool(guia_code and not wrs)
+        is_low_conf = (
+            bool(line_wr_confs and row_conf < OCR_LOW_CONFIDENCE_THRESHOLD)
+            or has_unparsed
+            or missing_wr_on_guia
+        )
         if is_low_conf:
             suspect_count += 1
 
+        # En manifiestos CON guías AMX, una línea sin guía cuyo texto WR termina en '-' o '/'
+        # es la primera línea de una celda WR multilínea y pertenece a la guía de ABAJO.
+        if (
+            not guia_code
+            and wrs
+            and re.search(r"[-/]\s*$", wr_text)
+        ):
+            for w_code in wrs:
+                if w_code not in pending_wrs:
+                    pending_wrs.append(w_code)
+            pending_wr_confs.extend(line_wr_confs)
+            continue
+
+        if guia_code and pending_wrs:
+            merged_wrs: List[str] = []
+            for w_code in list(pending_wrs) + list(wrs):
+                if w_code not in merged_wrs:
+                    merged_wrs.append(w_code)
+            wrs = merged_wrs
+            line_wr_confs = list(pending_wr_confs) + list(line_wr_confs)
+            pending_wrs = []
+            pending_wr_confs = []
+
         # En manifiestos CON guías AMX, una línea sin guía con WR suele ser continuación multipaquete de la fila anterior
-        line_y = sum(b["y_center"] for b in line) / len(line)
         if page_has_any_guia and not guia_code and wrs and rows and rows[-1]["guia"]:
             prev_y = rows[-1].get("_y_center", -9999.0)
             if (line_y - prev_y) <= median_h * 2.1:
@@ -481,6 +665,8 @@ def parse_page_table_from_boxes(
                         rows[-1]["wrs"].append(w_code)
                 if is_low_conf:
                     rows[-1]["dudoso"] = True
+                if partial_wr_prefix:
+                    rows[-1]["_partial_wr_prefix"] = partial_wr_prefix
                 rows[-1]["confianza"] = round(min(rows[-1]["confianza"], row_conf), 3)
                 rows[-1]["_y_center"] = line_y
                 continue
@@ -494,18 +680,57 @@ def parse_page_table_from_boxes(
             "confianza": round(row_conf, 3),
             "dudoso": is_low_conf,
             "_y_center": line_y,
+            "_partial_wr_prefix": partial_wr_prefix,
         })
 
-    # Limpiar campo interno _y_center
+    # Vaciar cualquier WR pendiente al final de la página (si no hubo guía siguiente)
+    if pending_wrs:
+        if rows and rows[-1].get("guia"):
+            for w_code in pending_wrs:
+                if w_code not in rows[-1]["wrs"]:
+                    rows[-1]["wrs"].append(w_code)
+        else:
+            rows.append({
+                "guia": "",
+                "wrs": list(pending_wrs),
+                "observacion": "",
+                "pagina": page_num,
+                "fuente": "ocr_local",
+                "confianza": round(min(pending_wr_confs), 3) if pending_wr_confs else 0.95,
+                "dudoso": True,
+            })
+        suspect_count += 1
+
+    # Si al final de la página quedó algún WR truncado sin línea siguiente, marcarlo sospechoso
     for r in rows:
+        leftover = r.pop("_partial_wr_prefix", "")
+        if leftover:
+            reconstructed = canonical_wr(leftover)
+            if reconstructed and reconstructed not in r["wrs"]:
+                r["wrs"].append(reconstructed)
+            r["dudoso"] = True
+            suspect_count += 1
+            unparsed_wr_tokens += 1
         r.pop("_y_center", None)
 
     avg_conf = (sum(wr_confidences) / len(wr_confidences)) if wr_confidences else 0.0
     min_conf = min(wr_confidences) if wr_confidences else 0.0
 
+    missing_wr_on_guia_count = sum(1 for r in rows if r.get("guia") and not r.get("wrs"))
+    orphan_wr_row_count = (
+        sum(1 for r in rows if not r.get("guia") and r.get("wrs"))
+        if page_has_any_guia
+        else 0
+    )
+
     rescue_reasons: List[str] = []
     if unparsed_wr_tokens > 0:
         rescue_reasons.append(f"{unparsed_wr_tokens} celda(s) WR ilegible(s)")
+    if missing_wr_on_guia_count > 0:
+        rescue_reasons.append(f"{missing_wr_on_guia_count} fila(s) con guía AMX sin WR")
+    if orphan_wr_row_count > 0:
+        suspect_count += orphan_wr_row_count
+        rescue_reasons.append(f"{orphan_wr_row_count} fila(s) con WR sin guía AMX")
     if suspect_count > 0 and min_conf < OCR_LOW_CONFIDENCE_THRESHOLD:
         rescue_reasons.append(f"confianza OCR baja ({min_conf:.2f}) en {suspect_count} fila(s)")
     if len(rows) == 0 and visual_row_estimate >= 2:

@@ -63,24 +63,36 @@ def detect_modalidad_omr(
                 x_marks.append(box)
 
         if label_boxes:
-            # 1a. Primero verificar si OCR detectó una 'X' literalmente al costado derecho de una etiqueta
-            for lbl, lbox in label_boxes.items():
-                lh = max(16.0, lbox["y_max"] - lbox["y_min"])
-                for xm in x_marks:
+            # 1a. Primero verificar si OCR detectó una 'X' al costado derecho de una etiqueta.
+            # Asignar cada 'X' a la etiqueta MÁS CERCANA verticalmente (evita que DOMICILIO robe la 'X' de OFICINA).
+            best_x_match: Optional[tuple] = None  # (dy_norm, dy_px, dx, lbl)
+            for xm in x_marks:
+                candidates = []
+                for lbl, lbox in label_boxes.items():
+                    lh = max(16.0, lbox["y_max"] - lbox["y_min"])
                     dx = xm["x_center"] - lbox["x_max"]
                     dy = abs(xm["y_center"] - lbox["y_center"])
-                    if -lh * 0.3 <= dx <= lh * 4.5 and dy <= lh * 1.1:
-                        return lbl
+                    if -lh * 0.25 <= dx <= lh * 5.0 and dy <= lh * 1.15:
+                        candidates.append((dy, dx, lbl))
+                if candidates:
+                    candidates.sort(key=lambda item: (item[0], item[1]))
+                    dy, dx, lbl = candidates[0]
+                    cand_tuple = (dy, dx, lbl)
+                    if best_x_match is None or cand_tuple[0] < best_x_match[0]:
+                        best_x_match = cand_tuple
+            if best_x_match is not None:
+                return best_x_match[2]
 
-            # 1b. Medir densidad de tinta en el recuadro inmediatamente a la derecha de cada etiqueta
+            # 1b. Medir densidad de tinta en el recuadro alineado horizontalmente a la derecha de cada etiqueta
             scores: Dict[str, float] = {}
+            label_centers = {lbl: lb["y_center"] for lbl, lb in label_boxes.items()}
             for lbl, lbox in label_boxes.items():
                 lh = max(18.0, lbox["y_max"] - lbox["y_min"])
-                # Buscar el recuadro real usando contornos cerca del lado derecho de la etiqueta
+                # Buscar el recuadro real usando contornos en la banda horizontal estricta de esta etiqueta
                 search_x1 = int(lbox["x_max"] + 2)
-                search_x2 = int(min(w, lbox["x_max"] + lh * 4.2))
-                search_y1 = int(max(0, lbox["y_min"] - lh * 0.6))
-                search_y2 = int(min(h, lbox["y_max"] + lh * 0.6))
+                search_x2 = int(min(w, lbox["x_max"] + lh * 4.5))
+                search_y1 = int(max(0, lbox["y_center"] - lh * 1.0))
+                search_y2 = int(min(h, lbox["y_center"] + lh * 1.0))
 
                 roi = gray[search_y1:search_y2, search_x1:search_x2]
                 best_ratio = 0.0
@@ -91,30 +103,39 @@ def detect_modalidad_omr(
                         roi, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 15, 6
                     )
                     contours, _ = cv2.findContours(bin_roi, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    best_dist = 1e9
                     for cnt in contours:
                         cx, cy, cw, ch = cv2.boundingRect(cnt)
                         aspect = cw / float(ch) if ch > 0 else 0.0
                         if 14 <= cw <= lh * 2.5 and 14 <= ch <= lh * 2.5 and 0.65 <= aspect <= 1.55:
-                            found_square = True
-                            ratio = _interior_ink_ratio(
-                                gray,
-                                search_x1 + cx,
-                                search_y1 + cy,
-                                search_x1 + cx + cw,
-                                search_y1 + cy + ch,
-                            )
-                            if ratio > best_ratio:
-                                best_ratio = ratio
+                            box_yc = search_y1 + cy + ch / 2.0
+                            my_dist = abs(box_yc - lbox["y_center"])
+                            # Descartar casillas que están más cerca de otra etiqueta (ej. DOMICILIO vs OFICINA)
+                            if any(
+                                other_lbl != lbl and abs(box_yc - other_yc) + 2.0 < my_dist
+                                for other_lbl, other_yc in label_centers.items()
+                            ):
+                                continue
+                            if my_dist < best_dist:
+                                best_dist = my_dist
+                                found_square = True
+                                best_ratio = _interior_ink_ratio(
+                                    gray,
+                                    search_x1 + cx,
+                                    search_y1 + cy,
+                                    search_x1 + cx + cw,
+                                    search_y1 + cy + ch,
+                                )
 
                 if not found_square:
-                    # Fallback: medir ventana estándar a la derecha de la etiqueta
+                    # Fallback: medir ventana estándar estrictamente centrada en la etiqueta
                     box_w = int(lh * 1.6)
                     best_ratio = _interior_ink_ratio(
                         gray,
                         int(lbox["x_max"] + lh * 0.25),
-                        int(lbox["y_min"] - lh * 0.15),
+                        int(lbox["y_center"] - lh * 0.45),
                         int(lbox["x_max"] + lh * 0.25 + box_w),
-                        int(lbox["y_max"] + lh * 0.15),
+                        int(lbox["y_center"] + lh * 0.45),
                     )
                 scores[lbl] = best_ratio
 

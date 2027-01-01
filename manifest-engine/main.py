@@ -32,11 +32,12 @@ from config import (
     OPENAI_API_KEY,
     OPENAI_MANIFEST_MODEL,
 )
-from local_ocr import run_local_ocr
+from local_ocr import get_local_ocr_info, run_local_ocr
 from omr_detector import detect_modalidad_omr
 from parser import parse_header_from_boxes, parse_page_table_from_boxes
 from preprocessor import (
     deskew_image,
+    detect_table_h_lines,
     encode_jpeg_base64,
     enhance_for_ocr,
     estimate_visual_table_rows,
@@ -201,9 +202,10 @@ def _process_single_page_local_sync(
         modalidad_omr = detect_modalidad_omr(deskewed, boxes)
         header_data, header_conf = parse_header_from_boxes(boxes, h, modalidad_omr=modalidad_omr)
 
-    # Estimar filas visuales de la tabla para detectar posibles omisiones del OCR local
+    # Estimar filas visuales y bordes horizontales de celda para celdas WR multilínea
     tentative_top = int(h * 0.22) if is_first else 0
     visual_rows = estimate_visual_table_rows(deskewed, table_top_y=tentative_top)
+    row_dividers = detect_table_h_lines(deskewed)
 
     table_parsed = parse_page_table_from_boxes(
         boxes=boxes,
@@ -213,6 +215,7 @@ def _process_single_page_local_sync(
         is_first_page=is_first,
         inherited_layout=inherited_layout,
         visual_row_estimate=visual_rows,
+        row_dividers=row_dividers,
     )
 
     if is_first and header_conf < 0.70:
@@ -656,6 +659,7 @@ def health():
         "auth_enabled": bool(MANIFEST_ENGINE_API_KEY),
         "providers": {
             "local_ocr": "rapidocr_onnxruntime",
+            "local_ocr_info": get_local_ocr_info(),
             "openai_configured": bool(OPENAI_API_KEY),
             "openai_model": OPENAI_MANIFEST_MODEL if OPENAI_API_KEY else None,
             "gemini_configured": bool(GEMINI_API_KEY),

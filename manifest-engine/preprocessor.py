@@ -1,5 +1,5 @@
 import base64
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 import cv2
 import pymupdf as fitz  # PyMuPDF
@@ -70,12 +70,15 @@ def deskew_image(img_bgr: np.ndarray) -> Tuple[np.ndarray, float]:
 
         edges = cv2.Canny(small, 50, 150, apertureSize=3)
         min_len = max(80, int(small.shape[1] * 0.14))
-        lines = cv2.HoughLinesP(edges, 1, np.pi / 180.0, threshold=80, minLineLength=min_len, maxLineGap=12)
+        lines = cv2.HoughLinesP(edges, 1, np.pi / 720.0, threshold=50, minLineLength=min_len, maxLineGap=25)
 
         angles = []
         if lines is not None:
             for line in lines:
-                x1, y1, x2, y2 = line[0]
+                vals = np.asarray(line).ravel()
+                if vals.size < 4:
+                    continue
+                x1, y1, x2, y2 = float(vals[0]), float(vals[1]), float(vals[2]), float(vals[3])
                 dx = x2 - x1
                 dy = y2 - y1
                 if abs(dx) > min_len * 0.7:
@@ -114,6 +117,45 @@ def enhance_for_ocr(img_bgr: np.ndarray) -> np.ndarray:
     blurred = cv2.GaussianBlur(contrasted, (0, 0), sigmaX=1.0)
     sharpened = cv2.addWeighted(contrasted, 1.35, blurred, -0.35, 0)
     return cv2.cvtColor(sharpened, cv2.COLOR_GRAY2BGR)
+
+
+def detect_table_h_lines(img_bgr: np.ndarray) -> List[float]:
+    """
+    Detecta las coordenadas Y de las líneas divisorias horizontales de la tabla TIB
+    sobre la imagen ya enderezada, para agrupar correctamente celdas WR multilínea.
+    """
+    try:
+        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY) if len(img_bgr.shape) == 3 else img_bgr
+        h, w = gray.shape[:2]
+        bw = cv2.adaptiveThreshold(
+            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 12
+        )
+        h_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (max(80, int(w * 0.22)), 1))
+        h_lines_img = cv2.morphologyEx(bw, cv2.MORPH_OPEN, h_kernel)
+        proj = np.sum(h_lines_img > 0, axis=1)
+        active = proj >= (w * 0.30)
+
+        ys: List[float] = []
+        start: Optional[int] = None
+        for y, is_on in enumerate(active):
+            if is_on and start is None:
+                start = y
+            elif not is_on and start is not None:
+                ys.append((start + y - 1) / 2.0)
+                start = None
+        if start is not None:
+            ys.append((start + h - 1) / 2.0)
+
+        # Fusionar detecciones casi duplicadas (< 10px)
+        merged: List[float] = []
+        for yv in ys:
+            if not merged or (yv - merged[-1]) >= 10.0:
+                merged.append(round(yv, 1))
+            else:
+                merged[-1] = round((merged[-1] + yv) / 2.0, 1)
+        return merged
+    except Exception:
+        return []
 
 
 def estimate_visual_table_rows(img_bgr: np.ndarray, table_top_y: int = 0) -> int:
