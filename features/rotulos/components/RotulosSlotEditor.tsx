@@ -1,20 +1,23 @@
 'use client';
 
 import AppIcon from '@/components/ui/AppIcon';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RotuloSlotData } from '@/lib/rotulos/rotulos-pdf';
 import {
   MAX_DESTINO_LENGTH,
   MAX_ROTULO_SLOTS,
   MAX_SHEETS,
+  SLOTS_PER_SHEET,
   generarTextoBulto,
   hasSlotData,
   hasValidModalidad,
   parseCajasCount
 } from '../types';
+import { computeCascadeDisplacement } from '../utils/slotReorder';
 import { RotulosToolbar } from './RotulosToolbar';
 
 interface RotulosSlotEditorProps {
+  slots?: RotuloSlotData[];
   activeSlot: RotuloSlotData;
   activeSheetNum: number;
   totalSheets: number;
@@ -25,6 +28,12 @@ interface RotulosSlotEditorProps {
   updateActiveSlot: (fields: Partial<RotuloSlotData>) => void;
   handleSmartCopyToNextFreeSlot: () => void;
   handleClearActiveSlot: () => void;
+  onReorderSheetSlots?: (
+    fromIndex: number,
+    toIndex: number,
+    options?: { sheet?: number; animatePreview?: boolean }
+  ) => void;
+  onMoveSlotToSheet?: (targetSheet: number, sourceSlotId?: number) => void;
   playSound: (type: 'complete' | 'paste' | 'click' | 'error') => void;
   // Deshacer
   canUndo?: boolean;
@@ -73,6 +82,7 @@ interface RotulosSlotEditorProps {
 }
 
 export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
+  slots = [],
   activeSlot,
   activeSheetNum,
   totalSheets,
@@ -83,6 +93,8 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
   updateActiveSlot,
   handleSmartCopyToNextFreeSlot,
   handleClearActiveSlot,
+  onReorderSheetSlots,
+  onMoveSlotToSheet,
   playSound,
   canUndo = false,
   handleUndo,
@@ -170,12 +182,136 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
           ? ' — FALTA MODALIDAD'
           : '';
 
+  // Arrastre horizontal suave en los chips #1–#5 (estilo iOS)
+  const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [chipDrag, setChipDrag] = useState<{
+    fromIndex: number;
+    toIndex: number;
+    dx: number;
+    stepPx: number;
+  } | null>(null);
+  const chipDragRef = useRef<typeof chipDrag>(null);
+  const chipPendingRef = useRef<{
+    pointerId: number;
+    fromIndex: number;
+    startX: number;
+    stepPx: number;
+    active: boolean;
+    targetEl: HTMLButtonElement | null;
+  } | null>(null);
+  const suppressChipClickRef = useRef(false);
+
+  // Menú compacto "Mover a hoja" cuando hay 2+ hojas
+  const [isMoveSheetOpen, setIsMoveSheetOpen] = useState(false);
+  const moveSheetRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    chipDragRef.current = chipDrag;
+  }, [chipDrag]);
+
+  useEffect(() => {
+    if (!isMoveSheetOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (moveSheetRef.current && !moveSheetRef.current.contains(e.target as Node)) {
+        setIsMoveSheetOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isMoveSheetOpen]);
+
+  const handleChipPointerDown = (e: React.PointerEvent<HTMLButtonElement>, idx: number) => {
+    if (!onReorderSheetSlots || e.button !== 0) return;
+    const r0 = chipRefs.current[0]?.getBoundingClientRect();
+    const r1 = chipRefs.current[1]?.getBoundingClientRect();
+    const stepPx =
+      r0 && r1 && r1.left - r0.left > 16
+        ? r1.left - r0.left
+        : e.currentTarget.getBoundingClientRect().width + 4;
+    chipPendingRef.current = {
+      pointerId: e.pointerId,
+      fromIndex: idx,
+      startX: e.clientX,
+      stepPx,
+      active: false,
+      targetEl: e.currentTarget,
+    };
+  };
+
+  const handleChipPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const pending = chipPendingRef.current;
+    if (!pending || pending.pointerId !== e.pointerId) return;
+    const rawDx = e.clientX - pending.startX;
+    if (!pending.active) {
+      if (Math.abs(rawDx) < 6) return;
+      pending.active = true;
+      suppressChipClickRef.current = true;
+      try {
+        pending.targetEl?.setPointerCapture(e.pointerId);
+      } catch {
+        /* noop */
+      }
+    }
+    e.preventDefault();
+    const count = currentSheetSlots.length;
+    const minDx = -pending.fromIndex * pending.stepPx - 6;
+    const maxDx = (count - 1 - pending.fromIndex) * pending.stepPx + 6;
+    const clampedDx = Math.max(minDx, Math.min(maxDx, rawDx));
+    const nextTo = Math.max(
+      0,
+      Math.min(count - 1, pending.fromIndex + Math.round(clampedDx / pending.stepPx))
+    );
+    if (chipDragRef.current && chipDragRef.current.toIndex !== nextTo) {
+      playSound('click');
+    }
+    const nextState = {
+      fromIndex: pending.fromIndex,
+      toIndex: nextTo,
+      dx: clampedDx,
+      stepPx: pending.stepPx,
+    };
+    chipDragRef.current = nextState;
+    setChipDrag(nextState);
+  };
+
+  const finishChipDrag = (pointerId: number, cancelled = false) => {
+    const pending = chipPendingRef.current;
+    if (!pending || pending.pointerId !== pointerId) return;
+    const wasActive = pending.active;
+    const targetEl = pending.targetEl;
+    chipPendingRef.current = null;
+    if (wasActive && targetEl) {
+      try {
+        if (targetEl.hasPointerCapture(pointerId)) targetEl.releasePointerCapture(pointerId);
+      } catch {
+        /* noop */
+      }
+    }
+    const cur = chipDragRef.current;
+    chipDragRef.current = null;
+    setChipDrag(null);
+    if (wasActive && cur && !cancelled && cur.fromIndex !== cur.toIndex) {
+      onReorderSheetSlots?.(cur.fromIndex, cur.toIndex, {
+        sheet: currentSheet,
+        animatePreview: true,
+      });
+    }
+    if (wasActive) {
+      window.setTimeout(() => {
+        suppressChipClickRef.current = false;
+      }, 30);
+    }
+  };
+
   return (
     <div className="rotulos-editor-card">
       {/* 1. Barra Superior del Editor: Selector de Espacios (1-5) + Acciones Rápidas Unificadas */}
       <div className="rotulos-editor-top-bar">
-        <div className="slot-segmented-control" title={`Espacios de la Hoja ${activeSheetNum} de ${totalSheets}`}>
-          {currentSheetSlots.map((s) => {
+        <div
+          className={`slot-segmented-control ${chipDrag ? 'is-reordering' : ''}`}
+          title={`Espacios de la Hoja ${activeSheetNum} de ${totalSheets} • Arrastra #1–#5 para reordenar`}
+        >
+          {currentSheetSlots.map((s, idx) => {
             const isSelected = s.id === activeSlotId;
             const hasData = hasSlotData(s);
             const slotMissingCajas = hasData && parseCajasCount(s.totalCajas) < 1;
@@ -191,16 +327,52 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
                   : slotMissingModalidad
                     ? ' • Falta modalidad'
                     : '';
+
+            let chipStyle: React.CSSProperties | undefined;
+            let chipDragClass = '';
+            if (chipDrag) {
+              if (chipDrag.fromIndex === idx) {
+                chipDragClass = 'is-chip-dragging';
+                chipStyle = {
+                  transform: `translate3d(${chipDrag.dx}px, 0, 0) scale(1.06)`,
+                  zIndex: 20,
+                };
+              } else {
+                const shiftX = computeCascadeDisplacement(
+                  idx,
+                  chipDrag.fromIndex,
+                  chipDrag.toIndex,
+                  chipDrag.stepPx
+                );
+                chipDragClass = 'is-chip-shifting';
+                chipStyle = {
+                  transform: `translate3d(${shiftX}px, 0, 0)`,
+                };
+              }
+            }
+
             return (
               <button
                 key={s.id}
+                ref={(el) => {
+                  chipRefs.current[idx] = el;
+                }}
                 type="button"
-                className={`slot-segmented-btn ${isSelected ? 'active' : ''} ${hasData ? 'has-data' : ''} ${slotIncomplete ? 'has-warning' : ''} ${hasAiData ? 'has-ai' : ''}`}
+                style={chipStyle}
+                className={`slot-segmented-btn ${isSelected ? 'active' : ''} ${hasData ? 'has-data' : ''} ${slotIncomplete ? 'has-warning' : ''} ${hasAiData ? 'has-ai' : ''} ${chipDragClass}`}
+                onPointerDown={(e) => handleChipPointerDown(e, idx)}
+                onPointerMove={handleChipPointerMove}
+                onPointerUp={(e) => finishChipDrag(e.pointerId, false)}
+                onPointerCancel={(e) => finishChipDrag(e.pointerId, true)}
                 onClick={() => {
+                  if (suppressChipClickRef.current) {
+                    suppressChipClickRef.current = false;
+                    return;
+                  }
                   setActiveSlotId(s.id);
                   playSound('click');
                 }}
-                title={`Hoja ${currentSheet} • Espacio #${inSheetNum} ${hasData ? `(${s.nombre || 'Con datos'})` : '(Vacío)'}${missingHint}${hasAiData ? ' • AMEXito IA listo' : ''}`}
+                title={`Hoja ${currentSheet} • Espacio #${inSheetNum} ${hasData ? `(${s.nombre || 'Con datos'})` : '(Vacío)'}${missingHint}${hasAiData ? ' • AMEXito IA listo' : ''} • Arrastra para reordenar`}
               >
                 <span className="slot-btn-num">#{inSheetNum}</span>
                 {hasAiData && <span className="slot-ai-mini">🤖</span>}
@@ -210,7 +382,7 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
           })}
           <span
             className="slot-kbd-hint"
-            title="Atajos de teclado: ↑ / ↓ para cambiar de espacio • PageUp / PageDown o Alt + ← / → para cambiar de hoja"
+            title="Atajos: ↑ / ↓ cambiar espacio • Alt + ↑ / ↓ mover espacio • Arrastra #1–#5 o la hoja A4"
             aria-hidden="true"
           >
             ↑↓
@@ -218,6 +390,53 @@ export const RotulosSlotEditor: React.FC<RotulosSlotEditorProps> = ({
         </div>
 
         <div className="slot-top-actions">
+          {totalSheets > 1 && onMoveSlotToSheet && (
+            <div className="move-sheet-dropdown-wrap" ref={moveSheetRef}>
+              <button
+                type="button"
+                className="btn-slot-action move-sheet"
+                onClick={() => setIsMoveSheetOpen((prev) => !prev)}
+                disabled={!activeHasData}
+                title={
+                  activeHasData
+                    ? 'Enviar este rótulo a otra hoja'
+                    : 'Rellena este espacio para poder moverlo a otra hoja'
+                }
+              >
+                <AppIcon className="fa-solid fa-arrow-right-arrow-left" />
+                <span className="btn-action-text">Hoja</span>
+              </button>
+              {isMoveSheetOpen && (
+                <div className="move-sheet-menu" role="menu">
+                  <div className="move-sheet-menu-title">Enviar espacio #{((activeSlot.id - 1) % 5) + 1} a:</div>
+                  {Array.from({ length: totalSheets }, (_, i) => i + 1)
+                    .filter((sh) => sh !== currentSheet)
+                    .map((sh) => {
+                      const shSlots = slots.slice((sh - 1) * SLOTS_PER_SHEET, sh * SLOTS_PER_SHEET);
+                      const freeCount = shSlots.filter((x) => !hasSlotData(x)).length;
+                      return (
+                        <button
+                          key={sh}
+                          type="button"
+                          role="menuitem"
+                          className="move-sheet-menu-item"
+                          disabled={freeCount === 0}
+                          onClick={() => {
+                            setIsMoveSheetOpen(false);
+                            onMoveSlotToSheet(sh, activeSlot.id);
+                          }}
+                        >
+                          <span>Hoja {sh}</span>
+                          <span className={`move-sheet-free-badge ${freeCount === 0 ? 'full' : ''}`}>
+                            {freeCount === 0 ? 'Llena' : `${freeCount} libre${freeCount === 1 ? '' : 's'}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
           {handleUndo && (
             <button
               type="button"

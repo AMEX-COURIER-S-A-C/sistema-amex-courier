@@ -5222,3 +5222,232 @@
   }
 }
 
+
+/* ==========================================================================
+   REORDENAMIENTO FLUIDO ESTILO iOS NATIVO (60/120fps GPU + Spring Physics)
+   ========================================================================== */
+.rotulos-a4-sheet.screen-only-sheet {
+  position: relative;
+}
+
+.rotulos-a4-sheet.screen-only-sheet.is-reordering {
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+
+.screen-only-sheet .rotulo-strip-preview {
+  position: relative;
+  cursor: grab;
+  will-change: transform;
+  touch-action: pan-y;
+}
+
+.screen-only-sheet .rotulo-strip-preview.is-shifting {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+
+.screen-only-sheet .rotulo-strip-preview.is-dragging {
+  cursor: grabbing;
+  transition: box-shadow 180ms ease, border-radius 180ms ease;
+  background: #ffffff !important;
+  border-radius: 10px;
+  outline: 2.5px solid #0284c7;
+  outline-offset: -2px;
+  box-shadow:
+    0 22px 48px rgba(15, 23, 42, 0.24),
+    0 6px 16px rgba(2, 132, 199, 0.22);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.screen-only-sheet .rotulo-strip-preview.is-settling {
+  cursor: grabbing;
+  transition:
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 210ms ease,
+    border-radius 210ms ease;
+  background: #ffffff !important;
+  border-radius: 4px;
+  outline: 2.5px solid #0284c7;
+  outline-offset: -2px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.strip-drag-grip {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 36px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  opacity: 0;
+  transition: opacity 160ms ease, color 160ms ease, background-color 160ms ease;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  z-index: 6;
+}
+
+.screen-only-sheet .rotulo-strip-preview:hover .strip-drag-grip,
+.screen-only-sheet .rotulo-strip-preview.active .strip-drag-grip,
+.screen-only-sheet .rotulo-strip-preview.is-dragging .strip-drag-grip {
+  opacity: 0.9;
+}
+
+.strip-drag-grip:hover {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.1);
+}
+
+.screen-only-sheet .rotulo-strip-preview.is-dragging .strip-drag-grip {
+  color: #0284c7;
+  cursor: grabbing;
+}
+
+.strip-drag-badge {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* Arrastre horizontal suave en los chips #1–#5 */
+.slot-segmented-control.is-reordering {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.slot-segmented-btn {
+  cursor: grab;
+  will-change: transform;
+  touch-action: none;
+}
+
+.slot-segmented-btn.is-chip-shifting {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slot-segmented-btn.is-chip-dragging {
+  cursor: grabbing;
+  transition: box-shadow 140ms ease;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.45);
+}
+
+/* Botón compacto "Mover a Hoja" */
+.move-sheet-dropdown-wrap {
+  position: relative;
+}
+
+.btn-slot-action.move-sheet {
+  background: rgba(14, 165, 233, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.btn-slot-action.move-sheet:hover:not(:disabled) {
+  background: rgba(14, 165, 233, 0.22);
+  color: #ffffff;
+}
+
+.btn-slot-action.move-sheet:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.move-sheet-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 185px;
+  background: var(--amex-surface, #0f172a);
+  border: 1px solid var(--amex-border-strong, rgba(148, 163, 184, 0.25));
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.move-sheet-menu-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amex-ink-muted, #94a3b8);
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--amex-border-subtle, rgba(148, 163, 184, 0.15));
+  margin-bottom: 2px;
+}
+
+.move-sheet-menu-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: var(--amex-ink, #f8fafc);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.move-sheet-menu-item:hover:not(:disabled) {
+  background: var(--amex-surface-hover, rgba(56, 189, 248, 0.15));
+}
+
+.move-sheet-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.move-sheet-free-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--amex-ok-bg, rgba(16, 185, 129, 0.18));
+  color: var(--amex-ok, #34d399);
+}
+
+.move-sheet-free-badge.full {
+  background: var(--amex-danger-bg, rgba(239, 68, 68, 0.18));
+  color: var(--amex-danger, #f87171);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-only-sheet .rotulo-strip-preview.is-shifting,
+  .screen-only-sheet .rotulo-strip-preview.is-settling,
+  .slot-segmented-btn.is-chip-shifting {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .strip-drag-grip,
+  .strip-drag-badge {
+    display: none !important;
+  }
+}

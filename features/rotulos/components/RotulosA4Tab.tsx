@@ -197,6 +197,7 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
       {/* Grid de Trabajo: Editor Lateral + Vista Previa A4 */}
       <div className="rotulos-workspace-grid">
         <RotulosSlotEditor
+          slots={state.slots}
           activeSlot={state.activeSlot}
           activeSheetNum={state.activeSheetNum}
           totalSheets={state.totalSheets}
@@ -207,6 +208,8 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           updateActiveSlot={state.updateActiveSlot}
           handleSmartCopyToNextFreeSlot={state.handleSmartCopyToNextFreeSlot}
           handleClearActiveSlot={state.handleClearActiveSlot}
+          onReorderSheetSlots={state.handleReorderSheetSlots}
+          onMoveSlotToSheet={state.handleMoveSlotToSheet}
           playSound={state.playSound}
           canUndo={state.canUndo}
           handleUndo={state.handleUndo}
@@ -260,6 +263,9 @@ export default function RotulosA4Tab({ currentUser }: RotulosA4TabProps) {
           setCurrentSheet={state.setCurrentSheet}
           slotsAiData={state.slotsAiData}
           currentUser={currentUser}
+          onReorderSheetSlots={state.handleReorderSheetSlots}
+          playSound={state.playSound}
+          lastReorderPulse={state.lastReorderPulse}
         />
       </div>
 

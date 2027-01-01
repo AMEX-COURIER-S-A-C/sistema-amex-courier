@@ -64,8 +64,8 @@ export function resolveRotulosKeyboardNavigation(input: KeyboardNavInput): Keybo
 
   const totalSheets = Math.max(1, Math.ceil(slots.length / SLOTS_PER_SHEET));
 
-  // Navegación entre espacios con ↑ / ↓ (cruzando entre hojas existentes sin crear nuevas)
-  if (key === 'ArrowUp' || key === 'ArrowDown') {
+  // Navegación entre espacios con ↑ / ↓ sin Alt (Alt + ↑ / ↓ se reserva para reordenar)
+  if ((key === 'ArrowUp' || key === 'ArrowDown') && !altKey) {
     const currentIdx = slots.findIndex((s) => s.id === activeSlotId);
     if (currentIdx === -1) return noop;
 

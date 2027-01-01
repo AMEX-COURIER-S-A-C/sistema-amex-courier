@@ -16,6 +16,7 @@ import {
   type RotuloHistorialItem
 } from '../types';
 import { isKeyboardNavigationLocked, resolveRotulosKeyboardNavigation } from '../utils/keyboardNav';
+import { moveSlotToSheet, remapSlotIdSet, reorderSheetSlots } from '../utils/slotReorder';
 import { RotulosService } from '../services/rotulos.service';
 import { PortalBridgeService, type PortalBridgeRotuloItem } from '../services/portalBridge.service';
 import { extractPrimerNombre } from '@/lib/auth/userUtils';
@@ -138,6 +139,12 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
 
   // AMEXito IA: Estado aislado e independiente por cada Espacio (Slot)
   const [slotsAiData, setSlotsAiData] = useState<Record<number, { text: string; image: string | null }>>({});
+  const [lastReorderPulse, setLastReorderPulse] = useState<{
+    sheet: number;
+    fromIndex: number;
+    toIndex: number;
+    nonce: number;
+  } | null>(null);
   const [isAiProcessing, setIsAiProcessing] = useState<boolean>(false);
   const [isAiCardExpanded, setIsAiCardExpanded] = useState<boolean>(false);
 
@@ -733,7 +740,67 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     playSound('click');
   };
 
-  // Navegación por teclado: ↑ / ↓ entre espacios (cruzando hojas existentes) y PageUp/PageDown o Alt + ←/→ entre hojas
+  const handleReorderSheetSlots = useCallback(
+    (
+      fromIndex: number,
+      toIndex: number,
+      options?: { sheet?: number; animatePreview?: boolean }
+    ) => {
+      const targetSheet = options?.sheet ?? currentSheet;
+      const res = reorderSheetSlots(slots, targetSheet, fromIndex, toIndex, slotsAiData);
+      if (!res.changed) return;
+
+      pushHistory(slots);
+      setSlots(res.nextSlots);
+      setSlotsAiData(res.nextAiData);
+      setCajasErrorSlotIds((prev) => remapSlotIdSet(prev, res.idRemap));
+      setModalidadErrorSlotIds((prev) => remapSlotIdSet(prev, res.idRemap));
+      setActiveSlotId(res.movedSlotId);
+      setCurrentSheet(targetSheet);
+      saveSlots(res.nextSlots, false);
+      playSound('click');
+      showToast(`↕ Espacio #${fromIndex + 1} movido al #${toIndex + 1}`);
+
+      if (options?.animatePreview !== false) {
+        setLastReorderPulse({
+          sheet: targetSheet,
+          fromIndex,
+          toIndex,
+          nonce: Date.now() + Math.random(),
+        });
+      }
+    },
+    [currentSheet, playSound, pushHistory, saveSlots, showToast, slots, slotsAiData]
+  );
+
+  const handleMoveSlotToSheet = useCallback(
+    (targetSheet: number, sourceSlotId: number = activeSlotId) => {
+      const res = moveSlotToSheet(slots, sourceSlotId, targetSheet, slotsAiData);
+      if (!res.ok) {
+        if (res.reason === 'sheet_full') {
+          playSound('error');
+          showToast(`⚠️ La Hoja ${targetSheet} está llena (5/5). Libera un espacio primero.`);
+        } else if (res.reason === 'empty_source') {
+          playSound('error');
+          showToast('⚠️ El espacio actual está vacío, no hay rótulo para mover.');
+        }
+        return;
+      }
+
+      pushHistory(slots);
+      setSlots(res.nextSlots);
+      setSlotsAiData(res.nextAiData);
+      setActiveSlotId(res.targetSlotId);
+      setCurrentSheet(res.targetSheet);
+      saveSlots(res.nextSlots, false);
+      playSound('complete');
+      const targetSlotInSheet = ((res.targetSlotId - 1) % SLOTS_PER_SHEET) + 1;
+      showToast(`✓ Rótulo movido a Hoja ${res.targetSheet} — Espacio #${targetSlotInSheet}`);
+    },
+    [activeSlotId, playSound, pushHistory, saveSlots, showToast, slots, slotsAiData]
+  );
+
+  // Navegación por teclado: ↑ / ↓ entre espacios, Alt + ↑ / ↓ para reordenar, y PageUp/PageDown o Alt + ←/→ entre hojas
   useEffect(() => {
     const handleKeyboardNavigation = (e: KeyboardEvent) => {
       if (
@@ -753,6 +820,18 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
           isMasterActionsOpen
         })
       ) {
+        return;
+      }
+
+      // Reordenar espacio activo con Alt + ↑ / ↓ (estilo iOS dentro de la hoja actual)
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        const inSheetIdx = (activeSlotId - 1) % SLOTS_PER_SHEET;
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const targetIdx = inSheetIdx + delta;
+        e.preventDefault();
+        if (targetIdx >= 0 && targetIdx < SLOTS_PER_SHEET) {
+          handleReorderSheetSlots(inSheetIdx, targetIdx, { animatePreview: true });
+        }
         return;
       }
 
@@ -788,7 +867,8 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     isHistoryModalOpen,
     isAgencyDropdownOpen,
     isMasterActionsOpen,
-    playSound
+    playSound,
+    handleReorderSheetSlots
   ]);
 
   const handleAddNewSheet = () => {
@@ -1701,6 +1781,9 @@ export function useRotulosState(currentUser?: { nombre?: string; email?: string;
     handleSelectSheet,
     handleAddNewSheet,
     handleDeleteCurrentSheet,
+    handleReorderSheetSlots,
+    handleMoveSlotToSheet,
+    lastReorderPulse,
     handleClearActiveSlot,
     handleClearCurrentSheet,
     handleClearAll,
