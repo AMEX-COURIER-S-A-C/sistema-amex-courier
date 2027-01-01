@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { authorizeUser } from '@/lib/auth/guards';
 import { createCargoSystemClient, isTibV2Configured } from '@/lib/tib/cargoSystemClient';
 import {
@@ -17,10 +18,13 @@ import { normalizeTibWr } from '@/lib/tib/apiClient';
 
 const LEGACY_TIB_API_URL = 'https://www.tibcourier.com/global-courier/ajax/readListaWarehouse.php';
 const LEGACY_TIB_BASE_URL = 'https://www.tibcourier.com/global-courier/ajax/';
+const DEFAULT_PORTAL_URL = 'https://zftkbolgcnnkkdfzmtix.supabase.co';
+const MAX_RANGE_DAYS = 90;
+const RANGE_CACHE_TTL_MS = 3 * 60 * 1000;
 
 export const dynamic = 'force-dynamic';
 
-interface RadarFeedItem {
+export interface RadarFeedItem {
   id: string;
   wr: string;
   rawWr: string;
@@ -38,7 +42,19 @@ interface RadarFeedItem {
   fotos: string[];
   ticketUrl: string | null;
   estado: string;
-  source: 'tib_v2' | 'tib_v1';
+  source: 'tib_v2' | 'tib_v1' | 'portal_mirror';
+}
+
+interface CacheEntry {
+  expiresAt: number;
+  items: RadarFeedItem[];
+  source: string;
+}
+
+const rangeCache = new Map<string, CacheEntry>();
+
+function isValidYmd(v: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(v);
 }
 
 function addDaysYmd(ymd: string, deltaDays: number): string {
@@ -48,16 +64,108 @@ function addDaysYmd(ymd: string, deltaDays: number): string {
   return base.toISOString().slice(0, 10);
 }
 
-async function fetchRadarFeedV2(requestedDate: string): Promise<RadarFeedItem[]> {
+function diffDaysInclusive(startYmd: string, endYmd: string): number {
+  const s = Date.parse(`${startYmd}T12:00:00Z`);
+  const e = Date.parse(`${endYmd}T12:00:00Z`);
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 1;
+  return Math.round((e - s) / (24 * 60 * 60 * 1000)) + 1;
+}
+
+function getPortalSupabaseAdmin() {
+  const url = (
+    process.env.PORTAL_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_PORTAL_SUPABASE_URL ||
+    DEFAULT_PORTAL_URL
+  ).trim();
+  const key = (process.env.PORTAL_SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+async function fetchPortalMirrorRange(startDate: string, endDate: string): Promise<RadarFeedItem[]> {
+  const portal = getPortalSupabaseAdmin();
+  if (!portal) return [];
+
+  // Ampliar +-1 día en UTC para cubrir completamente la zona horaria America/Lima (UTC-5)
+  const fromIso = `${addDaysYmd(startDate, -1)}T00:00:00.000Z`;
+  const toIso = `${addDaysYmd(endDate, 1)}T23:59:59.999Z`;
+
+  const collected: RadarFeedItem[] = [];
+  const PAGE_SIZE = 1000;
+  let offset = 0;
+
+  while (offset < 10000) {
+    const { data, error } = await portal
+      .from('paquetes_portal')
+      .select(
+        'numero_recibo_bodega, tracking, nombre_consignatario, tipo_empaque, peso_kg, estado_tib, tib_imagen_url, tib_ticket_pdf_url, ubicacion_almacen, creado_en'
+      )
+      .gte('creado_en', fromIso)
+      .lte('creado_en', toIso)
+      .order('creado_en', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+    if (error || !data || data.length === 0) break;
+
+    for (const row of data) {
+      const wr = normalizeTibWr(row.numero_recibo_bodega);
+      if (!wr) continue;
+
+      const dateParts = parseCargoDatePartsLima(row.creado_en);
+      if (!dateParts.date) continue;
+
+      const pesoNum = Number(row.peso_kg ?? 0);
+      const peso = Number.isFinite(pesoNum) && pesoNum > 0 ? Math.round(pesoNum * 100) / 100 : 0;
+      const fotos = splitPhotoUrls(row.tib_imagen_url);
+      const numericId = wr.replace(/^WR0*/i, '') || wr;
+      const numericIdNum = /^\d+$/.test(numericId) ? Number(numericId) : null;
+      const rawTicket = cleanNullableText(row.tib_ticket_pdf_url);
+
+      collected.push({
+        id: String(numericId),
+        wr,
+        rawWr: String(numericId),
+        cliente: cleanNullableText(row.nombre_consignatario) || 'AMEX COURIER',
+        tracking: cleanNullableText(row.tracking) || '—',
+        peso,
+        tipoEmpaque: (cleanNullableText(row.tipo_empaque) || 'CAJA').toUpperCase(),
+        rackMiami: cleanNullableText(row.ubicacion_almacen) || 'S/U',
+        postal: 'COURIER',
+        fechaRegistro: dateParts.date,
+        horaRegistro: dateParts.time,
+        timestampCompleto: dateParts.full || String(row.creado_en || ''),
+        operador: '',
+        fotoUrl: fotos[0] || null,
+        fotos,
+        ticketUrl: resolveDisplayTicketUrl(
+          rawTicket || (numericIdNum !== null ? buildCargoTicketReference(numericIdNum) : null),
+          wr
+        ),
+        estado: String(row.estado_tib || 'RECIBIDO').trim().toUpperCase(),
+        source: 'portal_mirror',
+      });
+    }
+
+    if (data.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
+  }
+
+  return collected;
+}
+
+async function fetchRadarFeedV2(startDate: string, endDate: string): Promise<RadarFeedItem[]> {
   if (!isTibV2Configured()) return [];
 
   const todayLima = formatDateYmdLima();
   const minWindowStart = addDaysYmd(todayLima, -14);
-  const startDate = requestedDate < minWindowStart ? addDaysYmd(requestedDate, -2) : minWindowStart;
-  const endDate = addDaysYmd(todayLima, 1);
+  const queryStart = startDate < minWindowStart ? addDaysYmd(startDate, -1) : minWindowStart;
+  const queryEnd = endDate > todayLima ? addDaysYmd(endDate, 1) : addDaysYmd(todayLima, 1);
 
-  const client = createCargoSystemClient({ timeoutMs: 20000, maxRetries: 2 });
-  const rawItems = await client.fetchMultipleStatuses(CARGO_SYNC_STATUSES, { startDate, endDate });
+  const client = createCargoSystemClient({ timeoutMs: 25000, maxRetries: 2 });
+  const rawItems = await client.fetchMultipleStatuses(CARGO_SYNC_STATUSES, {
+    startDate: queryStart,
+    endDate: queryEnd,
+  });
 
   const list: RadarFeedItem[] = [];
   for (const item of rawItems) {
@@ -166,49 +274,149 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const clientFilter = (searchParams.get('client') || 'AMEX').trim().toUpperCase();
+    const forceRefresh = searchParams.get('force') === '1' || searchParams.get('force') === 'true';
 
-    // Obtener fecha solicitada o calcular "Ayer" en hora de Lima
-    let requestedDate = searchParams.get('date')?.trim() || '';
-    if (!requestedDate) {
-      requestedDate = addDaysYmd(formatDateYmdLima(), -1);
+    const todayLima = formatDateYmdLima();
+    const legacyDate = (searchParams.get('date') || '').trim();
+    let startDate = (searchParams.get('startDate') || '').trim();
+    let endDate = (searchParams.get('endDate') || '').trim();
+
+    if (startDate && endDate) {
+      if (!isValidYmd(startDate) || !isValidYmd(endDate)) {
+        return NextResponse.json(
+          { error: 'Formato de fecha inválido (esperado YYYY-MM-DD).' },
+          { status: 400 }
+        );
+      }
+      if (startDate > endDate) {
+        const tmp = startDate;
+        startDate = endDate;
+        endDate = tmp;
+      }
+    } else if (legacyDate) {
+      if (!isValidYmd(legacyDate)) {
+        return NextResponse.json(
+          { error: 'Formato de fecha inválido (esperado YYYY-MM-DD).' },
+          { status: 400 }
+        );
+      }
+      startDate = legacyDate;
+      endDate = legacyDate;
+    } else {
+      const yesterday = addDaysYmd(todayLima, -1);
+      startDate = yesterday;
+      endDate = yesterday;
     }
 
-    // 1. Consultar TIB v2 (prioridad) + TIB v1 (historial) en paralelo
-    let v2Items: RadarFeedItem[] = [];
-    let v2Error: unknown = null;
-    const [v2Res, v1Items] = await Promise.all([
-      fetchRadarFeedV2(requestedDate).catch((err) => {
-        v2Error = err;
-        console.warn('[recepcion-diaria] Aviso TIB v2:', err instanceof Error ? err.message : err);
-        return [] as RadarFeedItem[];
-      }),
-      fetchRadarFeedV1(),
-    ]);
-    v2Items = v2Res;
-
-    if (v2Items.length === 0 && v1Items.length === 0 && v2Error) {
+    const daysSpan = diffDaysInclusive(startDate, endDate);
+    if (daysSpan > MAX_RANGE_DAYS) {
       return NextResponse.json(
-        { error: `Error al consultar TIB: ${v2Error instanceof Error ? v2Error.message : 'Sin respuesta'}` },
-        { status: 502 }
+        { error: `El rango máximo permitido es de ${MAX_RANGE_DAYS} días.` },
+        { status: 400 }
       );
     }
 
-    // Fusionar por WR dando prioridad absoluta a TIB v2
-    const mergedByWr = new Map<string, RadarFeedItem>();
-    for (const item of v2Items) {
-      if (!mergedByWr.has(item.wr)) mergedByWr.set(item.wr, item);
-    }
-    for (const item of v1Items) {
-      if (!mergedByWr.has(item.wr)) mergedByWr.set(item.wr, item);
-    }
-    const unifiedFeed = Array.from(mergedByWr.values());
+    // Estrategia híbrida inteligente:
+    // - <= 3 días: TIB en vivo (v2 + v1) + fallback espejo
+    // - > 3 días: caché TTL (3 min) + espejo paquetes_portal + TIB v2 en vivo
+    const cacheKey = `${startDate}|${endDate}`;
+    const now = Date.now();
+    const cachedEntry = !forceRefresh && daysSpan > 3 ? rangeCache.get(cacheKey) : undefined;
 
-    // 2. Extraer fechas disponibles en el feed para los botones de selección
+    let unifiedFeed: RadarFeedItem[] = [];
+    let resolvedSource = 'tib_v2';
+    let fromCache = false;
+
+    if (cachedEntry && cachedEntry.expiresAt > now) {
+      unifiedFeed = cachedEntry.items;
+      resolvedSource = cachedEntry.source;
+      fromCache = true;
+    } else {
+      let v2Items: RadarFeedItem[] = [];
+      let v1Items: RadarFeedItem[] = [];
+      let mirrorItems: RadarFeedItem[] = [];
+      let v2Error: unknown = null;
+
+      if (daysSpan <= 3) {
+        const [v2Res, v1Res] = await Promise.all([
+          fetchRadarFeedV2(startDate, endDate).catch((err) => {
+            v2Error = err;
+            console.warn('[recepcion-diaria] Aviso TIB v2:', err instanceof Error ? err.message : err);
+            return [] as RadarFeedItem[];
+          }),
+          fetchRadarFeedV1(),
+        ]);
+        v2Items = v2Res;
+        v1Items = v1Res;
+
+        if (v2Items.length === 0 && v1Items.length === 0) {
+          mirrorItems = await fetchPortalMirrorRange(startDate, endDate).catch(() => []);
+        }
+      } else {
+        const [mirrorRes, v2Res, v1Res] = await Promise.all([
+          fetchPortalMirrorRange(startDate, endDate).catch((err) => {
+            console.warn('[recepcion-diaria] Aviso espejo portal:', err instanceof Error ? err.message : err);
+            return [] as RadarFeedItem[];
+          }),
+          fetchRadarFeedV2(startDate, endDate).catch((err) => {
+            v2Error = err;
+            console.warn('[recepcion-diaria] Aviso TIB v2 (rango):', err instanceof Error ? err.message : err);
+            return [] as RadarFeedItem[];
+          }),
+          fetchRadarFeedV1(),
+        ]);
+        mirrorItems = mirrorRes;
+        v2Items = v2Res;
+        v1Items = v1Res;
+      }
+
+      if (v2Items.length === 0 && v1Items.length === 0 && mirrorItems.length === 0 && v2Error) {
+        return NextResponse.json(
+          { error: `Error al consultar TIB: ${v2Error instanceof Error ? v2Error.message : 'Sin respuesta'}` },
+          { status: 502 }
+        );
+      }
+
+      // Fusión con prioridad: TIB v2 (más fresco) > Espejo Supabase > TIB v1 legacy
+      const mergedByWr = new Map<string, RadarFeedItem>();
+      for (const item of v2Items) {
+        if (!mergedByWr.has(item.wr)) mergedByWr.set(item.wr, item);
+      }
+      for (const item of mirrorItems) {
+        if (!mergedByWr.has(item.wr)) mergedByWr.set(item.wr, item);
+      }
+      for (const item of v1Items) {
+        if (!mergedByWr.has(item.wr)) mergedByWr.set(item.wr, item);
+      }
+      unifiedFeed = Array.from(mergedByWr.values());
+
+      const sources: string[] = [];
+      if (v2Items.length > 0) sources.push('tib_v2');
+      if (mirrorItems.length > 0) sources.push('espejo');
+      if (v1Items.length > 0) sources.push('tib_v1');
+      resolvedSource = sources.length > 0 ? sources.join('+') : 'empty';
+
+      if (daysSpan > 3 && unifiedFeed.length > 0) {
+        // Evitar crecimiento indefinido del caché
+        if (rangeCache.size > 24) {
+          const oldestKey = rangeCache.keys().next().value;
+          if (oldestKey) rangeCache.delete(oldestKey);
+        }
+        rangeCache.set(cacheKey, {
+          expiresAt: now + RANGE_CACHE_TTL_MS,
+          items: unifiedFeed,
+          source: resolvedSource,
+        });
+      }
+    }
+
+    // Fechas disponibles para accesos rápidos
     const dateCountsMap = new Map<string, { amexCount: number; totalCount: number }>();
     for (const item of unifiedFeed) {
       const d = item.fechaRegistro;
-      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
-        const isAmex = item.cliente.toUpperCase().includes(clientFilter);
+      if (d && isValidYmd(d)) {
+        const isAmex =
+          clientFilter === 'ALL' || item.cliente.toUpperCase().includes(clientFilter);
         const curr = dateCountsMap.get(d) || { amexCount: 0, totalCount: 0 };
         curr.totalCount++;
         if (isAmex) curr.amexCount++;
@@ -224,16 +432,20 @@ export async function GET(req: NextRequest) {
       }))
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    // 3. Filtrar paquetes para la fecha y cliente seleccionados
+    // Filtrar por rango de fechas [startDate, endDate] y cliente
     const filtered = unifiedFeed.filter((item) => {
-      if (item.fechaRegistro !== requestedDate) return false;
+      if (item.fechaRegistro < startDate || item.fechaRegistro > endDate) return false;
+      if (clientFilter === 'ALL') return true;
       return item.cliente.toUpperCase().includes(clientFilter);
     });
 
-    // 4. Ordenar cronológicamente (más temprano a más tarde)
-    filtered.sort((a, b) => a.timestampCompleto.localeCompare(b.timestampCompleto));
+    // Orden cronológico (más reciente arriba en rangos multi-día, o ascendente en 1 día)
+    if (daysSpan === 1) {
+      filtered.sort((a, b) => a.timestampCompleto.localeCompare(b.timestampCompleto));
+    } else {
+      filtered.sort((a, b) => b.timestampCompleto.localeCompare(a.timestampCompleto));
+    }
 
-    // 5. Calcular métricas y enumerar salida
     let totalPeso = 0;
     const operatorsSet = new Set<string>();
     const paquetes = filtered.map((item, idx) => {
@@ -245,13 +457,20 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    const primeraHora = paquetes.length > 0 ? paquetes[0].horaRegistro : null;
-    const ultimaHora = paquetes.length > 0 ? paquetes[paquetes.length - 1].horaRegistro : null;
+    const sortedByTime = [...paquetes].sort((a, b) =>
+      a.horaRegistro.localeCompare(b.horaRegistro)
+    );
+    const primeraHora = sortedByTime.length > 0 ? sortedByTime[0].horaRegistro : null;
+    const ultimaHora = sortedByTime.length > 0 ? sortedByTime[sortedByTime.length - 1].horaRegistro : null;
 
     return NextResponse.json({
       success: true,
-      source: v2Items.length > 0 ? (v1Items.length > 0 ? 'tib_v2+v1' : 'tib_v2') : 'tib_v1',
-      fechaConsultada: requestedDate,
+      source: resolvedSource,
+      cached: fromCache,
+      fechaConsultada: endDate,
+      startDate,
+      endDate,
+      daysSpan,
       filtroCliente: clientFilter,
       metricas: {
         totalPaquetes: paquetes.length,

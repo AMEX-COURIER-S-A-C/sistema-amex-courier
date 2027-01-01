@@ -30,6 +30,7 @@ import {
   InventoryTab,
   LiveSheetsTab,
   ManifiestosTibTab,
+  ControlMiamiTab,
   OperatorHubTab,
   RotulosA4Tab,
   ScannerTab
@@ -249,7 +250,23 @@ function DashboardTabContent({
           paquetes={paquetes}
         />
       )}
-      {activeTab === 'manifiestos-tib' && <ManifiestosTibTab onRefreshData={onRefreshData} />}
+      {(activeTab === 'manifiestos-tib' || activeTab === 'manifiestos-tib-historial') && (
+        <ManifiestosTibTab
+          onRefreshData={onRefreshData}
+          initialTab={activeTab === 'manifiestos-tib-historial' ? 'historial' : 'extractor'}
+          onChangeSubTab={(sub) => {
+            onNavigateTab(sub === 'historial' ? 'manifiestos-tib-historial' : 'manifiestos-tib');
+          }}
+        />
+      )}
+      {(activeTab === 'control-miami' || activeTab === 'control-miami-analitica') && (
+        <ControlMiamiTab
+          initialSubTab={activeTab === 'control-miami-analitica' ? 'analitica' : 'recepcion'}
+          onChangeSubTab={(sub) => {
+            onNavigateTab(sub === 'analitica' ? 'control-miami-analitica' : 'control-miami');
+          }}
+        />
+      )}
       {activeTab === 'configuracion' && (
         <ConfiguracionTab
           paquetes={paquetes}

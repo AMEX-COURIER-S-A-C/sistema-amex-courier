@@ -1,0 +1,324 @@
+/* ============================================================================
+ * MÓDULO 20 — CONTROL MIAMI (20.1–20.2)
+ * Estética AMEX Corporate Precision / Apple Graphite Pro (tokens --amex-*)
+ * ============================================================================ */
+
+.cm-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  background: var(--amex-canvas);
+  color: var(--amex-ink);
+  padding: var(--amex-page-pad-y) var(--amex-page-pad-x) 48px;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.cm-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--amex-border);
+}
+
+.cm-panel {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  padding: 14px 16px;
+}
+
+.cm-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.cm-panel-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--amex-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cm-panel-sub {
+  font-size: 11.5px;
+  color: var(--amex-ink-muted);
+}
+
+/* KPI Grid */
+.cm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.cm-kpi {
+  background: var(--amex-surface);
+  border: 1px solid var(--amex-border);
+  border-radius: var(--amex-radius-card);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cm-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cm-kpi-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amex-ink-muted);
+}
+
+.cm-kpi-value {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--amex-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.cm-kpi-meta {
+  font-size: 11.5px;
+  color: var(--amex-ink-muted);
+}
+
+/* Mini Resumen de Gráficos (20.1) y Grid de Analítica (20.2) */
+.cm-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cm-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cm-span-2 {
+  grid-column: span 2;
+}
+
+/* Barras horizontales limpias */
+.cm-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cm-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cm-bar-row--clickable {
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  width: calc(100% + 12px);
+  transition: background-color 0.12s ease;
+}
+
+.cm-bar-row--clickable:hover {
+  background: var(--amex-surface-hover);
+}
+
+.cm-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.cm-bar-name {
+  font-weight: 600;
+  color: var(--amex-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-bar-val {
+  font-family: var(--amex-font-mono);
+  font-size: 11.5px;
+  color: var(--amex-ink-secondary);
+  white-space: nowrap;
+}
+
+.cm-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--amex-surface-subtle);
+  overflow: hidden;
+}
+
+.cm-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* Columnas verticales (Tendencia diaria / Horas pico) */
+.cm-col-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 150px;
+  padding-top: 12px;
+  overflow-x: auto;
+}
+
+.cm-col-item {
+  flex: 1 0 22px;
+  min-width: 22px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.cm-col-bar-wrap {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cm-col-bar {
+  width: 72%;
+  max-width: 34px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--amex-brand);
+  transition: height 0.25s ease, opacity 0.12s ease;
+}
+
+.cm-col-bar--ok {
+  background: var(--amex-ok);
+}
+
+.cm-col-bar--amber {
+  background: var(--amex-amber);
+}
+
+.cm-col-item:hover .cm-col-bar {
+  opacity: 0.8;
+}
+
+.cm-col-value {
+  font-family: var(--amex-font-mono);
+  font-size: 9.5px;
+  color: var(--amex-ink-muted);
+  white-space: nowrap;
+}
+
+.cm-col-label {
+  font-family: var(--amex-font-mono);
+  font-size: 10px;
+  color: var(--amex-ink-faint);
+  white-space: nowrap;
+}
+
+/* Filtros avanzados */
+.cm-adv-filters {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--amex-border-subtle);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px 10px;
+}
+
+.cm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cm-field-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--amex-ink-muted);
+}
+
+.cm-input {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--amex-radius-control);
+  border: 1px solid var(--amex-border-strong);
+  background: var(--amex-surface-subtle);
+  color: var(--amex-ink);
+  font-size: 12px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.cm-input:focus {
+  outline: none;
+  border-color: var(--amex-brand);
+  box-shadow: var(--amex-shadow-focus);
+  background: var(--amex-surface);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .cm-summary-grid,
+  .cm-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-span-2 {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .cm-shell {
+    padding: 10px 10px calc(28px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+  .cm-shell button {
+    min-height: 38px;
+    touch-action: manipulation;
+  }
+  .cm-shell input,
+  .cm-shell select {
+    min-height: 38px;
+    font-size: 16px !important;
+  }
+  .cm-shell table {
+    min-width: 760px;
+  }
+}

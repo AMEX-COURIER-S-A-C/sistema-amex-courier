@@ -120,22 +120,34 @@ export const MANIFIESTOS_TIB_SUBMODULES: SubmoduleMetadata[] = [
     accentColor: '#1e40af'
   },
   {
-    id: 'radar-miami',
-    tabId: 'manifiestos-tib-miami',
-    label: '17.2 Recepción Diaria Miami',
-    shortLabel: 'Recepción Miami',
-    path: '/manifiestos-tib/miami',
-    icon: 'fa-solid fa-tower-broadcast',
-    accentColor: '#15803d'
-  },
-  {
     id: 'historial',
     tabId: 'manifiestos-tib-historial',
-    label: '17.3 Historial & Auditoría',
+    label: '17.2 Historial & Auditoría',
     shortLabel: 'Historial',
     path: '/manifiestos-tib/historial',
     icon: 'fa-solid fa-clock-rotate-left',
     accentColor: '#475569'
+  }
+];
+
+export const CONTROL_MIAMI_SUBMODULES: SubmoduleMetadata[] = [
+  {
+    id: 'recepcion',
+    tabId: 'control-miami',
+    label: '20.1 Recepción y Paquetes',
+    shortLabel: 'Recepción y Paquetes',
+    path: '/control-miami',
+    icon: 'fa-solid fa-tower-broadcast',
+    accentColor: '#059669'
+  },
+  {
+    id: 'analitica',
+    tabId: 'control-miami-analitica',
+    label: '20.2 Analítica Avanzada',
+    shortLabel: 'Analítica Avanzada',
+    path: '/control-miami/analitica',
+    icon: 'fa-solid fa-chart-column',
+    accentColor: '#2563eb'
   }
 ];
 
@@ -366,7 +378,7 @@ export const SYSTEM_MODULES: ModuleMetadata[] = [
     icon: 'fa-solid fa-file-invoice',
     category: 'documentacion',
     permissionKey: 'manifiestos_tib',
-    permissionAliases: ['manifiestos-tib', 'manifiestos', 'manifiestos-tib-miami', 'manifiestos-tib-historial'],
+    permissionAliases: ['manifiestos-tib', 'manifiestos', 'manifiestos-tib-historial'],
     submodules: MANIFIESTOS_TIB_SUBMODULES
   },
   {
@@ -394,6 +406,20 @@ export const SYSTEM_MODULES: ModuleMetadata[] = [
     permissionKey: 'herramientas',
     permissionAliases: ['tools', 'separador-wr', 'separador-wrs', 'comparador-wr', 'comparador-wrs', 'herramientas-separador', 'herramientas-comparador'],
     submodules: HERRAMIENTAS_SUBMODULES
+  },
+  {
+    id: 'control-miami',
+    tabId: 'control-miami',
+    number: 20,
+    label: '20. Control Miami',
+    shortLabel: 'Control Miami',
+    path: '/control-miami',
+    icon: 'fa-solid fa-tower-broadcast',
+    category: 'operaciones',
+    allowedRoles: ['ADMIN', 'SUPER_ADMIN', 'ADMINISTRADOR', 'GERENTE GENERAL', 'GERENTE_GENERAL'],
+    permissionKey: 'control_miami',
+    permissionAliases: ['control-miami', 'control-miami-analitica', 'radar-miami', 'recepcion-miami', 'manifiestos-tib-miami'],
+    submodules: CONTROL_MIAMI_SUBMODULES
   }
 ];
 
@@ -425,6 +451,14 @@ export function getManifiestosTibSubmoduleById(id: string): SubmoduleMetadata | 
   return MANIFIESTOS_TIB_SUBMODULES.find(s => s.id === id);
 }
 
+export function getControlMiamiSubmoduleByTabId(tabId: string): SubmoduleMetadata | undefined {
+  return CONTROL_MIAMI_SUBMODULES.find(s => s.tabId === tabId);
+}
+
+export function getControlMiamiSubmoduleById(id: string): SubmoduleMetadata | undefined {
+  return CONTROL_MIAMI_SUBMODULES.find(s => s.id === id);
+}
+
 export function getHerramientasSubmoduleByTabId(tabId: string): SubmoduleMetadata | undefined {
   return HERRAMIENTAS_SUBMODULES.find(s => s.tabId === tabId);
 }
@@ -452,6 +486,23 @@ export function hasModuleAccess(
   // 1. Roles administradores siempre tienen acceso completo a todos los módulos
   const roleName = String(user.rol || '').trim().toLowerCase();
   if (user.isAdmin || roleName === 'admin' || roleName === 'administrador') {
+    return true;
+  }
+
+  // 1b. Control Miami (Módulo 20) habilitado por defecto para Gerencia General
+  const isControlMiamiRequest =
+    tabOrModuleId === 'control-miami' ||
+    tabOrModuleId === 'control-miami-analitica' ||
+    tabOrModuleId === 'control_miami' ||
+    tabOrModuleId === 'manifiestos-tib-miami' ||
+    tabOrModuleId === 'radar-miami' ||
+    tabOrModuleId === 'recepcion-miami' ||
+    tabOrModuleId.startsWith('control-miami-');
+
+  if (
+    isControlMiamiRequest &&
+    (roleName === 'gerente general' || roleName === 'gerente_general')
+  ) {
     return true;
   }
 
@@ -487,6 +538,15 @@ export function hasModuleAccess(
     tabOrModuleId === 'herramientas-separador' ||
     tabOrModuleId === 'herramientas-comparador' ||
     tabOrModuleId.startsWith('herramientas-');
+
+  const isControlMiamiTab =
+    tabOrModuleId === 'control-miami' ||
+    tabOrModuleId === 'control-miami-analitica' ||
+    tabOrModuleId === 'control_miami' ||
+    tabOrModuleId === 'manifiestos-tib-miami' ||
+    tabOrModuleId === 'radar-miami' ||
+    tabOrModuleId === 'recepcion-miami' ||
+    tabOrModuleId.startsWith('control-miami-');
 
   // Buscar el módulo al que corresponde la pestaña
   const targetModule = SYSTEM_MODULES.find(
@@ -525,6 +585,20 @@ export function hasModuleAccess(
     }
   }
 
+  if (
+    (targetModule?.id === 'control-miami' || isControlMiamiTab) &&
+    !user.isAdmin &&
+    roleName !== 'admin' &&
+    roleName !== 'administrador' &&
+    roleName !== 'gerente general' &&
+    roleName !== 'gerente_general'
+  ) {
+    const miamiVal = permisos['control_miami'] ?? permisos['control-miami'] ?? permisos['radar-miami'] ?? permisos['recepcion-miami'];
+    if (miamiVal !== true && !(typeof miamiVal === 'object' && (miamiVal as Record<string, unknown>)?.ver === true)) {
+      return false;
+    }
+  }
+
   // Reunir todas las claves posibles de permiso a verificar
   const keysToCheck: string[] = [];
   if (isCobrosTab) {
@@ -535,6 +609,9 @@ export function hasModuleAccess(
   }
   if (isHerramientasTab) {
     keysToCheck.push('herramientas', 'herramientas-separador', 'herramientas-comparador', 'tools', 'separador-wr', 'comparador-wr');
+  }
+  if (isControlMiamiTab) {
+    keysToCheck.push('control_miami', 'control-miami', 'control-miami-analitica', 'radar-miami', 'recepcion-miami', 'manifiestos-tib-miami');
   }
   if (targetModule) {
     keysToCheck.push(targetModule.permissionKey);
@@ -626,6 +703,22 @@ export function hasModuleAction(
     tabOrModuleId === 'herramientas-comparador' ||
     tabOrModuleId.startsWith('herramientas-');
 
+  const isControlMiamiTab =
+    tabOrModuleId === 'control-miami' ||
+    tabOrModuleId === 'control-miami-analitica' ||
+    tabOrModuleId === 'control_miami' ||
+    tabOrModuleId === 'manifiestos-tib-miami' ||
+    tabOrModuleId === 'radar-miami' ||
+    tabOrModuleId === 'recepcion-miami' ||
+    tabOrModuleId.startsWith('control-miami-');
+
+  if (
+    isControlMiamiTab &&
+    (roleName === 'gerente general' || roleName === 'gerente_general')
+  ) {
+    return true;
+  }
+
   const targetModule = SYSTEM_MODULES.find(
     m =>
       m.id === tabOrModuleId ||
@@ -644,6 +737,9 @@ export function hasModuleAction(
   }
   if (isHerramientasTab) {
     keysToCheck.push('herramientas', 'herramientas-separador', 'herramientas-comparador', 'tools', 'separador-wr', 'comparador-wr');
+  }
+  if (isControlMiamiTab) {
+    keysToCheck.push('control_miami', 'control-miami', 'control-miami-analitica', 'radar-miami', 'recepcion-miami', 'manifiestos-tib-miami');
   }
   if (targetModule) {
     keysToCheck.push(targetModule.permissionKey);

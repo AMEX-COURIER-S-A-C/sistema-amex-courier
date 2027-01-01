@@ -11,10 +11,10 @@ import { tabToPath, pathToTab, migrateLegacyHash } from '@/lib/navigation/routes
 
 describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
   describe('Registro Central de Módulos (lib/navigation/registry.ts)', () => {
-    it('debe contener los 19 módulos del sistema configurados con números correlativos', () => {
-      expect(SYSTEM_MODULES.length).toBe(19);
+    it('debe contener los 20 módulos del sistema configurados con números correlativos', () => {
+      expect(SYSTEM_MODULES.length).toBe(20);
       const numbers = SYSTEM_MODULES.map(m => m.number);
-      expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+      expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
 
       const despachoMod = getModuleByTabId('despacho-rutas');
       expect(despachoMod).toBeDefined();
@@ -42,6 +42,13 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(herramientasMod?.number).toBe(19);
       expect(herramientasMod?.path).toBe('/herramientas');
       expect(herramientasMod?.permissionKey).toBe('herramientas');
+
+      const miamiMod = getModuleByTabId('control-miami');
+      expect(miamiMod).toBeDefined();
+      expect(miamiMod?.number).toBe(20);
+      expect(miamiMod?.path).toBe('/control-miami');
+      expect(miamiMod?.permissionKey).toBe('control_miami');
+      expect(miamiMod?.submodules?.map(s => s.tabId)).toEqual(['control-miami', 'control-miami-analitica']);
     });
 
     it('el Módulo 4 (Cobros) debe contener los 3 submódulos operativos (Cobros, Armar Planilla y Cobros Rápidos)', () => {
@@ -123,6 +130,10 @@ describe('Módulo de Navegación y Rutas — Suite de Pruebas', () => {
       expect(pathToTab('/herramientas/comparador')).toEqual({ tab: 'herramientas-comparador' });
       expect(pathToTab('/separador-wr')).toEqual({ tab: 'herramientas-separador' });
       expect(pathToTab('/comparador-wr')).toEqual({ tab: 'herramientas-comparador' });
+      expect(pathToTab('/control-miami')).toEqual({ tab: 'control-miami' });
+      expect(pathToTab('/control-miami/analitica')).toEqual({ tab: 'control-miami-analitica' });
+      expect(pathToTab('/manifiestos-tib/miami')).toEqual({ tab: 'control-miami' });
+      expect(pathToTab('/manifiestos-tib/historial')).toEqual({ tab: 'manifiestos-tib-historial' });
     });
 
     it('pathToTab debe extraer dinámicamente el código de libro en rutas de Amex Excel', () => {

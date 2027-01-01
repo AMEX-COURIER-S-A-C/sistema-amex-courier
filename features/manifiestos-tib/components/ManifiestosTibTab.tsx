@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import ManifiestosTibHistorial from './ManifiestosTibHistorial';
-import TibMiamiRadarView from './TibMiamiRadarView';
 import { alertDialog } from '@/lib/dialog';
 import { normalizeWr } from '@/lib/validations/wr';
 import { normalizeAndGroupManifestRows } from '@/lib/manifiestos-tib/reconcile';
@@ -131,8 +130,25 @@ function formatSourceLabel(fuente: string): { label: string; tone: string } {
   return { label: 'OCR local', tone: 'amex-status-tag--ok' };
 }
 
-export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: () => Promise<void> }) {
-  const [activeTab, setActiveTab] = useState<'extractor' | 'radar-miami' | 'historial'>('extractor');
+export default function ManifiestosTibTab({
+  onRefreshData,
+  initialTab = 'extractor',
+  onChangeSubTab,
+}: {
+  onRefreshData?: () => Promise<void>;
+  initialTab?: 'extractor' | 'historial';
+  onChangeSubTab?: (sub: 'extractor' | 'historial') => void;
+}) {
+  const [activeTab, setActiveTab] = useState<'extractor' | 'historial'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const switchTab = (next: 'extractor' | 'historial') => {
+    setActiveTab(next);
+    if (onChangeSubTab) onChangeSubTab(next);
+  };
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -547,7 +563,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             <span className="amex-status-tag amex-mono" style={{ fontSize: 10.5 }}>17</span>
           </h1>
           <span style={{ color: 'var(--amex-ink-muted)', fontSize: 12 }}>
-            Digitalización OCR, recepción diaria en Miami e historial de auditoría
+            Digitalización OCR e historial de auditoría
           </span>
         </div>
 
@@ -557,7 +573,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
               type="button"
               role="tab"
               aria-selected={activeTab === 'extractor'}
-              onClick={() => setActiveTab('extractor')}
+              onClick={() => switchTab('extractor')}
               className={`amex-segmented-btn ${activeTab === 'extractor' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
@@ -567,23 +583,12 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'radar-miami'}
-              onClick={() => setActiveTab('radar-miami')}
-              className={`amex-segmented-btn ${activeTab === 'radar-miami' ? 'is-active' : ''}`}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-            >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'radar-miami' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.2</span>
-              <span>Recepción Miami</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={activeTab === 'historial'}
-              onClick={() => setActiveTab('historial')}
+              onClick={() => switchTab('historial')}
               className={`amex-segmented-btn ${activeTab === 'historial' ? 'is-active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.3</span>
+              <span className="amex-mono" style={{ fontSize: 10, color: activeTab === 'historial' ? 'var(--amex-brand)' : 'var(--amex-ink-faint)' }}>17.2</span>
               <span>Historial</span>
             </button>
           </div>
@@ -631,7 +636,7 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
           </div>
           <button
             type="button"
-            onClick={() => setActiveTab('historial')}
+            onClick={() => switchTab('historial')}
             className="amex-btn amex-btn--primary"
             style={{ height: 28, fontSize: 12 }}
           >
@@ -643,8 +648,6 @@ export default function ManifiestosTibTab({ onRefreshData }: { onRefreshData?: (
 
       {activeTab === 'historial' ? (
         <ManifiestosTibHistorial onRefreshParent={onRefreshData} />
-      ) : activeTab === 'radar-miami' ? (
-        <TibMiamiRadarView />
       ) : (
         <>
           {/* Zona de carga Drag & Drop */}

@@ -11,6 +11,7 @@ import {
   IdCard,
   Images,
   LayoutDashboard,
+  Radio,
   Receipt,
   Route,
   ScanBarcode,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import {
   COBROS_SUBMODULES,
+  CONTROL_MIAMI_SUBMODULES,
   HERRAMIENTAS_SUBMODULES,
   SCANNER_SUBMODULES,
   SYSTEM_MODULES,
@@ -53,7 +55,7 @@ interface SidebarNavEntry {
   code: string;
   label: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
-  subGroup?: 'cobros' | 'scanner' | 'herramientas';
+  subGroup?: 'cobros' | 'scanner' | 'herramientas' | 'controlMiami';
 }
 
 interface SidebarSection {
@@ -73,6 +75,7 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
       { tabId: 'mobile-scanner', code: '06', label: 'Escáner de Códigos', icon: ScanBarcode, subGroup: 'scanner' },
       { tabId: 'despacho-rutas', code: '16', label: 'Rutas & Chofer', icon: Route },
       { tabId: 'manifiestos-tib', code: '17', label: 'Manifiestos TIB', icon: FileText },
+      { tabId: 'control-miami', code: '20', label: 'Control Miami', icon: Radio, subGroup: 'controlMiami' },
       { tabId: 'herramientas', code: '19', label: 'Herramientas', icon: Wrench, subGroup: 'herramientas' },
       { tabId: 'info-amex', code: '12', label: 'Info Imágenes AMEX', icon: Images },
       { tabId: 'completar-inventario', code: '13', label: 'Subir Archivos TIB', icon: CloudUpload },
@@ -133,6 +136,11 @@ function Sidebar({
     activeTab === 'herramientas-comparador';
   const [isHerramientasOpen, setIsHerramientasOpen] = React.useState(isHerramientasActive);
 
+  const isControlMiamiActive =
+    activeTab === 'control-miami' ||
+    activeTab === 'control-miami-analitica';
+  const [isControlMiamiOpen, setIsControlMiamiOpen] = React.useState(isControlMiamiActive);
+
   React.useEffect(() => {
     setIsScannerOpen(isScannerActive);
   }, [isScannerActive]);
@@ -144,6 +152,10 @@ function Sidebar({
   React.useEffect(() => {
     setIsHerramientasOpen(isHerramientasActive);
   }, [isHerramientasActive]);
+
+  React.useEffect(() => {
+    setIsControlMiamiOpen(isControlMiamiActive);
+  }, [isControlMiamiActive]);
 
   const isAdmin = Boolean(
     currentUser?.isAdmin ||
@@ -182,9 +194,18 @@ function Sidebar({
       }
       return;
     }
+    if (entry.subGroup === 'controlMiami') {
+      if (isRailMode) {
+        onSelectTab('control-miami');
+      } else {
+        setIsControlMiamiOpen((prev) => !prev);
+      }
+      return;
+    }
     setIsScannerOpen(false);
     setIsCobrosOpen(false);
     setIsHerramientasOpen(false);
+    setIsControlMiamiOpen(false);
     onSelectTab(entry.tabId);
   };
 
@@ -239,7 +260,8 @@ function Sidebar({
                     (entry.tabId === 'invoices-usa' && activeTab === 'invoices') ||
                     (entry.subGroup === 'cobros' && isCobrosActive) ||
                     (entry.subGroup === 'scanner' && isScannerActive) ||
-                    (entry.subGroup === 'herramientas' && isHerramientasActive);
+                    (entry.subGroup === 'herramientas' && isHerramientasActive) ||
+                    (entry.subGroup === 'controlMiami' && isControlMiamiActive);
 
                   const isGroupOpen =
                     entry.subGroup === 'cobros'
@@ -248,6 +270,8 @@ function Sidebar({
                         ? isScannerOpen
                         : entry.subGroup === 'herramientas'
                           ? isHerramientasOpen
+                          : entry.subGroup === 'controlMiami'
+                            ? isControlMiamiOpen
                           : false;
 
                   return (
@@ -342,6 +366,29 @@ function Sidebar({
                                 type="button"
                                 className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
                                 title={`19.${idx + 1} · ${sub.shortLabel}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectTab(sub.tabId);
+                                }}
+                              >
+                                <span className="sidebar-sub-btn__label">{sub.shortLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Submódulos de Control Miami */}
+                      {entry.subGroup === 'controlMiami' && isControlMiamiOpen && (
+                        <div className="sidebar-sublist">
+                          {CONTROL_MIAMI_SUBMODULES.map((sub, idx) => {
+                            const isSubActive = activeTab === sub.tabId;
+                            return (
+                              <button
+                                key={sub.tabId}
+                                type="button"
+                                className={`sidebar-sub-btn ${isSubActive ? 'is-active' : ''}`}
+                                title={`20.${idx + 1} · ${sub.shortLabel}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onSelectTab(sub.tabId);

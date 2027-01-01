@@ -60,6 +60,7 @@ const MODULE_COLORS: Record<string, string> = {
   manifiestos_tib: '#0891b2',
   configuracion: '#475569',
   herramientas: '#0ea5e9',
+  control_miami: '#059669',
 };
 
 const MODULOS = SYSTEM_MODULES.map((m) => ({

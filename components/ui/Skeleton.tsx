@@ -1137,6 +1137,8 @@ export function PageSkeleton({ activeTab, tab }: { activeTab?: string; tab?: str
     case 'manifiestos-tib':
     case 'manifiestos-tib-miami':
     case 'manifiestos-tib-historial':
+    case 'control-miami':
+    case 'control-miami-analitica':
       return <ManifiestosTibSkeleton />;
     case 'configuracion':
       return <ConfiguracionSkeleton />;

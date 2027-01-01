@@ -112,6 +112,11 @@ export const ManifiestosTibTab = dynamic(
   { ssr: false, loading: () => <ManifiestosTibSkeleton /> }
 );
 
+export const ControlMiamiTab = dynamic(
+  () => import('@/features/control-miami/components/ControlMiamiTab'),
+  { ssr: false, loading: () => <ManifiestosTibSkeleton /> }
+);
+
 export const ConfiguracionTab = dynamic(
   () => import('@/features/configuracion/components/ConfiguracionTab'),
   { ssr: false, loading: () => <ConfiguracionSkeleton /> }

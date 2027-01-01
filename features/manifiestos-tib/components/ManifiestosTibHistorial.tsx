@@ -557,15 +557,15 @@ export default function ManifiestosTibHistorial({
             <table className="mtib-table">
               <thead>
                 <tr>
-                  <th>Vuelo</th>
-                  <th>Modalidad</th>
-                  <th>Archivo original</th>
-                  <th style={{ textAlign: 'center' }}>Guías AMX</th>
-                  <th style={{ textAlign: 'center' }}>Paquetes WR</th>
-                  <th>Auditoría</th>
-                  <th>Registrado por</th>
-                  <th>Fecha</th>
-                  <th style={{ textAlign: 'right' }}>Acciones</th>
+                  <th style={{ padding: '9px 8px' }}>Vuelo</th>
+                  <th style={{ padding: '9px 8px' }}>Mod.</th>
+                  <th style={{ padding: '9px 8px' }}>Archivo original</th>
+                  <th style={{ padding: '9px 6px', textAlign: 'center' }}>Guías</th>
+                  <th style={{ padding: '9px 6px', textAlign: 'center' }}>WRs</th>
+                  <th style={{ padding: '9px 8px' }}>Auditoría</th>
+                  <th style={{ padding: '9px 8px' }}>Usuario</th>
+                  <th style={{ padding: '9px 8px' }}>Fecha</th>
+                  <th style={{ padding: '9px 8px', textAlign: 'right' }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -589,15 +589,15 @@ export default function ManifiestosTibHistorial({
 
                   return (
                     <tr key={m.id}>
-                      <td>
-                        <span className="amex-status-tag amex-status-tag--info amex-mono" style={{ fontSize: 12, fontWeight: 700 }}>
+                      <td style={{ padding: '8px' }}>
+                        <span className="amex-status-tag amex-status-tag--info amex-mono" style={{ fontSize: 11, fontWeight: 700, padding: '2px 6px' }}>
                           {m.fecha_vuelo}
                         </span>
                       </td>
-                      <td>
-                        <span className={`amex-status-tag ${modalidadTag}`}>{m.modalidad}</span>
+                      <td style={{ padding: '8px' }}>
+                        <span className={`amex-status-tag ${modalidadTag}`} style={{ fontSize: 10.5, padding: '2px 6px' }}>{m.modalidad}</span>
                       </td>
-                      <td style={{ maxWidth: 230 }}>
+                      <td style={{ padding: '8px', maxWidth: 165 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                           <button
                             type="button"
@@ -610,73 +610,73 @@ export default function ManifiestosTibHistorial({
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 5,
+                              gap: 4,
                               maxWidth: '100%',
                               textAlign: 'left',
                               color: m.archivo_url ? 'var(--amex-ink)' : 'var(--amex-amber)',
                               fontWeight: 600,
-                              fontSize: 12,
+                              fontSize: 11.5,
                             }}
                           >
-                            <FileText size={13} style={{ flexShrink: 0, color: m.archivo_url ? 'var(--amex-danger)' : 'var(--amex-amber)' }} />
+                            <FileText size={12} style={{ flexShrink: 0, color: m.archivo_url ? 'var(--amex-danger)' : 'var(--amex-amber)' }} />
                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {m.archivo_nombre || 'manifiesto.pdf'}
                             </span>
                           </button>
                           <span
                             style={{
-                              fontSize: 10.5,
+                              fontSize: 10,
                               color: m.archivo_url ? 'var(--amex-ok)' : 'var(--amex-amber)',
                               fontWeight: 600,
                             }}
                           >
-                            {m.archivo_url ? 'En nube R2' : 'Falta vincular scan'}
+                            {m.archivo_url ? 'En nube R2' : 'Falta scan'}
                           </span>
                         </div>
                       </td>
-                      <td style={{ textAlign: 'center' }} className="amex-mono">
+                      <td style={{ padding: '8px 6px', textAlign: 'center', whiteSpace: 'nowrap' }} className="amex-mono">
                         <span style={{ fontWeight: 700, color: 'var(--amex-info)' }}>{m.guias_extraidas}</span>
-                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 11 }}>/{m.guias_declaradas}</span>
+                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 10.5 }}>/{m.guias_declaradas}</span>
                       </td>
-                      <td style={{ textAlign: 'center' }} className="amex-mono">
+                      <td style={{ padding: '8px 6px', textAlign: 'center', whiteSpace: 'nowrap' }} className="amex-mono">
                         <span style={{ fontWeight: 700, color: 'var(--amex-purple)' }}>{m.paquetes_extraidos}</span>
-                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 11 }}>/{m.paquetes_declarados}</span>
+                        <span style={{ color: 'var(--amex-ink-faint)', fontSize: 10.5 }}>/{m.paquetes_declarados}</span>
                       </td>
-                      <td>
+                      <td style={{ padding: '8px' }}>
                         {m.es_cuadre_perfecto ? (
-                          <span className="amex-status-tag amex-status-tag--ok">
-                            <CheckCircle2 size={12} />
+                          <span className="amex-status-tag amex-status-tag--ok" style={{ fontSize: 10.5, padding: '2px 6px' }}>
+                            <CheckCircle2 size={11} />
                             Cuadre perfecto
                           </span>
                         ) : (
-                          <span className="amex-status-tag amex-status-tag--danger">
-                            <AlertTriangle size={12} />
+                          <span className="amex-status-tag amex-status-tag--danger" style={{ fontSize: 10.5, padding: '2px 6px' }}>
+                            <AlertTriangle size={11} />
                             Descuadre
                           </span>
                         )}
                       </td>
-                      <td style={{ color: 'var(--amex-ink-secondary)', fontSize: 12 }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <UserCheck size={13} style={{ color: 'var(--amex-ink-faint)' }} />
-                          <span>{m.creado_por || 'Sistema'}</span>
+                      <td style={{ padding: '8px', color: 'var(--amex-ink-secondary)', fontSize: 11.5, maxWidth: 105 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+                          <UserCheck size={12} style={{ color: 'var(--amex-ink-faint)', flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.creado_por || 'Sistema'}</span>
                         </span>
                       </td>
-                      <td style={{ fontSize: 11.5, color: 'var(--amex-ink-muted)', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '8px', fontSize: 11, color: 'var(--amex-ink-muted)', whiteSpace: 'nowrap' }}>
                         <div>{fechaFormateada}</div>
-                        <div className="amex-mono" style={{ fontSize: 10.5, color: 'var(--amex-ink-faint)' }}>
+                        <div className="amex-mono" style={{ fontSize: 10, color: 'var(--amex-ink-faint)' }}>
                           {horaFormateada}
                         </div>
                       </td>
-                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <td style={{ padding: '8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <button
                             type="button"
                             onClick={() => handleOpenDetail(m.id)}
                             className="amex-btn"
-                            style={{ height: 28, fontSize: 11.5, padding: '0 9px' }}
+                            style={{ height: 26, fontSize: 11, padding: '0 7px' }}
                             title="Ver detalle y auditoría"
                           >
-                            <Eye size={13} />
+                            <Eye size={12} />
                             <span>Detalle</span>
                           </button>
 
@@ -686,21 +686,21 @@ export default function ManifiestosTibHistorial({
                                 type="button"
                                 onClick={() => handleOpenPdf(m)}
                                 className="amex-btn"
-                                style={{ height: 28, fontSize: 11.5, padding: '0 9px' }}
+                                style={{ height: 26, fontSize: 11, padding: '0 7px' }}
                                 title="Ver PDF escaneado"
                               >
-                                <FileText size={13} style={{ color: 'var(--amex-danger)' }} />
+                                <FileText size={12} style={{ color: 'var(--amex-danger)' }} />
                                 <span>PDF</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleOpenPdfInNewTab(m)}
                                 className="amex-btn amex-btn--icon"
-                                style={{ height: 28, width: 28 }}
+                                style={{ height: 26, width: 26 }}
                                 title="Abrir PDF en nueva pestaña"
                                 aria-label="Abrir PDF en nueva pestaña"
                               >
-                                <ExternalLink size={13} />
+                                <ExternalLink size={12} />
                               </button>
                             </>
                           ) : (
@@ -709,16 +709,16 @@ export default function ManifiestosTibHistorial({
                               onClick={() => handleOpenPdf(m)}
                               className="amex-btn"
                               style={{
-                                height: 28,
-                                fontSize: 11.5,
-                                padding: '0 9px',
+                                height: 26,
+                                fontSize: 11,
+                                padding: '0 7px',
                                 background: 'var(--amex-amber-bg)',
                                 borderColor: 'var(--amex-amber-border)',
                                 color: 'var(--amex-amber)',
                               }}
                               title="Subir PDF escaneado original"
                             >
-                              <Upload size={13} />
+                              <Upload size={12} />
                               <span>Vincular</span>
                             </button>
                           )}
@@ -727,11 +727,11 @@ export default function ManifiestosTibHistorial({
                             type="button"
                             onClick={() => handleExportSingleExcel(m)}
                             className="amex-btn amex-btn--icon"
-                            style={{ height: 28, width: 28 }}
+                            style={{ height: 26, width: 26 }}
                             title="Descargar Excel"
                             aria-label="Descargar Excel"
                           >
-                            <Download size={13} />
+                            <Download size={12} />
                           </button>
 
                           <button
@@ -739,11 +739,11 @@ export default function ManifiestosTibHistorial({
                             onClick={() => handleDeleteManifest(m.id, m.fecha_vuelo)}
                             disabled={isDeletingId === m.id}
                             className="amex-btn amex-btn--danger-ghost amex-btn--icon"
-                            style={{ height: 28, width: 28 }}
+                            style={{ height: 26, width: 26 }}
                             title="Eliminar manifiesto"
                             aria-label="Eliminar manifiesto"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={12} />
                           </button>
                         </div>
                       </td>
