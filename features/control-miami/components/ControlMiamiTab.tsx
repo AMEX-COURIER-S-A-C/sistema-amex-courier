@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Radio,
   Calendar,
@@ -114,6 +114,7 @@ export default function ControlMiamiTab({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<{ urls: string[]; index: number; title: string } | null>(null);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const activeFetchAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setActiveSubTab(initialSubTab);
@@ -156,6 +157,12 @@ export default function ControlMiamiTab({
 
   const fetchMiamiData = useCallback(
     async (from: string, to: string, force = false) => {
+      if (activeFetchAbortRef.current) {
+        activeFetchAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      activeFetchAbortRef.current = controller;
+
       setIsLoading(true);
       setErrorMsg(null);
       try {
@@ -165,17 +172,30 @@ export default function ControlMiamiTab({
           client: clientFilter,
         });
         if (force) params.set('force', '1');
-        const res = await fetch(`/api/tib/recepcion-diaria?${params.toString()}`, { cache: 'no-store' });
+        const res = await fetch(`/api/tib/recepcion-diaria?${params.toString()}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const json: TibRangeResponse & { error?: string } = await res.json();
         if (!res.ok || !json.success) {
           throw new Error(json.error || 'Error al consultar TIBCARGO');
         }
-        setData(json);
+        if (activeFetchAbortRef.current === controller) {
+          setData(json);
+        }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error inesperado';
-        setErrorMsg(msg);
+        if (err instanceof Error && err.name === 'AbortError') return;
+        const rawMsg = err instanceof Error ? err.message : 'Error inesperado';
+        const friendlyMsg = /failed to fetch|networkerror/i.test(rawMsg)
+          ? 'La consulta tardó demasiado o se perdió la conexión. Intenta nuevamente o usa un rango más corto.'
+          : rawMsg;
+        if (activeFetchAbortRef.current === controller) {
+          setErrorMsg(friendlyMsg);
+        }
       } finally {
-        setIsLoading(false);
+        if (activeFetchAbortRef.current === controller) {
+          setIsLoading(false);
+        }
       }
     },
     [clientFilter]
@@ -183,6 +203,9 @@ export default function ControlMiamiTab({
 
   useEffect(() => {
     fetchMiamiData(startDate, endDate, false);
+    return () => {
+      activeFetchAbortRef.current?.abort();
+    };
   }, [fetchMiamiData, startDate, endDate]);
 
   useEffect(() => {

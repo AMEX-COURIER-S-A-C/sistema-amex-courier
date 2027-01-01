@@ -23,6 +23,7 @@ const MAX_RANGE_DAYS = 90;
 const RANGE_CACHE_TTL_MS = 3 * 60 * 1000;
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export interface RadarFeedItem {
   id: string;
@@ -82,7 +83,11 @@ function getPortalSupabaseAdmin() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-async function fetchPortalMirrorRange(startDate: string, endDate: string): Promise<RadarFeedItem[]> {
+async function fetchPortalMirrorRange(
+  startDate: string,
+  endDate: string,
+  clientFilter: string
+): Promise<RadarFeedItem[]> {
   const portal = getPortalSupabaseAdmin();
   if (!portal) return [];
 
@@ -95,13 +100,22 @@ async function fetchPortalMirrorRange(startDate: string, endDate: string): Promi
   let offset = 0;
 
   while (offset < 10000) {
-    const { data, error } = await portal
+    let query = portal
       .from('paquetes_portal')
       .select(
         'numero_recibo_bodega, tracking, nombre_consignatario, tipo_empaque, peso_kg, estado_tib, tib_imagen_url, tib_ticket_pdf_url, ubicacion_almacen, creado_en'
       )
       .gte('creado_en', fromIso)
-      .lte('creado_en', toIso)
+      .lte('creado_en', toIso);
+
+    if (clientFilter && clientFilter !== 'ALL') {
+      const safeToken = clientFilter.replace(/[%_,]/g, '').trim();
+      if (safeToken) {
+        query = query.ilike('nombre_consignatario', `%${safeToken}%`);
+      }
+    }
+
+    const { data, error } = await query
       .order('creado_en', { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
 
@@ -153,15 +167,19 @@ async function fetchPortalMirrorRange(startDate: string, endDate: string): Promi
   return collected;
 }
 
-async function fetchRadarFeedV2(startDate: string, endDate: string): Promise<RadarFeedItem[]> {
+async function fetchRadarFeedV2(
+  startDate: string,
+  endDate: string,
+  timeoutMs = 15000
+): Promise<RadarFeedItem[]> {
   if (!isTibV2Configured()) return [];
 
-  const todayLima = formatDateYmdLima();
-  const minWindowStart = addDaysYmd(todayLima, -14);
-  const queryStart = startDate < minWindowStart ? addDaysYmd(startDate, -1) : minWindowStart;
-  const queryEnd = endDate > todayLima ? addDaysYmd(endDate, 1) : addDaysYmd(todayLima, 1);
+  // Consultar únicamente la ventana solicitada (+-1 día por zona horaria Lima),
+  // nunca expandir hasta "hoy" cuando el usuario pide un mes pasado como noviembre.
+  const queryStart = addDaysYmd(startDate, -1);
+  const queryEnd = addDaysYmd(endDate, 1);
 
-  const client = createCargoSystemClient({ timeoutMs: 25000, maxRetries: 2 });
+  const client = createCargoSystemClient({ timeoutMs, maxRetries: 1 });
   const rawItems = await client.fetchMultipleStatuses(CARGO_SYNC_STATUSES, {
     startDate: queryStart,
     endDate: queryEnd,
@@ -317,9 +335,10 @@ export async function GET(req: NextRequest) {
     }
 
     // Estrategia híbrida inteligente:
-    // - <= 3 días: TIB en vivo (v2 + v1) + fallback espejo
-    // - > 3 días: caché TTL (3 min) + espejo paquetes_portal + TIB v2 en vivo
-    const cacheKey = `${startDate}|${endDate}`;
+    // - <= 3 días: TIB v2 en vivo (solo ventana solicitada) + v1 fallback + espejo fallback
+    // - > 3 días: espejo Supabase paquetes_portal primero (~0.3s) y solo consulta TIB v2 en vivo
+    //   para los últimos 2 días (si el rango toca hoy/ayer) o como fallback si el espejo viene vacío.
+    const cacheKey = `${startDate}|${endDate}|${clientFilter}`;
     const now = Date.now();
     const cachedEntry = !forceRefresh && daysSpan > 3 ? rangeCache.get(cacheKey) : undefined;
 
@@ -339,7 +358,7 @@ export async function GET(req: NextRequest) {
 
       if (daysSpan <= 3) {
         const [v2Res, v1Res] = await Promise.all([
-          fetchRadarFeedV2(startDate, endDate).catch((err) => {
+          fetchRadarFeedV2(startDate, endDate, 15000).catch((err) => {
             v2Error = err;
             console.warn('[recepcion-diaria] Aviso TIB v2:', err instanceof Error ? err.message : err);
             return [] as RadarFeedItem[];
@@ -350,24 +369,52 @@ export async function GET(req: NextRequest) {
         v1Items = v1Res;
 
         if (v2Items.length === 0 && v1Items.length === 0) {
-          mirrorItems = await fetchPortalMirrorRange(startDate, endDate).catch(() => []);
+          mirrorItems = await fetchPortalMirrorRange(startDate, endDate, clientFilter).catch(() => []);
         }
       } else {
-        const [mirrorRes, v2Res, v1Res] = await Promise.all([
-          fetchPortalMirrorRange(startDate, endDate).catch((err) => {
-            console.warn('[recepcion-diaria] Aviso espejo portal:', err instanceof Error ? err.message : err);
-            return [] as RadarFeedItem[];
-          }),
-          fetchRadarFeedV2(startDate, endDate).catch((err) => {
-            v2Error = err;
-            console.warn('[recepcion-diaria] Aviso TIB v2 (rango):', err instanceof Error ? err.message : err);
-            return [] as RadarFeedItem[];
-          }),
-          fetchRadarFeedV1(),
-        ]);
-        mirrorItems = mirrorRes;
-        v2Items = v2Res;
-        v1Items = v1Res;
+        const recentThreshold = addDaysYmd(todayLima, -2);
+        const touchesRecent = endDate >= recentThreshold;
+        const recentStart = startDate > recentThreshold ? startDate : recentThreshold;
+
+        const tasks: Promise<unknown>[] = [
+          fetchPortalMirrorRange(startDate, endDate, clientFilter)
+            .then((rows) => {
+              mirrorItems = rows;
+            })
+            .catch((err) => {
+              console.warn('[recepcion-diaria] Aviso espejo portal:', err instanceof Error ? err.message : err);
+            }),
+        ];
+
+        // Si el rango incluye los últimos días, complementar con TIB v2 solo para esa ventana corta
+        if (touchesRecent) {
+          tasks.push(
+            fetchRadarFeedV2(recentStart, endDate, 12000)
+              .then((rows) => {
+                v2Items = rows;
+              })
+              .catch((err) => {
+                v2Error = err;
+                console.warn('[recepcion-diaria] Aviso TIB v2 (recientes):', err instanceof Error ? err.message : err);
+              })
+          );
+        }
+
+        await Promise.all(tasks);
+
+        // Fallback solo si el espejo no devolvió registros (ej. env no configurada)
+        if (mirrorItems.length === 0 && v2Items.length === 0) {
+          const [v2Fb, v1Fb] = await Promise.all([
+            fetchRadarFeedV2(startDate, endDate, 18000).catch((err) => {
+              v2Error = err;
+              console.warn('[recepcion-diaria] Aviso TIB v2 (fallback):', err instanceof Error ? err.message : err);
+              return [] as RadarFeedItem[];
+            }),
+            fetchRadarFeedV1(),
+          ]);
+          v2Items = v2Fb;
+          v1Items = v1Fb;
+        }
       }
 
       if (v2Items.length === 0 && v1Items.length === 0 && mirrorItems.length === 0 && v2Error) {
