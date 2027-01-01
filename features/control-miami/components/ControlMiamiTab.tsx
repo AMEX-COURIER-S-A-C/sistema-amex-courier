@@ -33,6 +33,8 @@ import {
   computeMiamiAnalytics,
   DEFAULT_MIAMI_FILTERS,
   exportMiamiMultiSheetExcel,
+  getMonthDateRange,
+  getPreviousYearMonth,
   type MiamiFilters,
   type MiamiPackage,
   type MiamiPhotoFilter,
@@ -66,7 +68,7 @@ interface TibRangeResponse {
   paquetes: MiamiPackage[];
 }
 
-type RangePreset = 'ayer' | 'hoy' | '3d' | '7d' | '15d' | '30d' | 'custom';
+type RangePreset = 'ayer' | 'hoy' | '3d' | '7d' | '15d' | '30d' | 'mes_actual' | 'mes_anterior' | 'month' | 'custom';
 
 function shiftIsoDays(baseYmd: string, delta: number): string {
   const d = new Date(`${baseYmd}T12:00:00Z`);
@@ -97,9 +99,12 @@ export default function ControlMiamiTab({
 }) {
   const todayIso = useMemo(() => getLimaDateString(), []);
   const yesterdayIso = useMemo(() => getLimaYesterdayString(), []);
+  const currentYearMonth = useMemo(() => todayIso.slice(0, 7), [todayIso]);
+  const prevYearMonth = useMemo(() => getPreviousYearMonth(todayIso), [todayIso]);
 
   const [activeSubTab, setActiveSubTab] = useState<'recepcion' | 'analitica'>(initialSubTab);
   const [rangePreset, setRangePreset] = useState<RangePreset>('ayer');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [startDate, setStartDate] = useState<string>(yesterdayIso);
   const [endDate, setEndDate] = useState<string>(yesterdayIso);
   const [clientFilter] = useState<'AMEX'>('AMEX');
@@ -125,34 +130,67 @@ export default function ControlMiamiTab({
     if (onChangeSubTab) onChangeSubTab(sub);
   };
 
-  const applyPreset = (preset: Exclude<RangePreset, 'custom'>) => {
+  const applyPreset = (preset: Exclude<RangePreset, 'custom' | 'month'>) => {
     setRangePreset(preset);
     switch (preset) {
       case 'ayer':
+        setSelectedMonth('');
         setStartDate(yesterdayIso);
         setEndDate(yesterdayIso);
         break;
       case 'hoy':
+        setSelectedMonth('');
         setStartDate(todayIso);
         setEndDate(todayIso);
         break;
       case '3d':
+        setSelectedMonth('');
         setStartDate(shiftIsoDays(todayIso, -2));
         setEndDate(todayIso);
         break;
       case '7d':
+        setSelectedMonth('');
         setStartDate(shiftIsoDays(todayIso, -6));
         setEndDate(todayIso);
         break;
       case '15d':
+        setSelectedMonth('');
         setStartDate(shiftIsoDays(todayIso, -14));
         setEndDate(todayIso);
         break;
       case '30d':
+        setSelectedMonth('');
         setStartDate(shiftIsoDays(todayIso, -29));
         setEndDate(todayIso);
         break;
+      case 'mes_actual': {
+        const range = getMonthDateRange(currentYearMonth, todayIso);
+        if (range) {
+          setSelectedMonth(currentYearMonth);
+          setStartDate(range.startDate);
+          setEndDate(range.endDate);
+        }
+        break;
+      }
+      case 'mes_anterior': {
+        const range = getMonthDateRange(prevYearMonth, todayIso);
+        if (range) {
+          setSelectedMonth(prevYearMonth);
+          setStartDate(range.startDate);
+          setEndDate(range.endDate);
+        }
+        break;
+      }
     }
+  };
+
+  const applyMonth = (ym: string) => {
+    const range = getMonthDateRange(ym, todayIso);
+    if (!range) return;
+    setSelectedMonth(ym);
+    setRangePreset(ym === currentYearMonth ? 'mes_actual' : ym === prevYearMonth ? 'mes_anterior' : 'month');
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
   };
 
   const fetchMiamiData = useCallback(
@@ -323,13 +361,15 @@ export default function ControlMiamiTab({
   const sourceBadge = getSourceBadge(data?.source, data?.cached);
   const maxDayMini = Math.max(1, ...summary.porDia.map((d) => d.count));
 
-  const presets: Array<{ id: Exclude<RangePreset, 'custom'>; label: string }> = [
+  const presets: Array<{ id: Exclude<RangePreset, 'custom' | 'month'>; label: string }> = [
     { id: 'hoy', label: 'Hoy' },
     { id: 'ayer', label: 'Ayer (7:30 AM)' },
     { id: '3d', label: '3 días' },
     { id: '7d', label: '7 días' },
     { id: '15d', label: '15 días' },
     { id: '30d', label: '30 días' },
+    { id: 'mes_actual', label: 'Mes actual' },
+    { id: 'mes_anterior', label: 'Mes anterior' },
   ];
 
   return (
@@ -442,7 +482,24 @@ export default function ControlMiamiTab({
               </button>
             ))}
 
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 4 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 2 }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--amex-ink-faint)' }}>
+                Mes
+              </span>
+              <input
+                type="month"
+                className="mtib-date-input"
+                value={selectedMonth}
+                max={currentYearMonth}
+                onChange={(e) => {
+                  if (e.target.value) applyMonth(e.target.value);
+                }}
+                aria-label="Filtrar por mes"
+                title="Seleccionar un mes completo"
+              />
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginLeft: 2 }}>
               <Calendar size={13} style={{ color: 'var(--amex-ink-faint)' }} />
               <input
                 type="date"
@@ -451,6 +508,7 @@ export default function ControlMiamiTab({
                 max={endDate}
                 onChange={(e) => {
                   if (!e.target.value) return;
+                  setSelectedMonth('');
                   setRangePreset('custom');
                   setStartDate(e.target.value);
                 }}
@@ -464,6 +522,7 @@ export default function ControlMiamiTab({
                 min={startDate}
                 onChange={(e) => {
                   if (!e.target.value) return;
+                  setSelectedMonth('');
                   setRangePreset('custom');
                   setEndDate(e.target.value);
                 }}

@@ -3,6 +3,8 @@ import {
   applyMiamiFilters,
   computeMiamiAnalytics,
   DEFAULT_MIAMI_FILTERS,
+  getMonthDateRange,
+  getPreviousYearMonth,
   type MiamiPackage,
 } from '@/features/control-miami/utils/miamiAnalytics';
 import { hasModuleAccess } from '@/lib/navigation/registry';
@@ -114,6 +116,24 @@ describe('Módulo 20 — Control Miami (Analítica, Filtros y Permisos)', () => 
       sortBy: 'peso_desc',
     });
     expect(byConsignee.map((p) => p.wr)).toEqual(['WR000527802', 'WR000527801']);
+  });
+
+  it('calcula rangos mensuales completos y acota el mes actual', () => {
+    expect(getMonthDateRange('2026-11', '2027-01-01')).toEqual({
+      startDate: '2026-11-01',
+      endDate: '2026-11-30',
+    });
+    expect(getMonthDateRange('2026-02', '2027-01-01')).toEqual({
+      startDate: '2026-02-01',
+      endDate: '2026-02-28',
+    });
+    expect(getMonthDateRange('2027-01', '2027-01-12')).toEqual({
+      startDate: '2027-01-01',
+      endDate: '2027-01-12',
+    });
+    expect(getPreviousYearMonth('2027-01-01')).toBe('2026-12');
+    expect(getPreviousYearMonth('2026-11-15')).toBe('2026-10');
+    expect(getMonthDateRange('invalid')).toBeNull();
   });
 
   it('restringe Control Miami a Admin y Gerencia por defecto, permitiendo acceso explícito', () => {

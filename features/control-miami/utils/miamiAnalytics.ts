@@ -115,6 +115,40 @@ export function round2(val: number): number {
   return Math.round((Number.isFinite(val) ? val : 0) * 100) / 100;
 }
 
+/**
+ * Calcula [startDate, endDate] (YYYY-MM-DD) para un mes calendario dado (YYYY-MM).
+ * Si maxEndYmd se provee y el mes aún no termina, acota endDate a maxEndYmd.
+ */
+export function getMonthDateRange(
+  yearMonth: string,
+  maxEndYmd?: string
+): { startDate: string; endDate: string } | null {
+  const m = /^(\d{4})-(\d{2})$/.exec((yearMonth || '').trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  if (month < 1 || month > 12 || year < 2000 || year > 2100) return null;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const startDate = `${m[1]}-${m[2]}-01`;
+  let endDate = `${m[1]}-${m[2]}-${String(lastDay).padStart(2, '0')}`;
+  if (maxEndYmd && maxEndYmd >= startDate && maxEndYmd < endDate) {
+    endDate = maxEndYmd;
+  }
+  return { startDate, endDate };
+}
+
+export function getPreviousYearMonth(baseYmd: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec((baseYmd || '').trim());
+  if (!m) return '';
+  let year = Number(m[1]);
+  let month = Number(m[2]) - 1;
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 function finalizeGroups(
   map: Map<string, { count: number; pesoKg: number }>,
   totalPaquetes: number,
