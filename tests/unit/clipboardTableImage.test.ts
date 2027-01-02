@@ -149,4 +149,97 @@ describe('clipboardTableImage utility', () => {
       delete (globalThis as unknown as { document?: unknown }).document;
     }
   });
+
+  it('falls back cleanly to PNG download without calling clipboard.write when document is not focused', async () => {
+    let clipboardWriteCalled = false;
+    let downloaded = false;
+
+    const mockContext = {
+      scale: () => {},
+      fillStyle: '',
+      fillRect: () => {},
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      font: '',
+      fillText: () => {},
+      textAlign: '',
+      measureText: (text: string) => ({ width: text.length * 8 }),
+      beginPath: () => {},
+      roundRect: () => {},
+      fill: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      strokeStyle: '',
+      lineWidth: 1
+    };
+
+    const mockCanvas = {
+      width: 0,
+      height: 0,
+      style: { width: '', height: '' },
+      getContext: () => mockContext,
+      toBlob: (cb: (b: Blob | null) => void) => cb(new Blob(['png'], { type: 'image/png' }))
+    };
+
+    const prevDocument = (globalThis as unknown as { document?: unknown }).document;
+    const prevNavigator = (globalThis as unknown as { navigator?: unknown }).navigator;
+    const prevClipboardItem = (globalThis as unknown as { ClipboardItem?: unknown }).ClipboardItem;
+    const prevCreateObjectURL = globalThis.URL.createObjectURL;
+    const prevRevokeObjectURL = globalThis.URL.revokeObjectURL;
+
+    (globalThis as unknown as { document: unknown }).document = {
+      hasFocus: () => false,
+      body: { appendChild: () => {}, removeChild: () => {} },
+      createElement: (tag: string) => {
+        if (tag === 'canvas') return mockCanvas;
+        if (tag === 'a') {
+          return {
+            href: '',
+            download: '',
+            click: () => {
+              downloaded = true;
+            }
+          };
+        }
+        return {};
+      }
+    };
+
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        clipboard: {
+          write: async () => {
+            clipboardWriteCalled = true;
+          }
+        }
+      }
+    });
+
+    (globalThis as unknown as { ClipboardItem: unknown }).ClipboardItem = class {
+      constructor(public items: Record<string, unknown>) {}
+    };
+
+    globalThis.URL.createObjectURL = () => 'blob:mock';
+    globalThis.URL.revokeObjectURL = () => {};
+
+    try {
+      const res = await copyPackagesTableAsImage(mockPackages);
+      expect(res.success).toBe(true);
+      expect(res.fallbackDownloaded).toBe(true);
+      expect(clipboardWriteCalled).toBe(false);
+      expect(downloaded).toBe(true);
+    } finally {
+      if (prevDocument === undefined) delete (globalThis as unknown as { document?: unknown }).document;
+      else (globalThis as unknown as { document?: unknown }).document = prevDocument;
+
+      if (prevNavigator === undefined) delete (globalThis as unknown as { navigator?: unknown }).navigator;
+      else Object.defineProperty(globalThis, 'navigator', { configurable: true, value: prevNavigator });
+
+      if (prevClipboardItem === undefined) delete (globalThis as unknown as { ClipboardItem?: unknown }).ClipboardItem;
+      else (globalThis as unknown as { ClipboardItem?: unknown }).ClipboardItem = prevClipboardItem;
+
+      globalThis.URL.createObjectURL = prevCreateObjectURL;
+      globalThis.URL.revokeObjectURL = prevRevokeObjectURL;
+    }
+  });
 });

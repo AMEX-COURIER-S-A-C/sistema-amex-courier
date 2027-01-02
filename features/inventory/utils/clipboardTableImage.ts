@@ -348,6 +348,28 @@ export function renderPackagesTableCanvas(
   return canvas;
 }
 
+let cachedLogoImage: HTMLImageElement | null | undefined = undefined;
+let logoLoadPromise: Promise<HTMLImageElement | null> | null = null;
+
+/**
+ * Precarga y almacena en caché el logo oficial para evitar demoras que rompan
+ * el gesto de usuario / foco al escribir en el portapapeles.
+ */
+export function preloadPackagesTableLogo(): Promise<HTMLImageElement | null> {
+  if (cachedLogoImage !== undefined) {
+    return Promise.resolve(cachedLogoImage);
+  }
+  if (logoLoadPromise) {
+    return logoLoadPromise;
+  }
+  logoLoadPromise = loadLogoImage(OFFICIAL_LOGO_PATH).then((img) => {
+    cachedLogoImage = img;
+    logoLoadPromise = null;
+    return img;
+  });
+  return logoLoadPromise;
+}
+
 function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
   if (typeof window === 'undefined' || typeof Image === 'undefined') {
     return Promise.resolve(null);
@@ -368,14 +390,35 @@ function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    if (typeof canvas.toBlob !== 'function') {
+      reject(new Error('toBlob no está disponible en este entorno.'));
+      return;
+    }
+    canvas.toBlob((b) => {
+      if (b) resolve(b);
+      else reject(new Error('No se pudo generar la imagen a partir del canvas.'));
+    }, 'image/png');
+  });
+}
+
+function isDocumentFocused(): boolean {
+  if (typeof document === 'undefined' || typeof document.hasFocus !== 'function') {
+    return true;
+  }
+  return document.hasFocus();
+}
+
 /**
  * Copia directamente la tabla de paquetes renderizada como imagen PNG al portapapeles.
- * Retorna true si tuvo éxito, o false si hubo un error.
+ * Preserva el gesto de usuario / foco usando caché del logo y descarga PNG como respaldo seguro.
  */
 export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
   success: boolean;
   count: number;
   truncated?: boolean;
+  fallbackDownloaded?: boolean;
   error?: string;
 }> {
   if (!packages || packages.length === 0) {
@@ -384,54 +427,97 @@ export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
 
   const isTruncated = packages.length > MAX_IMAGE_ROWS;
   const shownCount = Math.min(packages.length, MAX_IMAGE_ROWS);
+  let renderedCanvas: HTMLCanvasElement | null = null;
+  let renderedBlob: Blob | null = null;
 
   try {
-    const logoImage = await loadLogoImage(OFFICIAL_LOGO_PATH);
-    const canvas = renderPackagesTableCanvas(packages, { logoImage });
-    if (!canvas) {
+    const hasClipboardApi =
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.clipboard?.write) &&
+      typeof ClipboardItem !== 'undefined';
+
+    // Si el logo aún no está en caché, lo precargamos antes (si no, es síncrono)
+    const logoImage =
+      cachedLogoImage !== undefined ? cachedLogoImage : await preloadPackagesTableLogo();
+
+    renderedCanvas = renderPackagesTableCanvas(packages, { logoImage });
+    if (!renderedCanvas) {
       throw new Error('Canvas no está disponible en este entorno.');
     }
 
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((b) => resolve(b), 'image/png');
-    });
+    if (hasClipboardApi && isDocumentFocused()) {
+      const blobPromise = canvasToPngBlob(renderedCanvas).then((b) => {
+        renderedBlob = b;
+        return b;
+      });
 
-    if (!blob) {
-      throw new Error('No se pudo generar la imagen a partir del canvas.');
-    }
+      try {
+        // Pasamos la promesa directamente a ClipboardItem para mantener activo el gesto de usuario
+        const item = new ClipboardItem({ 'image/png': blobPromise });
+        await navigator.clipboard.write([item]);
+        return { success: true, count: shownCount, truncated: isTruncated };
+      } catch (clipErr: unknown) {
+        // Algunos navegadores no admiten Promise en ClipboardItem; reintentamos con el Blob resuelto solo si sigue enfocado
+        const blob = renderedBlob ?? (await blobPromise);
+        renderedBlob = blob;
 
-    if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-      const item = new ClipboardItem({ 'image/png': blob });
-      await navigator.clipboard.write([item]);
-      return { success: true, count: shownCount, truncated: isTruncated };
-    } else {
-      // Fallback: descargar la imagen si la API de portapapeles está bloqueada
-      downloadBlob(blob, `amex-paquetes-${Date.now()}.png`);
-      return {
-        success: true,
-        count: shownCount,
-        truncated: isTruncated,
-        error: 'El navegador no permitió copiar directo; se descargó como imagen PNG.'
-      };
-    }
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error desconocido';
-    console.error('Error al copiar imagen:', err);
+        const isFocusOrPermissionError =
+          clipErr instanceof Error &&
+          (clipErr.name === 'NotAllowedError' || clipErr.message.toLowerCase().includes('not focused'));
 
-    // Fallback secundario de descarga
-    try {
-      const logoImage = await loadLogoImage(OFFICIAL_LOGO_PATH);
-      const canvas = renderPackagesTableCanvas(packages, { logoImage });
-      if (canvas) {
-        const dataUrl = canvas.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = `amex-paquetes-${Date.now()}.png`;
-        a.click();
+        if (!isFocusOrPermissionError && isDocumentFocused()) {
+          const item = new ClipboardItem({ 'image/png': blob });
+          await navigator.clipboard.write([item]);
+          return { success: true, count: shownCount, truncated: isTruncated };
+        }
+
+        // Respaldo limpio sin lanzar consola en rojo en el overlay de desarrollo
+        console.warn('Portapapeles no disponible o documento sin foco; descargando imagen PNG.');
+        downloadBlob(blob, `amex-paquetes-${Date.now()}.png`);
         return {
           success: true,
           count: shownCount,
           truncated: isTruncated,
+          fallbackDownloaded: true,
+          error: 'La pestaña no tenía foco para copiar directo; se descargó como imagen PNG.'
+        };
+      }
+    }
+
+    // Si la API no está disponible o el documento perdió el foco, descargamos directamente sin disparar NotAllowedError
+    const blob = await canvasToPngBlob(renderedCanvas);
+    downloadBlob(blob, `amex-paquetes-${Date.now()}.png`);
+    return {
+      success: true,
+      count: shownCount,
+      truncated: isTruncated,
+      fallbackDownloaded: true,
+      error: !isDocumentFocused()
+        ? 'La ventana no estaba enfocada para copiar directo; se descargó como imagen PNG.'
+        : 'El navegador no permitió copiar directo; se descargó como imagen PNG.'
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Error desconocido';
+    console.warn('No se pudo copiar imagen al portapapeles; intentando descarga PNG:', msg);
+
+    // Fallback secundario de descarga sin volver a esperar red
+    try {
+      const canvas = renderedCanvas ?? renderPackagesTableCanvas(packages, { logoImage: cachedLogoImage ?? null });
+      if (canvas) {
+        if (renderedBlob) {
+          downloadBlob(renderedBlob, `amex-paquetes-${Date.now()}.png`);
+        } else {
+          const dataUrl = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `amex-paquetes-${Date.now()}.png`;
+          a.click();
+        }
+        return {
+          success: true,
+          count: shownCount,
+          truncated: isTruncated,
+          fallbackDownloaded: true,
           error: 'No se pudo copiar al portapapeles directamente; se descargó como imagen PNG.'
         };
       }

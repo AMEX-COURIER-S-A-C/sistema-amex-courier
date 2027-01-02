@@ -13,7 +13,10 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Paquete } from '@/types';
-import { copyPackagesTableAsImage } from '../utils/clipboardTableImage';
+import {
+  copyPackagesTableAsImage,
+  preloadPackagesTableLogo
+} from '../utils/clipboardTableImage';
 import { downloadLocationReportPdf } from '../utils/locationReportPdf';
 import {
   copyTextToClipboard,
@@ -72,6 +75,7 @@ export default function ClipboardCopyDropdown({
     }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      void preloadPackagesTableLogo();
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
@@ -97,7 +101,9 @@ export default function ClipboardCopyDropdown({
       if (res.success) {
         soundEffects.playSuccess();
         setCopiedLabel(
-          res.truncated
+          res.fallbackDownloaded
+            ? `¡PNG Descargado (${res.count})!`
+            : res.truncated
             ? `¡Imagen (${res.count}/${activePackages.length})! Usa PDF`
             : `¡Imagen Copiada (${res.count})!`
         );
