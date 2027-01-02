@@ -6,6 +6,7 @@ import {
   filterGroupsByZone,
   getZoneFilterOptions,
   groupActivePackagesByLocation,
+  normalizeZoneFilters,
   splitWrForVisualEmphasis,
 } from '@/features/inventory/utils/physicalInventoryPdf';
 
@@ -137,5 +138,41 @@ describe('Módulo 3 (Inventario): PDF de Inventario Físico Manual', () => {
     expect(singleZone.totalZones).toBe(1);
     expect(singleZone.doc.getNumberOfPages()).toBe(1);
     expect(singleZone.doc.output('arraybuffer').byteLength).toBeGreaterThan(3000);
+  });
+
+  it('filtra múltiples ubicaciones/anaqueles sin duplicados y genera nombres de archivo adecuados', () => {
+    expect(normalizeZoneFilters('a1-p1', ['A1-P1', 'dsp-z1', 'ALL'])).toEqual(['A1-P1', 'DSP-Z1']);
+
+    const list: Paquete[] = [
+      makePkg({ id: '1', posicionEstante: 'A1-P1', pesoKg: 1 }),
+      makePkg({ id: '2', posicionEstante: 'A1-P2', pesoKg: 2 }),
+      makePkg({ id: '3', posicionEstante: 'A2-P1', pesoKg: 3 }),
+      makePkg({ id: '4', posicionEstante: 'DSP-Z1', pesoKg: 4 }),
+      makePkg({ id: '5', posicionEstante: 'DSP-Z2', pesoKg: 5 }),
+      makePkg({ id: '6', posicionEstante: 'CS', pesoKg: 6 }),
+    ];
+
+    const groups = groupActivePackagesByLocation(list);
+    expect(filterGroupsByZone(groups, ['A1', 'A1-P1', 'DSP-Z2']).map((g) => g.location)).toEqual([
+      'DSP-Z2',
+      'A1-P1',
+      'A1-P2',
+    ]);
+
+    const twoZones = buildPhysicalInventoryPdfDocument(list, {
+      emittedAt: new Date('2027-01-02T18:00:00Z'),
+      zoneFilters: ['A1-P1', 'DSP-Z1'],
+    });
+    expect(twoZones.filename).toBe('Inventario_Fisico_AMEX_A1-P1_DSP-Z1_2027-01-02.pdf');
+    expect(twoZones.totalPackages).toBe(2);
+    expect(twoZones.totalZones).toBe(2);
+
+    const fourZones = buildPhysicalInventoryPdfDocument(list, {
+      emittedAt: new Date('2027-01-02T18:00:00Z'),
+      zoneFilters: ['A1-P1', 'A1-P2', 'DSP-Z1', 'CS'],
+    });
+    expect(fourZones.filename).toBe('Inventario_Fisico_AMEX_4zonas_2027-01-02.pdf');
+    expect(fourZones.totalPackages).toBe(4);
+    expect(fourZones.totalZones).toBe(4);
   });
 });

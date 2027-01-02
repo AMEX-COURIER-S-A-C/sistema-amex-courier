@@ -134,20 +134,52 @@ export function groupActivePackagesByLocation(paquetes: Paquete[]): LocationPack
 }
 
 /**
- * Filtra grupos por ubicación exacta (ej. "DSP-Z1", "A1-P2") o por anaquel completo (ej. "A1").
+ * Normaliza uno o varios filtros de ubicación/anaquel en un arreglo único en mayúsculas.
+ */
+export function normalizeZoneFilters(
+  zoneFilter?: string | string[],
+  zoneFilters?: string[]
+): string[] {
+  const rawList: string[] = [];
+  if (Array.isArray(zoneFilter)) {
+    rawList.push(...zoneFilter);
+  } else if (zoneFilter) {
+    rawList.push(zoneFilter);
+  }
+  if (Array.isArray(zoneFilters)) {
+    rawList.push(...zoneFilters);
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of rawList) {
+    const val = String(item || '').trim().toUpperCase();
+    if (!val || val === 'ALL') continue;
+    if (!seen.has(val)) {
+      seen.add(val);
+      normalized.push(val);
+    }
+  }
+  return normalized;
+}
+
+/**
+ * Filtra grupos por ubicación exacta (ej. "DSP-Z1", "A1-P2"), por anaquel completo (ej. "A1")
+ * o por un arreglo de múltiples ubicaciones/anaqueles sin duplicar resultados.
  */
 export function filterGroupsByZone(
   groups: LocationPackageGroup[],
-  zoneFilter?: string
+  zoneFilter?: string | string[]
 ): LocationPackageGroup[] {
-  const normalized = String(zoneFilter || '').trim().toUpperCase();
-  if (!normalized || normalized === 'ALL') return groups;
+  const normalizedList = normalizeZoneFilters(zoneFilter);
+  if (normalizedList.length === 0) return groups;
 
-  return groups.filter(
-    (g) =>
-      g.location.toUpperCase() === normalized ||
-      g.location.toUpperCase().startsWith(`${normalized}-`)
-  );
+  return groups.filter((g) => {
+    const loc = g.location.toUpperCase();
+    return normalizedList.some(
+      (target) => loc === target || loc.startsWith(`${target}-`)
+    );
+  });
 }
 
 /**
@@ -294,12 +326,26 @@ function formatCompactWeight(weightKg: unknown): string {
  */
 export function buildPhysicalInventoryPdfDocument(
   paquetes: Paquete[],
-  options?: { emittedAt?: Date; zoneFilter?: string }
+  options?: { emittedAt?: Date; zoneFilter?: string; zoneFilters?: string[] }
 ): { doc: jsPDF; filename: string; totalPackages: number; totalZones: number } {
   const allGroups = groupActivePackagesByLocation(paquetes);
-  const normalizedZone = String(options?.zoneFilter || '').trim().toUpperCase();
-  const isZoneFiltered = Boolean(normalizedZone && normalizedZone !== 'ALL');
-  const groups = filterGroupsByZone(allGroups, normalizedZone);
+  const selectedZones = normalizeZoneFilters(options?.zoneFilter, options?.zoneFilters);
+  const isZoneFiltered = selectedZones.length > 0;
+  const groups = filterGroupsByZone(allGroups, selectedZones);
+
+  const selectedLabelFull = selectedZones.join(', ');
+  const selectedTitleTag =
+    selectedZones.length === 1
+      ? selectedZones[0]
+      : selectedZones.length <= 3
+      ? selectedLabelFull
+      : `${selectedZones.length} ZONAS`;
+  const selectedSubtitleLabel =
+    selectedZones.length === 1
+      ? `Zona ${selectedZones[0]}`
+      : selectedZones.length <= 3
+      ? `Zonas ${selectedLabelFull}`
+      : `${selectedZones.length} zonas (${selectedLabelFull})`;
 
   const totalPackages = groups.reduce((acc, g) => acc + g.packages.length, 0);
   const totalWeightKg = groups.reduce((acc, g) => acc + g.totalWeightKg, 0);
@@ -356,7 +402,7 @@ export function buildPhysicalInventoryPdfDocument(
   doc.setFontSize(11);
   doc.text(
     isZoneFiltered
-      ? `AMEX COURIER SAC - INVENTARIO FISICO (${normalizedZone})`
+      ? truncateToWidth(doc, `AMEX COURIER SAC - INVENTARIO FISICO (${selectedTitleTag})`, CONTENT_W - 62)
       : 'AMEX COURIER SAC - HOJA DE INVENTARIO FISICO',
     MARGIN_X + 3,
     y + 6.2
@@ -367,7 +413,11 @@ export function buildPhysicalInventoryPdfDocument(
   doc.setTextColor(71, 85, 105);
   doc.text(
     isZoneFiltered
-      ? `Almacen Central Lince  |  Zona ${normalizedZone} (2 columnas, ordenado por Cliente A-Z)`
+      ? truncateToWidth(
+          doc,
+          `Almacen Central Lince  |  ${selectedSubtitleLabel} (2 columnas, ordenado por Cliente A-Z)`,
+          CONTENT_W - 62
+        )
       : 'Almacen Central Lince  |  Bultos EN ALMACEN por Ubicacion y Cliente A-Z (formato compacto 2 columnas)',
     MARGIN_X + 3,
     y + 10.8
@@ -440,7 +490,11 @@ export function buildPhysicalInventoryPdfDocument(
     doc.setTextColor(0, 0, 0);
     doc.text(
       isZoneFiltered
-        ? `AMEX COURIER SAC - INVENTARIO FISICO (${normalizedZone} - CONTINUACION)`
+        ? truncateToWidth(
+            doc,
+            `AMEX COURIER SAC - INVENTARIO FISICO (${selectedTitleTag} - CONTINUACION)`,
+            CONTENT_W - 38
+          )
         : 'AMEX COURIER SAC - HOJA DE INVENTARIO FISICO (CONTINUACION)',
       MARGIN_X,
       9.2
@@ -618,7 +672,11 @@ export function buildPhysicalInventoryPdfDocument(
     doc.setTextColor(71, 85, 105);
     doc.text(
       isZoneFiltered
-        ? `No se encontraron bultos activos EN ALMACEN en la zona ${normalizedZone}.`
+        ? truncateToWidth(
+            doc,
+            `No se encontraron bultos activos EN ALMACEN en ${selectedSubtitleLabel}.`,
+            CONTENT_W
+          )
         : 'No se encontraron paquetes activos EN ALMACEN al momento de generar el reporte.',
       MARGIN_X,
       y + 8
@@ -788,7 +846,11 @@ export function buildPhysicalInventoryPdfDocument(
     doc.setTextColor(71, 85, 105);
     doc.text(
       isZoneFiltered
-        ? `AMEX COURIER SAC - Inventario Fisico (${normalizedZone} - ${dateStr} ${timeStr})`
+        ? truncateToWidth(
+            doc,
+            `AMEX COURIER SAC - Inventario Fisico (${selectedTitleTag} - ${dateStr} ${timeStr})`,
+            CONTENT_W - 28
+          )
         : `AMEX COURIER SAC - Inventario Fisico Manual 2 Col. (${dateStr} ${timeStr})`,
       MARGIN_X,
       PAGE_H - 5.2
@@ -796,7 +858,13 @@ export function buildPhysicalInventoryPdfDocument(
     doc.text(`Pagina ${p} de ${totalPages}`, MARGIN_X + CONTENT_W, PAGE_H - 5.2, { align: 'right' });
   }
 
-  const safeZoneSlug = normalizedZone.replace(/[^A-Z0-9_-]/g, '');
+  const safeZoneSlug =
+    selectedZones.length <= 3
+      ? selectedZones
+          .map((z) => z.replace(/[^A-Z0-9_-]/g, ''))
+          .filter(Boolean)
+          .join('_')
+      : `${selectedZones.length}zonas`;
   const filename = isZoneFiltered
     ? `Inventario_Fisico_AMEX_${safeZoneSlug}_${fileDate}.pdf`
     : `Inventario_Fisico_AMEX_${fileDate}.pdf`;
@@ -810,11 +878,11 @@ export function buildPhysicalInventoryPdfDocument(
 }
 
 /**
- * Descarga directamente el PDF de Inventario Físico en el navegador (todo el almacén o una zona puntual).
+ * Descarga directamente el PDF de Inventario Físico en el navegador (todo el almacén o una/varias zonas puntuales).
  */
 export function downloadPhysicalInventoryPdf(
   paquetes: Paquete[],
-  options?: { zoneFilter?: string }
+  options?: { zoneFilter?: string; zoneFilters?: string[] }
 ): {
   filename: string;
   totalPackages: number;
