@@ -1,10 +1,20 @@
 import { Paquete } from '@/types';
 
+const MAX_IMAGE_ROWS = 100;
+const OFFICIAL_LOGO_PATH = '/images/logo-amex-clean.png';
+
+export interface RenderPackagesTableOptions {
+  logoImage?: HTMLImageElement | null;
+}
+
 /**
  * Genera un canvas Ultra-HD (3x Retina / 3K) con la tabla corporativa de paquetes
  * optimizada para máxima nitidez, contraste y legibilidad al hacer zoom en WhatsApp.
  */
-export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElement | null {
+export function renderPackagesTableCanvas(
+  packages: Paquete[],
+  options?: RenderPackagesTableOptions
+): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const dpr = 3; // Factor de resolución 3x Ultra-HD para nitidez cristalina en WhatsApp al hacer zoom
@@ -13,8 +23,9 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
   const headerHeight = 90;
   const columnHeaderHeight = 40;
   const rowHeight = 44;
-  const footerHeight = 46;
-  const totalRows = Math.min(packages.length, 100); // Límite razonable por imagen
+  const isTruncated = packages.length > MAX_IMAGE_ROWS;
+  const footerHeight = isTruncated ? 64 : 46;
+  const totalRows = Math.min(packages.length, MAX_IMAGE_ROWS); // Límite razonable por imagen
   const height = headerHeight + columnHeaderHeight + (totalRows * rowHeight) + footerHeight;
 
   canvas.width = width * dpr;
@@ -44,14 +55,22 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
   ctx.fillStyle = headerGrad;
   ctx.fillRect(0, 0, width, headerHeight);
 
-  // Logo / Título con tipografía más grande y nítida
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif';
-  ctx.fillText('📦 AMEX COURIER', 24, 40);
+  // Logo oficial AMEX Courier (con fallback limpio en texto si no cargó la imagen)
+  const logoImage = options?.logoImage;
+  if (logoImage && typeof ctx.drawImage === 'function' && logoImage.naturalWidth > 0 && logoImage.naturalHeight > 0) {
+    const ratio = logoImage.naturalWidth / logoImage.naturalHeight;
+    const drawH = 34;
+    const drawW = Math.min(180, drawH * ratio);
+    ctx.drawImage(logoImage, 24, 15, drawW, drawH);
+  } else {
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif';
+    ctx.fillText('AMEX COURIER', 24, 42);
+  }
 
   ctx.fillStyle = '#93c5fd';
   ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText('Almacén Central Lince • Reporte de Bultos & Ubicación', 24, 62);
+  ctx.fillText('Almacén Central Lince • Reporte de Bultos & Ubicación', 24, 67);
 
   // Fecha actual
   const now = new Date();
@@ -291,13 +310,35 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
   ctx.fillStyle = '#e2e8f0';
   ctx.fillRect(0, currentY, width, 1.5);
 
+  if (isTruncated) {
+    ctx.fillStyle = '#fffbeb';
+    ctx.fillRect(0, currentY + 1.5, width, 22);
+    ctx.fillStyle = '#92400e';
+    ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `Mostrando los primeros ${MAX_IMAGE_ROWS} de ${packages.length} bultos — Usa "Descargar Reporte PDF" para ver el listado completo`,
+      width / 2,
+      currentY + 16
+    );
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(0, currentY + 23.5, width, 1);
+  }
+
+  const footerTextY = isTruncated ? currentY + 46 : currentY + 28;
   ctx.fillStyle = '#64748b';
   ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('⚡ Sistema AMEX Courier • Consulta en tiempo real de almacén', 24, currentY + 28);
+  ctx.fillText('Sistema AMEX Courier • Consulta en tiempo real de almacén', 24, footerTextY);
 
   ctx.textAlign = 'right';
-  ctx.fillText(`Mostrando ${packages.length} paquete(s)`, width - 24, currentY + 28);
+  ctx.fillText(
+    isTruncated
+      ? `Mostrando ${MAX_IMAGE_ROWS} de ${packages.length} paquete(s)`
+      : `Mostrando ${packages.length} paquete(s)`,
+    width - 24,
+    footerTextY
+  );
 
   // Borde externo completo alrededor de la tarjeta
   ctx.strokeStyle = '#cbd5e1';
@@ -307,6 +348,26 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
   return canvas;
 }
 
+function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = window.setTimeout(() => resolve(null), 2500);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = src;
+  });
+}
+
 /**
  * Copia directamente la tabla de paquetes renderizada como imagen PNG al portapapeles.
  * Retorna true si tuvo éxito, o false si hubo un error.
@@ -314,14 +375,19 @@ export function renderPackagesTableCanvas(packages: Paquete[]): HTMLCanvasElemen
 export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
   success: boolean;
   count: number;
+  truncated?: boolean;
   error?: string;
 }> {
   if (!packages || packages.length === 0) {
     return { success: false, count: 0, error: 'No hay paquetes seleccionados o filtrados para copiar.' };
   }
 
+  const isTruncated = packages.length > MAX_IMAGE_ROWS;
+  const shownCount = Math.min(packages.length, MAX_IMAGE_ROWS);
+
   try {
-    const canvas = renderPackagesTableCanvas(packages);
+    const logoImage = await loadLogoImage(OFFICIAL_LOGO_PATH);
+    const canvas = renderPackagesTableCanvas(packages, { logoImage });
     if (!canvas) {
       throw new Error('Canvas no está disponible en este entorno.');
     }
@@ -337,13 +403,14 @@ export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
     if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
       const item = new ClipboardItem({ 'image/png': blob });
       await navigator.clipboard.write([item]);
-      return { success: true, count: packages.length };
+      return { success: true, count: shownCount, truncated: isTruncated };
     } else {
       // Fallback: descargar la imagen si la API de portapapeles está bloqueada
       downloadBlob(blob, `amex-paquetes-${Date.now()}.png`);
       return {
         success: true,
-        count: packages.length,
+        count: shownCount,
+        truncated: isTruncated,
         error: 'El navegador no permitió copiar directo; se descargó como imagen PNG.'
       };
     }
@@ -353,7 +420,8 @@ export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
 
     // Fallback secundario de descarga
     try {
-      const canvas = renderPackagesTableCanvas(packages);
+      const logoImage = await loadLogoImage(OFFICIAL_LOGO_PATH);
+      const canvas = renderPackagesTableCanvas(packages, { logoImage });
       if (canvas) {
         const dataUrl = canvas.toDataURL('image/png');
         const a = document.createElement('a');
@@ -362,7 +430,8 @@ export async function copyPackagesTableAsImage(packages: Paquete[]): Promise<{
         a.click();
         return {
           success: true,
-          count: packages.length,
+          count: shownCount,
+          truncated: isTruncated,
           error: 'No se pudo copiar al portapapeles directamente; se descargó como imagen PNG.'
         };
       }

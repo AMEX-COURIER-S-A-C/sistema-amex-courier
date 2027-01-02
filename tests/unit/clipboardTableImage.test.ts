@@ -100,4 +100,53 @@ describe('clipboardTableImage utility', () => {
       delete (globalThis as unknown as { document?: unknown }).document;
     }
   });
+
+  it('adds warning footer height when package list exceeds 100 rows', () => {
+    const drawnTexts: string[] = [];
+    const mockContext = {
+      scale: () => {},
+      fillStyle: '',
+      fillRect: () => {},
+      createLinearGradient: () => ({
+        addColorStop: () => {}
+      }),
+      font: '',
+      fillText: (text: string) => {
+        drawnTexts.push(text);
+      },
+      textAlign: '',
+      measureText: (text: string) => ({ width: text.length * 8 }),
+      beginPath: () => {},
+      roundRect: () => {},
+      fill: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      strokeStyle: '',
+      lineWidth: 1
+    };
+
+    const mockCanvas = {
+      width: 0,
+      height: 0,
+      style: { width: '', height: '' },
+      getContext: () => mockContext
+    };
+
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: (tag: string) => (tag === 'canvas' ? mockCanvas : {})
+    };
+
+    try {
+      const manyPackages = Array.from({ length: 120 }, (_, i) => ({
+        ...mockPackages[0],
+        id: `pkg-${i}`,
+        numeroReciboBodega: `WR00051${String(1000 + i)}`
+      }));
+      const canvas = renderPackagesTableCanvas(manyPackages);
+      expect(canvas).not.toBeNull();
+      expect(drawnTexts.some((t) => t.includes('100 de 120') && t.includes('Descargar Reporte PDF'))).toBe(true);
+    } finally {
+      delete (globalThis as unknown as { document?: unknown }).document;
+    }
+  });
 });

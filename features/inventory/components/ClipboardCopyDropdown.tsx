@@ -5,6 +5,7 @@ import {
   Copy,
   ChevronDown,
   Camera,
+  FileText,
   Columns,
   Hash,
   Check,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Paquete } from '@/types';
 import { copyPackagesTableAsImage } from '../utils/clipboardTableImage';
+import { downloadLocationReportPdf } from '../utils/locationReportPdf';
 import {
   copyTextToClipboard,
   formatClientAndWrTabbed,
@@ -94,14 +96,56 @@ export default function ClipboardCopyDropdown({
       const res = await copyPackagesTableAsImage(activePackages);
       if (res.success) {
         soundEffects.playSuccess();
-        setCopiedLabel(`¡Imagen Copiada (${res.count})!`);
+        setCopiedLabel(
+          res.truncated
+            ? `¡Imagen (${res.count}/${activePackages.length})! Usa PDF`
+            : `¡Imagen Copiada (${res.count})!`
+        );
         setCopyStatus('copied');
-        setTimeout(() => setCopyStatus('idle'), 3000);
+        setTimeout(() => setCopyStatus('idle'), 3500);
       } else {
         soundEffects.playNotFound();
         await alertDialog({
           title: 'Error al Copiar Imagen',
           message: res.error || 'No se pudo generar o copiar la imagen de la tabla.',
+          variant: 'danger'
+        });
+        setCopyStatus('idle');
+      }
+    } catch {
+      soundEffects.playNotFound();
+      setCopyStatus('idle');
+    }
+  };
+
+  // Manejador para descargar Reporte PDF A4 Vertical agrupado por ubicación
+  const handleDownloadPdf = async () => {
+    if (activePackages.length === 0) {
+      soundEffects.playNotFound();
+      await alertDialog({
+        title: 'Reporte PDF de Ubicación',
+        message: 'No hay paquetes disponibles en la selección o vista actual para descargar el PDF.',
+        variant: 'warning'
+      });
+      return;
+    }
+
+    setIsOpen(false);
+    setCopyStatus('copying');
+    try {
+      const res = await downloadLocationReportPdf(activePackages, {
+        scope: effectiveScope
+      });
+      if (res.success) {
+        soundEffects.playSuccess();
+        setCopiedLabel(`¡PDF Descargado (${res.count})!`);
+        setCopyStatus('copied');
+        setTimeout(() => setCopyStatus('idle'), 3500);
+      } else {
+        soundEffects.playNotFound();
+        await alertDialog({
+          title: 'Error al Generar PDF',
+          message: res.error || 'No se pudo generar o descargar el reporte PDF de ubicación.',
           variant: 'danger'
         });
         setCopyStatus('idle');
@@ -202,7 +246,7 @@ export default function ClipboardCopyDropdown({
           transition: 'all 0.15s ease',
           boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
         }}
-        title="Copiar imagen corporativa para WhatsApp o texto plano en múltiples formatos (Excel, 2 columnas, solo WRs, etc.)"
+        title="Copiar imagen corporativa para WhatsApp, descargar reporte PDF de ubicación o copiar texto en múltiples formatos"
       >
         {copyStatus === 'copying' ? (
           <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
@@ -355,7 +399,32 @@ export default function ClipboardCopyDropdown({
                   Copiar Imagen de Tabla (WhatsApp)
                 </div>
                 <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
-                  Render HD con logo corporativo, WR, cliente, peso y ubicación
+                  Render HD con logo oficial, WR, cliente, peso y ubicación{activePackages.length > 100 ? ' (máx. 100 en imagen)' : ''}
+                </div>
+              </div>
+            </div>
+          </button>
+
+          <div style={{ height: '1px', background: 'var(--amex-surface-subtle, #f1f5f9)', margin: '4px 0' }} />
+
+          {/* 2. Opción: Descargar Reporte PDF de Ubicación (A4 Vertical, sin límite) */}
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            style={dropdownButtonStyle}
+            onMouseEnter={e => itemHover(e, true)}
+            onMouseLeave={e => itemHover(e, false)}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={iconBoxStyle('var(--amex-danger-bg, #fff1f2)', 'var(--amex-danger, #be123c)')}>
+                <FileText className="w-4 h-4" style={{ color: 'var(--amex-danger, #be123c)' }} />
+              </div>
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontWeight: 800, color: 'var(--amex-ink, #0f172a)', fontSize: '12px' }}>
+                  Descargar Reporte PDF (Ubicación)
+                </div>
+                <div style={{ fontSize: '10.5px', color: 'var(--amex-ink-muted, #64748b)' }}>
+                  A4 vertical agrupado por ubicación, sin límite de 100 bultos
                 </div>
               </div>
             </div>
